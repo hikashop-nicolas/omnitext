@@ -86,6 +86,9 @@ function ensureStyles(): void {
     .ot-pc-row { display:flex; flex-wrap:wrap; gap:4px; }
     .ot-pc-float { max-width:calc(100vw - 16px); } /* wraps its rows on small phones instead of running off screen */
     .ot-pc-row[hidden] { display:none; }
+    .ot-pc-pos { display:flex; gap:12px; justify-content:center; }
+    .ot-pc-pos > div { display:grid; grid-template-columns:repeat(3, 36px); grid-auto-rows:36px; gap:2px; }
+    .ot-pc-float .ot-pc-pos .btn { padding:0; display:flex; align-items:center; justify-content:center; touch-action:none; }
     .ot-pc-float input[type=color] { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; border:0; padding:0; }
     .ot-pc-stripe { position:absolute; left:8px; right:8px; bottom:4px; height:4px; border-radius:2px; border:1px solid var(--border); }
     .ot-pc-float select { flex:0 0 auto; height:36px; max-width:112px; font:13px system-ui, sans-serif; color:var(--text); background:var(--canvas);
@@ -215,7 +218,19 @@ const ICONS = {
   family: '<path d="m3 15 4-8 4 8"/><path d="M4 13h6"/><circle cx="18" cy="12" r="3"/><path d="M21 9v6"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
   close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  move: '<path d="M12 2v20"/><path d="m15 19-3 3-3-3"/><path d="m19 9 3 3-3 3"/><path d="M2 12h20"/><path d="m5 9-3 3 3 3"/><path d="m9 5 3-3 3 3"/>',
+  chevLeft: '<path d="m15 18-6-6 6-6"/>',
+  chevRight: '<path d="m9 18 6-6-6-6"/>',
 } as const;
+
+/** The page drawn as a frame with a block where "place" puts the object: column and row 0..2. */
+function placeIcon(col: number, row: number): string {
+  return `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="${6 + col * 4.5}" y="${6 + row * 4.5}" width="3" height="3" fill="currentColor" stroke-width="1.5"/></svg>`;
+}
+
+/** Room kept between a placed object and the page edge, in points (half an inch), less on small pages. */
+const PLACE_MARGIN = 36;
+const PLACES = ["TopLeft", "Top", "TopRight", "Left", "Center", "Right", "BottomLeft", "Bottom", "BottomRight"] as const;
 
 type IconName = keyof typeof ICONS;
 
@@ -382,6 +397,8 @@ class PdfCraftInstance implements EditorInstance {
   private fullSave = false;
   /** Whether the floating text bar shows its second row (alignment and delete). */
   private floatMore = false;
+  /** Whether the floating bar shows its position row (place on the page, move step by step). */
+  private floatPos = false;
   private password: string | undefined;
   /** Set while this peer is in a sharing session: every edit goes through the shared log. */
   private shared: PdfLog | null = null;
@@ -2039,7 +2056,59 @@ class PdfCraftInstance implements EditorInstance {
       add("rotateLeft", t("pdfcraft.rotateLeft"), () => void this.turnPicture(sel, -1));
       add("rotate", t("pdfcraft.rotateRight"), () => void this.turnPicture(sel, 1));
     }
+    // annotations do not move with the arrow keys either
+    if (!sel.ann) {
+      const at = add("move", t("pdfcraft.position"), () => {
+        this.floatPos = !this.floatPos;
+        pos.hidden = !this.floatPos;
+        at.classList.toggle("on", this.floatPos);
+        this.placeFloat(bar, sel.page, sel.obj.view);
+      }, this.floatPos);
+    }
     add("delete", t("pdfcraft.deleteObject"), () => void this.deleteSelection());
+    const pos = el("div", "ot-pc-row ot-pc-pos");
+    pos.hidden = !this.floatPos;
+    if (!sel.ann) {
+      const places = el("div");
+      PLACES.forEach((name, i) => {
+        const b = el("button", "btn icon");
+        b.type = "button";
+        b.innerHTML = placeIcon(i % 3, Math.floor(i / 3));
+        b.title = t(`pdfcraft.place${name}`);
+        b.setAttribute("aria-label", b.title);
+        b.addEventListener("click", () => void this.placeSelection(i % 3, Math.floor(i / 3)));
+        places.appendChild(b);
+      });
+      const arrows = el("div");
+      const steps: Record<number, [IconName, string, number, number]> = {
+        1: ["chevUp", "nudgeUp", 0, -1], 3: ["chevLeft", "nudgeLeft", -1, 0], 5: ["chevRight", "nudgeRight", 1, 0], 7: ["chevDown", "nudgeDown", 0, 1],
+      };
+      for (let i = 0; i < 9; i++) {
+        const step = steps[i];
+        if (!step) {
+          arrows.appendChild(el("span"));
+          continue;
+        }
+        const [glyph, key, dx, dy] = step;
+        const b = el("button", "btn icon");
+        b.type = "button";
+        b.innerHTML = icon(glyph);
+        b.title = t(`pdfcraft.${key}`);
+        b.setAttribute("aria-label", b.title);
+        b.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          this.holdMove(dx, dy);
+        });
+        // Enter or Space: one step (a pointer already moved on pointerdown)
+        b.addEventListener("click", (e) => {
+          if (e.detail === 0) void this.stepSelection(dx, dy);
+        });
+        b.addEventListener("contextmenu", (e) => e.preventDefault());
+        arrows.appendChild(b);
+      }
+      pos.append(places, arrows);
+      bar.appendChild(pos);
+    }
     slot.appendChild(bar);
     this.floatEl = bar;
     if (folds.length && bar.offsetWidth > this.scroller.clientWidth - 12) {
@@ -2133,6 +2202,56 @@ class PdfCraftInstance implements EditorInstance {
   /** A form field as something that can be selected, drawn like any other object. */
   private fieldSelection(page: number, field: FieldInfo): Selection {
     return { page, field, obj: { kind: "added", index: -1, type: "image", text: null, view: field.view, style: null } };
+  }
+
+  /** Moves the selected object so it sits in a corner, on a side or in the middle of its page. */
+  private async placeSelection(col: number, row: number): Promise<void> {
+    const sel = this.sel;
+    if (!sel || sel.ann) return;
+    const [x0, y0, x1, y1] = sel.obj.view;
+    const page = this.sizes[sel.page] ?? { w: 612, h: 792 };
+    const at = (start: number, end: number, size: number, where: number): number => {
+      const free = size - (end - start);
+      const margin = Math.max(0, Math.min(PLACE_MARGIN, free / 2));
+      return (where === 0 ? margin : where === 1 ? free / 2 : free - margin) - start;
+    };
+    const dx = at(x0, x1, page.w, col);
+    const dy = at(y0, y1, page.h, row);
+    if (Math.abs(dx) < 0.01 && Math.abs(dy) < 0.01) return;
+    await this.commitMove(sel, dx, dy);
+  }
+
+  private stepBusy = false;
+
+  /** One point in a direction, on the current selection; skipped while the previous step runs. */
+  private async stepSelection(dx: number, dy: number): Promise<void> {
+    const sel = this.sel;
+    if (!sel || sel.ann || this.stepBusy) return;
+    this.stepBusy = true;
+    try {
+      await this.commitMove(sel, dx, dy);
+    } finally {
+      this.stepBusy = false;
+    }
+  }
+
+  /** A held arrow: a step now, then steps until the pointer lifts (the bar is rebuilt on each one). */
+  private holdMove(dx: number, dy: number): void {
+    void this.stepSelection(dx, dy);
+    const again = (): void => {
+      void this.stepSelection(dx, dy);
+      timer = window.setTimeout(again, 80);
+    };
+    let timer = window.setTimeout(again, 400);
+    const stop = (): void => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pointerup", stop);
+      window.removeEventListener("pointercancel", stop);
+      window.removeEventListener("blur", stop);
+    };
+    window.addEventListener("pointerup", stop);
+    window.addEventListener("pointercancel", stop);
+    window.addEventListener("blur", stop);
   }
 
   private async commitMove(sel: Selection, dx: number, dy: number): Promise<void> {
