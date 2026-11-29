@@ -1935,8 +1935,11 @@ class PdfCraftInstance implements EditorInstance {
       return;
     }
     const isText = sel.obj.type === "text";
-    // existing text only rewraps to a new width; everything else resizes from its corners
-    const handles: [Handle, string][] = sel.obj.kind === "text" ? [["e", "100% 50%"]] : [["nw", "0 0"], ["ne", "100% 0"], ["sw", "0 100%"], ["se", "100% 100%"]];
+    // existing text only rewraps to a new width; images keep their proportions from the corners
+    // and stretch from the sides; everything else resizes from its corners
+    const corners: [Handle, string][] = [["nw", "0 0"], ["ne", "100% 0"], ["sw", "0 100%"], ["se", "100% 100%"]];
+    const sides: [Handle, string][] = [["n", "50% 0"], ["s", "50% 100%"], ["w", "0 50%"], ["e", "100% 50%"]];
+    const handles = sel.obj.kind === "text" ? [sides[3]!] : sel.obj.type === "image" ? [...corners, ...sides] : corners;
     for (const [handle, pos] of handles) {
       const h = el("div", "ot-pc-handle");
       const [px, py] = pos.split(" ") as [string, string];
@@ -2178,7 +2181,8 @@ class PdfCraftInstance implements EditorInstance {
     let next: Box = sel.obj.view;
     target.setPointerCapture(ev.pointerId);
     const move = (e: PointerEvent) => {
-      next = resizeBox(sel.obj.view, handle, (e.clientX - start.x) / this.zoom, (e.clientY - start.y) / this.zoom, 12, page);
+      const keepRatio = sel.obj.type === "image" && !e.shiftKey;
+      next = resizeBox(sel.obj.view, handle, (e.clientX - start.x) / this.zoom, (e.clientY - start.y) / this.zoom, 12, page, keepRatio);
       box.style.left = `${next[0] * this.zoom}px`;
       box.style.top = `${next[1] * this.zoom}px`;
       box.style.width = `${(next[2] - next[0]) * this.zoom}px`;

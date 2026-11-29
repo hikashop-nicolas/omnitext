@@ -98,18 +98,36 @@ export function fitPageZoom(containerWidth: number, containerHeight: number, pag
   return Math.max(0.05, Math.min((containerWidth - 2 * padding) / page.w, (containerHeight - 2 * padding) / page.h));
 }
 
-export type Handle = "nw" | "ne" | "sw" | "se" | "e";
+export type Handle = "nw" | "ne" | "sw" | "se" | "n" | "s" | "e" | "w";
 
 /**
- * A box dragged by one of its handles by (dx, dy). The opposite corner (or the left edge, for the
- * east handle) stays put, and the box never gets smaller than `min` or leaves the page `bounds`.
+ * A box dragged by one of its handles by (dx, dy). The opposite corner or edge stays put, and the
+ * box never gets smaller than `min` or leaves the page `bounds`. With `keepRatio`, a corner scales
+ * the box without changing its proportions.
  */
-export function resizeBox(box: Box, handle: Handle, dx: number, dy: number, min = 12, bounds?: PageSize): Box {
+export function resizeBox(box: Box, handle: Handle, dx: number, dy: number, min = 12, bounds?: PageSize, keepRatio = false): Box {
   let [x0, y0, x1, y1] = box;
-  if (handle === "nw" || handle === "sw") x0 = Math.min(x0 + dx, x1 - min);
-  if (handle === "ne" || handle === "se" || handle === "e") x1 = Math.max(x1 + dx, x0 + min);
-  if (handle === "nw" || handle === "ne") y0 = Math.min(y0 + dy, y1 - min);
-  if (handle === "sw" || handle === "se") y1 = Math.max(y1 + dy, y0 + min);
+  const left = handle.includes("w");
+  const top = handle.startsWith("n");
+  if (keepRatio && handle.length === 2) {
+    const w = x1 - x0;
+    const h = y1 - y0;
+    if (w > 0 && h > 0) {
+      // the drag projected on the box diagonal
+      let k = 1 + ((left ? -dx : dx) * w + (top ? -dy : dy) * h) / (w * w + h * h);
+      k = Math.max(k, min / Math.min(w, h));
+      if (bounds) k = Math.min(k, (left ? x1 : bounds.w - x0) / w, (top ? y1 : bounds.h - y0) / h);
+      if (left) x0 = x1 - w * k;
+      else x1 = x0 + w * k;
+      if (top) y0 = y1 - h * k;
+      else y1 = y0 + h * k;
+      return [x0, y0, x1, y1];
+    }
+  }
+  if (left) x0 = Math.min(x0 + dx, x1 - min);
+  if (handle.includes("e")) x1 = Math.max(x1 + dx, x0 + min);
+  if (top) y0 = Math.min(y0 + dy, y1 - min);
+  if (handle.startsWith("s")) y1 = Math.max(y1 + dy, y0 + min);
   if (bounds) {
     x0 = Math.max(0, x0);
     y0 = Math.max(0, y0);

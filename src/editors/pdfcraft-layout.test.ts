@@ -68,6 +68,13 @@ describe("pdfcraft layout", () => {
     expect(resizeBox([20, 20, 100, 80], "se", -200, -200)).toEqual([20, 20, 32, 32]); // kept at the minimum
     expect(resizeBox([20, 20, 100, 80], "se", 500, 500, 12, page)).toEqual([20, 20, 200, 300]);
     expect(resizeBox([20, 20, 100, 80], "nw", -500, -500, 12, page)).toEqual([0, 0, 100, 80]);
+    expect(resizeBox([20, 20, 100, 80], "s", 40, 10)).toEqual([20, 20, 100, 90]);
+    expect(resizeBox([20, 20, 100, 80], "w", -10, 99)).toEqual([10, 20, 100, 80]);
+    // corners keep the proportions when asked
+    expect(resizeBox([20, 20, 100, 80], "se", 40, 30, 12, undefined, true)).toEqual([20, 20, 140, 110]);
+    expect(resizeBox([20, 20, 100, 80], "nw", 40, 30, 12, undefined, true)).toEqual([60, 50, 100, 80]);
+    expect(resizeBox([20, 20, 100, 80], "se", 500, 375, 12, page, true)).toEqual([20, 20, 200, 155]);
+    expect(resizeBox([20, 20, 100, 80], "n", 0, 10, 12, undefined, true)).toEqual([20, 30, 100, 80]);
   });
 
   it("draws a box between two corners in any order", () => {
