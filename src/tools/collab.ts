@@ -5,7 +5,7 @@ import { snapshot } from "./history";
 import { hashBytes, type BaseDoc } from "./collab/base";
 import { newRoomKey, parseInvite, roomLink, withoutRoom } from "./collab/link";
 import { saveSettings, userName } from "../settings";
-import { CollabSession, type SessionHost } from "./collab/session";
+import type { CollabSession, SessionHost } from "./collab/session";
 import type { Peer } from "./collab/provider";
 
 // Live collaboration. One session at a time, tied to the open document.
@@ -272,6 +272,9 @@ async function startSession(
     return;
   }
   await snapshot(host, store, key ? "BeforeJoin" : "BeforeShare").catch(() => undefined);
+  // Loaded here, not at boot: the session pulls in yjs, which only a room needs.
+  const { CollabSession } = await import("./collab/session");
+  if (state.session) return;
   const session = new CollabSession(sessionHostFor(host, state, store), {
     ...state.me,
     key,
