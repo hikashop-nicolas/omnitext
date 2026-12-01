@@ -1,7 +1,7 @@
 import { EngineError, openPdf, type PdfMediaInfo, type Box, type EditCall, type FieldInfo, type StampInfo, type FindMatch, type PageObject, type PdfDocument } from "craftbridge/pdf";
 import PdfWorker from "craftbridge/pdf/worker?worker";
-import type { CollabBinding, CollabContext, EditorInstance, HostAPI, EditorModule, EditorMountContext } from "../core/types";
-import { PdfLog, type Change } from "./pdfcraft-collab";
+import type { CollabBinding, EditorInstance, HostAPI, EditorModule, EditorMountContext } from "../core/types";
+import { PdfLog } from "./pdfcraft-collab";
 import { documentFaces } from "./pdfcraft-fonts";
 import { PdfFontPicker } from "./pdfcraft-picker";
 import { isMac, keyLabel, SHORTCUT_LIST, shortcutFor, type Shortcut } from "./pdfcraft-keys";
@@ -13,7 +13,7 @@ import { el } from "./ui/dom";
 import type { MenuHandle } from "./ui/menu";
 import { hideToFit } from "./ui/overflow";
 import { currentPage, fitPageZoom, fitZoom, type Layout, type PageSize } from "./pdfcraft-layout";
-import { pdfFonts, MIN_ZOOM, MAX_ZOOM, GAP, ensureStyles, type IconName, icon, message, type Tool, type Placing, EDIT_BUTTONS, type Slot, type Selection, type Extras, type TextSel, plainLetters } from "./pdfcraft-shared";
+import { pdfFonts, MIN_ZOOM, MAX_ZOOM, GAP, ensureStyles, type IconName, icon, message, type Tool, type Placing, type Slot, type Selection, type Extras, type TextSel } from "./pdfcraft-shared";
 import { renderMethods } from "./pdfcraft-render";
 import { mediaMethods } from "./pdfcraft-media";
 import { pointerMethods } from "./pdfcraft-pointer";
@@ -21,6 +21,8 @@ import { selectionMethods } from "./pdfcraft-selection";
 import { commandMethods } from "./pdfcraft-commands";
 import { dialogMethods } from "./pdfcraft-dialogs";
 import { formScriptMethods } from "./pdfcraft-formjs";
+import { textEditMethods } from "./pdfcraft-textedit";
+import { sessionMethods } from "./pdfcraft-session";
 
 export class PdfCraftInstance implements EditorInstance {
   constructor(readonly host: HostAPI) {}
@@ -882,114 +884,6 @@ export class PdfCraftInstance implements EditorInstance {
   /** How many redaction marks waited the last time we looked (the menu shows it). */
   redactCount = 0;
 
-  // ------------------------------------------------------------------ editing text
-
-  editSelection(): void {
-    const sel = this.sel;
-    if (!sel || sel.obj.type !== "text" || this.editing) return;
-    this.startEdit(sel.page, sel.obj, sel.obj.view);
-  }
-
-  /** Opens the text box over `box` for an existing text object, or for a new one (`obj` null). */
-  startEdit(page: number, obj: PageObject | null, box: Box, field?: { value: string; info?: FieldInfo; save: (text: string) => Promise<void> }): void {
-    const slot = this.slots[page]?.box;
-    if (!slot) return;
-    this.cancelEdit();
-    this.selEl?.remove();
-    this.floatEl?.remove();
-    const z = this.zoom;
-    const [x0, y0, x1, y1] = box;
-    const area = el("textarea", "ot-pc-edit");
-    area.value = plainLetters(field?.value ?? obj?.text ?? "");
-    area.spellcheck = false;
-    const minH = Math.max((y1 - y0) * z + 6, 32);
-    area.style.left = `${x0 * z - 2}px`;
-    area.style.top = `${y0 * z - 2}px`;
-    area.style.width = `${Math.max((x1 - x0) * z + 8, 90)}px`;
-    area.style.height = `${minH}px`;
-    area.style.fontSize = `${Math.max(11, (obj?.style?.size ?? 12) * z)}px`;
-    const bar = el("div", "ot-pc-edit-bar");
-    const done = el("button", "btn icon");
-    const cancel = el("button", "btn icon");
-    done.type = cancel.type = "button";
-    done.innerHTML = icon("check");
-    cancel.innerHTML = icon("close");
-    done.title = done.ariaLabel = t("pdfcraft.done");
-    cancel.title = cancel.ariaLabel = t("pdfcraft.cancel");
-    done.addEventListener("click", () => void this.finishEdit(true));
-    cancel.addEventListener("click", () => void this.finishEdit(false));
-    bar.append(done, cancel);
-    const info = field?.info;
-    // filling in a form in view mode: OK and Cancel only, the field itself is not edited there
-    if (info && !this.reading && !this.viewOnly) {
-      // the same buttons as the floating bar of a selected field, beside OK and Cancel
-      const props = el("button", "btn icon");
-      const remove = el("button", "btn icon");
-      props.type = remove.type = "button";
-      props.innerHTML = icon("sliders");
-      remove.innerHTML = icon("delete");
-      props.title = props.ariaLabel = t("pdfcraft.fieldProps");
-      remove.title = remove.ariaLabel = t("pdfcraft.fieldDelete");
-      props.addEventListener("click", () => {
-        this.cancelEdit();
-        void this.fieldProperties(page, info);
-      });
-      remove.addEventListener("click", () => {
-        this.cancelEdit();
-        this.select(null);
-        void this.run(page, () => this.commit({ op: "deleteFieldWidget", name: info.name, widget: info.widget }));
-      });
-      bar.append(props, remove);
-    }
-    slot.append(area, bar);
-    // Grow to show all the text, up to a limit; the buttons follow the box.
-    const grown = Math.min(Math.max(area.scrollHeight + 4, minH), 360);
-    area.style.height = `${grown}px`;
-    bar.style.left = `${x0 * z - 2}px`;
-    bar.style.top = `${y0 * z - 2 + grown + 4}px`;
-    this.editing = { page, obj, box, area, bar, field };
-    area.focus();
-  }
-
-  cancelEdit(): void {
-    if (!this.editing) return;
-    this.editing.area.remove();
-    this.editing.bar.remove();
-    this.editing = null;
-  }
-
-  async finishEdit(commit: boolean): Promise<void> {
-    const edit = this.editing;
-    if (!edit || !this.doc) return;
-    const text = edit.area.value;
-    this.cancelEdit();
-    if (!commit) {
-      this.renderSelection();
-      return;
-    }
-    if (edit.field) {
-      const save = edit.field.save;
-      const info = edit.field.info;
-      if (text !== edit.field.value) await this.run(edit.page, () => save(text), info ? this.fieldSelection(edit.page, info) : null);
-      else if (info) this.select(this.fieldSelection(edit.page, info));
-      return;
-    }
-    if (edit.obj) {
-      const obj = edit.obj;
-      if (text === plainLetters(obj.text ?? "")) {
-        this.renderSelection();
-        return;
-      }
-      await this.run(edit.page, () => this.commit({ op: "setText", page: edit.page, target: { kind: obj.kind, index: obj.index }, text }), { page: edit.page, obj });
-    } else if (text.trim()) {
-      // new text takes the face last chosen in this document
-      const font = this.fontDoc === this.doc ? this.fonts.lastFont : null;
-      const style = font ? { font } : undefined;
-      await this.run(edit.page, () => this.commit({ op: "addText", page: edit.page, view: edit.box, text, ...(style ? { style } : {}) }), null, (list) => [...list].reverse().find((o) => o.kind === "added" && o.type === "text"));
-      this.setTool("select");
-    }
-  }
-
   // ------------------------------------------------------------------ page operations and history
 
   afterEdit(pages: number[] | "all"): void {
@@ -1083,42 +977,6 @@ export class PdfCraftInstance implements EditorInstance {
     };
   }
 
-  async joinSession(ctx: CollabContext): Promise<void> {
-    const base = ctx.seed ? (this.pendingBase ?? (await this.getBytes())) : this.original;
-    this.pendingBase = null;
-    this.sessionBase = base;
-    this.viewOnly = ctx.readOnly;
-    // every peer starts from the same file, so the same edits give the same document
-    this.doc?.close();
-    this.doc = await openPdf(base, { password: this.password, worker: new PdfWorker(), fonts: await pdfFonts() });
-    const doc = this.doc;
-    this.shared = new PdfLog({ doc: ctx.doc as never, readOnly: ctx.readOnly, blobs: ctx.blobs }, { run: (call) => doc.execute(call), undo: () => doc.execute({ op: "undo" }) }, (change) => this.onSharedChange(change));
-    await this.shared.start();
-    for (const k of EDIT_BUTTONS) if (this.buttons[k]) this.buttons[k]!.disabled = this.viewOnly;
-    if (this.viewOnly) this.setReading(true);
-    this.applyMode();
-    await this.reloadPages(this.currentIndex());
-    await this.refreshHistory();
-  }
-
-  leaveSession(): void {
-    this.shared?.stop();
-    this.shared = null;
-    this.sessionBase = null;
-    this.viewOnly = false;
-    for (const k of EDIT_BUTTONS) if (this.buttons[k]) this.buttons[k]!.disabled = false;
-    this.applyMode();
-    void this.refreshHistory();
-  }
-
-  /** The log changed the document: a lone edit of ours is already on screen, anything else needs a redraw. */
-  onSharedChange(change: Change): void {
-    if (this.disposed) return;
-    if (this.localEdits > 0 && change.undone === 0 && change.applied === 1) return;
-    this.edited = true;
-    void this.reloadPages(this.currentIndex()).then(() => this.refreshHistory());
-  }
-
   async printableFile(): Promise<{ bytes: Uint8Array; mime: string }> {
     return { bytes: await this.getBytes(), mime: "application/pdf" };
   }
@@ -1160,6 +1018,8 @@ Object.assign(PdfCraftInstance.prototype, selectionMethods);
 Object.assign(PdfCraftInstance.prototype, commandMethods);
 Object.assign(PdfCraftInstance.prototype, dialogMethods);
 Object.assign(PdfCraftInstance.prototype, formScriptMethods);
+Object.assign(PdfCraftInstance.prototype, textEditMethods);
+Object.assign(PdfCraftInstance.prototype, sessionMethods);
 
 export const pdfCraftEditor: EditorModule = {
   create: (host) => new PdfCraftInstance(host),
