@@ -138,3 +138,26 @@ absolute path (fontconfig bakes its prefix in), and old Emscripten versions get 
 library sources sorted (emsdk-sort-sources.py), because otherwise the cached libc, and the layout
 of everything linked against it, follow each machine's directory order. F-Droid's own CI built
 1.7 byte for byte after both.
+
+## Toolchains the recipe expects (recorded 2026-12-01)
+
+Pinned by us, in scripts/fdroid/build-wasm.sh (checksums in the script):
+
+- Rust 1.99.1 (PDF and deck engines; the same release craftbridge's `rust-toolchain.toml` pins for
+  CI and local builds) and Rust 1.100.0 (scoredit's MP3 encoder), from static.rust-lang.org.
+- binaryen 133 (wasm-opt for the engines and the MP3 encoder), from its GitHub release. Since
+  2026-12-01 the engines go through wasm-opt here too (SKIP_WASM_OPT dropped), so the F-Droid
+  engine is built like the CI one. Debian's binaryen (120) cannot be used for them: it drops target
+  features the engines emit.
+- Emscripten per binary (2.0.34, 3.1.38, 3.1.61, 4.0.5, 4.0.7, 4.0.10, 5.0.0), via emsdk tags.
+- fdroidserver's image for our dry runs: pinned by digest in scripts/fdroid/dry-run.sh.
+
+Not pinned: the Debian 13 (trixie) packages the recipe's `sudo:` block installs. As of this date
+they are nodejs 20.19.2, npm 9.2.0, rustc/cargo 1.85.1 (used for @webtoon/psd), binaryen 120 (psd's
+wasm-opt -O), clang/lld 19, wasi-libc 0.0~git20241209, cmake 3.31.6, python3 3.13.5,
+protobuf-compiler 3.21.12. A trixie point release can move them and change a binary, which shows
+up as a failed reproducibility check rather than a build error. Pinning them would need a change
+in fdroiddata (installing exact versions, or from snapshot.debian.org, in the `sudo:` block), so it
+is not done in our copy of the recipe; propose it upstream only if a point release actually
+breaks a build. The psd decoder could also move to the pinned Rust and binaryen in build-wasm.sh,
+which needs no recipe change.
