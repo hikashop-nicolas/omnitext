@@ -358,8 +358,6 @@ export interface EditorInstance {
   saveConverts?(): { ext: string; mime: string; notice: string | null } | null;
   /** Opaque, editor-owned selection token; only this editor interprets it. */
   selection(): unknown;
-  /** Editor-scoped commands; active-editor bindings win over non-global globals. */
-  contributeCommands?(): CommandDescriptor[];
   focus(): void;
   /**
    * Where the view switcher goes when this editor has a bottom bar of its own (on the phone, where that
@@ -384,11 +382,11 @@ export interface EditorDescriptor {
 }
 
 // ---------------------------------------------------------------------------
-// Tool + storage modules (collaboration will be a Tool that binds per-editor)
+// Tool modules (collaboration is a Tool that binds per-editor)
 // ---------------------------------------------------------------------------
 
 export interface ToolManifest {
-  kind: "tool" | "storage";
+  kind: "tool";
   id: string;
   capabilities?: string[];
 }
@@ -396,12 +394,6 @@ export interface ToolManifest {
 export interface ToolModule {
   manifest: ToolManifest;
   activate(host: HostAPI): Disposable;
-}
-
-export interface StorageProvider {
-  scheme: string;
-  read(uri: string): Promise<{ text: string }>;
-  write(uri: string, text: string): Promise<void>;
 }
 
 // ---------------------------------------------------------------------------
@@ -412,8 +404,6 @@ export interface CommandDescriptor {
   id: string;
   title: string;
   keybinding?: string;
-  /** Global-priority binding; otherwise the active editor's bindings take precedence. */
-  global?: boolean;
   run(...args: unknown[]): unknown | Promise<unknown>;
 }
 
@@ -424,16 +414,11 @@ export interface CommandDescriptor {
 export interface CoreEvents {
   documentOpened: { sessionId: string; uri: string | null; formatId: string | null };
   contentChanged: { sessionId: string };
-  formatDetected: { sessionId: string; formatId: string; confidence: number };
-  editorChanged: { sessionId: string; editorId: string };
   documentSaved: { sessionId: string; uri: string };
-  selectionChanged: { sessionId: string };
 }
 
 export interface CoreHooks {
   beforeSave: { sessionId: string; text: string; cancel: boolean };
-  beforeClose: { sessionId: string; dirty: boolean; cancel: boolean };
-  willChangeFormat: { sessionId: string; toFormat: string; cancel: boolean };
   willChangeEditor: { sessionId: string; toEditor: string; cancel: boolean };
 }
 
