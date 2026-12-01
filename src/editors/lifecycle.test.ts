@@ -120,25 +120,9 @@ describe("editor lifecycle", async () => {
   const all = (await descriptors()).filter((d) => !SKIP[d.manifest.id]);
   const host = new OmnitextEngine({ fallbackEditorId: "codemirror" }).host("test");
 
-  // Every editor once first: a library's one-time setup (module load, a per-document listener)
-  // is not a leak, and must not land in whichever test happens to be running when it finishes.
+  // Every editor once first, so module loading stays out of the per-editor tests.
   beforeAll(async () => {
-    let added = 0;
-    const { addEventListener: add } = document;
-    document.addEventListener = function (this: Document, ...a: Parameters<Document["addEventListener"]>) {
-      added++;
-      return add.apply(this, a);
-    };
-    try {
-      for (const d of all) await mountAndDispose(d, host)();
-      // Heavy lazy imports finish late under load: wait until document listeners stop arriving.
-      for (let quiet = 0, seen = -1, i = 0; quiet < 3 && i < 50; i++, seen = added) {
-        await new Promise((r) => setTimeout(r, 100));
-        quiet = added === seen ? quiet + 1 : 0;
-      }
-    } finally {
-      document.addEventListener = add;
-    }
+    for (const d of all) await mountAndDispose(d, host)();
   }, 60_000);
 
   it("finds the registered editors", () => {
@@ -149,14 +133,24 @@ describe("editor lifecycle", async () => {
     const id = d.manifest.id;
     const test = KNOWN[id] ? it.fails : it;
     test(`${id} leaves nothing behind${KNOWN[id] ? ` (known: ${KNOWN[id]})` : ""}`, async () => {
-      const t = track();
-      try {
-        await mountAndDispose(d, host)();
-      } finally {
-        t.stop();
+      const cycle = async () => {
+        const t = track();
+        try {
+          await mountAndDispose(d, host)();
+        } finally {
+          t.stop();
+        }
+        return { listeners: t.listeners.map((l) => `${l.target === document ? "document" : "window"}:${l.type}`), intervals: t.intervals.size };
+      };
+      // A leak repeats with every instance. A library's once-per-document setup (React's root
+      // listeners) can land late in any test under load, so count only what a second cycle repeats.
+      let left = await cycle();
+      if (left.listeners.length || left.intervals) {
+        const again = await cycle();
+        left = { listeners: left.listeners.filter((k) => again.listeners.includes(k)), intervals: Math.min(left.intervals, again.intervals) };
       }
-      expect(t.listeners.map((l) => `${l.target === document ? "document" : "window"}:${l.type}`)).toEqual([]);
-      expect(t.intervals.size).toBe(0);
+      expect(left.listeners).toEqual([]);
+      expect(left.intervals).toBe(0);
     });
   }
 });
