@@ -13,6 +13,12 @@ describe("format request link", () => {
     expect(url.searchParams.get("body")).toContain("application/x-foo");
   });
 
+  it("names the build that sent it", () => {
+    for (const u of [formatRequestUrl(".foo"), readFailureUrl(".docx", "Word", "bad zip")]) {
+      expect(new URL(u).searchParams.get("body")).toMatch(/^- Omnitext build: \S+ \((web|app)\)$/m);
+    }
+  });
+
   it("still produces a usable link for a file with no extension or type", () => {
     const url = new URL(formatRequestUrl("", undefined));
     expect(url.searchParams.get("title")).toBe("Support unknown files");

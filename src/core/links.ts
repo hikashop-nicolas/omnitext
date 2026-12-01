@@ -1,6 +1,9 @@
 // The project's public home, in one place: the settings dialog links to it, and the binary
 // fallback builds a "please support this format" issue URL from it.
 
+import { BUILD_ID } from "../build-id";
+import { isNative } from "./platform";
+
 export const REPO_URL = "https://github.com/hikashop-nicolas/omnitext";
 
 /**
@@ -23,6 +26,11 @@ export function extensionOf(filename: string): string {
  * can edit or abandon, and the app has no way to submit it.
  */
 /** A problem report for a supported format that failed to read a file; carries the reader's error. */
+/** Which Omnitext sent the report, so an old build can be told apart from a live bug. */
+function buildLine(): string {
+  return `- Omnitext build: ${BUILD_ID} (${isNative() ? "app" : "web"})`;
+}
+
 export function readFailureUrl(ext: string, format: string, message: string, mime?: string): string {
   const title = `Cannot open a ${ext || format} file`;
   const body = [
@@ -31,6 +39,7 @@ export function readFailureUrl(ext: string, format: string, message: string, mim
     `- Extension: ${ext || "(none)"}`,
     `- Type reported by the browser: ${mime || "(none)"}`,
     `- Error: ${message}`,
+    buildLine(),
     ``,
     `Which program made the file, and does it open elsewhere?`,
   ].join("\n");
@@ -46,6 +55,7 @@ export function formatRequestUrl(ext: string, mime?: string): string {
     ``,
     `- Extension: ${ext || "(none)"}`,
     `- Type reported by the browser: ${mime || "(none)"}`,
+    buildLine(),
     ``,
     `What is this file, and what would you want to do with it here?`,
   ].join("\n");
