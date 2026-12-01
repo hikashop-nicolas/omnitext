@@ -100,7 +100,7 @@ hand, since the models are 500 to 800 MB. Re-check both when localml or transfor
 ```
 npm run dev        # Vite dev server
 npm test           # unit + integration tests (Vitest); judge a run by its exit code
-npm run typecheck  # tsc --noEmit
+npm run typecheck  # tsc on src/, then on vite.config.ts and scripts/ (tsconfig.node.json)
 npm run build      # typecheck + production build into dist/ (needs the PDF engine, see below)
 npm run preview    # serve the production build
 npm run bump-libs  # reinstall the in-house libraries at their latest commits, then test

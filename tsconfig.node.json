@@ -1,0 +1,18 @@
+{
+  // The Node side: vite.config.ts and the build scripts, checked as JS where they are JS.
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2023"],
+    "types": ["node"],
+    "allowJs": true,
+    "checkJs": true,
+    "strict": false,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": true
+  },
+  "include": ["vite.config.ts", "scripts/*.mjs", "scripts/fdroid/*.mjs", "scripts/fdroid/*.cjs"]
+}

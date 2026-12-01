@@ -46,6 +46,7 @@ await page.goto(origin, { waitUntil: "domcontentloaded" });
 // version the app would use, from the app's own origin.
 const result = await page.evaluate(
   async (model, device) => {
+    // @ts-ignore: a URL the dev server serves to the page, not a Node module path
     const { pipeline, env } = await import("/node_modules/@huggingface/transformers/dist/transformers.web.js");
     env.allowLocalModels = false;
     try {
