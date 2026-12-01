@@ -204,8 +204,6 @@ export default defineConfig({
       ...craftAliases,
       ...deckAliases,
       ...scanEngineAlias,
-      // The score-PDF sniff alone (no renderer): every .pdf open asks it. tsconfig maps the types.
-      { find: /^scoredit\/sniff$/, replacement: resolve("node_modules/scoredit/dist/formats/sniff.js") },
     ],
   },
   server: { fs: { allow: [".", craftDir] } },
