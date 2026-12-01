@@ -4,7 +4,7 @@ import { describe, it, expect } from "vitest";
 import { zipSync, strToU8 } from "fflate";
 import { FormatRegistry } from "./registries";
 import type { FormatDescriptor } from "./types";
-import { contentFormatFor, sniffFormat, sniffHead } from "./sniff";
+import { contentFormatFor, sniffFormat, sniffHead, sniffOle } from "./sniff";
 import { makeTextFormats } from "../formats/codemirror-formats";
 import { makeViewerFormats, makeGenericViewerFormats } from "../formats/binary-viewers";
 import { blankTemplate } from "../formats/blank-templates";
@@ -32,6 +32,18 @@ function allFormats(): FormatRegistry {
 const formats = allFormats();
 const opened = (bytes: Uint8Array, name: string) => contentFormatFor(bytes, name, formats)?.manifest.id ?? null;
 const bytesOf = (s: string) => Uint8Array.from(s, (c) => c.charCodeAt(0));
+// An OLE compound file whose directory holds a root entry and the named streams.
+function ole(...streams: string[]): Uint8Array {
+  const b = new Uint8Array(1024);
+  b.set([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
+  ["Root Entry", ...streams].forEach((name, i) => {
+    const at = 512 + i * 128;
+    for (let c = 0; c < name.length; c++) b[at + c * 2] = name.charCodeAt(c);
+    b[at + 64] = (name.length + 1) * 2;
+    b[at + 66] = i ? 2 : 5;
+  });
+  return b;
+}
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]);
 
 describe("content sniffing (issue #53)", () => {
@@ -100,5 +112,15 @@ describe("content sniffing (issue #53)", () => {
       expect(formats.byId(id)?.manifest.binary, id).toBe(true);
     }
     expect(sniffFormat(new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1, 2]))).toBe("zip"); // truncated zip
+  });
+
+  it("opens a Word, Excel or Outlook binary by its OLE streams whatever its name (issue #76)", () => {
+    expect(opened(ole("\x01CompObj", "WordDocument", "1Table"), "Ta.bara 2019docx")).toBe("doc");
+    expect(opened(ole("Workbook"), "export.bin")).toBe("xls");
+    expect(opened(ole("Book"), "old")).toBe("xls");
+    expect(opened(ole("__substg1.0_0037001F"), "mail.bin")).toBe("msg");
+    // Password-protected OOXML and unknown OLE files keep the raw view.
+    expect(sniffOle(ole("EncryptionInfo", "EncryptedPackage"))).toBe(null);
+    expect(sniffOle(ole("Contents"))).toBe(null);
   });
 });

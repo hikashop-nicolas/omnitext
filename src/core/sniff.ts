@@ -112,9 +112,31 @@ export function sniffZip(bytes: Uint8Array): string {
   return "zip";
 }
 
+const OLE_STREAMS: [RegExp, string][] = [
+  [/^WordDocument$/, "doc"],
+  [/^(Workbook|Book)$/, "xls"],
+  [/^__substg1\.0_/, "msg"],
+];
+
+/** Which Office binary an OLE compound file is, from its directory entry names (issue #76). */
+export function sniffOle(b: Uint8Array): string | null {
+  // Directory entries are 128 bytes on 128-byte boundaries past the 512-byte header.
+  for (let at = 512; at + 128 <= b.length; at += 128) {
+    const len = b[at + 64]! | (b[at + 65]! << 8);
+    const type = b[at + 66]!;
+    if (len < 4 || len > 64 || len % 2 || (type !== 1 && type !== 2 && type !== 5)) continue;
+    let name = "";
+    for (let i = 0; i < len - 2; i += 2) name += String.fromCharCode(b[at + i]! | (b[at + i + 1]! << 8));
+    if (b[at + len - 2] !== 0 || b[at + len - 1] !== 0) continue;
+    for (const [re, id] of OLE_STREAMS) if (re.test(name)) return id;
+  }
+  return null;
+}
+
 /** Format id from the content: magic number on the head, then zip entries when it starts with PK. */
 export function sniffFormat(bytes: Uint8Array): string | null {
   if (starts(bytes, [0x50, 0x4b, 0x03, 0x04]) || starts(bytes, [0x50, 0x4b, 0x05, 0x06])) return sniffZip(bytes);
+  if (starts(bytes, [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])) return sniffOle(bytes);
   return sniffHead(bytes.subarray(0, 4096)) ?? (looksLikePerfetto(bytes.subarray(0, PERFETTO_SCAN), bytes.length <= PERFETTO_SCAN) ? "perfetto" : null);
 }
 
