@@ -29,6 +29,11 @@ interface HeifImage {
   get_width(): number;
   get_height(): number;
   display(image: ImageData, cb: (data: ImageData | null) => void): void;
+  free(): void;
+}
+interface Heif {
+  HeifDecoder: new () => { decoder: unknown; decode(b: Uint8Array): HeifImage[] };
+  heif_context_free(ctx: unknown): void;
 }
 
 class HeicInstance implements EditorInstance {
@@ -48,9 +53,12 @@ class HeicInstance implements EditorInstance {
   }
 
   private async render(root: HTMLElement, bytes: Uint8Array): Promise<void> {
+    const heif = libheif as unknown as Heif;
+    let decoder: InstanceType<Heif["HeifDecoder"]> | null = null;
+    let images: HeifImage[] = [];
     try {
-      const decoder = new (libheif as { HeifDecoder: new () => { decode(b: Uint8Array): HeifImage[] } }).HeifDecoder();
-      const images = decoder.decode(bytes);
+      decoder = new heif.HeifDecoder();
+      images = decoder.decode(bytes);
       if (!images.length) throw new Error("no image found in container");
       const image = images[0];
       const w = image.get_width();
@@ -72,6 +80,10 @@ class HeicInstance implements EditorInstance {
       m.className = "ot-heic-msg";
       m.textContent = "This image could not be displayed:\n" + ((e as Error)?.message ?? String(e));
       root.appendChild(m);
+    } finally {
+      // The decoder's wasm memory is not garbage collected: release the handles and the context.
+      for (const im of images) im.free();
+      if (decoder?.decoder) heif.heif_context_free(decoder.decoder);
     }
   }
 
