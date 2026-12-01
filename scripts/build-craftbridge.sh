@@ -14,5 +14,7 @@ if [ ! -d "$dir/.git" ]; then
 fi
 git -C "$dir" fetch --quiet origin "$rev"
 git -C "$dir" checkout --quiet --detach "$rev"
+# rustup installs the Rust craftbridge pins (rust-toolchain.toml) on first use; this logs which one builds.
+(cd "$dir" && rustc --version)
 sh "$dir/scripts/build-wasm.sh"
 sh "$dir/scripts/build-deck-wasm.sh"
