@@ -6,10 +6,11 @@ import type { EditorInstance, EditorModule, EditorMountContext } from "../core/t
 
 type ImgData = { imageBase64?: string };
 type CurrentResult = { imageData: ImgData; designState: unknown; hideLoadingSpinner?: () => void };
-type GetCurrentFn = (fileInfo?: unknown, pixelRatio?: number, keepSpinner?: boolean) => CurrentResult;
 interface FilerobotInstanceApi {
   render(extra?: { onClose?: () => void }): void;
   terminate?(): void;
+  // render() swaps any getCurrentImgDataFnRef passed in config for the instance's own ref.
+  getCurrentImgData(fileInfo?: unknown, pixelRatio?: number, keepSpinner?: boolean): CurrentResult | undefined;
 }
 type FilerobotCtor = new (container: HTMLElement, config: Record<string, unknown>) => FilerobotInstanceApi;
 
@@ -21,7 +22,7 @@ const SAVED_TYPE_BY_MIME: Record<string, string> = {
 };
 
 // Hide Filerobot's own Save (Omnitext's Save owns the write-back, reading the edited image
-// via getCurrentImgDataFnRef) and its Close "X" (a no-op here), so there is one Save button
+// via getCurrentImgData) and its Close "X" (a no-op here), so there is one Save button
 // and no dead control. Undo/redo/reset stay. Injected once.
 const STYLE_ID = "ot-filerobot-style";
 function ensureStyle(): void {
@@ -43,7 +44,6 @@ function dataUrlToBytes(dataUrl: string): Uint8Array {
 class FilerobotInstance implements EditorInstance {
   private host: HTMLElement | null = null;
   private editor: FilerobotInstanceApi | null = null;
-  private current: { current: GetCurrentFn | null } = { current: null };
   private srcUrl: string | null = null;
   private savedType = "png";
   private original: Uint8Array = new Uint8Array();
@@ -71,7 +71,6 @@ class FilerobotInstance implements EditorInstance {
         source: this.srcUrl as string,
         defaultSavedImageType: this.savedType,
         defaultSavedImageQuality: 0.92,
-        getCurrentImgDataFnRef: this.current,
         useBackendTranslations: false,
         onModify: () => onChange(),
       });
@@ -88,12 +87,11 @@ class FilerobotInstance implements EditorInstance {
 
   // Export the current edited image. Falls back to the original bytes if the editor is not ready.
   getBytes(): Uint8Array {
-    const fn = this.current.current;
-    if (!fn) return this.original;
+    if (!this.editor) return this.original;
     try {
-      const res = fn(undefined, 1, false);
-      res.hideLoadingSpinner?.();
-      return res.imageData?.imageBase64 ? dataUrlToBytes(res.imageData.imageBase64) : this.original;
+      const res = this.editor.getCurrentImgData(undefined, 1, false);
+      res?.hideLoadingSpinner?.();
+      return res?.imageData?.imageBase64 ? dataUrlToBytes(res.imageData.imageBase64) : this.original;
     } catch {
       return this.original;
     }
