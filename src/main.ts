@@ -2216,6 +2216,7 @@ async function changeEditor(
   const text = session.editor.getText();
   const switchBytes = session.binary ? ((await session.editor.getBytes?.()) ?? null) : null;
   const prevSaved = session.lastSavedText; // keep the on-disk baseline across the switch
+  const prevDirty = session.dirty; // binary edits ride along in switchBytes
   // Edits to a spreadsheet read from an export live in its (kept) sheet editor, not in the text.
   const sheetEdits = session.dirty && !!session.editor.saveConverts?.();
   const prevArchive = session.archive; // keep the archive write-back context across the switch
@@ -2252,6 +2253,8 @@ async function changeEditor(
   if (session.editor && !session.binary) {
     session.lastSavedText = prevSaved;
     session.dirty = sheetEdits || session.editor.getText() !== prevSaved;
+  } else if (session.editor) {
+    session.dirty = prevDirty;
   }
   updateUI();
 }
