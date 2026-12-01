@@ -33,6 +33,8 @@ import { renderWelcome, welcomeWanted, type QuickNew, type RecentView } from "./
 import { forgetRecent, getRecent, listRecent, rememberRecent, type RecentEntry } from "./core/recent-files";
 import { type PaletteEntry } from "./core/palette";
 import { createPalette, shortcutLabel } from "./ui/palette";
+import { trapModalTab } from "./ui/modal";
+import { initNewDialog, type NewChoice } from "./ui/new-dialog";
 import { isQuotaError } from "./core/retention";
 import { SessionStore, type DocSnapshot } from "./core/session-store";
 import { adoptViewButton } from "./editors/own-bar";
@@ -44,8 +46,7 @@ import { state } from "./app/state";
 import { carryOver, dirtyAfterSwitch, type ArchiveContext, type FsHandle, type Session, type SessionCarry, type SessionLinks } from "./app/session";
 import { historyTool } from "./tools/history";
 import { collabTool } from "./tools/collab";
-import { TEXT_FORMAT_TABLE } from "./formats/codemirror-formats";
-import { blankTemplate, BLANK_BINARY_FORMATS, PAPER_FORMATS, type Paper } from "./formats/blank-templates";
+import { blankTemplate, type Paper } from "./formats/blank-templates";
 import { GENERIC_BINARY } from "./core/generic-formats";
 import { applyDom, getLocale, initI18n, t } from "./i18n";
 import { initInstall } from "./install";
@@ -177,17 +178,6 @@ const toolsEl = $("tools");
 const panelEl = $("panel");
 const panelTitleEl = $("panel-title");
 const panelBodyEl = $("panel-body");
-const newDlgEl = $("newdlg");
-const newFormatInput = $<HTMLInputElement>("new-format-input");
-const newFormatList = $<HTMLUListElement>("new-format-list");
-const newFormatOptsEl = $("new-format-opts");
-// A new MuseScore score: scoredit's own form (title, instruments, key, time...), made on demand.
-const newScoreOptsEl = $("new-score-opts");
-let newScoreForm: import("scoredit").NewScoreForm | null = null;
-const newPaperSel = $<HTMLSelectElement>("new-paper");
-const newOrientSel = $<HTMLSelectElement>("new-orientation");
-const newPaginatedChk = $<HTMLInputElement>("new-paginated");
-const newDirectionSel = $<HTMLSelectElement>("new-direction");
 
 // Format is a read-only label for the active document: it is determined by the file's
 // content/extension on open, or chosen up front in the New dialog. Switching the format
@@ -1416,158 +1406,19 @@ function androidBack(): boolean {
 
 // --- new document (format chosen up front) -----------------------------------
 
-// All formats that can be created blank: the curated text/data formats plus the long tail
-// of CodeMirror text formats. Binary formats need real file bytes, so they are excluded.
-interface NewFormatOption {
-  id: string | null;
-  label: string;
-  ext: string;
-  search: string;
-}
-function buildNewFormatOptions(): NewFormatOption[] {
-  const opts: NewFormatOption[] = [{ id: null, label: t("app.plainTextOption"), ext: ".txt", search: "plain text txt" }];
-  const seen = new Set<string>();
-  const add = (id: string, exts: readonly string[]): void => {
-    if (seen.has(id)) return;
-    seen.add(id);
-    opts.push({ id, label: id, ext: exts.join(" "), search: `${id} ${exts.join(" ")}`.toLowerCase() });
-  };
-  const creatableBinary = BLANK_BINARY_FORMATS as readonly string[];
-  for (const f of NEW_FORMATS) {
-    if (f.manifest.binary && !creatableBinary.includes(f.manifest.id)) continue; // binary needs a blank template
-    add(f.manifest.id, f.manifest.extensions ?? []);
-  }
-  for (const f of TEXT_FORMAT_TABLE) add(f.id, f.exts);
-  const [plain, ...rest] = opts;
-  rest.sort((a, b) => a.label.localeCompare(b.label));
-  return [plain!, ...rest];
-}
-
-let newFormatOpts: NewFormatOption[] = [];
-let newFormatSelectedId: string | null = null;
-let newFormatActive = -1; // highlighted index in the rendered list
-
-function renderNewFormatList(query: string): void {
-  const q = query.trim().toLowerCase();
-  const matches = q ? newFormatOpts.filter((o) => o.search.includes(q)) : newFormatOpts;
-  newFormatList.innerHTML = "";
-  if (!matches.length) {
-    const li = document.createElement("li");
-    li.className = "combobox-empty";
-    li.textContent = t("app.noMatches");
-    newFormatList.appendChild(li);
-  } else {
-    matches.forEach((o, i) => {
-      const li = document.createElement("li");
-      li.setAttribute("role", "option");
-      li.dataset.id = o.id ?? "";
-      li.dataset.idx = String(i);
-      li.innerHTML = `${escapeText(o.label)}${o.ext ? `<span class="opt-ext">${escapeText(o.ext)}</span>` : ""}`;
-      li.addEventListener("mousedown", (e) => {
-        e.preventDefault(); // keep focus in the input
-        pickNewFormat(o);
-      });
-      newFormatList.appendChild(li);
-    });
-  }
-  newFormatActive = matches.length ? 0 : -1;
-  highlightNewFormat();
-  newFormatList.hidden = false;
-  newFormatInput.setAttribute("aria-expanded", "true");
-}
-function highlightNewFormat(): void {
-  Array.from(newFormatList.children).forEach((li, i) => li.classList.toggle("active", i === newFormatActive));
-  if (newFormatActive >= 0) (newFormatList.children[newFormatActive] as HTMLElement | undefined)?.scrollIntoView({ block: "nearest" });
-}
-function activeOption(): NewFormatOption | null {
-  const q = newFormatInput.value.trim().toLowerCase();
-  const matches = q ? newFormatOpts.filter((o) => o.search.includes(q)) : newFormatOpts;
-  return newFormatActive >= 0 ? matches[newFormatActive] ?? null : null;
-}
-function pickNewFormat(o: NewFormatOption): void {
-  newFormatSelectedId = o.id;
-  newFormatInput.value = o.id ? `${o.label}${o.ext ? " " + o.ext.split(" ")[0] : ""}` : o.label;
-  newFormatList.hidden = true;
-  newFormatInput.setAttribute("aria-expanded", "false");
-  updateNewFormatOpts();
-}
-// Show the page-size / pagination options only for formats that have a page (docx/odt).
-function updateNewFormatOpts(): void {
-  const id = newFormatSelectedId ?? "";
-  newFormatOptsEl.hidden = !(PAPER_FORMATS as readonly string[]).includes(id);
-  newScoreOptsEl.hidden = id !== "mscz";
-  if (id === "mscz" && !newScoreForm)
-    void import("scoredit").then((m) => {
-      if (newScoreForm) return;
-      newScoreForm = m.createNewScoreForm({ inputClass: "new-opt-select", selectClass: "new-opt-select", labelClass: "combobox-label" });
-      newScoreOptsEl.append(newScoreForm.el);
-    });
-}
-const escapeText = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-
-// Modal focus management: remember what had focus, trap Tab inside the card, restore on close.
-let modalReturnFocus: HTMLElement | null = null;
-function trapModalTab(card: HTMLElement, e: KeyboardEvent): void {
-  if (e.key !== "Tab") return;
-  const f = [...card.querySelectorAll<HTMLElement>('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])')].filter((el) => el.offsetParent !== null);
-  if (!f.length) return;
-  const first = f[0]!;
-  const last = f[f.length - 1]!;
-  const a = document.activeElement;
-  if (e.shiftKey && (a === first || !card.contains(a))) { e.preventDefault(); last.focus(); }
-  else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus(); }
-}
-
 function openNewDialog(): void {
-  modalReturnFocus = document.activeElement as HTMLElement | null;
-  newFormatOpts = buildNewFormatOptions();
-  newFormatSelectedId = null;
-  newFormatInput.value = "";
-  newFormatInput.placeholder = t("app.formatSearch");
-  newFormatList.hidden = true;
-  // seed the per-document options from the global defaults
-  const s = getSettings();
-  newPaperSel.value = s.pageSize;
-  newOrientSel.value = "portrait";
-  newPaginatedChk.checked = s.paginated;
-  newDirectionSel.value = "ltr";
-  newFormatOptsEl.hidden = true;
-  newScoreForm?.el.remove();
-  newScoreForm = null;
-  newScoreOptsEl.hidden = true;
-  newDlgEl.hidden = false;
-  newFormatInput.focus();
-  renderNewFormatList("");
+  newDialog.open();
 }
 
-function closeNewDialog(): void {
-  // A field of the dialog keeps the phone's keyboard up unless it lets go of the focus.
-  if (newDlgEl.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
-  newDlgEl.hidden = true;
-  newFormatList.hidden = true;
-  modalReturnFocus?.focus();
-  modalReturnFocus = null;
-}
-
-async function createNewDocument(): Promise<void> {
-  if (!confirmDiscard()) return;
-  // If the user typed but did not click an option, take the highlighted match.
-  const picked = activeOption();
-  const formatId = newFormatSelectedId ?? picked?.id ?? null;
-  const paper = (newPaperSel.value || "a4") as Paper;
-  const orient = newOrientSel.value === "landscape" ? "landscape" : "portrait";
-  const paginated = newPaginatedChk.checked;
-  const direction = (newDirectionSel.value || "ltr") as "ltr" | "rtl" | "vertical";
-  // A score: made from the form's title, instruments, key, time, tempo and bars.
-  const score = formatId === "mscz" ? await import("scoredit").then((m) => m.newMuseScore((newScoreForm ?? m.createNewScoreForm()).value())) : null;
-  closeNewDialog();
-  if (score) {
+/** Carries out the New dialog's choice. */
+async function createFromDialog(c: NewChoice): Promise<void> {
+  if (c.score) {
     navStack.length = 0;
     updateBackBtn();
-    void mountDoc({ binary: true, bytes: score, filename: null, encoding: { label: "utf-8", bom: false }, formatId: "mscz", editorId: "score", docOptions: {}, created: true });
+    void mountDoc({ binary: true, bytes: c.score, filename: null, encoding: { label: "utf-8", bom: false }, formatId: "mscz", editorId: "score", docOptions: {}, created: true });
     return;
   }
-  await createNew(formatId, { paper, orient, paginated, direction });
+  await createNew(c.formatId, c);
 }
 
 /** Create a blank document of a format (null = plain text) and open it in its editor. */
@@ -2040,39 +1891,7 @@ filenameEl.addEventListener("keydown", (e) => {
     renameDoc();
   }
 });
-$("new-cancel").addEventListener("click", closeNewDialog);
-$("new-create").addEventListener("click", () => void createNewDocument());
-newDlgEl.addEventListener("click", (e) => {
-  if (e.target === newDlgEl) closeNewDialog(); // click the backdrop to dismiss
-});
-newDlgEl.addEventListener("keydown", (e) => trapModalTab(newDlgEl.querySelector(".modal-card") as HTMLElement, e));
-newFormatInput.addEventListener("input", () => {
-  newFormatSelectedId = null; // typing invalidates a prior pick
-  updateNewFormatOpts();
-  renderNewFormatList(newFormatInput.value);
-});
-newFormatInput.addEventListener("focus", () => renderNewFormatList(newFormatInput.value));
-newFormatInput.addEventListener("keydown", (e) => {
-  const count = newFormatList.children.length;
-  if (e.key === "ArrowDown") {
-    e.preventDefault();
-    if (newFormatList.hidden) renderNewFormatList(newFormatInput.value);
-    else if (count) { newFormatActive = (newFormatActive + 1) % count; highlightNewFormat(); }
-  } else if (e.key === "ArrowUp") {
-    e.preventDefault();
-    if (count) { newFormatActive = (newFormatActive - 1 + count) % count; highlightNewFormat(); }
-  } else if (e.key === "Enter") {
-    e.preventDefault();
-    const opt = activeOption();
-    if (opt && !newFormatList.hidden) pickNewFormat(opt);
-    void createNewDocument();
-  } else if (e.key === "Escape") {
-    if (!newFormatList.hidden) { newFormatList.hidden = true; e.stopPropagation(); }
-  }
-});
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !newDlgEl.hidden) closeNewDialog();
-});
+const newDialog = initNewDialog({ formats: NEW_FORMATS, confirmDiscard, create: createFromDialog });
 
 // --- install dialog (…/#install) --------------------------------------------
 initInstall({ trapModalTab, ready: i18nReady });
