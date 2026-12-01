@@ -1,0 +1,122 @@
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+
+// scripts/gen-sw.mjs: which files the worker precaches, and what an update reuses.
+const { canCarry, classify } = await import("../scripts/sw-lib.mjs");
+const { generateSw } = await import("../scripts/gen-sw.mjs");
+
+describe("precache filter", () => {
+  it("leaves the engines and the CJK faces to the network", () => {
+    for (const p of [
+      "assets/pdfcraft_wasm_bg-COrSPoAC.wasm",
+      "assets/deckcraft_wasm_bg-C2y4dtlk.wasm",
+      "assets/BIZUDPGothic-Regular-Cb4pYHWU.ttf",
+      "assets/NanumGothic-Regular-xHXjSUfO.ttf",
+      "assets/OmnitextHans-Regular-CwUUVu26.otf",
+    ]) expect(classify(p), p).toBe("lazy");
+  });
+  it("precaches everything else the app needs", () => {
+    for (const p of ["index.html", "assets/index-abc.js", "assets/Inter-Regular-x.ttf", "assets/geoeditor.impl-x.js", "svgedit/omni.html"]) {
+      expect(classify(p), p).toBe("precache");
+    }
+  });
+  it("skips the worker itself and the screenshots", () => {
+    for (const p of ["sw.js", "shots/a.png", "assets/.DS_Store"]) expect(classify(p), p).toBe("skip");
+  });
+});
+
+describe("carry-over", () => {
+  it("reuses a file whose digest is unchanged, hashed name or not", () => {
+    expect(canCarry("svgedit/a.js", { "svgedit/a.js": "1" }, { "svgedit/a.js": "1" })).toBe(true);
+    expect(canCarry("svgedit/a.js", { "svgedit/a.js": "1" }, { "svgedit/a.js": "2" })).toBe(false);
+    expect(canCarry("svgedit/a.js", {}, { "svgedit/a.js": "1" })).toBe(false);
+  });
+  it("falls back to hashed names only for a cache from before the digests", () => {
+    expect(canCarry("assets/x-1.js", null, {})).toBe(true);
+    expect(canCarry("svgedit/a.js", null, { "svgedit/a.js": "1" })).toBe(false);
+  });
+});
+
+// A fake CacheStorage: one Map per cache, keyed by the path relative to the scope.
+function fakeCaches() {
+  const store = new Map<string, Map<string, Response>>();
+  const key = (r: string | Request) => (typeof r === "string" ? r : new URL(r.url).pathname.slice(1)).replace(/\?.*$/, "");
+  const open = async (name: string) => {
+    if (!store.has(name)) store.set(name, new Map());
+    const c = store.get(name)!;
+    return {
+      match: async (r: string | Request) => c.get(key(r))?.clone(),
+      put: async (r: string | Request, res: Response) => void c.set(key(r), res),
+    };
+  };
+  return { store, api: { open, keys: async () => [...store.keys()], delete: async (n: string) => store.delete(n) } };
+}
+
+/** Runs the generated worker's install handler against a dist folder; returns the fetched paths. */
+async function install(dist: string, caches: ReturnType<typeof fakeCaches>): Promise<string[]> {
+  const fetched: string[] = [];
+  const handlers: Record<string, (e: unknown) => void> = {};
+  const self = { addEventListener: (t: string, fn: (e: unknown) => void) => (handlers[t] = fn), location: { origin: "https://x" } };
+  const fetch = async (url: string) => {
+    fetched.push(url);
+    return new Response(readFileSync(join(dist, url)), { headers: { "Content-Type": "text/plain" } });
+  };
+  new Function("self", "caches", "fetch", readFileSync(join(dist, "sw.js"), "utf8"))(self, caches.api, fetch);
+  let done: Promise<unknown> = Promise.resolve();
+  handlers.install!({ waitUntil: (p: Promise<unknown>) => (done = p) });
+  await done;
+  return fetched.sort();
+}
+
+describe("generated worker", () => {
+  let dir = "";
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  const write = (files: Record<string, string>) => {
+    for (const [p, body] of Object.entries(files)) {
+      mkdirSync(dirname(join(dir, p)), { recursive: true });
+      writeFileSync(join(dir, p), body);
+    }
+  };
+  const deploy1 = {
+    "index.html": '<script type="module" src="./assets/index-1.js"></script><link rel="stylesheet" href="./assets/index-1.css">',
+    "assets/index-1.js": "boot",
+    "assets/index-1.css": "css",
+    "assets/chunk-1.js": "chunk",
+    "assets/deckcraft_wasm_bg-1.wasm": "deck",
+    "assets/BIZUDPGothic-Regular-1.ttf": "font",
+    "svgedit/same.js": "same",
+    "svgedit/changed.js": "old",
+  };
+
+  it("precaches no LAZY file and refetches only what changed", async () => {
+    dir = mkdtempSync(join(tmpdir(), "omnitext-sw-"));
+    write(deploy1);
+    generateSw(dir);
+    const caches = fakeCaches();
+    expect(await install(dir, caches)).toEqual(["assets/chunk-1.js", "assets/index-1.css", "assets/index-1.js", "index.html", "svgedit/changed.js", "svgedit/same.js"]);
+    // The deck engine is used once: the fetch handler caches it like any other request.
+    const [first] = [...caches.store.values()];
+    first!.set("assets/deckcraft_wasm_bg-1.wasm", new Response("deck"));
+
+    write({ "svgedit/changed.js": "new" });
+    generateSw(dir);
+    expect(await install(dir, caches)).toEqual(["assets/index-1.css", "assets/index-1.js", "index.html", "svgedit/changed.js"]);
+    const second = caches.store.get((await caches.api.keys()).at(-1)!)!;
+    expect(await second.get("svgedit/same.js")?.text()).toBe("same");
+    expect(await second.get("assets/deckcraft_wasm_bg-1.wasm")?.text()).toBe("deck");
+    expect(second.has("assets/BIZUDPGothic-Regular-1.ttf")).toBe(false); // never used, never fetched
+  });
+
+  it("reuses only hashed names from a cache made before the digests", async () => {
+    dir = mkdtempSync(join(tmpdir(), "omnitext-sw-"));
+    write(deploy1);
+    generateSw(dir);
+    const caches = fakeCaches();
+    const legacy = await caches.api.open("omnitext-legacy");
+    for (const p of ["assets/chunk-1.js", "svgedit/same.js"]) await legacy.put(p, new Response(deploy1[p as keyof typeof deploy1]));
+    expect(await install(dir, caches)).toEqual(["assets/index-1.css", "assets/index-1.js", "index.html", "svgedit/changed.js", "svgedit/same.js"]);
+  });
+});

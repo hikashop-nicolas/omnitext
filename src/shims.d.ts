@@ -142,3 +142,12 @@ declare module "*/check-recipe.mjs" {
   export function checkRecipe(text: string): string[];
   export function codeFor(versionName: string): number;
 }
+
+// The service worker generator and its per-file decisions (src/sw.test.ts).
+declare module "*/sw-lib.mjs" {
+  export function classify(path: string): "skip" | "lazy" | "precache";
+  export function canCarry(url: string, oldHashes: Record<string, string> | null, newHashes: Record<string, string>): boolean;
+}
+declare module "*/gen-sw.mjs" {
+  export function generateSw(dist: string): { files: string[]; lazy: string[]; hashes: Record<string, string>; version: string; core: string[] };
+}
