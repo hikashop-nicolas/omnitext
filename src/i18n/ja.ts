@@ -142,7 +142,6 @@ const ja: Dict = {
       archive: "アーカイブ",
       pptx: "スライド",
       pptxcraft: "スライド",
-      epub: "書籍",
       aiviewer: "Illustrator",
       binary: "16進",
       dicomviewer: "DICOM",
@@ -1273,6 +1272,8 @@ const ja: Dict = {
     },
     ebook: {
       failed: "この本を表示できませんでした:\n{message}",
+      contents: "目次",
+      position: "本の中の位置",
     },
     email: {
       from: "差出人",

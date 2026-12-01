@@ -236,9 +236,9 @@ stylesheets `index.html` references.
 - **PPTX**: edited on DeckCraft's engine (pptxcraft: slide strip, format panel, insert and tools menus, slideshow with
   transitions and animations, presenter view). Builds without the engine open them in the hex viewer. The plan is in
   `_plans/PPTX_EDITING_PLAN.md`.
-- **EPUB** (read-only): paginated pages via [epub-js](https://github.com/intity/epub-js).
-  MOBI, AZW3 and FB2 (DRM-free only) via
-  [foliate-js](https://github.com/johnfactotum/foliate-js).
+- **EPUB, MOBI, AZW3 and FB2** (read-only, DRM-free only): one reader on
+  [foliate-js](https://github.com/johnfactotum/foliate-js), with contents and a position slider. Book pages get a
+  CSP meta that blocks scripts, since foliate's iframes allow them (src/editors/ebook-harden.ts).
 - **HEIC/HEIF** (read-only): decoded to a canvas
   ([libheif-js](https://github.com/catdad-experiments/libheif-js)).
 - **Camera RAW** (CR2/CR3, NEF, ARW, DNG and friends, read-only): the embedded JPEG preview

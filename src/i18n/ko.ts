@@ -142,7 +142,6 @@ const ko: Dict = {
       archive: "압축 파일",
       pptx: "슬라이드",
       pptxcraft: "슬라이드",
-      epub: "책",
       aiviewer: "Illustrator",
       binary: "16진수",
       dicomviewer: "DICOM",
@@ -1273,6 +1272,8 @@ const ko: Dict = {
     },
     ebook: {
       failed: "이 책을 표시할 수 없습니다:\n{message}",
+      contents: "목차",
+      position: "책 안의 위치",
     },
     email: {
       from: "보낸 사람",

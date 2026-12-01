@@ -144,7 +144,6 @@ const ru: Dict = {
       archive: "Архив",
       pptx: "Слайды",
       pptxcraft: "Слайды",
-      epub: "Книга",
       aiviewer: "Illustrator",
       binary: "HEX",
       dicomviewer: "DICOM",
@@ -1294,6 +1293,8 @@ const ru: Dict = {
     },
     ebook: {
       failed: "Не удалось показать эту книгу:\n{message}",
+      contents: "Содержание",
+      position: "Позиция в книге",
     },
     email: {
       from: "От",

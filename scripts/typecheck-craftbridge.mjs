@@ -17,7 +17,6 @@ const config = {
   compilerOptions: {
     noEmit: true,
     paths: {
-      "@intity/epub-js": [resolve("node_modules/@intity/epub-js/types/index.d.ts")],
       "craftbridge/pdf": [`${dir}/src/pdf/index.ts`],
       "craftbridge/deck": [`${dir}/src/deck/index.ts`],
     },

@@ -141,7 +141,6 @@ const it: Dict = {
       archive: "Archivio",
       pptx: "Diapositive",
       pptxcraft: "Diapositive",
-      epub: "Libro",
       aiviewer: "Illustrator",
       binary: "Esadecimale",
       dicomviewer: "DICOM",
@@ -1271,6 +1270,8 @@ const it: Dict = {
     },
     ebook: {
       failed: "Impossibile visualizzare questo libro:\n{message}",
+      contents: "Indice",
+      position: "Posizione nel libro",
     },
     email: {
       from: "Da",

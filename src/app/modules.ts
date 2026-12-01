@@ -72,7 +72,6 @@ import { traceViewer } from "../editors/traceviewer";
 import { recordsViewer } from "../editors/recordsviewer";
 import { rawViewer } from "../editors/rawviewer";
 import { pptxCraftEditor } from "../editors/pptxcraft";
-import { epubEditor } from "../editors/epub";
 import { pptxFormat } from "../formats/pptx";
 import { epubFormat } from "../formats/epub";
 import { latexFormat } from "../formats/latex";
@@ -232,7 +231,6 @@ export function createEngine(): OmnitextEngine {
   engine.registerEditor(rawViewer);
   engine.registerEditor(profileViewer);
   if (__CRAFT_DECK__) engine.registerEditor(pptxCraftEditor);
-  engine.registerEditor(epubEditor);
   engine.registerEditor(binaryEditor);
   for (const f of NEW_FORMATS) engine.registerFormat(f);
   // Scores scoredit only reads: opened, never created.

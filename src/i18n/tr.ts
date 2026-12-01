@@ -142,7 +142,6 @@ const tr: Dict = {
       archive: "Arşiv",
       pptx: "Slaytlar",
       pptxcraft: "Slaytlar",
-      epub: "Kitap",
       aiviewer: "Illustrator",
       binary: "Onaltılık",
       dicomviewer: "DICOM",
@@ -1273,6 +1272,8 @@ const tr: Dict = {
     },
     ebook: {
       failed: "Bu kitap görüntülenemedi:\n{message}",
+      contents: "İçindekiler",
+      position: "Kitaptaki konum",
     },
     email: {
       from: "Kimden",

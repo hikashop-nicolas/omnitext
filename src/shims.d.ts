@@ -101,8 +101,10 @@ declare module "dicom-parser" {
 }
 
 // "foliate-js/view.js" registers the <foliate-view> custom element as a side effect and
-// ships no types; imported only for that effect.
-declare module "foliate-js/view.js";
+// ships no types; makeBook parses a file into foliate's book object.
+declare module "foliate-js/view.js" {
+  export function makeBook(file: Blob): Promise<unknown>;
+}
 
 // "libheif-js/wasm-bundle" (WASM build of libheif) ships no types; typed loosely.
 declare module "libheif-js/wasm-bundle" {

@@ -234,16 +234,17 @@ export const PAGES = [
     shot: {
       name: "epub",
       caption:
-        "A book open in Omnitext, paginated, with an arrow on each side to turn the page.",
+        "A book open in Omnitext, laid out as pages.",
     },
     formats: ["epub"],
     name: "EPUB book",
     headline: "Read an EPUB in your browser",
     summary: "Open EPUB ebooks and read them page by page, with no reader app and no account.",
-    lead: "Omnitext lays an EPUB out as pages you can turn with the arrows or the keyboard, rendering the book's own styling.",
+    lead: "Omnitext lays an EPUB out as pages you can turn with the buttons, the keyboard or a swipe, rendering the book's own styling.",
     can: [
-      "Turn pages with the on-screen arrows or the arrow keys",
-      "Read on a phone as comfortably as on a desktop",
+      "Turn pages with the buttons, the arrow keys or a swipe",
+      "Jump to a chapter from the contents, or anywhere with the position slider",
+      "Read right-to-left and vertical Japanese books in their own page order, and fixed-layout books as designed",
       "Keep the book on your device: nothing is sent anywhere",
     ],
     note: "Books open for reading. Scripts inside a book never run.",
@@ -1021,8 +1022,8 @@ export const PAGES = [
       "Read Kindle (.mobi, .azw, .azw3) and FictionBook (.fb2) e-books in the browser, page by page, without a reader app.",
     lead: "Not every e-book comes as an EPUB. Omnitext reads the Kindle and FictionBook formats too, laid out as pages rather than dumped as text.",
     can: [
-      "Read page by page, with buttons or the arrow keys",
-      "See how far through the book you are",
+      "Read page by page, with buttons, the arrow keys or a swipe",
+      "Jump to a chapter from the contents, and see how far through the book you are",
       "See the book's title, read from the file itself",
     ],
     note: "Only DRM-free files open: books bought from the Kindle store are locked to Amazon's apps.",

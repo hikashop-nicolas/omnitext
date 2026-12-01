@@ -142,7 +142,6 @@ const en: Dict = {
       archive: "Archive",
       pptx: "Slides",
       pptxcraft: "Slides",
-      epub: "Book",
       aiviewer: "Illustrator",
       binary: "Hex",
       dicomviewer: "DICOM",
@@ -1273,6 +1272,8 @@ const en: Dict = {
     },
     ebook: {
       failed: "This book could not be displayed:\n{message}",
+      contents: "Contents",
+      position: "Position in the book",
     },
     email: {
       from: "From",

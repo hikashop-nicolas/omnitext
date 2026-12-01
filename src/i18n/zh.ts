@@ -145,7 +145,6 @@ const zh: Dict = {
       archive: "压缩包",
       pptx: "幻灯片",
       pptxcraft: "幻灯片",
-      epub: "电子书",
       aiviewer: "Illustrator",
       binary: "十六进制",
       dicomviewer: "DICOM",
@@ -1275,6 +1274,8 @@ const zh: Dict = {
     },
     ebook: {
       failed: "无法显示此书：\n{message}",
+      contents: "目录",
+      position: "在书中的位置",
     },
     email: {
       from: "发件人",
