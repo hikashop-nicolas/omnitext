@@ -39,6 +39,7 @@ import { openingExternal } from "./core/external";
 import { pdfScoreXml } from "./editors/score-pdf";
 import { sheetExportFormatFor } from "./formats/sheet-export";
 import { createEngine, NEW_FORMATS } from "./app/modules";
+import { carryOver, dirtyAfterSwitch, type ArchiveContext, type FsHandle, type Session, type SessionCarry, type SessionLinks } from "./app/session";
 import { historyTool } from "./tools/history";
 import { collabTool } from "./tools/collab";
 import { TEXT_FORMAT_TABLE } from "./formats/codemirror-formats";
@@ -67,11 +68,6 @@ declare global {
     showSaveFilePicker?: (opts?: { suggestedName?: string }) => Promise<FsHandle>;
     omnitextBack?: () => boolean;
   }
-}
-interface FsHandle {
-  name: string;
-  getFile(): Promise<File>;
-  createWritable(): Promise<{ write(data: Uint8Array): Promise<void>; close(): Promise<void> }>;
 }
 
 // --- engine + module registration (descriptors only; impls load on demand) ----
@@ -107,48 +103,6 @@ function savePrefs(): void {
 }
 
 // --- session state -----------------------------------------------------------
-
-interface Session {
-  id: string;
-  uri: string | null;
-  filename: string | null;
-  formatId: string | null;
-  encoding: TextEncoding;
-  editor: EditorInstance | null;
-  editorId: string | null;
-  fileHandle: FsHandle | null;
-  lastSavedText: string;
-  dirty: boolean;
-  binary: boolean;
-  mime: string | null;
-  readOnly: boolean;
-  /** Nothing this surface holds belongs on paper: the app hides Print. */
-  unprintable: boolean;
-  /** The original .gz filename when the document was opened from a gzip wrapper:
-      saving re-compresses and writes back under this name. */
-  gzipName: string | null;
-  /** Text documents: the original bytes, kept so "reopen with encoding" can re-decode. */
-  srcBytes: ArrayBuffer | null;
-  /** The on-disk Blob/File when the document was opened without loading its bytes (large
-      media/archives). Lets the archive viewer stream, and drill-in/back reuse the source. */
-  blob: Blob | null;
-  /** Text documents: the dominant line ending in the opened file (shown in the status bar). */
-  lineEnding?: LineEnding;
-  /** Android: the picked document's content:// URI, and whether Save may write back to it. */
-  nativeUri?: string | null;
-  nativeWritable?: boolean;
-  /** Set when this document is an entry opened from an archive: saving writes back into it. */
-  archive?: ArchiveContext;
-  /** The user agreed to save although the format drops part of the document (editor saveWarnings). */
-  lossAccepted?: boolean;
-}
-
-interface ArchiveContext {
-  archiveBlob: Blob; // the current archive as a Blob (materialized to bytes only on save-back)
-  path: string; // this entry's path inside the archive
-  parentName: string; // the archive's filename (for saving)
-  parentHandle: FsHandle | null; // the archive's file handle, for in-place save on the web
-}
 
 // Back navigation: opening an archive entry pushes the archive here so a back button returns.
 interface NavSnapshot {
@@ -358,8 +312,14 @@ interface MountOpts {
   fallbackMount?: boolean;
   /** Internal: why the fallback was needed (the format that failed and its error). */
   readFailure?: { format: string; message: string };
-  /** A view switch within the same document (keeps other editors alive for undo). */
-  isSwitch?: boolean;
+  /** A view switch within the same document (keeps other editors alive for undo): what it keeps. */
+  carry?: SessionCarry;
+  /** Where the document saves back to (archive entry, Android document). */
+  links?: SessionLinks;
+  /** The session id to restore under (crash recovery). */
+  sessionId?: string;
+  /** Opens as unsaved work. */
+  startDirty?: boolean;
   /** Per-document editor options chosen at creation (e.g. richdoc pagination). */
   docOptions?: { paginated?: boolean };
   /** Remount even when a cached editor of the same id could be reused (theme change). */
@@ -374,7 +334,9 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
   const seq = ++openSeq;
   const superseded = (): boolean => seq !== openSeq;
   const binary = !!opts.binary;
-  if (!opts.isSwitch) beginLoading(opts.filename ?? null);
+  const carry = opts.carry;
+  const isSwitch = !!carry;
+  if (!isSwitch) beginLoading(opts.filename ?? null);
   const text = opts.text ?? "";
   const bytes = opts.bytes ?? null;
 
@@ -389,7 +351,7 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
     descriptor = hit?.descriptor ?? null;
   }
   // An archive of traces opens on one timeline; the archive list stays one switch away.
-  if (descriptor?.manifest.nativeEditor === "archive" && !opts.isSwitch && !opts.editorId && (opts.blob || bytes)) {
+  if (descriptor?.manifest.nativeEditor === "archive" && !isSwitch && !opts.editorId && (opts.blob || bytes)) {
     descriptor = (await traceArchiveFormat(engine.formats, opts.blob ?? new Blob([bytes as BlobPart]), opts.filename ?? "")) ?? descriptor;
     if (superseded()) return false;
   }
@@ -441,7 +403,6 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
     chosen = { editor: fallback, view: "text", reason: "fallback" };
     editorModule = await fallback.load();
   }
-  const isSwitch = !!opts.isSwitch;
   // The editor parses its document synchronously inside mount(), so a timer cannot fire during
   // it: for anything sizeable, put the indicator on screen before starting.
   const size = bytes?.length ?? opts.blob?.size ?? text.length;
@@ -505,7 +466,7 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
   const previous = session;
   if (freshDoc && previous?.editor && previous.id) void store.remove(previous.id).catch(() => undefined);
   session = {
-    id: freshDoc ? crypto.randomUUID() : (previous?.id ?? crypto.randomUUID()),
+    id: opts.sessionId ?? carry?.id ?? (freshDoc ? crypto.randomUUID() : (previous?.id ?? crypto.randomUUID())),
     uri: opts.uri ?? null,
     filename: opts.filename,
     formatId,
@@ -519,11 +480,13 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
     mime: opts.mime ?? descriptor?.manifest.mimeTypes?.[0] ?? null,
     readOnly: !!chosen.editor.manifest.readOnly || !!descriptor?.manifest.readOnly,
     unprintable: !!chosen.editor.manifest.unprintable,
-    gzipName: opts.gzipName ?? (opts.isSwitch ? (session?.gzipName ?? null) : null),
-    srcBytes: opts.srcBytes ?? (opts.isSwitch ? (session?.srcBytes ?? null) : null),
-    blob: opts.blob ?? (opts.isSwitch ? (session?.blob ?? null) : null),
-    nativeUri: opts.isSwitch ? (session?.nativeUri ?? null) : null,
-    nativeWritable: opts.isSwitch ? !!session?.nativeWritable : false,
+    gzipName: opts.gzipName ?? carry?.gzipName ?? null,
+    srcBytes: opts.srcBytes ?? carry?.srcBytes ?? null,
+    blob: opts.blob ?? carry?.blob ?? null,
+    nativeUri: opts.links?.nativeUri ?? carry?.nativeUri ?? null,
+    nativeWritable: opts.links?.nativeWritable ?? carry?.nativeWritable ?? false,
+    archive: opts.links?.archive ?? carry?.archive,
+    lossAccepted: carry?.lossAccepted,
   };
   // The opened file's line ending, for the status-bar indicator (text documents only).
   if (!binary) {
@@ -584,6 +547,12 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
       return true;
     }
   }
+  // A switch shows the same content but must not pretend it is saved.
+  if (carry) {
+    if (!binary) session.lastSavedText = carry.lastSavedText;
+    session.dirty = dirtyAfterSwitch(carry, binary, binary ? "" : instance.getText());
+  }
+  if (opts.startDirty) session.dirty = true;
   endLoading();
   const starting =
     !isSwitch &&
@@ -675,7 +644,7 @@ const mediaFormatForFile = (name: string, mime?: string): string | null => media
 // Open a File from disk. Archives and media stream from the Blob (listed / played on demand
 // without loading the whole file); everything else reads its bytes as before.
 // False when a later open superseded this one (see mountDoc).
-async function openLocalFile(file: File, scheme: string, handle: FsHandle | null): Promise<boolean> {
+async function openLocalFile(file: File, scheme: string, handle: FsHandle | null, links?: SessionLinks): Promise<boolean> {
   const streamFormat = streamFormatFor(engine.formats, file.name, file.type);
   if (streamFormat) {
     return mountDoc({
@@ -687,14 +656,15 @@ async function openLocalFile(file: File, scheme: string, handle: FsHandle | null
       uri: `${scheme}://${file.name}`,
       fileHandle: handle,
       mime: file.type || undefined,
+      links,
     });
   }
-  return openBuffer(await file.arrayBuffer(), file.name, scheme, handle, file.type);
+  return openBuffer(await file.arrayBuffer(), file.name, scheme, handle, file.type, null, links);
 }
 
 /** Opens a score PDF in the score editor (mountDoc's result); null (with a notice when reading
  *  failed) when it is not one. */
-async function openScorePdf(buffer: ArrayBuffer, filename: string, scheme: string, handle: FsHandle | null, mime?: string): Promise<boolean | null> {
+async function openScorePdf(buffer: ArrayBuffer, filename: string, scheme: string, handle: FsHandle | null, mime?: string, links?: SessionLinks): Promise<boolean | null> {
   const bytes = new Uint8Array(buffer);
   // The light sniff first: the full library is 2 MB, and most PDFs are not scores.
   const sniff = await import("scoredit/sniff").catch(() => null);
@@ -711,7 +681,7 @@ async function openScorePdf(buffer: ArrayBuffer, filename: string, scheme: strin
     return null;
   }
   pdfScoreXml.set(buffer, xml);
-  return mountDoc({ bytes, binary: true, formatId: "score-pdf", filename, encoding: { label: "binary", bom: false }, uri: `${scheme}://${filename}`, fileHandle: handle, mime });
+  return mountDoc({ bytes, binary: true, formatId: "score-pdf", filename, encoding: { label: "binary", bom: false }, uri: `${scheme}://${filename}`, fileHandle: handle, mime, links });
 }
 
 async function openBuffer(
@@ -721,23 +691,24 @@ async function openBuffer(
   handle: FsHandle | null,
   mime?: string,
   gzipName: string | null = null,
+  links?: SessionLinks,
 ): Promise<boolean> {
   // Opening a fresh file (anything but drilling into an archive entry) is a new nav root.
   if (scheme !== "archive") {
     navStack.length = 0;
     updateBackBtn();
   }
-  return runOpenDecision(routeOpen(buffer, filename, mime, engine.formats), { buffer, filename, scheme, handle, gzipName });
+  return runOpenDecision(routeOpen(buffer, filename, mime, engine.formats), { buffer, filename, scheme, handle, gzipName, links });
 }
 
 /** Carries out routeOpen's decision. */
 async function runOpenDecision(
   decision: OpenDecision,
-  src: { buffer: ArrayBuffer; filename: string; scheme: string; handle: FsHandle | null; gzipName: string | null },
+  src: { buffer: ArrayBuffer; filename: string; scheme: string; handle: FsHandle | null; gzipName: string | null; links?: SessionLinks | undefined },
 ): Promise<boolean> {
-  const { buffer, filename, scheme, handle, gzipName } = src;
+  const { buffer, filename, scheme, handle, gzipName, links } = src;
   if (decision.scorePdf) {
-    const score = await openScorePdf(buffer, filename, scheme, handle, decision.scorePdf.mime);
+    const score = await openScorePdf(buffer, filename, scheme, handle, decision.scorePdf.mime, links);
     if (score !== null) return score;
   }
   const route = decision.route;
@@ -753,7 +724,7 @@ async function runOpenDecision(
     }
     try {
       const innerBuf = inner.buffer.slice(inner.byteOffset, inner.byteOffset + inner.byteLength) as ArrayBuffer;
-      return await openBuffer(innerBuf, route.innerName, scheme, handle, undefined, filename);
+      return await openBuffer(innerBuf, route.innerName, scheme, handle, undefined, filename, links);
     } catch (e) {
       console.error("gunzip failed", e);
       return runOpenDecision(route.orElse, src);
@@ -770,6 +741,7 @@ async function runOpenDecision(
       fileHandle: handle,
       mime: route.mime,
       gzipName: route.keepGzipName ? gzipName : null,
+      links,
     });
     if (mounted && route.tooLargeForText) setStatus(t("status.tooLargeForText"));
     return mounted;
@@ -786,6 +758,7 @@ async function runOpenDecision(
     fileHandle: handle,
     gzipName,
     srcBytes: buffer,
+    links,
   });
   if (mounted && decoded.lossyOnSave) setStatus(t("status.encodingUtf8"));
   return mounted;
@@ -1071,14 +1044,14 @@ const i18nReady = initI18n();
  * they cancelled, so the document stays dirty instead of being called saved.
  */
 let askingWhereToSave = false;
-async function saveAsNative(bytes: Uint8Array, name: string): Promise<boolean> {
+async function saveAsNative(s: Session, bytes: Uint8Array, name: string): Promise<boolean> {
   // A second Save while the sheet is open would open a second one, and the document it
   // created would be left empty.
   if (askingWhereToSave) return false;
   let picked: PickedDocument | null = null;
   try {
     askingWhereToSave = true;
-    const desc = session?.formatId ? engine.formats.byId(session.formatId) : null;
+    const desc = s.formatId ? engine.formats.byId(s.formatId) : null;
     picked = await createDocumentNative(name, desc?.manifest.mimeTypes?.[0] || "application/octet-stream");
   } catch (e) {
     // An older app build has no document creator: the share sheet is all there is.
@@ -1095,25 +1068,25 @@ async function saveAsNative(bytes: Uint8Array, name: string): Promise<boolean> {
     void deleteDocumentNative(picked.uri);
     throw e;
   }
-  if (session) {
-    session.nativeUri = picked.uri;
-    session.nativeWritable = true;
-    session.filename = picked.name;
-  }
+  s.nativeUri = picked.uri;
+  s.nativeWritable = true;
+  s.filename = picked.name;
   void rememberRecent({ kind: "android", name: picked.name, uri: picked.uri, key: picked.key });
   return true;
 }
 
 async function saveFile(): Promise<void> {
-  if (!session?.editor) return;
-  const convert = session.editor.saveConverts?.() ?? null;
+  // The session this save is for, whatever opens while it awaits.
+  const s = session;
+  if (!s?.editor) return;
+  const convert = s.editor.saveConverts?.() ?? null;
   if (convert) {
     await saveConverted(convert);
     return;
   }
   if (!confirmLossySave()) return;
-  if (session.archive) {
-    await saveIntoArchive(session.archive);
+  if (s.archive) {
+    await saveIntoArchive(s.archive);
     return;
   }
 
@@ -1122,9 +1095,9 @@ async function saveFile(): Promise<void> {
   // there. Asked before the document is serialized, because the picker needs the click and
   // serializing a large document can outlast it.
   let chosen: FsHandle | null = null;
-  if (!isNative() && !session.fileHandle?.createWritable && window.showSaveFilePicker) {
+  if (!isNative() && !s.fileHandle?.createWritable && window.showSaveFilePicker) {
     try {
-      chosen = await window.showSaveFilePicker({ suggestedName: session.filename || suggestedName() });
+      chosen = await window.showSaveFilePicker({ suggestedName: s.filename || suggestedName() });
     } catch (e) {
       if ((e as DOMException)?.name === "AbortError") return; // dismissed: not a save
       console.error("save-as picker failed, falling back to a download", e);
@@ -1137,57 +1110,57 @@ async function saveFile(): Promise<void> {
   let savedText = "";
   try {
     let bytes: Uint8Array;
-    if (session.binary) {
-      const b = await session.editor.getBytes?.();
+    if (s.binary) {
+      const b = await s.editor.getBytes?.();
       if (!b) {
         engine.notificationSink.error(t("notify.cannotSave"));
         return;
       }
       bytes = b;
     } else {
-      savedText = session.editor.getText();
+      savedText = s.editor.getText();
       const ctx = await engine.events.runHook("beforeSave", {
-        sessionId: session.id,
+        sessionId: s.id,
         text: savedText,
         cancel: false,
       });
       if (ctx.cancel) return;
-      bytes = encodeText(savedText, session.encoding);
+      bytes = encodeText(savedText, s.encoding);
     }
 
     // A document that never had a name: ask for one (with the format's extension), so a
     // new DOCX/XLSX/PDF doesn't download binary bytes as "untitled.txt".
     // Both save sheets ask for the name themselves, so the prompt is for neither.
-    const willAskNatively = (isNative() && !(session.nativeUri && session.nativeWritable)) || !!chosen;
-    if (!session.filename) {
+    const willAskNatively = (isNative() && !(s.nativeUri && s.nativeWritable)) || !!chosen;
+    if (!s.filename) {
       if (willAskNatively) {
-        session.filename = suggestedName();
+        s.filename = suggestedName();
       } else {
         const input = window.prompt(t("app.saveAsPrompt"), suggestedName());
         if (input === null) return; // cancelled: don't save
-        session.filename = input.trim() || suggestedName();
+        s.filename = input.trim() || suggestedName();
       }
       updateUI();
     }
-    let name = session.filename;
-    if (session.gzipName) {
+    let name = s.filename;
+    if (s.gzipName) {
       // Opened from a gzip wrapper: write back compressed, under the original .gz name.
       bytes = await gzipAsync(bytes);
-      name = session.gzipName;
+      name = s.gzipName;
     }
-    const handle = session.fileHandle;
+    const handle = s.fileHandle;
     if (isNative()) {
       // A document opened with a write grant is saved in place. Anything else (a new
       // document, a read-only provider, a file manager that granted only reading) asks
       // where to put it, and saves in place from then on.
-      if (session.nativeUri && session.nativeWritable) {
+      if (s.nativeUri && s.nativeWritable) {
         try {
-          await writeDocumentNative(session.nativeUri, bytes);
+          await writeDocumentNative(s.nativeUri, bytes);
         } catch (e) {
           console.error("write-back failed, asking for a destination instead", e);
-          if (!(await saveAsNative(bytes, name))) return;
+          if (!(await saveAsNative(s, bytes, name))) return;
         }
-      } else if (!(await saveAsNative(bytes, name))) {
+      } else if (!(await saveAsNative(s, bytes, name))) {
         return;
       }
     } else if (chosen || handle?.createWritable) {
@@ -1196,8 +1169,8 @@ async function saveFile(): Promise<void> {
       await w.write(bytes);
       await w.close();
       if (chosen) {
-        session.fileHandle = chosen as unknown as FsHandle;
-        session.filename = chosen.name;
+        s.fileHandle = chosen as unknown as FsHandle;
+        s.filename = chosen.name;
         void rememberRecent({ kind: "handle", name: chosen.name, handle: chosen });
       }
     } else {
@@ -1209,11 +1182,12 @@ async function saveFile(): Promise<void> {
     return;
   }
 
-  if (!session.binary) session.lastSavedText = savedText;
-  session.dirty = false;
+  if (!s.binary) s.lastSavedText = savedText;
+  s.dirty = false;
+  engine.events.emit("documentSaved", { sessionId: s.id, uri: s.uri ?? "download" });
+  if (s !== session) return; // another document is on screen now
   scheduleAutosave(); // now clean: drops the recovery snapshot through the same queue as a save
   updateUI();
-  engine.events.emit("documentSaved", { sessionId: session.id, uri: session.uri ?? "download" });
   setStatus(t("status.saved"));
 }
 
@@ -1266,10 +1240,9 @@ async function saveConverted(target: { ext: string; mime: string; notice: string
   }
   const savedName = picked?.name ?? chosen?.name ?? name;
   const copy = bytes.slice();
-  const reopened = await openBuffer(copy.buffer as ArrayBuffer, savedName, chosen ? "fs" : "upload", chosen, target.mime);
-  if (reopened && picked && session) {
-    session.nativeUri = picked.uri;
-    session.nativeWritable = true;
+  const links = picked ? { nativeUri: picked.uri, nativeWritable: true } : undefined;
+  const reopened = await openBuffer(copy.buffer as ArrayBuffer, savedName, chosen ? "fs" : "upload", chosen, target.mime, null, links);
+  if (reopened && picked) {
     void rememberRecent({ kind: "android", name: picked.name, uri: picked.uri, key: picked.key });
   } else if (chosen) {
     void rememberRecent({ kind: "handle", name: chosen.name, handle: chosen });
@@ -1750,11 +1723,7 @@ async function refreshWelcomeRecent(): Promise<void> {
 }
 
 async function openPicked(picked: PickedDocument, opts: { source?: string; remember?: boolean } = {}): Promise<void> {
-  const opened = await openLocalFile(picked.file, opts.source ?? "content", null);
-  if (opened && session) {
-    session.nativeUri = picked.uri;
-    session.nativeWritable = picked.writable;
-  }
+  await openLocalFile(picked.file, opts.source ?? "content", null, { nativeUri: picked.uri, nativeWritable: picked.writable });
   // A grant that dies with this run would leave a recent entry that cannot be reopened.
   if (opts.remember !== false) {
     void rememberRecent({ kind: "android", name: picked.name, uri: picked.uri, key: picked.key });
@@ -1816,11 +1785,7 @@ async function changeEditor(
   const text = session.editor.getText();
   const switchBytes = session.binary ? ((await session.editor.getBytes?.()) ?? null) : null;
   if (session !== from) return; // another document opened meanwhile
-  const prevSaved = session.lastSavedText; // keep the on-disk baseline across the switch
-  const prevDirty = session.dirty; // binary edits ride along in switchBytes
-  // Edits to a spreadsheet read from an export live in its (kept) sheet editor, not in the text.
-  const sheetEdits = session.dirty && !!session.editor.saveConverts?.();
-  const prevArchive = session.archive; // keep the archive write-back context across the switch
+  const carry = carryOver(from);
   const ctx = await engine.events.runHook("willChangeEditor", {
     sessionId: session.id,
     toEditor: editorId,
@@ -1844,20 +1809,10 @@ async function changeEditor(
     fileHandle: session.fileHandle,
     formatId: session.formatId,
     editorId,
-    isSwitch: true,
+    carry,
     forceFresh: opts.force,
   });
-  if (!switched || !session) return;
-  session.archive = prevArchive;
-  // A view switch carries the current content over, but must not pretend it is saved:
-  // restore the on-disk baseline and recompute dirty against it.
-  if (session.editor && !session.binary) {
-    session.lastSavedText = prevSaved;
-    session.dirty = sheetEdits || session.editor.getText() !== prevSaved;
-  } else if (session.editor) {
-    session.dirty = prevDirty;
-  }
-  updateUI();
+  if (switched) updateUI();
 }
 
 // --- wire up -----------------------------------------------------------------
@@ -2511,8 +2466,7 @@ const workspace: Workspace = {
         });
         updateBackBtn();
       }
-      const opened = await openBuffer(buf, name, "archive", null, mime);
-      if (opened && archive && session) session.archive = archive;
+      await openBuffer(buf, name, "archive", null, mime, null, archive ? { archive } : undefined);
     })();
   },
   // An editor produced a derived document (e.g. sheetedit's CSV-to-XLSX conversion).
@@ -2708,24 +2662,17 @@ async function start(): Promise<void> {
   startupDone = true;
 }
 
-/** Recovered work from a picked Android document still saves back to that document. */
-function keepNativeLink(last: DocSnapshot): void {
-  if (!session || !last.nativeUri) return;
-  session.nativeUri = last.nativeUri;
-  session.nativeWritable = !!last.nativeWritable;
-  session.dirty = true; // it is unsaved work by definition, or it would not have been kept
-  updateUI();
-}
-
 /** Put the crash-recovery snapshot back on screen; false if there was nothing to restore. */
 async function mountRecovered(last: DocSnapshot): Promise<boolean> {
   // A recovered read-only viewer (media/image/archive) has nothing to restore; skip it
   // so it does not auto-reopen a large file that collides with the users own open.
   const recDesc = last.formatId ? engine.formats.byId(last.formatId) : null;
   const recReadOnly = !!(recDesc && engine.resolve(recDesc)?.editor?.manifest?.readOnly);
+  // Recovered work from a picked Android document still saves back to that document, and is
+  // unsaved by definition, or it would not have been kept.
+  const native = last.nativeUri ? { links: { nativeUri: last.nativeUri, nativeWritable: !!last.nativeWritable }, startDirty: true } : {};
   if (last.binary && last.bytes?.length && !recReadOnly) {
-    session = { id: last.id } as Session;
-    if (await mountDoc({
+    await mountDoc({
       bytes: last.bytes,
       binary: true,
       filename: last.filename,
@@ -2734,19 +2681,22 @@ async function mountRecovered(last: DocSnapshot): Promise<boolean> {
       formatId: last.formatId,
       mime: last.mime,
       recovered: true,
-    })) keepNativeLink(last);
+      sessionId: last.id,
+      ...native,
+    });
     return true;
   }
   if (last.text) {
-    session = { id: last.id } as Session;
-    if (await mountDoc({
+    await mountDoc({
       text: last.text,
       filename: last.filename,
       encoding: last.encoding,
       uri: last.uri,
       formatId: last.formatId,
       recovered: true,
-    })) keepNativeLink(last);
+      sessionId: last.id,
+      ...native,
+    });
     return true;
   }
   return false;
