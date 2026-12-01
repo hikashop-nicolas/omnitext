@@ -59,6 +59,7 @@ class SqliteInstance implements EditorInstance {
   private grid: HTMLElement | null = null;
   private note: HTMLElement | null = null;
   private activeBtn: HTMLElement | null = null;
+  private disposed = false;
 
   mount(container: HTMLElement, ctx: EditorMountContext): void {
     ensureStyles();
@@ -76,6 +77,7 @@ class SqliteInstance implements EditorInstance {
   private async render(root: HTMLElement, bytes: Uint8Array): Promise<void> {
     try {
       const SQL = await loadSql();
+      if (this.disposed) return; // closed while the engine loaded: opening now would leak the db
       this.db = new SQL.Database(bytes);
       const tables = this.db.exec(
         "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
@@ -210,6 +212,7 @@ class SqliteInstance implements EditorInstance {
   }
   focus(): void {}
   dispose(): void {
+    this.disposed = true;
     this.db?.close();
     this.db = null;
     this.root?.remove();
