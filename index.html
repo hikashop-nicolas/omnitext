@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <!-- Only object-src: a fuller policy would also bind the user HTML and EPUB frames, which inherit it. -->
+    <meta http-equiv="Content-Security-Policy" content="object-src 'none'" />
     <script>
       // Apply the persisted theme before first paint (no flash of the wrong palette).
       try {
