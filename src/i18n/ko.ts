@@ -1274,6 +1274,9 @@ const ko: Dict = {
       failed: "이 책을 표시할 수 없습니다:\n{message}",
       contents: "목차",
       position: "책 안의 위치",
+      textSize: "글자 크기",
+      smaller: "글자 작게",
+      larger: "글자 크게",
     },
     email: {
       from: "보낸 사람",

@@ -1272,6 +1272,9 @@ const it: Dict = {
       failed: "Impossibile visualizzare questo libro:\n{message}",
       contents: "Indice",
       position: "Posizione nel libro",
+      textSize: "Dimensione del testo",
+      smaller: "Testo più piccolo",
+      larger: "Testo più grande",
     },
     email: {
       from: "Da",

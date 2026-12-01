@@ -1274,6 +1274,9 @@ const tr: Dict = {
       failed: "Bu kitap görüntülenemedi:\n{message}",
       contents: "İçindekiler",
       position: "Kitaptaki konum",
+      textSize: "Yazı boyutu",
+      smaller: "Daha küçük yazı",
+      larger: "Daha büyük yazı",
     },
     email: {
       from: "Kimden",

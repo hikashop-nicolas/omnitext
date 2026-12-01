@@ -1276,6 +1276,9 @@ const zh: Dict = {
       failed: "无法显示此书：\n{message}",
       contents: "目录",
       position: "在书中的位置",
+      textSize: "文字大小",
+      smaller: "缩小文字",
+      larger: "放大文字",
     },
     email: {
       from: "发件人",

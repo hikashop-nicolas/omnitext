@@ -1274,6 +1274,9 @@ const en: Dict = {
       failed: "This book could not be displayed:\n{message}",
       contents: "Contents",
       position: "Position in the book",
+      textSize: "Text size",
+      smaller: "Smaller text",
+      larger: "Larger text",
     },
     email: {
       from: "From",

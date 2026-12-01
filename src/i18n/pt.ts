@@ -1272,6 +1272,9 @@ const pt: Dict = {
       failed: "Não foi possível exibir este livro:\n{message}",
       contents: "Sumário",
       position: "Posição no livro",
+      textSize: "Tamanho do texto",
+      smaller: "Texto menor",
+      larger: "Texto maior",
     },
     email: {
       from: "De",

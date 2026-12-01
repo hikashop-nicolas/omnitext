@@ -1295,6 +1295,9 @@ const ru: Dict = {
       failed: "Не удалось показать эту книгу:\n{message}",
       contents: "Содержание",
       position: "Позиция в книге",
+      textSize: "Размер текста",
+      smaller: "Мельче",
+      larger: "Крупнее",
     },
     email: {
       from: "От",

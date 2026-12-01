@@ -2,6 +2,7 @@ import { makeBook } from "foliate-js/view.js";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
 import { injectStyle } from "./ui/dom";
 import { hardenSections } from "./ebook-harden";
+import { bookKey, loadPosition, loadTextSize, savePosition, saveTextSize, stepTextSize } from "./ebook-prefs";
 import { t } from "../i18n";
 
 // Read-only book reader for EPUB, MOBI, AZW3/KF8 and FB2, built on foliate-js: it paginates
@@ -16,18 +17,19 @@ interface TocItem {
   subitems?: TocItem[];
 }
 interface Book {
-  metadata?: { title?: unknown };
+  metadata?: { title?: unknown; identifier?: unknown };
   toc?: TocItem[];
   dir?: string;
   sections?: { load?: () => string | Promise<string>; unload?: () => void }[];
 }
 interface Relocate {
   fraction?: number;
+  cfi?: string;
   tocItem?: { label?: string; href?: string };
 }
 interface FoliateView extends HTMLElement {
   open(book: Book | Blob): Promise<void>;
-  init(opts: { showTextStart?: boolean }): Promise<void>;
+  init(opts: { lastLocation?: string; showTextStart?: boolean }): Promise<void>;
   goTo(href: string): Promise<unknown>;
   goToFraction(frac: number): Promise<void>;
   next(): Promise<void>;
@@ -67,15 +69,22 @@ function ensureStyles(): void {
     .ot-ebook-toc a { display:block; padding:6px 14px; color:inherit; text-decoration:none; cursor:pointer; }
     .ot-ebook-toc a:hover, .ot-ebook-toc a:focus-visible { background:var(--surface-hover, rgba(127,127,127,.15)); }
     .ot-ebook-toc a[aria-current="true"] { font-weight:600; color:var(--accent, #4f46e5); }
+    .ot-ebook-size { position:absolute; right:10px; bottom:47px; z-index:6; display:flex; align-items:center; gap:6px;
+      padding:6px; background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:6px;
+      box-shadow:0 4px 16px rgba(0,0,0,.2); font:13px system-ui, sans-serif; }
+    .ot-ebook-size[hidden] { display:none; }
+    .ot-ebook-size button { border:1px solid var(--border); border-radius:4px; background:var(--surface); color:var(--text);
+      cursor:pointer; font:14px system-ui; min-width:36px; padding:3px 8px; }
+    .ot-ebook-size output { min-width:3.5em; text-align:center; font-variant-numeric:tabular-nums; }
     .ot-ebook-msg { margin:auto; color:var(--muted); font:14px system-ui, sans-serif; padding:24px;
       text-align:center; white-space:pre-wrap; }
   `);
 }
 
 /** Book-page CSS: follow the document-page palette and keep long lines readable. */
-function pageCss(dark: boolean): string {
+function pageCss(dark: boolean, size: number): string {
   return `
-    html { color-scheme: ${dark ? "dark" : "light"}; }
+    html { color-scheme: ${dark ? "dark" : "light"}; ${size !== 100 ? `font-size: ${size}% !important;` : ""} }
     ${dark ? "a:link { color: #8ab4f8; }" : ""}
     pre { white-space: pre-wrap !important; }
   `;
@@ -177,13 +186,42 @@ class EbookInstance implements EditorInstance {
     slider.addEventListener("change", () => void view.goToFraction(Number(slider.value) / 1000));
     const pct = document.createElement("span");
     pct.className = "ot-ebook-pct";
+    // Text size, for reflowable books only (shown once the book says which it is).
+    const dark = document.documentElement.dataset.docCanvas === "dark";
+    let size = loadTextSize();
+    const sizePanel = document.createElement("div");
+    sizePanel.className = "ot-ebook-size";
+    sizePanel.hidden = true;
+    sizePanel.setAttribute("role", "group");
+    sizePanel.setAttribute("aria-label", t("viewers.ebook.textSize"));
+    const sizeOut = document.createElement("output");
+    const applySize = (next: number): void => {
+      size = next;
+      saveTextSize(size);
+      sizeOut.textContent = `${size}%`;
+      view.renderer?.setStyles?.(pageCss(dark, size));
+    };
+    sizeOut.textContent = `${size}%`;
+    sizePanel.append(
+      btn("A−", t("viewers.ebook.smaller"), () => applySize(stepTextSize(size, -1))),
+      sizeOut,
+      btn("A+", t("viewers.ebook.larger"), () => applySize(stepTextSize(size, 1))),
+    );
+    const sizeBtn = btn("Aa", t("viewers.ebook.textSize"), () => setSize(sizePanel.hidden === true));
+    sizeBtn.setAttribute("aria-expanded", "false");
+    sizeBtn.hidden = true;
+    const setSize = (open: boolean): void => {
+      sizePanel.hidden = !open;
+      sizeBtn.setAttribute("aria-expanded", String(open));
+    };
     const bar = document.createElement("div");
     bar.className = "ot-ebook-bar";
     const hasToc = (book.toc?.length ?? 0) > 0;
     if (hasToc) bar.append(tocBtn);
-    bar.append(left, right, title, slider, pct);
+    bar.append(left, right, title, slider, pct, sizeBtn);
 
     const bookTitle = metaTitle(book.metadata?.title) || filename;
+    const key = bookKey(book.metadata?.identifier, filename, bytes.length);
     title.textContent = bookTitle;
     const tocLinks: HTMLAnchorElement[] = [];
     const buildToc = (items: TocItem[]): HTMLOListElement => {
@@ -220,6 +258,7 @@ class EbookInstance implements EditorInstance {
       const chapter = d.tocItem?.label?.trim();
       title.textContent = chapter ? `${bookTitle} · ${chapter}` : bookTitle;
       title.title = title.textContent;
+      if (d.cfi) savePosition(key, d.cfi);
       for (const a of tocLinks) a.setAttribute("aria-current", String(!!d.tocItem?.href && a.dataset.href === d.tocItem.href));
     });
 
@@ -230,6 +269,7 @@ class EbookInstance implements EditorInstance {
       else if (e.key === "PageDown" || (e.key === " " && !e.shiftKey)) void view.next();
       else if (e.key === "PageUp" || (e.key === " " && e.shiftKey)) void view.prev();
       else if (e.key === "Escape" && toc.hidden !== true) setToc(false);
+      else if (e.key === "Escape" && sizePanel.hidden !== true) setSize(false);
       else return;
       e.preventDefault();
     };
@@ -259,18 +299,26 @@ class EbookInstance implements EditorInstance {
     // In-book links stay in the reader; external ones open in the browser (foliate's default).
 
     root.textContent = "";
-    root.append(viewWrap, toc, bar);
+    sizePanel.addEventListener("keydown", (e) => e.key === "Escape" && (setSize(false), sizeBtn.focus()));
+    root.append(viewWrap, toc, sizePanel, bar);
     this.view = view;
     try {
       await view.open(book);
       if (this.root !== root) return;
-      const dark = document.documentElement.dataset.docCanvas === "dark";
       if (!view.isFixedLayout) {
         view.renderer?.setAttribute("max-inline-size", "720px");
         view.renderer?.setAttribute("margin", "40px");
-        view.renderer?.setStyles?.(pageCss(dark));
+        view.renderer?.setStyles?.(pageCss(dark, size));
+        sizeBtn.hidden = false;
       }
-      await view.init({ showTextStart: true });
+      // Reopen where the book was left; a position the book no longer resolves starts over.
+      const last = loadPosition(key);
+      try {
+        await view.init({ lastLocation: last, showTextStart: true });
+      } catch (e) {
+        if (!last) throw e;
+        await view.init({ showTextStart: true });
+      }
     } catch (e) {
       if (this.root === root) this.fail(root, (e as Error)?.message ?? String(e));
     }

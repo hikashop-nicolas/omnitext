@@ -1274,6 +1274,9 @@ const ja: Dict = {
       failed: "この本を表示できませんでした:\n{message}",
       contents: "目次",
       position: "本の中の位置",
+      textSize: "文字サイズ",
+      smaller: "文字を小さく",
+      larger: "文字を大きく",
     },
     email: {
       from: "差出人",
