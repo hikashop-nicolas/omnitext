@@ -11,270 +11,103 @@ import { videoPosterPng } from "./video-poster";
 import { Inspector, type InspectorHost } from "./pptxcraft-inspector";
 import { ShowRunner, type ShowHost, type Surface } from "./pptxcraft-show";
 import { base64, colorMenu, el, icon, iconButton, overflowRow, popupMenu, unbase64, type IconName } from "./pptxcraft-ui";
-import { injectStyle } from "./ui/dom";
+import { MIN_ZOOM, MAX_ZOOM, THUMB_W, ensureStyles, message, SHAPE_PRESETS, LAYOUTS, type Tool, type MediaShape } from "./pptxcraft-shared";
 
 // The presentation editor on DeckCraft's engine. The engine (wasm, in a worker) owns the document, the undo history and the
 // pointer tools; this file draws the chrome around it: the slide, its selection handles and caret, the slide strip, the
 // toolbars. Every change is an engine command, so one finished command is one undo step.
 
-const STYLE_ID = "omnitext-pptxcraft-style";
-const MIN_ZOOM = 0.1;
-const MAX_ZOOM = 8;
-const THUMB_W = 152;
+export class PptxCraftInstance implements EditorInstance {
+  root!: HTMLElement;
+  bar!: HTMLElement;
+  inspector!: Inspector;
+  fonts!: SlideFonts;
+  fontsTimer = 0;
+  float!: HTMLElement;
+  rowText!: HTMLElement;
+  rowAll!: HTMLElement;
+  barFit!: ReturnType<typeof overflowRow>;
+  floatFit!: ReturnType<typeof overflowRow>;
+  rowShape!: HTMLElement;
+  sideTools!: HTMLElement;
+  zoomRange!: HTMLInputElement;
+  zoomNum!: HTMLInputElement;
+  pointers = new Map<number, { x: number; y: number }>();
+  pinch: { dist: number; zoom: number } | null = null;
+  ignoreUntilUp = false;
+  hadSelection = false;
+  side!: HTMLElement;
+  stage!: HTMLElement;
+  slideEl!: HTMLElement;
+  canvas!: HTMLCanvasElement;
+  svg!: SVGSVGElement;
+  notesWrap!: HTMLElement;
+  notes!: HTMLTextAreaElement;
+  input!: HTMLTextAreaElement;
+  counter!: HTMLElement;
+  fileInput!: HTMLInputElement;
+  reuseInput!: HTMLInputElement;
+  buttons: Record<string, HTMLButtonElement> = {};
+  subButtons: Record<string, HTMLButtonElement> = {};
 
-function ensureStyles(): void {
-  injectStyle(STYLE_ID, `
-    .ot-px { height:100%; display:flex; flex-direction:column; background:var(--canvas); color:var(--text); position:relative; outline:none;
-      --fontshelf-bg:var(--surface); --fontshelf-fg:var(--text); --fontshelf-border:var(--border); --fontshelf-accent:var(--accent); --fontshelf-accent-fg:var(--accent-fg);
-      --fontshelf-hover:var(--surface-hover); --fontshelf-hover-strong:var(--border); --fontshelf-input-bg:var(--canvas); }
-    .ot-px-bar, .ot-px-bottom { flex:0 0 auto; display:flex; align-items:center; gap:6px; padding:6px 8px; overflow:hidden;
-      border-bottom:1px solid var(--border); background:var(--surface); scrollbar-width:none; }
-    .ot-px-bottom { border-bottom:0; border-top:1px solid var(--border); }
-    .ot-px-morepanel { position:absolute; z-index:20; display:flex; flex-wrap:wrap; gap:4px; max-width:min(300px, 92vw); padding:4px; background:var(--surface);
-      color:var(--text); border:1px solid var(--border); border-radius:10px; box-shadow:0 2px 10px rgba(0,0,0,.35); }
-    .ot-px-morepanel .sep { display:none; }
-    .ot-px-morepanel .btn { padding:6px 8px; }
-    .ot-px-bar .btn, .ot-px-bottom .btn, .ot-px-float .btn, .ot-px-slidebar .btn { flex:0 0 auto; position:relative; }
-    .ot-px .btn.on { background:var(--accent); border-color:var(--accent); color:var(--accent-fg); }
-    .ot-px .btn:disabled { opacity:.45; cursor:default; }
-    .ot-px .sep { flex:0 0 1px; width:1px; align-self:stretch; background:var(--border); margin:0 2px; }
-    .ot-px [hidden] { display:none !important; }
-    .ot-px-body { flex:1 1 auto; min-height:0; display:flex; position:relative; }
-    .ot-px-side { flex:0 0 ${THUMB_W + 28}px; overflow-y:auto; padding:10px 8px; border-right:1px solid var(--border); background:var(--surface);
-      display:flex; flex-direction:column; gap:10px; }
-    @media (max-width:720px) { .ot-px-side { position:absolute; z-index:9; top:0; bottom:0; left:0; box-shadow:4px 0 16px rgba(0,0,0,.35); } .ot-px-side.closed { display:none; } }
-    @media (min-width:721px) { .ot-px-side.closed { display:none; } }
-    .ot-px-thumb { position:relative; display:flex; gap:6px; align-items:flex-start; cursor:pointer; }
-    .ot-px-thumb > span { flex:0 0 16px; font:12px system-ui, sans-serif; color:var(--muted); text-align:right; padding-top:2px; }
-    .ot-px-thumb .frame { border:2px solid transparent; border-radius:4px; line-height:0; background:#fff; overflow:hidden; }
-    .ot-px-thumb.on .frame { border-color:var(--accent); }
-    .ot-px-thumb canvas { width:${THUMB_W}px; display:block; }
-    .ot-px-thumb.drop { outline:2px dashed var(--accent); }
-    .ot-px-addslide { flex:0 0 auto; align-self:stretch; margin-left:22px; height:44px; box-sizing:border-box; display:flex; align-items:center; justify-content:center;
-      border:2px dashed var(--border); border-radius:6px; background:none; color:var(--muted); cursor:pointer; }
-    .ot-px-addslide:hover, .ot-px-addslide:focus-visible { border-color:var(--accent); color:var(--accent); outline:none; }
-    .ot-px-addslide svg { width:22px; height:22px; }
-    .ot-px-ins { position:absolute; left:22px; right:0; top:-12px; height:14px; padding:0; border:0; background:none; cursor:pointer; opacity:0; z-index:1; }
-    .ot-px-ins::before { content:""; position:absolute; left:0; right:0; top:6px; height:2px; border-radius:1px; background:var(--accent); }
-    .ot-px-ins svg { position:relative; width:16px; height:16px; margin:-1px auto 0; display:block; padding:1px; border-radius:50%; background:var(--accent); color:var(--accent-fg, #fff); }
-    .ot-px-ins:hover { opacity:1; }
-    .ot-px-thumb.sec-start .ot-px-ins { display:none; }
-    @media (hover:none) { .ot-px-ins { display:none; } }
-    .ot-px-main { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; }
-    .ot-px-stage { flex:1 1 auto; min-height:0; overflow:auto; display:flex; padding:16px; touch-action:pan-x pan-y; }
-    .ot-px-slide { position:relative; margin:auto; flex:0 0 auto; background:#fff; box-shadow:0 1px 6px rgba(0,0,0,.4); user-select:none; }
-    .ot-px-slide canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
-    .ot-px-ov { position:absolute; inset:0; width:100%; height:100%; overflow:visible; touch-action:none; }
-    .ot-px-caret { animation:ot-px-blink 1.1s steps(1) infinite; }
-    @keyframes ot-px-blink { 50% { opacity:0; } }
-    @media (prefers-reduced-motion:reduce) { .ot-px-caret { animation:none; } }
-    .ot-px-insp { flex:0 0 288px; overflow-y:auto; border-left:1px solid var(--border); background:var(--surface); padding:6px 10px 40px; font:13px system-ui, sans-serif; }
-    @media (max-width:720px) { .ot-px-insp { position:absolute; z-index:9; top:0; bottom:0; right:0; width:min(320px, 92vw); box-shadow:-4px 0 16px rgba(0,0,0,.35); } }
-    .ot-px-sec { border-bottom:1px solid var(--border); padding:4px 0 8px; }
-    .ot-px-sec > summary { cursor:pointer; padding:6px 0; font-weight:600; list-style-position:inside; }
-    .ot-px-field { display:flex; align-items:center; gap:8px; margin:5px 0; }
-    .ot-px-field > label { flex:0 0 84px; color:var(--muted); font-size:12px; }
-    .ot-px-ctl { flex:1 1 auto; display:flex; flex-wrap:wrap; gap:4px; align-items:center; min-width:0; }
-    .ot-px-ctl input[type=number] { width:72px; min-width:0; font:inherit; padding:4px 6px; color:var(--text); background:var(--canvas); border:1px solid var(--border); border-radius:6px; }
-    .ot-px-ctl input[type=text] { flex:1 1 100px; min-width:0; font:inherit; padding:4px 6px; color:var(--text); background:var(--canvas); border:1px solid var(--border); border-radius:6px; }
-    .ot-px-ctl select { flex:1 1 90px; min-width:0; font:inherit; padding:4px 6px; color:var(--text); background:var(--canvas); border:1px solid var(--border); border-radius:6px; }
-    .ot-px-check { display:flex; align-items:center; gap:5px; }
-    .ot-px-sbtn { padding:4px 8px; min-width:30px; font:inherit; }
-    .ot-px-sw { width:30px; height:26px; padding:0; border:1px solid var(--border); }
-    .ot-px-anim { display:flex; flex-wrap:wrap; gap:4px; align-items:center; margin:4px 0; }
-    .ot-px-anim > span { flex:1 1 100%; }
-    .ot-px-hint { color:var(--muted); margin:4px 0; }
-    .ot-px-banner { flex:0 0 auto; display:flex; align-items:center; gap:10px; padding:6px 10px; background:var(--accent); color:var(--accent-fg); font:600 13px system-ui, sans-serif; }
-    .ot-px-banner .btn { padding:4px 10px; }
-    .ot-px-mh { font:600 12px system-ui, sans-serif; color:var(--muted); padding:4px 2px 0; }
-    .ot-px-thumb.picked .frame { border-color:var(--accent); }
-    .ot-px-thumb.hidden .frame { opacity:.4; }
-    .ot-px-sechead { display:flex; align-items:center; gap:6px; margin:8px 0 -4px; font:600 12px system-ui, sans-serif; color:var(--muted); }
-    .ot-px-sechead span { flex:1 1 auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .ot-px-sechead button { padding:0 6px; border:0; background:none; color:inherit; cursor:pointer; font-size:16px; }
-    .ot-px-notes { flex:0 0 auto; border-top:1px solid var(--border); background:var(--surface); display:flex; }
-    .ot-px-notes textarea { flex:1; height:84px; resize:vertical; margin:6px; padding:6px 8px; font:13px system-ui, sans-serif; color:var(--text);
-      background:var(--canvas); border:1px solid var(--border); border-radius:7px; }
-    .ot-px-bottom .grow { flex:1 1 auto; }
-    .ot-px-bottom input[type=range] { flex:0 1 96px; width:96px; min-width:48px; accent-color:var(--accent); }
-    .ot-px-bottom input[type=number] { flex:0 0 auto; width:56px; min-width:0; font:inherit; padding:4px 6px; color:var(--text);
-      background:var(--canvas); border:1px solid var(--border); border-radius:6px; }
-    @media (max-width:480px) { .ot-px-pct { display:none; } .ot-px-bottom input[type=number] { width:48px; } }
-    @media (max-width:600px) { .ot-px-bottom input[type=range] { flex-basis:64px; width:64px; } }
-    /* Phones: the zoom box and Fit stay, the slider goes; tiny phones get a "3/25" counter. */
-    @media (max-width:480px) { .ot-px-bottom input[type=range] { display:none; } }
-    @media (max-width:360px) { .ot-px-bottom { gap:4px; } .ot-px-count { font-size:0 !important; }
-      .ot-px-count::after { content:attr(data-short); font-size:13px; } }
-    .ot-px-float { position:absolute; z-index:8; display:flex; white-space:nowrap; gap:4px; padding:4px; background:var(--surface);
-      color:var(--text); border:1px solid var(--border); border-radius:10px; box-shadow:0 2px 10px rgba(0,0,0,.35); touch-action:none; }
-    .ot-px-float .btn { padding:6px 8px; }
-    .ot-px-row { display:flex; gap:4px; min-width:0; overflow:hidden; }
-    .ot-px-float > .ot-px-row > .ot-px-row { display:contents; }
-    .ot-px-row[hidden] { display:none; }
-    .ot-px-slidebar { position:sticky; top:-10px; z-index:2; display:flex; flex-wrap:wrap; gap:4px; padding:2px 0 6px; background:var(--surface); }
-    .ot-px-slidebar .btn { padding:6px 8px; }
-    .ot-px-bottom span { color:var(--muted); font:13px system-ui, sans-serif; white-space:nowrap; }
-    .ot-px-input { position:absolute; left:-9999px; top:0; width:1px; height:1px; opacity:0; resize:none; border:0; padding:0; }
-    .ot-px-menu { position:absolute; z-index:20; display:flex; flex-direction:column; min-width:170px; padding:4px; border-radius:10px;
-      background:var(--surface); color:var(--text); border:1px solid var(--border); box-shadow:0 6px 20px rgba(0,0,0,.4); }
-    .ot-px-menu button { display:flex; align-items:center; text-align:left; padding:9px 12px; border:0; border-radius:7px; background:none; color:inherit;
-      font:14px system-ui, sans-serif; cursor:pointer; }
-    .ot-px-menu button:hover, .ot-px-menu button:focus-visible, .ot-px-menu button.on { background:var(--canvas); }
-    .ot-px-menu button[aria-checked="true"]::after { content:"\\2713"; float:right; margin-left:16px; color:var(--accent); }
-    .ot-px-menu { max-height:min(70vh, 640px); overflow-y:auto; }
-    .ot-px-swatches { display:grid; grid-template-columns:repeat(6, 28px); gap:6px; padding:6px; }
-    .ot-px-swatch { width:28px; height:28px; border-radius:6px; border:1px solid var(--border); padding:0; cursor:pointer; }
-    .ot-px-custom { position:relative; padding:8px 12px; font:14px system-ui, sans-serif; cursor:pointer; }
-    .ot-px-custom input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; border:0; padding:0; }
-    .ot-px-stripe { position:absolute; left:8px; right:8px; bottom:4px; height:4px; border-radius:2px; border:1px solid var(--border); }
-    .ot-px-show { position:fixed; inset:0; z-index:60; background:#000; display:flex; align-items:center; justify-content:center; cursor:none; }
-    .ot-px-show canvas { max-width:100%; max-height:100%; }
-    .ot-px-show .ot-px-close { position:absolute; top:max(10px, env(safe-area-inset-top)); right:10px; z-index:2; width:44px; height:44px; border-radius:50%; border:0; background:rgba(0,0,0,.55); color:#fff; font-size:22px; line-height:44px; cursor:pointer; opacity:.7; }
-    .ot-px-show .ot-px-close:hover, .ot-px-show .ot-px-close:focus-visible { opacity:1; }
-    .ot-pv { position:fixed; inset:0; z-index:60; background:var(--canvas); color:var(--text); display:grid; grid-template-columns:3fr 2fr; grid-template-rows:1fr auto;
-      gap:12px; padding:12px; font:14px system-ui, sans-serif; }
-    @media (max-width:800px) { .ot-pv { grid-template-columns:1fr; grid-template-rows:auto 1fr auto; } }
-    .ot-pv-main { display:flex; align-items:center; justify-content:center; min-height:0; background:#000; border-radius:8px; overflow:hidden; }
-    .ot-pv-main canvas, .ot-pv-next canvas { max-width:100%; max-height:100%; }
-    .ot-pv-side { display:flex; flex-direction:column; gap:12px; min-height:0; }
-    .ot-pv-next { flex:0 0 34%; display:flex; align-items:center; justify-content:center; min-height:0; background:#000; border-radius:8px; overflow:hidden; }
-    .ot-pv-notes { flex:1 1 auto; overflow:auto; white-space:pre-wrap; padding:10px 12px; background:var(--surface); border:1px solid var(--border); border-radius:8px;
-      font-size:20px; line-height:1.4; }
-    .ot-pv-notes.none { color:var(--muted); font-size:14px; }
-    .ot-pv-bar { grid-column:1 / -1; display:flex; align-items:center; gap:8px; }
-    .ot-pv-bar .grow { flex:1 1 auto; }
-    .ot-pv-clock { font:600 20px ui-monospace, monospace; font-variant-numeric:tabular-nums; }
-    .ot-pv-label { color:var(--muted); font-size:12px; margin-bottom:4px; }
-    .ot-px-msg { margin:32px auto; max-width:420px; padding:16px; text-align:center; font:14px system-ui, sans-serif; }
-  `);
-}
-
-function message(e: unknown): string {
-  return e instanceof Error ? e.message : String(e);
-}
-
-/** A hex colour (#rrggbb) from the slide's pixels under a CSS colour name or value, for the colour stripes. */
-const SHAPE_PRESETS: [string, string][] = [
-  ["rect", "shapeRect"],
-  ["roundRect", "shapeRound"],
-  ["ellipse", "shapeEllipse"],
-  ["triangle", "shapeTriangle"],
-  ["diamond", "shapeDiamond"],
-  ["rightArrow", "shapeArrow"],
-  ["star5", "shapeStar"],
-];
-
-const LAYOUTS: [string, string][] = [
-  ["titleAndContent", "layoutContent"],
-  ["title", "layoutTitle"],
-  ["sectionHeader", "layoutSection"],
-  ["twoContent", "layoutTwo"],
-  ["titleOnly", "layoutTitleOnly"],
-  ["blank", "layoutBlank"],
-];
-
-type Tool = "select" | "textBox" | { shape: string };
-
-interface MediaShape {
-  id: number;
-  box: number[];
-  video: boolean;
-  autoplay: boolean;
-  loop: boolean;
-  file?: { name?: string; contentType?: string; bytes?: number };
-}
-
-class PptxCraftInstance implements EditorInstance {
-  private root!: HTMLElement;
-  private bar!: HTMLElement;
-  private inspector!: Inspector;
-  private fonts!: SlideFonts;
-  private fontsTimer = 0;
-  private float!: HTMLElement;
-  private rowText!: HTMLElement;
-  private rowAll!: HTMLElement;
-  private barFit!: ReturnType<typeof overflowRow>;
-  private floatFit!: ReturnType<typeof overflowRow>;
-  private rowShape!: HTMLElement;
-  private sideTools!: HTMLElement;
-  private zoomRange!: HTMLInputElement;
-  private zoomNum!: HTMLInputElement;
-  private pointers = new Map<number, { x: number; y: number }>();
-  private pinch: { dist: number; zoom: number } | null = null;
-  private ignoreUntilUp = false;
-  private hadSelection = false;
-  private side!: HTMLElement;
-  private stage!: HTMLElement;
-  private slideEl!: HTMLElement;
-  private canvas!: HTMLCanvasElement;
-  private svg!: SVGSVGElement;
-  private notesWrap!: HTMLElement;
-  private notes!: HTMLTextAreaElement;
-  private input!: HTMLTextAreaElement;
-  private counter!: HTMLElement;
-  private fileInput!: HTMLInputElement;
-  private reuseInput!: HTMLInputElement;
-  private buttons: Record<string, HTMLButtonElement> = {};
-  private subButtons: Record<string, HTMLButtonElement> = {};
-
-  private session: DeckSession | null = null;
-  private onChange: () => void = () => undefined;
-  private disposed = false;
+  session: DeckSession | null = null;
+  onChange: () => void = () => undefined;
+  disposed = false;
   /** Ends the running slideshow (its document listeners and timers); dispose() calls it. */
-  private endShow: (() => void) | null = null;
-  private busyEl: HTMLElement | null = null;
-  private busyTimer = 0;
+  endShow: (() => void) | null = null;
+  busyEl: HTMLElement | null = null;
+  busyTimer = 0;
 
-  private ov: Overlay = { open: false };
-  private slideW = 960;
-  private slideH = 540;
-  private zoom = 1;
-  private fitting = true;
-  private dpr = 1;
-  private renderToken = 0;
-  private renderedKey = "";
-  private lastRenderMs = 0;
-  private lastRevision = -1;
-  private chain: Promise<unknown> = Promise.resolve();
-  private tool: Tool = "select";
-  private dragging = false;
-  private pendingDrag: { x: number; y: number; mods: { shift: boolean; alt: boolean; cmd: boolean } } | null = null;
-  private lastTap = { t: 0, x: 0, y: 0 };
-  private hoverBusy = false;
-  private thumbs: HTMLElement[] = [];
-  private masterMode = false;
-  private picked = new Set<number>();
-  private masterItems: { master: number; layout: number }[] = [];
-  private banner!: HTMLElement;
-  private masterTools!: HTMLElement;
-  private thumbDirty = new Set<number>();
-  private thumbPump = false;
-  private thumbSlides = 0;
-  private notesFor = -1;
-  private resizeObserver: ResizeObserver | null = null;
-  private barObserver: ResizeObserver | null = null;
-  private enterAt = 0;
-  private fontsLoaded = new Set<string>();
-  private mediaCache = new Map<number, { bytes: Uint8Array; mime: string; name: string } | null>();
-  private mediaZip: Record<string, Uint8Array> | null = null;
-  private editMedia: (() => void) | null = null;
-  private mediaKey = "";
-  private fileName = "presentation.pptx";
-  private guides: { vertical: boolean; pos: number }[] = [];
-  private guidesOn = false;
-  private pointsMode: number | null = null;
-  private points: { paths: [number, number][][] } | null = null;
-  private vertex: { path: number; index: number } | null = null;
-  private customShows = new Map<string, number[]>();
-  private showOrder: number[] | null = null;
-  private showOpts: { loop: boolean; noAnimation: boolean; from: number; to: number } = { loop: false, noAnimation: false, from: 0, to: -1 };
-  private pickKind: "image" | "video" | "audio" = "image";
-  private mediaBySize = new Map<number, { bytes: Uint8Array; mime: string; name: string }>();
-  private hansLikely = false;
-  private opened: Promise<void> = Promise.resolve();
-  private original: Uint8Array = new Uint8Array();
+  ov: Overlay = { open: false };
+  slideW = 960;
+  slideH = 540;
+  zoom = 1;
+  fitting = true;
+  dpr = 1;
+  renderToken = 0;
+  renderedKey = "";
+  lastRenderMs = 0;
+  lastRevision = -1;
+  chain: Promise<unknown> = Promise.resolve();
+  tool: Tool = "select";
+  dragging = false;
+  pendingDrag: { x: number; y: number; mods: { shift: boolean; alt: boolean; cmd: boolean } } | null = null;
+  lastTap = { t: 0, x: 0, y: 0 };
+  hoverBusy = false;
+  thumbs: HTMLElement[] = [];
+  masterMode = false;
+  picked = new Set<number>();
+  masterItems: { master: number; layout: number }[] = [];
+  banner!: HTMLElement;
+  masterTools!: HTMLElement;
+  thumbDirty = new Set<number>();
+  thumbPump = false;
+  thumbSlides = 0;
+  notesFor = -1;
+  resizeObserver: ResizeObserver | null = null;
+  barObserver: ResizeObserver | null = null;
+  enterAt = 0;
+  fontsLoaded = new Set<string>();
+  mediaCache = new Map<number, { bytes: Uint8Array; mime: string; name: string } | null>();
+  mediaZip: Record<string, Uint8Array> | null = null;
+  editMedia: (() => void) | null = null;
+  mediaKey = "";
+  fileName = "presentation.pptx";
+  guides: { vertical: boolean; pos: number }[] = [];
+  guidesOn = false;
+  pointsMode: number | null = null;
+  points: { paths: [number, number][][] } | null = null;
+  vertex: { path: number; index: number } | null = null;
+  customShows = new Map<string, number[]>();
+  showOrder: number[] | null = null;
+  showOpts: { loop: boolean; noAnimation: boolean; from: number; to: number } = { loop: false, noAnimation: false, from: 0, to: -1 };
+  pickKind: "image" | "video" | "audio" = "image";
+  mediaBySize = new Map<number, { bytes: Uint8Array; mime: string; name: string }>();
+  hansLikely = false;
+  opened: Promise<void> = Promise.resolve();
+  original: Uint8Array = new Uint8Array();
 
-  constructor(private readonly host: HostAPI) {}
+  constructor(readonly host: HostAPI) {}
 
   // ------------------------------------------------------------------ mounting
 
@@ -389,7 +222,7 @@ class PptxCraftInstance implements EditorInstance {
     this.opened = this.open(this.original, ctx.filename ?? "presentation.pptx");
   }
 
-  private beginBusy(): void {
+  beginBusy(): void {
     this.endBusy();
     this.busyTimer = window.setTimeout(() => {
       const box = el("div", "ot-loading");
@@ -400,13 +233,13 @@ class PptxCraftInstance implements EditorInstance {
     }, 250);
   }
 
-  private endBusy(): void {
+  endBusy(): void {
     window.clearTimeout(this.busyTimer);
     this.busyEl?.remove();
     this.busyEl = null;
   }
 
-  private async open(bytes: Uint8Array, name: string): Promise<void> {
+  async open(bytes: Uint8Array, name: string): Promise<void> {
     this.beginBusy();
     try {
       this.session = await openDeck({ worker: new DeckWorker() });
@@ -434,7 +267,7 @@ class PptxCraftInstance implements EditorInstance {
    * The engine is built without TIFF and WebP decoders: such pictures (old decks, Office's WebP) are converted
    * here and the engine draws the copy, while the file keeps the original. True when something was converted.
    */
-  private async convertPictures(): Promise<boolean> {
+  async convertPictures(): Promise<boolean> {
     const session = this.session;
     if (!session) return false;
     const list = (await session.execute("media.undecodable", {}).catch(() => [])) as { media: number; name: string; data: string }[];
@@ -451,7 +284,7 @@ class PptxCraftInstance implements EditorInstance {
   }
 
   /** Loads the Japanese, Korean or Simplified Chinese face the first time `text` needs it. */
-  private async needFonts(text: string): Promise<void> {
+  async needFonts(text: string): Promise<void> {
     const session = this.session;
     if (!session) return;
     const want: [string, string][] = [];
@@ -471,7 +304,7 @@ class PptxCraftInstance implements EditorInstance {
   }
 
   /** The slides' own text, read once to see which faces the file needs. */
-  private async scanFonts(bytes: Uint8Array): Promise<void> {
+  async scanFonts(bytes: Uint8Array): Promise<void> {
     try {
       const files = unzipSync(bytes, { filter: (f) => /^ppt\/(slides|notesSlides)\/[^/]+\.xml$/.test(f.name) });
       const xml = Object.values(files).map((u) => strFromU8(u)).join("\n");
@@ -482,24 +315,24 @@ class PptxCraftInstance implements EditorInstance {
     }
   }
 
-  private fail(e: unknown): void {
+  fail(e: unknown): void {
     this.slideEl.replaceChildren(el("div", "ot-px-msg", t("pptxcraft.failed", { message: message(e) })));
     this.slideEl.style.cssText = "";
   }
 
   // ------------------------------------------------------------------ toolbars
 
-  private button(name: IconName, title: string, run: () => void, into: HTMLElement = this.bar): HTMLButtonElement {
+  button(name: IconName, title: string, run: () => void, into: HTMLElement = this.bar): HTMLButtonElement {
     const b = iconButton(name, title, run);
     into.appendChild(b);
     return b;
   }
 
-  private sepTo(into: HTMLElement): void {
+  sepTo(into: HTMLElement): void {
     into.appendChild(el("span", "sep"));
   }
 
-  private buildBar(): void {
+  buildBar(): void {
     const b = this.bar;
     this.buttons.undo = this.button("undo", t("pptxcraft.undo"), () => void this.cmd("edit.undo"));
     this.buttons.redo = this.button("redo", t("pptxcraft.redo"), () => void this.cmd("edit.redo"));
@@ -525,7 +358,7 @@ class PptxCraftInstance implements EditorInstance {
     this.buttons.tools = this.button("tools", t("pptxcraft.tools"), () => this.toolsMenu());
   }
 
-  private colorButton(into: HTMLElement, name: IconName, title: string, run: (anchor: HTMLButtonElement) => void): HTMLButtonElement {
+  colorButton(into: HTMLElement, name: IconName, title: string, run: (anchor: HTMLButtonElement) => void): HTMLButtonElement {
     const b = this.button(name, title, () => run(b), into);
     const stripe = el("span", "ot-px-stripe");
     stripe.style.background = "var(--muted)";
@@ -533,24 +366,24 @@ class PptxCraftInstance implements EditorInstance {
     return b;
   }
 
-  private buildMasterTools(): void {
+  buildMasterTools(): void {
     this.masterTools = el("div", "ot-px-slidebar");
     this.button("slideNew", t("pptxcraft.insertLayout"), () => void this.cmd("master.insertLayout", {}, true), this.masterTools);
     this.button("copy", t("pptxcraft.renameLayout"), () => void this.renameLayout(), this.masterTools);
     this.button("trash", t("pptxcraft.deleteLayout"), () => void this.cmd("master.deleteLayout", {}, true), this.masterTools);
   }
 
-  private async addSection(): Promise<void> {
+  async addSection(): Promise<void> {
     const v = await this.dialog(t("pptxcraft.addSection"), [{ key: "name", label: t("pptxcraft.name"), kind: "text", value: "" }]);
     if (v) await this.cmd("section.add", { name: String(v.name).trim() || undefined, at: this.ov.slide ?? 0 }, true);
   }
 
-  private async renameLayout(): Promise<void> {
+  async renameLayout(): Promise<void> {
     const v = await this.dialog(t("pptxcraft.renameLayout"), [{ key: "name", label: t("pptxcraft.name"), kind: "text", value: "" }]);
     if (v && String(v.name).trim()) await this.cmd("master.renameLayout", { name: String(v.name).trim() }, true);
   }
 
-  private buildSideTools(): void {
+  buildSideTools(): void {
     this.buildMasterTools();
     this.buttons.dupSlide = this.button("copy", t("pptxcraft.duplicateSlide"), () => void this.slideAction("duplicate"), this.sideTools);
     this.buttons.delSlide = this.button("trash", t("pptxcraft.deleteSlide"), () => void this.slideAction("delete"), this.sideTools);
@@ -559,7 +392,7 @@ class PptxCraftInstance implements EditorInstance {
     this.button("insert", t("pptxcraft.addSection"), () => void this.addSection(), this.sideTools);
   }
 
-  private buildFloat(): void {
+  buildFloat(): void {
     const s = this.rowText;
     const r = this.rowShape;
     const sb = this.subButtons;
@@ -587,7 +420,7 @@ class PptxCraftInstance implements EditorInstance {
     sb.remove = this.button("trash", t("pptxcraft.delete"), () => void this.cmd("edit.delete"), r);
   }
 
-  private buildBottom(): HTMLElement {
+  buildBottom(): HTMLElement {
     const bottom = el("div", "ot-px-bottom");
     this.button("slides", t("pptxcraft.slides"), () => this.side.classList.toggle("closed"), bottom);
     this.button("sliders", t("pptxcraft.inspector"), () => {
@@ -620,12 +453,12 @@ class PptxCraftInstance implements EditorInstance {
     return bottom;
   }
 
-  private userZoom(percent: number): void {
+  userZoom(percent: number): void {
     if (!Number.isFinite(percent) || percent <= 0) return;
     this.setZoom(percent / 100, false);
   }
 
-  private shapesMenu(): void {
+  shapesMenu(): void {
     popupMenu(
       this.root,
       this.buttons.shapes,
@@ -633,7 +466,7 @@ class PptxCraftInstance implements EditorInstance {
     );
   }
 
-  private async newSlideMenu(anchor: HTMLElement = this.buttons.newSlide, at = (this.ov.slide ?? 0) + 1): Promise<void> {
+  async newSlideMenu(anchor: HTMLElement = this.buttons.newSlide, at = (this.ov.slide ?? 0) + 1): Promise<void> {
     // The deck's own layouts: decks from LibreOffice and others carry no standard layout types.
     const session = this.session;
     const masters = session ? await this.enqueue(() => session.masters()) : undefined;
@@ -645,7 +478,7 @@ class PptxCraftInstance implements EditorInstance {
   }
 
   /** The strip's own way to add a slide: a big "+" at the end, a hover "+" between two slides. */
-  private addSlideButton(cls: string, at: number): HTMLButtonElement {
+  addSlideButton(cls: string, at: number): HTMLButtonElement {
     const b = el("button", cls);
     b.type = "button";
     b.title = t("pptxcraft.newSlide");
@@ -658,7 +491,7 @@ class PptxCraftInstance implements EditorInstance {
     return b;
   }
 
-  private setTool(tool: Tool): void {
+  setTool(tool: Tool): void {
     this.tool = tool;
     const session = this.session;
     if (!session) return;
@@ -667,7 +500,7 @@ class PptxCraftInstance implements EditorInstance {
     this.updateButtons();
   }
 
-  private toggleNotes(): void {
+  toggleNotes(): void {
     this.notesWrap.hidden = !this.notesWrap.hidden;
     void this.loadNotes();
     if (this.fitting) requestAnimationFrame(() => this.fit());
@@ -676,7 +509,7 @@ class PptxCraftInstance implements EditorInstance {
   // ------------------------------------------------------------------ the engine, one call at a time
 
   /** Runs `fn` after everything queued before it; a failure is reported, not left hanging in the chain. */
-  private enqueue<T>(fn: () => Promise<T>): Promise<T | undefined> {
+  enqueue<T>(fn: () => Promise<T>): Promise<T | undefined> {
     const next = this.chain.then(fn, fn).catch((e: unknown) => {
       if (!this.disposed) this.host.notifications.error(t("pptxcraft.editFailed", { message: message(e) }));
       return undefined;
@@ -686,7 +519,7 @@ class PptxCraftInstance implements EditorInstance {
   }
 
   /** Runs an engine command and brings the screen up to date; `slides` also redraws the slide strip. */
-  private cmd(id: string, params: unknown = {}, slides = false): Promise<unknown> {
+  cmd(id: string, params: unknown = {}, slides = false): Promise<unknown> {
     const session = this.session;
     if (!session) return Promise.resolve();
     return this.enqueue(async () => {
@@ -705,7 +538,7 @@ class PptxCraftInstance implements EditorInstance {
   }
 
   /** Reads the engine's overlay and updates the slide, selection, buttons and strip. */
-  private async refresh(initial = false): Promise<void> {
+  async refresh(initial = false): Promise<void> {
     const session = this.session;
     if (!session || this.disposed) return;
     const ov = await session.overlay();
@@ -761,18 +594,18 @@ class PptxCraftInstance implements EditorInstance {
 
   // ------------------------------------------------------------------ drawing
 
-  private cssSize(): { w: number; h: number } {
+  cssSize(): { w: number; h: number } {
     return { w: Math.max(1, Math.round(this.slideW * this.zoom)), h: Math.max(1, Math.round(this.slideH * this.zoom)) };
   }
 
-  private applySize(): void {
+  applySize(): void {
     const { w, h } = this.cssSize();
     this.slideEl.style.width = `${w}px`;
     this.slideEl.style.height = `${h}px`;
     this.svg.setAttribute("viewBox", `0 0 ${this.slideW} ${this.slideH}`);
   }
 
-  private async renderMain(key: string): Promise<void> {
+  async renderMain(key: string): Promise<void> {
     const session = this.session;
     if (!session) return;
     const token = ++this.renderToken;
@@ -792,14 +625,14 @@ class PptxCraftInstance implements EditorInstance {
     }
   }
 
-  private svgEl(tag: string, attrs: Record<string, string | number>): SVGElement {
+  svgEl(tag: string, attrs: Record<string, string | number>): SVGElement {
     const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
     for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
     return e;
   }
 
   /** While a shape's points are edited, keeps their positions at hand; leaves the mode when the selection moves on. */
-  private async syncPoints(): Promise<void> {
+  async syncPoints(): Promise<void> {
     const session = this.session;
     if (this.pointsMode === null || !session) return;
     const sel = this.ov.selection ?? [];
@@ -821,7 +654,7 @@ class PptxCraftInstance implements EditorInstance {
     await this.cmd("shape.editPoints", { on, id: sel[0]?.id });
   }
 
-  private drawOverlay(): void {
+  drawOverlay(): void {
     const px = 1 / Math.max(this.zoom, 0.01);
     const kids: Element[] = [];
     const accent = "#2a6df4";
@@ -859,7 +692,7 @@ class PptxCraftInstance implements EditorInstance {
     this.placeFloat();
   }
 
-  private drawHandles(kids: Element[], s: SelectedShape, px: number, accent: string): void {
+  drawHandles(kids: Element[], s: SelectedShape, px: number, accent: string): void {
     const r = 5 * px;
     if (s.line) {
       for (const p of [s.corners[0], s.corners[2]]) kids.push(this.svgEl("circle", { cx: p[0], cy: p[1], r, fill: "#fff", stroke: accent, "stroke-width": 1.5 * px }));
@@ -873,25 +706,25 @@ class PptxCraftInstance implements EditorInstance {
 
   // ------------------------------------------------------------------ zoom
 
-  private stageSize(): { w: number; h: number } {
+  stageSize(): { w: number; h: number } {
     const cs = getComputedStyle(this.stage);
     const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
     const padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
     return { w: this.stage.clientWidth - padX, h: this.stage.clientHeight - padY };
   }
 
-  private fit(): void {
+  fit(): void {
     this.fitting = true;
     const { w, h } = this.stageSize();
     if (w <= 0 || h <= 0) return;
     this.setZoom(Math.min(w / this.slideW, h / this.slideH), true);
   }
 
-  private zoomBy(f: number): void {
+  zoomBy(f: number): void {
     this.setZoom(this.zoom * f, false);
   }
 
-  private setZoom(z: number, fitting: boolean): void {
+  setZoom(z: number, fitting: boolean): void {
     const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
     if (Math.abs(zoom - this.zoom) < 1e-4 && this.renderedKey) return;
     this.zoom = zoom;
@@ -906,7 +739,7 @@ class PptxCraftInstance implements EditorInstance {
 
   // ------------------------------------------------------------------ the slide strip
 
-  private syncMasterStrip(): void {
+  syncMasterStrip(): void {
     const session = this.session;
     if (!session) return;
     this.side.replaceChildren(this.masterTools);
@@ -938,7 +771,7 @@ class PptxCraftInstance implements EditorInstance {
     });
   }
 
-  private syncSlides(all = false): void {
+  syncSlides(all = false): void {
     if (this.masterMode) {
       if (all) this.syncMasterStrip();
       return;
@@ -986,7 +819,7 @@ class PptxCraftInstance implements EditorInstance {
   }
 
   /** Marks hidden slides and puts the section names in the strip. */
-  private async decorateStrip(): Promise<void> {
+  async decorateStrip(): Promise<void> {
     const session = this.session;
     if (!session || this.masterMode) return;
     const info = await this.enqueue(() => session.execute<{ slides?: { hidden?: boolean }[]; sections?: { name: string; slides: number }[] }>("document.inspect", {}));
@@ -1011,7 +844,7 @@ class PptxCraftInstance implements EditorInstance {
     });
   }
 
-  private sectionMenu(anchor: HTMLElement, index: number, count: number): void {
+  sectionMenu(anchor: HTMLElement, index: number, count: number): void {
     popupMenu(this.root, anchor, [
       { label: t("pptxcraft.renameSection"), run: () => void this.dialog(t("pptxcraft.renameSection"), [{ key: "name", label: t("pptxcraft.name"), kind: "text", value: "" }]).then((v) => v && String(v.name).trim() && this.cmd("section.rename", { index, name: String(v.name).trim() }, true)) },
       ...(index > 0 ? [{ label: t("pptxcraft.moveUp"), run: () => void this.cmd("section.move", { index, to: index - 1 }, true) }] : []),
@@ -1023,7 +856,7 @@ class PptxCraftInstance implements EditorInstance {
   }
 
   /** A click on a thumbnail: go there, or with Shift or Ctrl select several. */
-  private pickSlide(i: number, e: MouseEvent): void {
+  pickSlide(i: number, e: MouseEvent): void {
     const cur = this.ov.slide ?? 0;
     if (e.shiftKey) {
       this.picked = new Set();
@@ -1042,11 +875,11 @@ class PptxCraftInstance implements EditorInstance {
   }
 
   /** The slides a strip action works on: the picked ones, else the current one. */
-  private targetSlides(): number[] {
+  targetSlides(): number[] {
     return this.picked.size > 1 ? [...this.picked].sort((a, b) => a - b) : [this.ov.slide ?? 0];
   }
 
-  private async slideAction(kind: "delete" | "duplicate" | "up" | "down"): Promise<void> {
+  async slideAction(kind: "delete" | "duplicate" | "up" | "down"): Promise<void> {
     const list = this.targetSlides();
     const n = this.ov.slides ?? 0;
     if (kind === "delete") {
@@ -1065,7 +898,7 @@ class PptxCraftInstance implements EditorInstance {
     this.thumbs.forEach((row) => row.classList.remove("picked"));
   }
 
-  private markActiveThumb(): void {
+  markActiveThumb(): void {
     if (this.masterMode) {
       const t0 = this.ov.target;
       const at = this.masterItems.findIndex((x) => x.master === (t0?.master ?? 0) && x.layout === (t0?.kind === "layout" ? (t0.layout ?? 0) : -1));
@@ -1078,7 +911,7 @@ class PptxCraftInstance implements EditorInstance {
   }
 
   /** Draws the slides whose thumbnail is out of date, the current one first, one at a time so the page stays responsive. */
-  private pumpThumbs(): void {
+  pumpThumbs(): void {
     if (this.thumbPump || this.disposed) return;
     this.thumbPump = true;
     const step = async (): Promise<void> => {
@@ -1113,7 +946,7 @@ class PptxCraftInstance implements EditorInstance {
 
   // ------------------------------------------------------------------ notes
 
-  private async loadNotes(): Promise<void> {
+  async loadNotes(): Promise<void> {
     const session = this.session;
     if (!session || this.notesWrap.hidden) return;
     const cur = this.ov.slide ?? 0;
@@ -1124,13 +957,13 @@ class PptxCraftInstance implements EditorInstance {
     this.notes.value = typeof n === "string" ? n : (n?.text ?? "");
   }
 
-  private async setNotes(): Promise<void> {
+  async setNotes(): Promise<void> {
     await this.cmd("slide.notes", { text: this.notes.value, index: this.ov.slide ?? 0 });
   }
 
   // ------------------------------------------------------------------ buttons
 
-  private updateButtons(): void {
+  updateButtons(): void {
     const ov = this.ov;
     this.buttons.undo.disabled = !ov.canUndo;
     this.buttons.redo.disabled = !ov.canRedo;
@@ -1150,7 +983,7 @@ class PptxCraftInstance implements EditorInstance {
   }
 
   /** The tools for the selection, floating over it (under it when there is no room above). */
-  private placeFloat(): void {
+  placeFloat(): void {
     const ov = this.ov;
     const sel = ov.selection ?? [];
     const has = (sel.length > 0 || !!ov.text) && !this.dragging && !this.pinch;
@@ -1185,13 +1018,13 @@ class PptxCraftInstance implements EditorInstance {
     this.float.style.top = `${room ? above : below}px`;
   }
 
-  private hideFloat(): void {
+  hideFloat(): void {
     this.float.hidden = true;
   }
 
   // ------------------------------------------------------------------ pointer
 
-  private wire(): void {
+  wire(): void {
     const svg = this.svg;
     svg.addEventListener("pointerdown", (e) => this.onPointerDown(e));
     svg.addEventListener("pointermove", (e) => this.onPointerMove(e));
@@ -1223,18 +1056,18 @@ class PptxCraftInstance implements EditorInstance {
     });
   }
 
-  private point(e: PointerEvent): { x: number; y: number; tol: number } {
+  point(e: PointerEvent): { x: number; y: number; tol: number } {
     const r = this.slideEl.getBoundingClientRect();
     const x = ((e.clientX - r.left) / r.width) * this.slideW;
     const y = ((e.clientY - r.top) / r.height) * this.slideH;
     return { x, y, tol: (e.pointerType === "touch" ? 14 : 6) / this.zoom };
   }
 
-  private mods(e: { shiftKey: boolean; altKey: boolean; metaKey: boolean; ctrlKey: boolean }): { shift: boolean; alt: boolean; cmd: boolean } {
+  mods(e: { shiftKey: boolean; altKey: boolean; metaKey: boolean; ctrlKey: boolean }): { shift: boolean; alt: boolean; cmd: boolean } {
     return { shift: e.shiftKey, alt: e.altKey, cmd: e.metaKey || e.ctrlKey };
   }
 
-  private onPointerDown(e: PointerEvent): void {
+  onPointerDown(e: PointerEvent): void {
     const session = this.session;
     if (!session) return;
     e.preventDefault();
@@ -1257,7 +1090,7 @@ class PptxCraftInstance implements EditorInstance {
     });
   }
 
-  private onPointerMove(e: PointerEvent): void {
+  onPointerMove(e: PointerEvent): void {
     const session = this.session;
     if (!session) return;
     if (this.pointers.has(e.pointerId)) this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -1281,7 +1114,7 @@ class PptxCraftInstance implements EditorInstance {
   }
 
   /** While a shape is dragged the overlay follows it every time; the slide itself is drawn again only when that is quick. */
-  private async refreshDuringDrag(): Promise<void> {
+  async refreshDuringDrag(): Promise<void> {
     if (this.lastRenderMs > 140) {
       const ov = await this.session?.overlay();
       if (ov) {
@@ -1293,7 +1126,7 @@ class PptxCraftInstance implements EditorInstance {
     await this.refresh();
   }
 
-  private onPointerUp(e: PointerEvent): void {
+  onPointerUp(e: PointerEvent): void {
     this.pointers.delete(e.pointerId);
     if (this.pinch && this.pointers.size < 2) this.pinch = null;
     if (this.pointers.size === 0 && this.ignoreUntilUp) {
@@ -1320,7 +1153,7 @@ class PptxCraftInstance implements EditorInstance {
   }
 
   /** A second finger turns the touch into a pinch: the gesture the first finger began is ended where it stands. */
-  private startPinch(session: DeckSession): void {
+  startPinch(session: DeckSession): void {
     const [a, b] = [...this.pointers.values()];
     if (this.dragging) {
       this.dragging = false;
@@ -1340,14 +1173,14 @@ class PptxCraftInstance implements EditorInstance {
     this.hideFloat();
   }
 
-  private movePinch(): void {
+  movePinch(): void {
     const pts = [...this.pointers.values()];
     if (!this.pinch || pts.length < 2) return;
     const dist = Math.hypot(pts[0]!.x - pts[1]!.x, pts[0]!.y - pts[1]!.y) || 1;
     this.setZoom(this.pinch.zoom * (dist / this.pinch.dist), false);
   }
 
-  private hover(p: { x: number; y: number; tol: number }): void {
+  hover(p: { x: number; y: number; tol: number }): void {
     const session = this.session;
     if (!session || this.hoverBusy) return;
     this.hoverBusy = true;
@@ -1368,13 +1201,13 @@ class PptxCraftInstance implements EditorInstance {
 
   // ------------------------------------------------------------------ keyboard and text input
 
-  private focusInput(): void {
+  focusInput(): void {
     const a = document.activeElement;
     const ours = !a || a === document.body || a === this.input || a === this.root || (a.tagName === "BUTTON" && this.root.contains(a));
     if (ours) this.input.focus({ preventScroll: true });
   }
 
-  private onBeforeInput(e: InputEvent): void {
+  onBeforeInput(e: InputEvent): void {
     if (e.isComposing) return;
     const t0 = e.inputType;
     const edit = !!this.ov.text;
@@ -1395,7 +1228,7 @@ class PptxCraftInstance implements EditorInstance {
     this.input.value = "";
   }
 
-  private onPaste(e: ClipboardEvent): void {
+  onPaste(e: ClipboardEvent): void {
     const data = e.clipboardData;
     if (!data) return;
     const image = [...data.items].find((i) => i.kind === "file" && i.type.startsWith("image/"));
@@ -1412,7 +1245,7 @@ class PptxCraftInstance implements EditorInstance {
     void this.cmd("edit.paste", { text: text || undefined, html: html || undefined });
   }
 
-  private onKey(e: KeyboardEvent): void {
+  onKey(e: KeyboardEvent): void {
     if (this.disposed || !this.session || !this.root.isConnected || e.defaultPrevented) return;
     const target = e.target as HTMLElement | null;
     if (target && target !== this.input && ["INPUT", "SELECT"].includes(target.tagName)) return;
@@ -1477,14 +1310,14 @@ class PptxCraftInstance implements EditorInstance {
   }
 
   /** Copy or cut: the engine's copy goes to the system clipboard as plain text. */
-  private async copyOut(cut: boolean): Promise<void> {
+  async copyOut(cut: boolean): Promise<void> {
     const r = (await this.cmd(cut ? "edit.cut" : "edit.copy", {})) as { text?: string } | undefined;
     if (r?.text) await navigator.clipboard?.writeText(r.text).catch(() => undefined);
   }
 
   // ------------------------------------------------------------------ inserting
 
-  private insertMenu(): void {
+  insertMenu(): void {
     const pick = (kind: "image" | "video" | "audio"): void => {
       this.pickKind = kind;
       this.fileInput.accept = `${kind}/*`;
@@ -1511,11 +1344,11 @@ class PptxCraftInstance implements EditorInstance {
     ]);
   }
 
-  private dialog(title: string, fields: Parameters<typeof formDialog>[1]["fields"], note?: string): ReturnType<typeof formDialog> {
+  dialog(title: string, fields: Parameters<typeof formDialog>[1]["fields"], note?: string): ReturnType<typeof formDialog> {
     return formDialog(this.root, { title, ok: t("pptxcraft.ok"), cancel: t("pptxcraft.cancel"), fields, ...(note ? { note } : {}) });
   }
 
-  private async insertChart(): Promise<void> {
+  async insertChart(): Promise<void> {
     const v = await this.dialog(
       t("pptxcraft.chart"),
       [
@@ -1531,7 +1364,7 @@ class PptxCraftInstance implements EditorInstance {
     await this.cmd("insert.chart", { type: String(v.type), categories: body.map((r) => r[0] ?? ""), series: names.map((name, i) => ({ name, values: body.map((r) => Number(r[i + 1]) || 0) })) });
   }
 
-  private async insertSmartArt(): Promise<void> {
+  async insertSmartArt(): Promise<void> {
     const v = await this.dialog(t("pptxcraft.smartArt"), [
       { key: "kind", label: t("pptxcraft.chartType"), kind: "select", value: "process", options: [["list", t("pptxcraft.saList")], ["process", t("pptxcraft.saProcess")], ["cycle", t("pptxcraft.saCycle")], ["hierarchy", t("pptxcraft.saHierarchy")], ["pyramid", t("pptxcraft.saPyramid")], ["matrix", t("pptxcraft.saMatrix")]] },
       { key: "items", label: t("pptxcraft.items"), kind: "textarea", value: "One\nTwo\nThree" },
@@ -1542,7 +1375,7 @@ class PptxCraftInstance implements EditorInstance {
   }
 
   /** Asks for files; call it straight from a click so the browser allows the picker. */
-  private pickFiles(accept: string, multiple = false): Promise<File[]> {
+  pickFiles(accept: string, multiple = false): Promise<File[]> {
     return new Promise((resolve) => {
       const i = el("input");
       i.type = "file";
@@ -1560,7 +1393,7 @@ class PptxCraftInstance implements EditorInstance {
     });
   }
 
-  private async insertPhotoAlbum(): Promise<void> {
+  async insertPhotoAlbum(): Promise<void> {
     const files = await this.pickFiles("image/*", true);
     if (!files.length) return;
     const v = await this.dialog(t("pptxcraft.photoAlbum"), [
@@ -1574,12 +1407,12 @@ class PptxCraftInstance implements EditorInstance {
     await this.cmd("insert.photoAlbum", { pictures, layout: String(v.layout), frame: String(v.frame), captions: !!v.captions, grayscale: !!v.gray }, true);
   }
 
-  private async insertActionButton(): Promise<void> {
+  async insertActionButton(): Promise<void> {
     const v = await this.dialog(t("pptxcraft.actionButton"), [{ key: "kind", label: t("pptxcraft.actionButton"), kind: "select", value: "forward", options: [["back", t("pptxcraft.actPrevious")], ["forward", t("pptxcraft.actNext")], ["beginning", t("pptxcraft.actFirst")], ["end", t("pptxcraft.actLast")], ["home", t("pptxcraft.abHome")], ["information", t("pptxcraft.abInfo")], ["help", t("pptxcraft.abHelp")], ["custom", t("pptxcraft.abCustom")]] }]);
     if (v) await this.cmd("insert.actionButton", { kind: String(v.kind) });
   }
 
-  private async insertZoom(): Promise<void> {
+  async insertZoom(): Promise<void> {
     const v = await this.dialog(t("pptxcraft.zoom"), [
       { key: "kind", label: t("pptxcraft.zoom"), kind: "select", value: "slide", options: [["slide", t("pptxcraft.zoomSlide")], ["section", t("pptxcraft.zoomSection")], ["summary", t("pptxcraft.zoomSummary")]] },
       { key: "which", label: t("pptxcraft.whichSlides"), kind: "text", value: "", placeholder: "1,3" },
@@ -1590,7 +1423,7 @@ class PptxCraftInstance implements EditorInstance {
     await this.cmd("insert.zoom", { kind, ...(kind === "section" ? { sections: nums.length ? nums : [0] } : { slides: nums.length ? nums : [this.ov.slide ?? 0] }) });
   }
 
-  private async thesaurus(): Promise<void> {
+  async thesaurus(): Promise<void> {
     const session = this.session;
     if (!session) return;
     const r = await this.enqueue(() => session.execute<{ word: string; senses: { word: string; synonyms: string[] }[] }>("review.thesaurus", {}));
@@ -1599,7 +1432,7 @@ class PptxCraftInstance implements EditorInstance {
     await messageDialog(this.root, { title: `${t("pptxcraft.thesaurus")}: ${r.word}`, message: lines.length ? lines.join("\n") : t("pptxcraft.noProblems"), ok: t("pptxcraft.ok") });
   }
 
-  private async compareDeck(): Promise<void> {
+  async compareDeck(): Promise<void> {
     const session = this.session;
     const [file] = await this.pickFiles(".pptx");
     if (!session || !file) return;
@@ -1613,12 +1446,12 @@ class PptxCraftInstance implements EditorInstance {
     await this.cmd("review.endCompare", {}, true);
   }
 
-  private async applyTheme(): Promise<void> {
+  async applyTheme(): Promise<void> {
     const [file] = await this.pickFiles(".pptx,.potx,.thmx");
     if (file) await this.cmd("design.browseTheme", { name: file.name, data: base64(new Uint8Array(await file.arrayBuffer())) }, true);
   }
 
-  private async replaceFont(): Promise<void> {
+  async replaceFont(): Promise<void> {
     const session = this.session;
     if (!session) return;
     const used = (await this.enqueue(() => session.execute<string[]>("font.used", {}))) ?? [];
@@ -1629,12 +1462,12 @@ class PptxCraftInstance implements EditorInstance {
     if (v && String(v.from) && String(v.to).trim()) await this.cmd("font.replace", { from: String(v.from), to: String(v.to).trim() });
   }
 
-  private async proofingLanguage(): Promise<void> {
+  async proofingLanguage(): Promise<void> {
     const v = await this.dialog(t("pptxcraft.language"), [{ key: "lang", label: t("pptxcraft.language"), kind: "select", value: "en-US", options: [["en-US", "English (US)"], ["en-GB", "English (UK)"], ["fr-FR", "Français"], ["de-DE", "Deutsch"], ["es-ES", "Español"], ["pt-BR", "Português (Brasil)"], ["ru-RU", "Русский"], ["ja-JP", "日本語"], ["zh-CN", "中文(简体)"], ["ko-KR", "한국어"]] }]);
     if (v) await this.cmd("format.languageAll", { lang: String(v.lang) });
   }
 
-  private async insertIcon(): Promise<void> {
+  async insertIcon(): Promise<void> {
     const session = this.session;
     if (!session) return;
     const icons = (await this.enqueue(() => session.execute<{ name: string; label: string; category: string }[]>("insert.icons", {}))) ?? [];
@@ -1643,7 +1476,7 @@ class PptxCraftInstance implements EditorInstance {
     if (v) await this.cmd("insert.icon", { name: String(v.name) });
   }
 
-  private async fromOutline(): Promise<void> {
+  async fromOutline(): Promise<void> {
     const v = await this.dialog(t("pptxcraft.fromOutline"), [
       { key: "text", label: t("pptxcraft.outlineText"), kind: "textarea", value: "# Title\n- point one\n- point two\n# Next slide\n- point" },
       { key: "md", label: t("pptxcraft.markdown"), kind: "check", value: true },
@@ -1651,7 +1484,7 @@ class PptxCraftInstance implements EditorInstance {
     if (v && String(v.text).trim()) await this.cmd("slide.fromOutline", { text: String(v.text), markdown: !!v.md }, true);
   }
 
-  private async reuseChosen(): Promise<void> {
+  async reuseChosen(): Promise<void> {
     const session = this.session;
     const file = this.reuseInput.files?.[0];
     this.reuseInput.value = "";
@@ -1675,17 +1508,17 @@ class PptxCraftInstance implements EditorInstance {
     await this.cmd("slide.reuse", { data, name: file.name, keepFormatting: !!v.keep, ...(picked.length ? { slides: picked } : {}) }, true);
   }
 
-  private async insertWordArt(): Promise<void> {
+  async insertWordArt(): Promise<void> {
     const v = await this.dialog(t("pptxcraft.wordArt"), [{ key: "text", label: t("pptxcraft.text"), kind: "text", value: "" }]);
     if (v && String(v.text).trim()) await this.cmd("insert.wordArt", { text: String(v.text) });
   }
 
-  private async insertSymbol(): Promise<void> {
+  async insertSymbol(): Promise<void> {
     const v = await this.dialog(t("pptxcraft.symbol"), [{ key: "text", label: t("pptxcraft.text"), kind: "text", value: "" }]);
     if (v && String(v.text)) await this.cmd("insert.symbol", { text: String(v.text) });
   }
 
-  private async insertLink(): Promise<void> {
+  async insertLink(): Promise<void> {
     const v = await this.dialog(t("pptxcraft.link"), [
       { key: "url", label: t("pptxcraft.address"), kind: "text", value: "https://", placeholder: "https://" },
       { key: "text", label: t("pptxcraft.text"), kind: "text", value: "" },
@@ -1693,7 +1526,7 @@ class PptxCraftInstance implements EditorInstance {
     if (v && String(v.url).trim()) await this.cmd("insert.hyperlink", { url: String(v.url).trim(), ...(String(v.text).trim() ? { text: String(v.text).trim() } : {}) });
   }
 
-  private toolsMenu(): void {
+  toolsMenu(): void {
     const session = this.session;
     // The menu opens at once (its button may sit in a panel that closes); the embed state follows.
     let embedded: string[] = [];
@@ -1722,7 +1555,7 @@ class PptxCraftInstance implements EditorInstance {
   }
 
   /** Embeds the deck's fonts the user has files for; with fonts already embedded, takes them out. */
-  private async embedFonts(embedded: string[]): Promise<void> {
+  async embedFonts(embedded: string[]): Promise<void> {
     const session = this.session;
     if (!session) return;
     if (embedded.length) {
@@ -1761,16 +1594,16 @@ class PptxCraftInstance implements EditorInstance {
     else this.host.notifications.info(parts.join(" · "));
   }
 
-  private baseName(): string {
+  baseName(): string {
     return this.fileName.replace(/\.[^./\\]+$/, "") || "presentation";
   }
 
-  private async addGuide(vertical: boolean): Promise<void> {
+  async addGuide(vertical: boolean): Promise<void> {
     this.guidesOn = true;
     await this.cmd("guide.add", { vertical });
   }
 
-  private async clearGuides(): Promise<void> {
+  async clearGuides(): Promise<void> {
     const session = this.session;
     if (!session) return;
     for (let i = this.guides.length - 1; i >= 0; i--) await this.enqueue(() => session.execute("guide.delete", { index: i }));
@@ -1780,7 +1613,7 @@ class PptxCraftInstance implements EditorInstance {
   }
 
   /** The deck as a PDF, after asking for the layout; null when that is dismissed. */
-  private async pdfBytes(): Promise<Uint8Array | null> {
+  async pdfBytes(): Promise<Uint8Array | null> {
     const session = this.session;
     if (!session) return null;
     const v = await this.dialog(t("pptxcraft.exportPdf"), [
@@ -1792,18 +1625,18 @@ class PptxCraftInstance implements EditorInstance {
     return (await this.enqueue(() => session.exportPdf({ format: "pdf", layout: String(v.layout), perPage: Number(v.per), includeHidden: !!v.hidden }))) ?? null;
   }
 
-  private async pngBytes(index: number): Promise<Uint8Array | null> {
+  async pngBytes(index: number): Promise<Uint8Array | null> {
     const session = this.session;
     if (!session) return null;
     return (await this.enqueue(() => session.exportPng(index, 2))) ?? null;
   }
 
-  private async exportPdf(): Promise<void> {
+  async exportPdf(): Promise<void> {
     const bytes = await this.pdfBytes();
     if (bytes) await saveFile(bytes, `${this.baseName()}.pdf`, "application/pdf");
   }
 
-  private async exportPng(): Promise<void> {
+  async exportPng(): Promise<void> {
     const index = this.ov.slide ?? 0;
     const bytes = await this.pngBytes(index);
     if (bytes) await saveFile(bytes, `${this.baseName()}-${index + 1}.png`, "image/png");
@@ -1817,7 +1650,7 @@ class PptxCraftInstance implements EditorInstance {
     ];
   }
 
-  private async findReplace(): Promise<void> {
+  async findReplace(): Promise<void> {
     const session = this.session;
     if (!session) return;
     const v = await this.dialog(t("pptxcraft.findReplace"), [
@@ -1840,7 +1673,7 @@ class PptxCraftInstance implements EditorInstance {
     await messageDialog(this.root, { title: t("pptxcraft.findReplace"), message: t("pptxcraft.foundCount", { n: hits?.length ?? 0 }), ok: t("pptxcraft.ok") });
   }
 
-  private async spelling(): Promise<void> {
+  async spelling(): Promise<void> {
     const session = this.session;
     if (!session) return;
     const r = await this.enqueue(() => session.execute<{ slide: number; word?: string; suggestions?: string[] }[]>("review.spelling", {}));
@@ -1848,7 +1681,7 @@ class PptxCraftInstance implements EditorInstance {
     await messageDialog(this.root, { title: t("pptxcraft.spelling"), message: lines.length ? lines.join("\n") : t("pptxcraft.noProblems"), ok: t("pptxcraft.ok") });
   }
 
-  private async accessibility(): Promise<void> {
+  async accessibility(): Promise<void> {
     const session = this.session;
     if (!session) return;
     const r = await this.enqueue(() => session.execute<{ slide: number; issue: string }[]>("review.accessibility", {}));
@@ -1856,7 +1689,7 @@ class PptxCraftInstance implements EditorInstance {
     await messageDialog(this.root, { title: t("pptxcraft.accessibility"), message: lines.length ? lines.join("\n") : t("pptxcraft.noProblems"), ok: t("pptxcraft.ok") });
   }
 
-  private async addComment(): Promise<void> {
+  async addComment(): Promise<void> {
     const v = await this.dialog(t("pptxcraft.addComment"), [{ key: "text", label: t("pptxcraft.comment"), kind: "textarea", value: "" }]);
     if (!v || !String(v.text).trim()) return;
     await this.cmd("comment.add", { text: String(v.text).trim() });
@@ -1864,13 +1697,13 @@ class PptxCraftInstance implements EditorInstance {
   }
 
   /** The comments live in the format panel, under the slide they are on. */
-  private async listComments(): Promise<void> {
+  async listComments(): Promise<void> {
     this.inspector.el.hidden = false;
     await this.inspector.reveal("comments");
     if (this.fitting) requestAnimationFrame(() => this.fit());
   }
 
-  private async pickedPicture(): Promise<void> {
+  async pickedPicture(): Promise<void> {
     const file = this.fileInput.files?.[0];
     this.fileInput.value = "";
     if (!file) return;
@@ -1900,7 +1733,7 @@ class PptxCraftInstance implements EditorInstance {
     }
   }
 
-  private async insertTable(): Promise<void> {
+  async insertTable(): Promise<void> {
     const v = await formDialog(this.root, {
       title: t("pptxcraft.table"),
       ok: t("pptxcraft.ok"),
@@ -1919,7 +1752,7 @@ class PptxCraftInstance implements EditorInstance {
   // ------------------------------------------------------------------ presenting
 
   /** The slide's audio and video shapes, with where they sit. */
-  private async mediaShapes(index: number): Promise<MediaShape[]> {
+  async mediaShapes(index: number): Promise<MediaShape[]> {
     const session = this.session;
     if (!session) return [];
     const info = await this.enqueue(() => session.execute<{ shapes?: { id: number; box: number[]; media?: { video: boolean; autoplay: boolean; loop: boolean; name?: string; contentType?: string; bytes?: number } }[] }>("slide.inspect", { index }));
@@ -1934,7 +1767,7 @@ class PptxCraftInstance implements EditorInstance {
   }
 
   /** The bytes of a media shape, read from the file as it was opened (media added in this session are not there yet). */
-  private async mediaBytes(sh: MediaShape): Promise<{ bytes: Uint8Array; mime: string; name: string } | null> {
+  async mediaBytes(sh: MediaShape): Promise<{ bytes: Uint8Array; mime: string; name: string } | null> {
     const id = sh.id;
     const session = this.session;
     if (!session) return null;
@@ -1967,7 +1800,7 @@ class PptxCraftInstance implements EditorInstance {
   }
 
   /** Puts a play button over each audio and video of a slide; the media plays in place, in mediaplay's player (or a bare element in another window). Returns what removes them. */
-  private async mountMedia(
+  async mountMedia(
     host: HTMLElement,
     index: number,
     place: (box: number[]) => { left: number; top: number; w: number; h: number },
@@ -2035,7 +1868,7 @@ class PptxCraftInstance implements EditorInstance {
   }
 
   /** Keeps the editor's play buttons in step with the slide on screen. */
-  private syncEditMedia(): void {
+  syncEditMedia(): void {
     const key = `${this.ov.slide}:${this.zoom.toFixed(3)}:${this.ov.revision}`;
     if (key === this.mediaKey || !this.ov.open) return;
     this.mediaKey = key;
@@ -2049,7 +1882,7 @@ class PptxCraftInstance implements EditorInstance {
     });
   }
 
-  private async showHost(session: DeckSession, surfaces: () => Surface[], hooks: { onSlide(index: number): void; onLeave(): void }): Promise<ShowHost> {
+  async showHost(session: DeckSession, surfaces: () => Surface[], hooks: { onSlide(index: number): void; onLeave(): void }): Promise<ShowHost> {
     const info = await this.enqueue(() => session.execute<{ slides?: { hidden?: boolean }[] }>("document.inspect", {}));
     const total = this.ov.slides ?? 1;
     return {
@@ -2075,7 +1908,7 @@ class PptxCraftInstance implements EditorInstance {
   }
 
   /** What clicking at a slide point does in the show: the action set on the shape there, if any. */
-  private async clickAction(session: DeckSession, index: number, x: number, y: number): Promise<{ kind: string; url?: string; slide?: number } | null> {
+  async clickAction(session: DeckSession, index: number, x: number, y: number): Promise<{ kind: string; url?: string; slide?: number } | null> {
     const hit = await this.enqueue(() => session.hit(x, y, 2));
     const id = (hit as { id?: number } | null)?.id;
     if (typeof id !== "number") return null;
@@ -2091,7 +1924,7 @@ class PptxCraftInstance implements EditorInstance {
     return a;
   }
 
-  private presentMenu(): void {
+  presentMenu(): void {
     const native = !!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.();
     if (native) return void this.present();
     popupMenu(this.root, this.buttons.present, [
@@ -2103,7 +1936,7 @@ class PptxCraftInstance implements EditorInstance {
     ]);
   }
 
-  private async drawTo(canvas: HTMLCanvasElement, index: number, w: number, h: number, dpr: number): Promise<void> {
+  async drawTo(canvas: HTMLCanvasElement, index: number, w: number, h: number, dpr: number): Promise<void> {
     const session = this.session;
     if (!session || index < 0 || index >= (this.ov.slides ?? 0)) {
       canvas.width = canvas.height = 0;
@@ -2122,7 +1955,7 @@ class PptxCraftInstance implements EditorInstance {
 
   /** The show on a second window (moved to another screen when the browser lets it), with the current slide, the next one, the notes and a clock here. */
   /** Another screen to show the slides on, when the browser lets us see the screens (Window Management). */
-  private async otherScreen(): Promise<{ screen: unknown; w: number; h: number; dpr: number; here: { left: number; top: number; w: number; h: number } } | null> {
+  async otherScreen(): Promise<{ screen: unknown; w: number; h: number; dpr: number; here: { left: number; top: number; w: number; h: number } } | null> {
     try {
       type Scr = { width: number; height: number; availLeft: number; availTop: number; availWidth: number; availHeight: number; devicePixelRatio?: number };
       const w = window as unknown as { getScreenDetails?: () => Promise<{ currentScreen: Scr; screens: Scr[] }> };
@@ -2136,7 +1969,7 @@ class PptxCraftInstance implements EditorInstance {
     }
   }
 
-  private async presenterView(): Promise<void> {
+  async presenterView(): Promise<void> {
     const session = this.session;
     if (!session) return;
     // on a second screen the slides go full screen there at once; with one screen, a window the person places
@@ -2314,7 +2147,7 @@ class PptxCraftInstance implements EditorInstance {
     await runner.goto(this.ov.slide ?? 0);
   }
 
-  private async customShow(): Promise<void> {
+  async customShow(): Promise<void> {
     const names = [...this.customShows.keys()];
     const v = await this.dialog(t("pptxcraft.customShow"), [
       { key: "play", label: t("pptxcraft.playExisting"), kind: "select", value: "", options: [["", t("pptxcraft.newShow")], ...names.map((n) => [n, n] as [string, string])] },
@@ -2343,7 +2176,7 @@ class PptxCraftInstance implements EditorInstance {
     }
   }
 
-  private async setupShow(): Promise<void> {
+  async setupShow(): Promise<void> {
     const total = this.ov.slides ?? 1;
     const v = await this.dialog(t("pptxcraft.setupShow"), [
       { key: "loop", label: t("pptxcraft.loopShow"), kind: "check", value: this.showOpts.loop },
@@ -2356,7 +2189,7 @@ class PptxCraftInstance implements EditorInstance {
     await this.cmd("show.setup", { loop: this.showOpts.loop, noAnimation: this.showOpts.noAnimation, from: this.showOpts.from, to: this.showOpts.to < 0 ? total - 1 : this.showOpts.to });
   }
 
-  private async present(from?: number): Promise<void> {
+  async present(from?: number): Promise<void> {
     const session = this.session;
     if (!session) return;
     const show = el("div", "ot-px-show");
@@ -2520,6 +2353,8 @@ class PptxCraftInstance implements EditorInstance {
     this.root?.remove();
   }
 }
+
+
 
 export const pptxCraftEditor: EditorModule = {
   create: (host) => new PptxCraftInstance(host),
