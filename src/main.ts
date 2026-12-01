@@ -642,7 +642,13 @@ interface MountOpts {
   forceFresh?: boolean;
 }
 
-async function mountDoc(opts: MountOpts): Promise<void> {
+// Bumped by every mountDoc: an open that is no longer the latest stops at its next await.
+let openSeq = 0;
+
+/** Mounts a document; false when a later open superseded this one (nothing was changed). */
+async function mountDoc(opts: MountOpts): Promise<boolean> {
+  const seq = ++openSeq;
+  const superseded = (): boolean => seq !== openSeq;
   const binary = !!opts.binary;
   if (!opts.isSwitch) beginLoading(opts.filename ?? null);
   const text = opts.text ?? "";
@@ -661,6 +667,7 @@ async function mountDoc(opts: MountOpts): Promise<void> {
   // An archive of traces opens on one timeline; the archive list stays one switch away.
   if (descriptor?.manifest.nativeEditor === "archive" && !opts.isSwitch && !opts.editorId && (opts.blob || bytes)) {
     if (await isTraceArchive(opts.blob ?? new Blob([bytes as BlobPart]), opts.filename ?? "")) descriptor = engine.formats.byId("tracearchive") ?? descriptor;
+    if (superseded()) return false;
   }
   const formatId = descriptor?.manifest.id ?? null;
 
@@ -678,6 +685,7 @@ async function mountDoc(opts: MountOpts): Promise<void> {
     console.error("format load failed", e);
     engine.notificationSink.error(t("notify.formatLoadFailed", { format: formatId ?? "" }));
   }
+  if (superseded()) return false;
 
   // Pre-parse content into the format's model (from text or bytes) for the editor.
   let model: unknown = text;
@@ -709,8 +717,14 @@ async function mountDoc(opts: MountOpts): Promise<void> {
     chosen = { editor: fallback, view: "text", reason: "fallback" };
     editorModule = await fallback.load();
   }
-  const targetId = chosen.editor.manifest.id;
   const isSwitch = !!opts.isSwitch;
+  // The editor parses its document synchronously inside mount(), so a timer cannot fire during
+  // it: for anything sizeable, put the indicator on screen before starting.
+  const size = bytes?.length ?? opts.blob?.size ?? text.length;
+  if (!isSwitch && size > 100_000) await paintLoading(opts.filename ?? null);
+  // The last await: from here on this open owns the session and the screen.
+  if (superseded()) return false;
+  const targetId = chosen.editor.manifest.id;
   // Before the outgoing editor is hidden or disposed: the button must not go with it.
   releaseViewSwitcher?.();
   releaseViewSwitcher = null;
@@ -794,10 +808,6 @@ async function mountDoc(opts: MountOpts): Promise<void> {
   }
 
   if (mountEl) {
-    // The editor parses its document synchronously inside mount(), so a timer cannot fire during
-    // it: for anything sizeable, put the indicator on screen before starting.
-    const size = bytes?.length ?? opts.blob?.size ?? text.length;
-    if (!isSwitch && size > 100_000) await paintLoading(opts.filename ?? null);
     liveEditors.set(targetId, { instance, el: mountEl, text });
     try {
       instance.mount(mountEl, {
@@ -844,10 +854,10 @@ async function mountDoc(opts: MountOpts): Promise<void> {
       if (!opts.fallbackMount) {
         const err = parseError ?? e;
         const readFailure = formatId ? { format: formatId, message: String((err as Error)?.message ?? err).slice(0, 300) } : undefined;
-        if (binary) await mountDoc({ ...opts, formatId: GENERIC_BINARY, editorId: null, fallbackMount: true, readFailure });
-        else await mountDoc({ ...opts, editorId: "codemirror", fallbackMount: true });
+        if (binary) return mountDoc({ ...opts, formatId: GENERIC_BINARY, editorId: null, fallbackMount: true, readFailure });
+        return mountDoc({ ...opts, editorId: "codemirror", fallbackMount: true });
       }
-      return;
+      return true;
     }
   }
   endLoading();
@@ -879,6 +889,7 @@ async function mountDoc(opts: MountOpts): Promise<void> {
     : chosen.editor.manifest.id === "pdfcraft" || chosen.editor.manifest.id === "pptxcraft" || chosen.editor.manifest.id === "score" ? ""
     : t("status.ready", { where }),
   );
+  return true;
 }
 
 async function snapshot(): Promise<DocSnapshot | null> {
@@ -970,14 +981,11 @@ function mediaFormatForFile(name: string, mime?: string): string | null {
 
 // Open a File from disk. Archives and media stream from the Blob (listed / played on demand
 // without loading the whole file); everything else reads its bytes as before.
-async function openLocalFile(file: File, scheme: string, handle: FsHandle | null): Promise<void> {
+// False when a later open superseded this one (see mountDoc).
+async function openLocalFile(file: File, scheme: string, handle: FsHandle | null): Promise<boolean> {
   const streamFormat = archiveFormatForFile(file.name, file.type) ?? mediaFormatForFile(file.name, file.type);
   if (streamFormat) {
-    // Coalesce a duplicate open (two triggers for one action), as openBuffer does, so a
-    // large video does not spin up a second player/decoder over the first.
-    if (file.name === lastOpen.name && file.size === lastOpen.size && Date.now() - lastOpen.at < 4000) return;
-    lastOpen = { name: file.name, size: file.size, at: Date.now() };
-    await mountDoc({
+    return mountDoc({
       blob: file,
       binary: true,
       formatId: streamFormat,
@@ -987,20 +995,17 @@ async function openLocalFile(file: File, scheme: string, handle: FsHandle | null
       fileHandle: handle,
       mime: file.type || undefined,
     });
-    return;
   }
-  await openBuffer(await file.arrayBuffer(), file.name, scheme, handle, file.type);
+  return openBuffer(await file.arrayBuffer(), file.name, scheme, handle, file.type);
 }
 
-// The most recent open, to coalesce duplicate open triggers (see openBuffer).
-let lastOpen = { name: "", size: 0, at: 0 };
-
-/** Opens a score PDF in the score editor; false (with a notice when reading failed) otherwise. */
-async function openScorePdf(buffer: ArrayBuffer, filename: string, scheme: string, handle: FsHandle | null, mime?: string): Promise<boolean> {
+/** Opens a score PDF in the score editor (mountDoc's result); null (with a notice when reading
+ *  failed) when it is not one. */
+async function openScorePdf(buffer: ArrayBuffer, filename: string, scheme: string, handle: FsHandle | null, mime?: string): Promise<boolean | null> {
   const bytes = new Uint8Array(buffer);
-  if (String.fromCharCode(...bytes.subarray(0, 5)) !== "%PDF-") return false;
+  if (String.fromCharCode(...bytes.subarray(0, 5)) !== "%PDF-") return null;
   const scoredit = await import("scoredit").catch(() => null);
-  if (!scoredit?.isScorePdf(bytes)) return false;
+  if (!scoredit?.isScorePdf(bytes)) return null;
   beginLoading(filename);
   let xml: string;
   try {
@@ -1009,11 +1014,10 @@ async function openScorePdf(buffer: ArrayBuffer, filename: string, scheme: strin
     console.error("score PDF not read", e);
     endLoading();
     engine.notificationSink.warn(t("notify.scorePdfFallback"));
-    return false;
+    return null;
   }
   pdfScoreXml.set(buffer, xml);
-  await mountDoc({ bytes, binary: true, formatId: "score-pdf", filename, encoding: { label: "binary", bom: false }, uri: `${scheme}://${filename}`, fileHandle: handle, mime });
-  return true;
+  return mountDoc({ bytes, binary: true, formatId: "score-pdf", filename, encoding: { label: "binary", bom: false }, uri: `${scheme}://${filename}`, fileHandle: handle, mime });
 }
 
 async function openBuffer(
@@ -1023,15 +1027,7 @@ async function openBuffer(
   handle: FsHandle | null,
   mime?: string,
   gzipName: string | null = null,
-): Promise<void> {
-  // Guard against the same file being opened twice in quick succession (two open
-  // triggers firing for one user action): a second mount stacks a duplicate editor,
-  // which for the media player means a second video + audio decoder fighting the first.
-  if (scheme !== "archive" && filename === lastOpen.name && buffer.byteLength === lastOpen.size && Date.now() - lastOpen.at < 4000) {
-    console.warn(`[omnitext] ignoring duplicate open of ${filename} (${scheme})`);
-    return;
-  }
-  lastOpen = { name: filename, size: buffer.byteLength, at: Date.now() };
+): Promise<boolean> {
   // Opening a fresh file (anything but drilling into an archive entry) is a new nav root.
   if (scheme !== "archive") {
     navStack.length = 0;
@@ -1041,7 +1037,7 @@ async function openBuffer(
   // tar family (incl. gzip-wrapped) -> the archive viewer. Checked by full name because
   // .tar.gz's trailing extension is .gz.
   if (lower.endsWith(".tar") || lower.endsWith(".tgz") || lower.endsWith(".tar.gz")) {
-    await mountDoc({
+    return mountDoc({
       bytes: new Uint8Array(buffer),
       binary: true,
       formatId: "tar",
@@ -1051,7 +1047,6 @@ async function openBuffer(
       fileHandle: handle,
       mime,
     });
-    return;
   }
   // A single gzip-compressed file (foo.json.gz): transparently decompress and open the inner
   // file, so it lands in the right editor. The wrapper name (and handle) ride along so Save
@@ -1060,18 +1055,18 @@ async function openBuffer(
     try {
       const inner = await gunzipAsync(new Uint8Array(buffer));
       const innerBuf = inner.buffer.slice(inner.byteOffset, inner.byteOffset + inner.byteLength) as ArrayBuffer;
-      await openBuffer(innerBuf, filename.slice(0, -3), scheme, handle, undefined, filename);
-      return;
+      return await openBuffer(innerBuf, filename.slice(0, -3), scheme, handle, undefined, filename);
     } catch (e) {
       console.error("gunzip failed", e);
     }
   }
   // A PDF engraved by notation software opens as the score it is (read-only), not as a PDF.
-  if (lower.endsWith(".pdf") && (await openScorePdf(buffer, filename, scheme, handle, mime))) return;
+  const score = lower.endsWith(".pdf") ? await openScorePdf(buffer, filename, scheme, handle, mime) : null;
+  if (score !== null) return score;
   // A registered binary format by extension (image/media/office/pdf) wins.
   const bin = binaryFormatFor(filename, new Uint8Array(buffer, 0, Math.min(16, buffer.byteLength)));
   if (bin) {
-    await mountDoc({
+    return mountDoc({
       bytes: new Uint8Array(buffer),
       binary: true,
       formatId: bin.manifest.id,
@@ -1082,14 +1077,14 @@ async function openBuffer(
       mime,
       gzipName,
     });
-    return;
   }
   // The name says nothing (.bin, none, unknown) or binary bytes sit behind a text extension: go by content.
   const sniffed = contentFormatFor(new Uint8Array(buffer), filename, engine.formats);
   if (sniffed) {
     const sniffedId = sniffed.manifest.id;
-    if (sniffedId === "pdf" && (await openScorePdf(buffer, filename, scheme, handle))) return;
-    await mountDoc({
+    const sniffedScore = sniffedId === "pdf" ? await openScorePdf(buffer, filename, scheme, handle) : null;
+    if (sniffedScore !== null) return sniffedScore;
+    return mountDoc({
       bytes: new Uint8Array(buffer),
       binary: true,
       formatId: sniffedId,
@@ -1100,7 +1095,6 @@ async function openBuffer(
       // No mime: the OS type (often octet-stream) misled us, so the format supplies its own.
       gzipName,
     });
-    return;
   }
   // No extension match, but the OS told us the type: route by MIME class.
   // SVG is excluded: it is editable XML handled by the svg (vector + source) format.
@@ -1117,7 +1111,7 @@ async function openBuffer(
             ? GENERIC_MEDIA
             : null;
   if (generic) {
-    await mountDoc({
+    return mountDoc({
       bytes: new Uint8Array(buffer),
       binary: true,
       formatId: generic,
@@ -1128,13 +1122,12 @@ async function openBuffer(
       mime,
       gzipName,
     });
-    return;
   }
   // Unknown type and the content looks binary (scattered NULs / many control bytes): show
   // the hex fallback rather than decoding it into garbage text. UTF-16 text is full of
   // NULs, so a BOM overrides the sniff and routes to the text decoder below.
   if (!hasUtf16Bom(buffer) && !looksUtf16(buffer) && looksBinary(buffer)) {
-    await mountDoc({
+    return mountDoc({
       bytes: new Uint8Array(buffer),
       binary: true,
       formatId: GENERIC_BINARY,
@@ -1145,13 +1138,12 @@ async function openBuffer(
       mime,
       gzipName,
     });
-    return;
   }
   // Too large to decode into one string and parse on the main thread without freezing the
   // tab: open it read-only in the hex viewer instead. (Binary files of any size already went
   // to their own viewers above; this catches only the text-decode path.)
   if (exceedsTextDecodeLimit(buffer.byteLength)) {
-    await mountDoc({
+    const mounted = await mountDoc({
       bytes: new Uint8Array(buffer),
       binary: true,
       formatId: GENERIC_BINARY,
@@ -1162,13 +1154,13 @@ async function openBuffer(
       mime,
       gzipName,
     });
-    setStatus(t("status.tooLargeForText"));
-    return;
+    if (mounted) setStatus(t("status.tooLargeForText"));
+    return mounted;
   }
   const decoded = decodeBytes(buffer);
   // A spreadsheet saved as XML or a web page opens in the sheet editor; other XML and pages as before.
   const sheetExport = await sheetExportFormatFor(new Uint8Array(buffer), filename, (ext) => engine.formats.byExtension(ext).length > 0);
-  await mountDoc({
+  const mounted = await mountDoc({
     text: decoded.text,
     formatId: sheetExport,
     filename,
@@ -1178,7 +1170,8 @@ async function openBuffer(
     gzipName,
     srcBytes: buffer,
   });
-  if (decoded.lossyOnSave) setStatus(t("status.encodingUtf8"));
+  if (mounted && decoded.lossyOnSave) setStatus(t("status.encodingUtf8"));
+  return mounted;
 }
 
 // Replacing the current document (Open / New / drop / Back) must not silently discard
@@ -1667,8 +1660,8 @@ async function saveConverted(target: { ext: string; mime: string; notice: string
   }
   const savedName = picked?.name ?? chosen?.name ?? name;
   const copy = bytes.slice();
-  await openBuffer(copy.buffer as ArrayBuffer, savedName, chosen ? "fs" : "upload", chosen, target.mime);
-  if (picked && session) {
+  const reopened = await openBuffer(copy.buffer as ArrayBuffer, savedName, chosen ? "fs" : "upload", chosen, target.mime);
+  if (reopened && picked && session) {
     session.nativeUri = picked.uri;
     session.nativeWritable = true;
     void rememberRecent({ kind: "android", name: picked.name, uri: picked.uri, key: picked.key });
@@ -2151,8 +2144,8 @@ async function refreshWelcomeRecent(): Promise<void> {
 }
 
 async function openPicked(picked: PickedDocument, opts: { source?: string; remember?: boolean } = {}): Promise<void> {
-  await openLocalFile(picked.file, opts.source ?? "content", null);
-  if (session) {
+  const opened = await openLocalFile(picked.file, opts.source ?? "content", null);
+  if (opened && session) {
     session.nativeUri = picked.uri;
     session.nativeWritable = picked.writable;
   }
@@ -2213,8 +2206,10 @@ async function changeEditor(
   // hook lets future tools veto or warn on a lossy hand-off. Binary formats have no text,
   // so carry the current bytes across the switch (e.g. image viewer -> image editor);
   // otherwise the new editor receives no image and fails to load.
+  const from = session;
   const text = session.editor.getText();
   const switchBytes = session.binary ? ((await session.editor.getBytes?.()) ?? null) : null;
+  if (session !== from) return; // another document opened meanwhile
   const prevSaved = session.lastSavedText; // keep the on-disk baseline across the switch
   const prevDirty = session.dirty; // binary edits ride along in switchBytes
   // Edits to a spreadsheet read from an export live in its (kept) sheet editor, not in the text.
@@ -2225,14 +2220,14 @@ async function changeEditor(
     toEditor: editorId,
     cancel: false,
   });
-  if (ctx.cancel) return;
+  if (ctx.cancel || session !== from) return;
   // Remembered as the choice for this format, unless the switch was not the person's:
   // following a collaboration session into its editor must not rewrite their default.
   if (session.formatId && opts.remember !== false) {
     prefs[session.formatId] = editorId;
     savePrefs();
   }
-  await mountDoc({
+  const switched = await mountDoc({
     text,
     bytes: switchBytes,
     binary: session.binary,
@@ -2246,7 +2241,7 @@ async function changeEditor(
     isSwitch: true,
     forceFresh: opts.force,
   });
-  if (!session) return;
+  if (!switched || !session) return;
   session.archive = prevArchive;
   // A view switch carries the current content over, but must not pretend it is saved:
   // restore the on-disk baseline and recompute dirty against it.
@@ -2465,7 +2460,7 @@ async function reopenWithEncoding(enc: string): Promise<void> {
   if (!confirmDiscard()) return; // re-decoding replaces any unsaved edits
   const src = session.srcBytes;
   const dec = decodeBytes(src, enc);
-  await mountDoc({
+  const mounted = await mountDoc({
     text: dec.text,
     filename: session.filename,
     encoding: dec.encoding,
@@ -2475,7 +2470,7 @@ async function reopenWithEncoding(enc: string): Promise<void> {
     gzipName: session.gzipName,
     srcBytes: src,
   });
-  if (dec.lossyOnSave) setStatus(t("status.encodingUtf8"));
+  if (mounted && dec.lossyOnSave) setStatus(t("status.encodingUtf8"));
 }
 
 filenameEl.addEventListener("click", renameDoc);
@@ -2829,7 +2824,7 @@ const workspace: Workspace = {
       if (!bytes || !session) return;
       const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
       const decoded = decodeBytes(buf);
-      await mountDoc({
+      const mounted = await mountDoc({
         text: decoded.text,
         filename: session.filename,
         encoding: decoded.encoding,
@@ -2837,7 +2832,7 @@ const workspace: Workspace = {
         fileHandle: session.fileHandle,
         srcBytes: buf,
       });
-      if (decoded.lossyOnSave) setStatus(t("status.encodingUtf8"));
+      if (mounted && decoded.lossyOnSave) setStatus(t("status.encodingUtf8"));
     })();
   },
   getActiveState() {
@@ -2919,8 +2914,8 @@ const workspace: Workspace = {
         });
         updateBackBtn();
       }
-      await openBuffer(buf, name, "archive", null, mime);
-      if (archive && session) session.archive = archive;
+      const opened = await openBuffer(buf, name, "archive", null, mime);
+      if (opened && archive && session) session.archive = archive;
     })();
   },
   exportFile(name, bytes) {
@@ -3098,7 +3093,7 @@ async function start(): Promise<void> {
       }
     },
     mountSnapshot: mountRecovered,
-    mountBlank: () => mountDoc({ text: "", filename: null, encoding: { label: "utf-8", bom: false } }),
+    mountBlank: async () => void (await mountDoc({ text: "", filename: null, encoding: { label: "utf-8", bom: false } })),
   });
   startupDone = true;
 }
@@ -3120,7 +3115,7 @@ async function mountRecovered(last: DocSnapshot): Promise<boolean> {
   const recReadOnly = !!(recDesc && engine.resolve(recDesc)?.editor?.manifest?.readOnly);
   if (last.binary && last.bytes?.length && !recReadOnly) {
     session = { id: last.id } as Session;
-    await mountDoc({
+    if (await mountDoc({
       bytes: last.bytes,
       binary: true,
       filename: last.filename,
@@ -3129,21 +3124,19 @@ async function mountRecovered(last: DocSnapshot): Promise<boolean> {
       formatId: last.formatId,
       mime: last.mime,
       recovered: true,
-    });
-    keepNativeLink(last);
+    })) keepNativeLink(last);
     return true;
   }
   if (last.text) {
     session = { id: last.id } as Session;
-    await mountDoc({
+    if (await mountDoc({
       text: last.text,
       filename: last.filename,
       encoding: last.encoding,
       uri: last.uri,
       formatId: last.formatId,
       recovered: true,
-    });
-    keepNativeLink(last);
+    })) keepNativeLink(last);
     return true;
   }
   return false;
