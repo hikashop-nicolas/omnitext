@@ -12,6 +12,7 @@
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.node.json",
+    "typecheck:craftbridge": "node scripts/typecheck-craftbridge.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "bump-libs": "node scripts/bump-libs.mjs",
