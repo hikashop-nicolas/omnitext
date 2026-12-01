@@ -14,6 +14,12 @@ export function addBookCsp(html: string): string {
   return META + html;
 }
 
+/** foliate rewrites src to the book's own files but not srcset (an upstream TODO), and a
+ *  srcset still pointing into the book wins over src and loads nothing. */
+export function dropSrcset(html: string): string {
+  return html.replace(/\s(?:srcset|imagesrcset)\s*=\s*("[^"]*"|'[^']*')/gi, "");
+}
+
 /** Drops script elements, on* handlers and javascript: links from an SVG page. */
 export function stripSvgScripts(svg: string): string {
   const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
@@ -32,7 +38,7 @@ interface Section {
   unload?: () => void;
 }
 
-/** Wraps each section's loader so the iframe gets a hardened copy of the page. */
+/** Wraps each section's loader so the iframe gets a hardened, image-fixed copy of the page. */
 export function hardenSections(sections: Section[] | undefined, urls: Set<string>): void {
   for (const s of sections ?? []) {
     const load = s.load?.bind(s);
@@ -46,7 +52,7 @@ export function hardenSections(sections: Section[] | undefined, urls: Set<string
       const type = blob.type || "application/xhtml+xml";
       let text: string;
       if (/svg/i.test(type)) text = stripSvgScripts(await blob.text());
-      else if (/html|xml/i.test(type)) text = addBookCsp(await blob.text());
+      else if (/html|xml/i.test(type)) text = addBookCsp(dropSrcset(await blob.text()));
       else return url; // an image spine item
       const out = URL.createObjectURL(new Blob([text], { type }));
       mine.push(out);

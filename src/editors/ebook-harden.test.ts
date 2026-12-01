@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { addBookCsp, BOOK_CSP, hardenSections, stripSvgScripts } from "./ebook-harden";
+import { addBookCsp, BOOK_CSP, dropSrcset, hardenSections, stripSvgScripts } from "./ebook-harden";
 
 describe("ebook page hardening", () => {
   it("puts the CSP first in an existing head", () => {
@@ -13,6 +13,13 @@ describe("ebook page hardening", () => {
       /^<html lang="en"><head><meta [^>]+\/><\/head><body><header>/,
     );
     expect(addBookCsp("<p>bare</p>")).toMatch(/^<meta [^>]+\/><p>bare<\/p>$/);
+  });
+
+  it("drops srcset so the rewritten src is used", () => {
+    const out = dropSrcset(
+      '<img src="blob:x" srcset="../images/a-2x.png 2x, ../images/a.png 1x" alt="a"/><picture><source srcset=\'b.png\'/></picture>',
+    );
+    expect(out).toBe('<img src="blob:x" alt="a"/><picture><source/></picture>');
   });
 
   it("strips scripts, handlers and javascript: links from SVG pages", () => {
