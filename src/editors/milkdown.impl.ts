@@ -157,6 +157,8 @@ class MilkdownInstance implements EditorInstance {
   }
 
   dispose(): void {
+    this.collabService?.disconnect();
+    this.collabService = null;
     this.crepe?.destroy().catch(() => {});
     this.crepe = null;
     this.root?.remove();

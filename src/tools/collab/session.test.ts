@@ -545,6 +545,38 @@ describe("CollabSession binding after a base transfer", () => {
     expect(replacement.contexts[0].seed).toBe(false);
     expect(replacement.content).toBe("host text");
   });
+
+  // Its Y observers would otherwise keep firing into an editor that is gone.
+  it("unbinds the outgoing editor before a new base replaces it", async () => {
+    const net = new Net();
+    const base = await doc("notes.txt", "host text");
+    const h = host({ editor: fakeEditor("host text"), currentDoc: async () => base });
+    const session = new CollabSession(h.api, { ...me, makeTransport: () => net.connect("host") });
+    await session.start();
+    await net.settle();
+
+    let current = fakeEditor("");
+    const unboundAtOpen: boolean[] = [];
+    const joinHost: SessionHost = {
+      currentDoc: async () => null,
+      localState: () => null,
+      openBase: async () => {
+        unboundAtOpen.push(vi.mocked(current.binding.unbind).mock.calls.length > 0);
+        current = fakeEditor("");
+      },
+      binding: () => current.binding,
+      editorId: () => "codemirror",
+      notify: () => undefined,
+    };
+    const joiner = new CollabSession(joinHost, { ...me, key: session.key, makeTransport: () => net.connect("joiner") });
+    await joiner.start();
+    await net.settle();
+    expect(joiner.status).toBe("editing");
+
+    await (joiner as unknown as { onBaseArrived(d: BaseDoc): Promise<void> }).onBaseArrived(base);
+    expect(unboundAtOpen).toEqual([false, true]);
+    expect(current.contexts).toHaveLength(1);
+  });
 });
 
 describe("two peers in different editors", () => {

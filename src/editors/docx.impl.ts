@@ -19,6 +19,7 @@ class DocxInstance implements EditorInstance {
   private bytes: Uint8Array = new Uint8Array();
   private disposed = false;
   private fullscreen: ReadingFullscreen | null = null;
+  private binding: CollabBinding | null = null;
   /** Resolves once the editor exists. A session may start before it does. */
   private ready: Promise<void> = Promise.resolve();
 
@@ -76,13 +77,14 @@ class DocxInstance implements EditorInstance {
 
   collab(): CollabBinding {
     // The editor may still be inflating when a session starts; the binding checks.
-    return richdocBinding({ handle: () => this.editor, ready: () => this.ready });
+    return (this.binding ??= richdocBinding({ handle: () => this.editor, ready: () => this.ready }));
   }
 
   focus(): void {}
 
   dispose(): void {
     this.disposed = true;
+    this.binding?.unbind();
     this.fullscreen?.dispose();
     this.editor?.destroy();
     this.editor = null;

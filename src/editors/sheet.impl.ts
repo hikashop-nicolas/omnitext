@@ -453,36 +453,39 @@ class SheetInstance implements EditorInstance {
         }
       },
 
-      unbind: () => {
-        this.unwatch?.();
-        this.unwatch = null;
-        this.unwatchPeers?.();
-        this.unwatchPeers = null;
-        this.publishSelection = null;
-        this.propose = null;
-        this.unwatchOrdered?.();
-        this.unwatchOrdered = null;
-        this.unwatchSheets?.();
-        this.unwatchSheets = null;
-        this.awaiting.clear();
-        this.blobs = undefined;
-        this.editor?.setSheetsReporter(null);
-        this.editor?.setImagesReporter(null);
-        this.editor?.setChartsReporter(null);
-        this.editor?.setTablesReporter(null);
-        this.editor?.setVbaReporter(null);
-        this.editor?.setDefinedNamesReporter(null);
-        this.editor?.setSheetSettingsReporter(null);
-        this.editor?.setDrawingsReporter(null);
-        this.editor?.setPivotsReporter(null);
-        this.editor?.setQueriesReporter(null);
-        this.editor?.setPeerCells([]);
-        this.undoManager?.destroy();
-        this.undoManager = null;
-        this.shared = null;
-        this.viewOnly = false;
-      },
+      unbind: () => this.releaseCollab(),
     };
+  }
+
+  /** Drops every Y observer and reporter a session set up; dispose() runs it too. */
+  private releaseCollab(): void {
+    this.unwatch?.();
+    this.unwatch = null;
+    this.unwatchPeers?.();
+    this.unwatchPeers = null;
+    this.publishSelection = null;
+    this.propose = null;
+    this.unwatchOrdered?.();
+    this.unwatchOrdered = null;
+    this.unwatchSheets?.();
+    this.unwatchSheets = null;
+    this.awaiting.clear();
+    this.blobs = undefined;
+    this.editor?.setSheetsReporter(null);
+    this.editor?.setImagesReporter(null);
+    this.editor?.setChartsReporter(null);
+    this.editor?.setTablesReporter(null);
+    this.editor?.setVbaReporter(null);
+    this.editor?.setDefinedNamesReporter(null);
+    this.editor?.setSheetSettingsReporter(null);
+    this.editor?.setDrawingsReporter(null);
+    this.editor?.setPivotsReporter(null);
+    this.editor?.setQueriesReporter(null);
+    this.editor?.setPeerCells([]);
+    this.undoManager?.destroy();
+    this.undoManager = null;
+    this.shared = null;
+    this.viewOnly = false;
   }
 
   getText(): string {
@@ -524,10 +527,7 @@ class SheetInstance implements EditorInstance {
 
   dispose(): void {
     this.disposed = true;
-    this.unwatch?.();
-    this.unwatchPeers?.();
-    this.undoManager?.destroy();
-    this.shared = null;
+    this.releaseCollab();
     this.fullscreen?.dispose();
     document.body.classList.remove("ot-own-bar");
     this.editor?.destroy();

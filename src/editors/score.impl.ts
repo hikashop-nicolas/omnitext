@@ -62,6 +62,7 @@ class ScoreInstance implements EditorInstance {
   private midiCommand: Disposable | null = null;
   // Stops following the MIDI ports (devices plugged in or out) for the instrument's output.
   private midiPorts: (() => void) | null = null;
+  private binding: CollabBinding | null = null;
   private host: HostAPI;
   private fullscreen: ReadingFullscreen | null = null;
   // In a shared session, where this device's playback changes go (the conductor's only).
@@ -202,7 +203,7 @@ class ScoreInstance implements EditorInstance {
   collab(): CollabBinding | null {
     if (!this.handle) return null;
     const off = { edit: t("collab.scoreEditOff"), practice: t("collab.scorePracticeOff") };
-    return scoreBinding({
+    return (this.binding ??= scoreBinding({
       viewer: () => this.handle,
       onTransport: (emit) => (this.transportOut = emit),
       current: () => {
@@ -212,7 +213,7 @@ class ScoreInstance implements EditorInstance {
         return a ? { playing: true, time: a.time, at: a.at, speed } : { playing: false, time: p?.time ?? 0, at: performance.now(), speed };
       },
       reasons: { conductor: off, follower: { ...off, play: t("collab.scoreFollows") } },
-    });
+    }));
   }
 
   focus(): void {}
@@ -249,6 +250,8 @@ class ScoreInstance implements EditorInstance {
   }
 
   dispose(): void {
+    this.binding?.unbind();
+    this.binding = null;
     window.removeEventListener(SETTINGS_SAVED, this.applySettings);
     this.midiPorts?.();
     this.midiPorts = null;

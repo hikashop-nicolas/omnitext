@@ -3517,6 +3517,8 @@ class PdfCraftInstance implements EditorInstance {
 
   dispose(): void {
     this.disposed = true;
+    this.shared?.stop();
+    this.shared = null;
     this.endBusy();
     cancelAnimationFrame(this.raf);
     window.clearTimeout(this.findTimer);

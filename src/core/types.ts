@@ -282,6 +282,10 @@ export interface AwarenessLike {
   off(event: "update", handler: (changes: unknown, origin: unknown) => void): void;
 }
 
+/**
+ * Teardown rule: the session calls unbind() before the document or editor is replaced, and an
+ * editor's dispose() also releases whatever its binding observes, so unbind() must be idempotent.
+ */
 export interface CollabBinding {
   /** Told when the editor blocked something because a session is running, so the host can
    *  explain it. Not every binding has such a case. */

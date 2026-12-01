@@ -560,14 +560,15 @@ export class CollabSession {
     // Opening mounts an editor, which rebind() also listens for. Held off until the open
     // has finished, so the two do not bind the same editor twice over.
     this.openingBase = true;
+    // The editor goes with the document: release its binding first, then ask the new one for its own.
+    this.binding?.unbind();
+    this.binding = null;
+    this.bound = false;
     try {
       await this.host.openBase(doc);
     } finally {
       this.openingBase = false;
     }
-    // The editor was replaced along with the document, so ask for its binding again.
-    this.binding = null;
-    this.bound = false;
     await this.attachWhenSynced();
   }
 
@@ -610,7 +611,7 @@ export class CollabSession {
    * have the joiner adopt an empty shared document and blank what it had open.
    */
   private async attachWhenSynced(): Promise<void> {
-    if (this.bound || this.closed) return;
+    if (this.bound || this.closed || this.openingBase) return; // onBaseArrived attaches after the open
     await this.provider.whenSynced();
     if (this.closed) return;
     await this.attach();
