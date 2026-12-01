@@ -3034,6 +3034,7 @@ async function maybeOpenPendingFile(): Promise<boolean> {
   if (!opened) {
     const shared = takeSharedSelection();
     if (!shared) return false;
+    if (startupDone && !confirmDiscard()) return true; // declined: the shared files are dropped
     try {
       await openNativeSelection(shared);
     } catch (e) {
@@ -3042,6 +3043,9 @@ async function maybeOpenPendingFile(): Promise<boolean> {
     }
     return true;
   }
+  // Already running: the launch queue's discard guard. Declined, the file is dropped and the
+  // current document (and its recovery copy) stays.
+  if (startupDone && !confirmDiscard()) return true;
   // Opened from the file explorer with write access: the same link a picked document gets,
   // so Save writes back to the file rather than offering a copy to share.
   if (opened.uri && opened.writable) {
