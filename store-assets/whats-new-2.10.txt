@@ -1,0 +1,11 @@
+New in this update:
+
+• Books: EPUB, Kindle and FB2 in one reader with contents, text size and your place kept
+• Right-to-left and vertical Japanese books turn the right way
+• Image editor: Save keeps your edits
+• PDF: image corners keep proportions; move objects step by step
+• Old Word, Excel and Outlook files open by content
+• Android: Open with asks before replacing unsaved edits
+• Smaller offline download, faster start
+
+Still offline unless you choose to share or get fonts.
