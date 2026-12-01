@@ -39,6 +39,7 @@ import { openingExternal } from "./core/external";
 import { pdfScoreXml } from "./editors/score-pdf";
 import { sheetExportFormatFor } from "./formats/sheet-export";
 import { createEngine, NEW_FORMATS } from "./app/modules";
+import { state } from "./app/state";
 import { carryOver, dirtyAfterSwitch, type ArchiveContext, type FsHandle, type Session, type SessionCarry, type SessionLinks } from "./app/session";
 import { historyTool } from "./tools/history";
 import { collabTool } from "./tools/collab";
@@ -122,7 +123,6 @@ function updateBackBtn(): void {
   backBtn.hidden = navStack.length === 0;
 }
 
-let session: Session | null = null;
 let autosaveTimer: ReturnType<typeof setTimeout> | undefined;
 
 // Per-document editor cache: switching keeps the previous editor alive (hidden) instead
@@ -198,7 +198,6 @@ function setFormatLabel(current: string | null): void {
 
 // The View switcher: an eye button (bottom-right). One view -> hidden; two -> a click
 // toggles directly; three+ -> a click opens a popover. Current choices are kept here.
-let viewChoices: EditorResolution[] = [];
 let releaseViewSwitcher: (() => void) | null = null;
 /** Put the switcher in the shown editor's own bar when it has one, and back in the status bar otherwise. */
 function placeViewSwitcher(instance: EditorInstance): void {
@@ -216,7 +215,7 @@ function placeViewSwitcher(instance: EditorInstance): void {
   refreshStatusBar();
 }
 function populateEditorSelect(choices: EditorResolution[], currentId: string): void {
-  viewChoices = choices;
+  state.viewChoices = choices;
   // the PDF editor has no second view worth switching to and needs no status line of its own
   viewBtn.hidden = choices.length <= 1 || !!engine.editors.byId(currentId)?.manifest.soleView; // nothing to switch to
   viewLabelEl.textContent = editorLabel(currentId);
@@ -224,33 +223,33 @@ function populateEditorSelect(choices: EditorResolution[], currentId: string): v
 }
 
 function updateUI(): void {
-  filenameEl.textContent = session?.filename ?? t("app.untitled");
+  filenameEl.textContent = state.session?.filename ?? t("app.untitled");
   // Read-only surfaces (Preview, viewers) cannot save: hide Save and the dirty dot. New
   // belongs to a document being authored, and tools that act on edits (history) opt out
   // the same way, so a video is not framed by controls that do nothing to it. The command
   // palette still offers New for anyone who wants it here.
-  const readOnly = !!session?.readOnly;
+  const readOnly = !!state.session?.readOnly;
   // A cue list on paper is nobody's idea of a subtitle file, so that surface says so and
   // the button goes rather than printing something no one asked for.
-  printBtn.hidden = !!session?.unprintable;
+  printBtn.hidden = !!state.session?.unprintable;
   exportBtn.hidden = exportTargets().length === 0;
   saveBtn.hidden = readOnly;
   dirtyEl.hidden = readOnly;
   newBtn.hidden = readOnly;
   for (const b of readOnlyHiddenTools) b.hidden = readOnly;
-  const modified = !!session?.dirty;
+  const modified = !!state.session?.dirty;
   dirtyEl.classList.toggle("is-modified", modified);
   dirtyEl.title = modified ? t("app.unsavedChanges") : t("app.allSaved");
-  setFormatLabel(session?.formatId ?? null);
-  if (session?.editorId) viewLabelEl.textContent = editorLabel(session.editorId);
+  setFormatLabel(state.session?.formatId ?? null);
+  if (state.session?.editorId) viewLabelEl.textContent = editorLabel(state.session.editorId);
   // Encoding pill: only for text documents whose original bytes are re-decodable. Shows
   // the decode plus the file's BOM and line ending; clicking still reopens with an encoding.
   // A score has no use for its text encoding: the pill would keep the status bar up for nothing.
-  encBtnEl.hidden = !session || session.binary || !session.srcBytes || !!(session.editorId && engine.editors.byId(session.editorId)?.manifest.hidesEncoding);
-  if (session && !encBtnEl.hidden) {
-    const parts = [session.encoding.label];
-    if (session.encoding.bom) parts.push("BOM");
-    const eol = lineEndingLabel(session.lineEnding);
+  encBtnEl.hidden = !state.session || state.session.binary || !state.session.srcBytes || !!(state.session.editorId && engine.editors.byId(state.session.editorId)?.manifest.hidesEncoding);
+  if (state.session && !encBtnEl.hidden) {
+    const parts = [state.session.encoding.label];
+    if (state.session.encoding.bom) parts.push("BOM");
+    const eol = lineEndingLabel(state.session.lineEnding);
     if (eol) parts.push(eol);
     encBtnEl.textContent = parts.join(" · ");
   } else {
@@ -417,9 +416,9 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
     // New document (open / create / restore): drop every cached editor and start clean.
     disposeLiveEditors();
     editorEl.innerHTML = "";
-  } else if (session?.editorId) {
+  } else if (state.session?.editorId) {
     // View switch: record what the outgoing editor now holds, then hide (keep alive).
-    const cur = liveEditors.get(session.editorId);
+    const cur = liveEditors.get(state.session.editorId);
     if (cur) {
       cur.text = text;
       cur.el.style.display = "none";
@@ -463,9 +462,9 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
   // its copy is dropped with it: they either saved it or agreed to discard it. At launch there is
   // no such document, and unsaved work waiting to be recovered is left alone.
   const freshDoc = !isSwitch && !opts.recovered;
-  const previous = session;
+  const previous = state.session;
   if (freshDoc && previous?.editor && previous.id) void store.remove(previous.id).catch(() => undefined);
-  session = {
+  state.session = {
     id: opts.sessionId ?? carry?.id ?? (freshDoc ? crypto.randomUUID() : (previous?.id ?? crypto.randomUUID())),
     uri: opts.uri ?? null,
     filename: opts.filename,
@@ -490,8 +489,8 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
   };
   // The opened file's line ending, for the status-bar indicator (text documents only).
   if (!binary) {
-    const eol = session.srcBytes ? new Uint8Array(session.srcBytes) : new TextEncoder().encode(text);
-    session.lineEnding = detectLineEnding(eol);
+    const eol = state.session.srcBytes ? new Uint8Array(state.session.srcBytes) : new TextEncoder().encode(text);
+    state.session.lineEnding = detectLineEnding(eol);
   }
 
   if (mountEl) {
@@ -511,18 +510,18 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
       docOptions: opts.docOptions,
       created: !!opts.created,
       onChange: () => {
-        if (!session) return;
+        if (!state.session) return;
         // A spreadsheet read from an export keeps its source text as is, so its edits count by themselves.
-        session.dirty = session.binary || session.editor!.saveConverts?.()
+        state.session.dirty = state.session.binary || state.session.editor!.saveConverts?.()
           ? true
-          : session.editor!.getText() !== session.lastSavedText;
+          : state.session.editor!.getText() !== state.session.lastSavedText;
         // Keep the active editor's cache entry current so a later switch-and-return reuses it.
-        const live = liveEditors.get(session.editorId!);
-        if (live && !session.binary) live.text = session.editor!.getText();
+        const live = liveEditors.get(state.session.editorId!);
+        if (live && !state.session.binary) live.text = state.session.editor!.getText();
         hideWelcome(); // typed straight into the blank start: the start screen has done its job
         updateUI();
         scheduleAutosave();
-        engine.events.emit("contentChanged", { sessionId: session.id });
+        engine.events.emit("contentChanged", { sessionId: state.session.id });
       },
     });
     } catch (e) {
@@ -549,10 +548,10 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
   }
   // A switch shows the same content but must not pretend it is saved.
   if (carry) {
-    if (!binary) session.lastSavedText = carry.lastSavedText;
-    session.dirty = dirtyAfterSwitch(carry, binary, binary ? "" : instance.getText());
+    if (!binary) state.session.lastSavedText = carry.lastSavedText;
+    state.session.dirty = dirtyAfterSwitch(carry, binary, binary ? "" : instance.getText());
   }
-  if (opts.startDirty) session.dirty = true;
+  if (opts.startDirty) state.session.dirty = true;
   endLoading();
   const starting =
     !isSwitch &&
@@ -569,7 +568,7 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
   populateEditorSelect(choices, chosen.editor.manifest.id);
   placeViewSwitcher(instance);
   updateUI();
-  engine.events.emit("documentOpened", { sessionId: session.id, uri: session.uri, formatId });
+  engine.events.emit("documentOpened", { sessionId: state.session.id, uri: state.session.uri, formatId });
   const where = isNative() ? t("status.onThisDevice") : t("status.inThisBrowser");
   // A viewer keeps no edits and is never autosaved, so promising that edits are kept and
   // offering Save (which is hidden) describes a document the user does not have.
@@ -578,7 +577,7 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
     // A player or a viewer is plainly one: nobody opens a video expecting to edit it, and
     // the note only costs a row of the picture. Say it for the formats that do look
     // editable (slides, ebooks, RTF, raw photos), where the missing Save needs a reason.
-    : session.readOnly ? (/^(audio|video|image)\//.test(session.mime ?? "") ? "" : t("status.readOnly"))
+    : state.session.readOnly ? (/^(audio|video|image)\//.test(state.session.mime ?? "") ? "" : t("status.readOnly"))
     : chosen.editor.manifest.quietStatus ? ""
     : t("status.ready", { where }),
   );
@@ -586,21 +585,21 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
 }
 
 async function snapshot(): Promise<DocSnapshot | null> {
-  if (!session?.editor) return null;
+  if (!state.session?.editor) return null;
   const base = {
-    id: session.id,
-    uri: session.uri,
-    filename: session.filename,
-    formatId: session.formatId,
-    encoding: session.encoding,
+    id: state.session.id,
+    uri: state.session.uri,
+    filename: state.session.filename,
+    formatId: state.session.formatId,
+    encoding: state.session.encoding,
     updatedAt: Date.now(),
-    nativeUri: session.nativeUri ?? null,
-    nativeWritable: !!session.nativeWritable,
+    nativeUri: state.session.nativeUri ?? null,
+    nativeWritable: !!state.session.nativeWritable,
   };
-  if (!session.binary) return { ...base, text: session.editor.getText() };
-  const bytes = await session.editor.getBytes?.();
+  if (!state.session.binary) return { ...base, text: state.session.editor.getText() };
+  const bytes = await state.session.editor.getBytes?.();
   if (!bytes) return null;
-  return { ...base, text: "", bytes, binary: true, mime: session.mime };
+  return { ...base, text: "", bytes, binary: true, mime: state.session.mime };
 }
 
 let autosaveBusy = false;
@@ -610,7 +609,7 @@ function scheduleAutosave(): void {
   // Read-only viewers (media/image/archive/…) have no unsaved state to recover, and
   // snapshotting them stores the whole (possibly huge) file in IndexedDB, which crash
   // recovery would then auto-reopen (a second media player fighting the user's own open).
-  if (session?.readOnly) return;
+  if (state.session?.readOnly) return;
   // Binary snapshots run the editor's full export; give them a longer debounce.
   autosaveTimer = setTimeout(() => {
     if (autosaveBusy) {
@@ -620,7 +619,7 @@ function scheduleAutosave(): void {
     autosaveBusy = true;
     // Recovery is for unsaved work. A document with nothing unsaved drops its snapshot, so a
     // saved file is not brought back at the next launch as though its changes had been lost.
-    const cleanId = session && !session.dirty ? session.id : null;
+    const cleanId = state.session && !state.session.dirty ? state.session.id : null;
     void (cleanId ? store.remove(cleanId) : snapshot().then((snap) => (snap ? store.save(snap) : undefined)))
       .catch((e) => {
         console.error("autosave failed", e);
@@ -634,7 +633,7 @@ function scheduleAutosave(): void {
       .finally(() => {
         autosaveBusy = false;
       });
-  }, session?.binary ? 3000 : 400);
+  }, state.session?.binary ? 3000 : 400);
 }
 
 // --- open / save -------------------------------------------------------------
@@ -767,36 +766,36 @@ async function runOpenDecision(
 // Replacing the current document (Open / New / drop / Back) must not silently discard
 // unsaved edits; beforeunload only covers leaving the page.
 function confirmDiscard(): boolean {
-  if (!session?.dirty) return true;
+  if (!state.session?.dirty) return true;
   return window.confirm(t("app.discardConfirm"));
 }
 
 /** Default file name for an unnamed document: "untitled" + the format's extension. */
 function suggestedName(): string {
-  const d = session?.formatId ? engine.formats.byId(session.formatId) : null;
+  const d = state.session?.formatId ? engine.formats.byId(state.session.formatId) : null;
   const ext = d?.manifest.extensions?.[0] ?? ".txt";
   return `untitled${ext.startsWith(".") ? ext : `.${ext}`}`;
 }
 
 // Clicking the filename renames the document (archive entries keep their path).
 function renameDoc(): void {
-  if (!session || session.archive) return;
-  const current = session.gzipName ?? session.filename ?? "";
+  if (!state.session || state.session.archive) return;
+  const current = state.session.gzipName ?? state.session.filename ?? "";
   const input = window.prompt(t("app.saveAsPrompt"), current || suggestedName());
   if (input === null) return;
   const name = input.trim();
   if (!name) return;
-  if (session.gzipName) {
+  if (state.session.gzipName) {
     // Renaming a gz-opened file: keep compressing when the new name stays .gz.
     if (name.toLowerCase().endsWith(".gz")) {
-      session.gzipName = name;
-      session.filename = name.slice(0, -3);
+      state.session.gzipName = name;
+      state.session.filename = name.slice(0, -3);
     } else {
-      session.gzipName = null;
-      session.filename = name;
+      state.session.gzipName = null;
+      state.session.filename = name;
     }
   } else {
-    session.filename = name;
+    state.session.filename = name;
   }
   updateUI();
   scheduleAutosave();
@@ -1077,7 +1076,7 @@ async function saveAsNative(s: Session, bytes: Uint8Array, name: string): Promis
 
 async function saveFile(): Promise<void> {
   // The session this save is for, whatever opens while it awaits.
-  const s = session;
+  const s = state.session;
   if (!s?.editor) return;
   const convert = s.editor.saveConverts?.() ?? null;
   if (convert) {
@@ -1185,7 +1184,7 @@ async function saveFile(): Promise<void> {
   if (!s.binary) s.lastSavedText = savedText;
   s.dirty = false;
   engine.events.emit("documentSaved", { sessionId: s.id, uri: s.uri ?? "download" });
-  if (s !== session) return; // another document is on screen now
+  if (s !== state.session) return; // another document is on screen now
   scheduleAutosave(); // now clean: drops the recovery snapshot through the same queue as a save
   updateUI();
   setStatus(t("status.saved"));
@@ -1196,7 +1195,7 @@ async function saveFile(): Promise<void> {
  * export) as a new file, then carry on in that file. The original stays as it was.
  */
 async function saveConverted(target: { ext: string; mime: string; notice: string | null }): Promise<void> {
-  const current = session;
+  const current = state.session;
   const editor = current?.editor;
   if (!current || !editor) return;
   const name = `${(current.filename || t("app.untitled")).replace(/\.[^./]*$/, "")}${target.ext}`;
@@ -1252,11 +1251,11 @@ async function saveConverted(target: { ext: string; mime: string; notice: string
 
 /** Before an edited document is written in a format that drops some of it: ask, once per document. */
 function confirmLossySave(): boolean {
-  if (!session?.dirty || session.lossAccepted) return true;
-  const warnings = session.editor?.saveWarnings?.() ?? [];
+  if (!state.session?.dirty || state.session.lossAccepted) return true;
+  const warnings = state.session.editor?.saveWarnings?.() ?? [];
   if (!warnings.length) return true;
   if (!window.confirm(t("app.lossySaveConfirm", { warnings: warnings.join("\n") }))) return false;
-  session.lossAccepted = true;
+  state.session.lossAccepted = true;
   return true;
 }
 
@@ -1273,12 +1272,12 @@ function downloadBytes(bytes: Uint8Array, name: string): void {
 // Saving an archive entry rebuilds the archive with the edited entry and writes the whole
 // archive back (in place via the handle on the web, else share/download).
 async function saveIntoArchive(a: ArchiveContext): Promise<void> {
-  if (!session?.editor) return;
+  if (!state.session?.editor) return;
   let entryData: Uint8Array;
   try {
-    const entryBytes = session.binary
-      ? ((await session.editor.getBytes?.()) ?? new Uint8Array())
-      : encodeText(session.editor.getText(), session.encoding);
+    const entryBytes = state.session.binary
+      ? ((await state.session.editor.getBytes?.()) ?? new Uint8Array())
+      : encodeText(state.session.editor.getText(), state.session.encoding);
     // A .gz entry was opened decompressed (openBuffer gunzips it): re-compress on the way
     // back in. .tar.gz/.tgz entries open as whole archives and stay compressed throughout.
     entryData =
@@ -1336,8 +1335,8 @@ async function saveIntoArchive(a: ArchiveContext): Promise<void> {
     top.blob = updated;
     top.bytes = undefined;
   }
-  if (!session.binary) session.lastSavedText = session.editor.getText();
-  session.dirty = false;
+  if (!state.session.binary) state.session.lastSavedText = state.session.editor.getText();
+  state.session.dirty = false;
   updateUI();
   setStatus(t("status.savedToArchive", { name: a.parentName }));
 }
@@ -1348,7 +1347,7 @@ async function closeDocument(): Promise<void> {
   if (!confirmDiscard()) return;
   navStack.length = 0;
   updateBackBtn();
-  const id = session?.id;
+  const id = state.session?.id;
   if (id) await store.remove(id).catch(() => undefined);
   await mountDoc({ text: "", filename: null, encoding: { label: "utf-8", bom: false } });
 }
@@ -1679,7 +1678,7 @@ function showWelcome(recent?: RecentView[]): void {
       newDialog: () => openNewDialog(),
       create: (id) => void createNew(id, { paper: s.pageSize as Paper, orient: "portrait", paginated: s.paginated, direction: "ltr" }),
       palette: () => openPalette(),
-      dismiss: () => { hideWelcome(); session?.editor?.focus(); },
+      dismiss: () => { hideWelcome(); state.session?.editor?.focus(); },
     },
     { native: isNative(), mac: /Mac|iPhone|iPad/.test(navigator.platform), recent },
   );
@@ -1746,9 +1745,9 @@ async function openRecent(id: string): Promise<void> {
     }
     // The click is the gesture a browser needs before it will grant access again.
     const h = entry.handle;
-    let state = (await h.queryPermission?.({ mode: "readwrite" })) ?? "granted";
-    if (state !== "granted") state = (await h.requestPermission?.({ mode: "readwrite" })) ?? "denied";
-    if (state !== "granted") return; // the user said no: leave the entry for another time
+    let perm = (await h.queryPermission?.({ mode: "readwrite" })) ?? "granted";
+    if (perm !== "granted") perm = (await h.requestPermission?.({ mode: "readwrite" })) ?? "denied";
+    if (perm !== "granted") return; // the user said no: leave the entry for another time
     const file = await h.getFile();
     await openLocalFile(file, "fs", h as unknown as FsHandle);
     void rememberRecent({ kind: "handle", name: file.name, handle: h });
@@ -1776,38 +1775,38 @@ async function changeEditor(
   editorId: string,
   opts: { force?: boolean; remember?: boolean } = {},
 ): Promise<void> {
-  if (!session?.editor || (editorId === session.editorId && !opts.force)) return;
+  if (!state.session?.editor || (editorId === state.session.editorId && !opts.force)) return;
   // Switch protocol: serialize current model to canonical text, then remount. The
   // hook lets future tools veto or warn on a lossy hand-off. Binary formats have no text,
   // so carry the current bytes across the switch (e.g. image viewer -> image editor);
   // otherwise the new editor receives no image and fails to load.
-  const from = session;
-  const text = session.editor.getText();
-  const switchBytes = session.binary ? ((await session.editor.getBytes?.()) ?? null) : null;
-  if (session !== from) return; // another document opened meanwhile
+  const from = state.session;
+  const text = state.session.editor.getText();
+  const switchBytes = state.session.binary ? ((await state.session.editor.getBytes?.()) ?? null) : null;
+  if (state.session !== from) return; // another document opened meanwhile
   const carry = carryOver(from);
   const ctx = await engine.events.runHook("willChangeEditor", {
-    sessionId: session.id,
+    sessionId: state.session.id,
     toEditor: editorId,
     cancel: false,
   });
-  if (ctx.cancel || session !== from) return;
+  if (ctx.cancel || state.session !== from) return;
   // Remembered as the choice for this format, unless the switch was not the person's:
   // following a collaboration session into its editor must not rewrite their default.
-  if (session.formatId && opts.remember !== false) {
-    prefs[session.formatId] = editorId;
+  if (state.session.formatId && opts.remember !== false) {
+    prefs[state.session.formatId] = editorId;
     savePrefs();
   }
   const switched = await mountDoc({
     text,
     bytes: switchBytes,
-    binary: session.binary,
-    mime: session.mime,
-    filename: session.filename,
-    encoding: session.encoding,
-    uri: session.uri,
-    fileHandle: session.fileHandle,
-    formatId: session.formatId,
+    binary: state.session.binary,
+    mime: state.session.mime,
+    filename: state.session.filename,
+    encoding: state.session.encoding,
+    uri: state.session.uri,
+    fileHandle: state.session.fileHandle,
+    formatId: state.session.formatId,
     editorId,
     carry,
     forceFresh: opts.force,
@@ -1895,9 +1894,9 @@ function printDoc(): void {
     // A document that is already printable (a PDF) goes to the printer as itself. How it
     // gets there is the host's business, because it differs: a frame of its own in the
     // browser, Android's printer in the app. Either failing falls through to the surface.
-    const file = await session?.editor?.printableFile?.();
+    const file = await state.session?.editor?.printableFile?.();
     if (file) {
-      const name = session?.filename ?? "document.pdf";
+      const name = state.session?.filename ?? "document.pdf";
       if (isNative() ? await printFileNative(file.bytes, name) : await printPdfBytes(file.bytes)) return;
     }
     await printSurface();
@@ -1905,11 +1904,11 @@ function printDoc(): void {
 }
 
 function printSurface(): Promise<void> {
-  return printDocument(session?.editor?.printable?.() ?? null, {
+  return printDocument(state.session?.editor?.printable?.() ?? null, {
     fill: (sheet) => (sheet ? printSheetEl.replaceChildren(sheet) : printSheetEl.replaceChildren()),
     useSheet: (on) => document.documentElement.classList.toggle("printing-sheet", on),
     print: async () => {
-      if (await printNative(session?.filename ?? t("notify.documentWord"))) {
+      if (await printNative(state.session?.filename ?? t("notify.documentWord"))) {
         await backFromPrintUi(); // the system reads the page after that call returns
         return;
       }
@@ -1926,7 +1925,7 @@ function printSurface(): Promise<void> {
 /** What the current editor can export the document as. */
 function exportTargets(): ExportTarget[] {
   try {
-    return session?.editor?.exports?.() ?? [];
+    return state.session?.editor?.exports?.() ?? [];
   } catch {
     return [];
   }
@@ -1950,7 +1949,7 @@ async function exportAs(target: ExportTarget): Promise<void> {
     const out = await target.build(progress);
     if (out === null) return;
     const bytes = typeof out === "string" ? new TextEncoder().encode(out) : out;
-    const base = (session?.filename ?? t("app.untitled")).replace(/\.[^./]*$/, "");
+    const base = (state.session?.filename ?? t("app.untitled")).replace(/\.[^./]*$/, "");
     await saveFileAs(bytes, `${base}${target.suffix ?? ""}${target.ext}`, target.mime);
   } catch (e) {
     console.error("export failed", e);
@@ -1990,14 +1989,14 @@ encBtn.addEventListener("click", () => {
     closeEncPop();
     return;
   }
-  if (!session?.srcBytes || session.binary) return;
+  if (!state.session?.srcBytes || state.session.binary) return;
   const pop = document.createElement("div");
   pop.className = "view-pop";
   for (const enc of ENCODINGS) {
     const b = document.createElement("button");
     b.type = "button";
     b.textContent = enc;
-    if (enc === session.encoding.label) b.setAttribute("aria-current", "true");
+    if (enc === state.session.encoding.label) b.setAttribute("aria-current", "true");
     b.addEventListener("click", () => {
       closeEncPop();
       void reopenWithEncoding(enc);
@@ -2016,18 +2015,18 @@ encBtn.addEventListener("click", () => {
   }), 0);
 });
 async function reopenWithEncoding(enc: string): Promise<void> {
-  if (!session?.srcBytes) return;
+  if (!state.session?.srcBytes) return;
   if (!confirmDiscard()) return; // re-decoding replaces any unsaved edits
-  const src = session.srcBytes;
+  const src = state.session.srcBytes;
   const dec = decodeBytes(src, enc);
   const mounted = await mountDoc({
     text: dec.text,
-    filename: session.filename,
+    filename: state.session.filename,
     encoding: dec.encoding,
-    uri: session.uri,
-    fileHandle: session.fileHandle,
-    formatId: session.formatId,
-    gzipName: session.gzipName,
+    uri: state.session.uri,
+    fileHandle: state.session.fileHandle,
+    formatId: state.session.formatId,
+    gzipName: state.session.gzipName,
     srcBytes: src,
   });
   if (mounted && dec.lossyOnSave) setStatus(t("status.encodingUtf8"));
@@ -2088,7 +2087,7 @@ const settingsDialog = initSettingsDialog({
   onThemeChanged: () => remountForTheme(),
 });
 const remountForTheme = (): void => {
-  if (session?.editorId && !session.binary) void changeEditor(session.editorId, { force: true });
+  if (state.session?.editorId && !state.session.binary) void changeEditor(state.session.editorId, { force: true });
 };
 window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
   applyDocumentCanvas();
@@ -2139,9 +2138,9 @@ function paletteEntries(): PaletteEntry[] {
   if (activeQueue()) out.push({ label: t("app.savePlaylist"), run: () => void savePlaylist() });
   out.push(...exportTargets().map(exportEntry));
   for (const cmd of engine.commands.list()) out.push({ label: cmd.title, hint: cmd.keybinding ? shortcutLabel(cmd.keybinding) : undefined, run: () => void cmd.run() });
-  for (const c of viewChoices) {
+  for (const c of state.viewChoices) {
     const id = c.editor.manifest.id;
-    if (id === session?.editorId) continue;
+    if (id === state.session?.editorId) continue;
     out.push({ label: `${t("app.view")} : ${editorLabel(id)}`, run: () => void changeEditor(id) });
   }
   return out;
@@ -2248,13 +2247,13 @@ function openViewPopover(): void {
   const pop = document.createElement("div");
   pop.className = "view-pop";
   pop.setAttribute("role", "menu");
-  for (const c of viewChoices) {
+  for (const c of state.viewChoices) {
     const id = c.editor.manifest.id;
     const b = document.createElement("button");
     b.type = "button";
     b.setAttribute("role", "menuitem");
     b.textContent = editorLabel(id);
-    if (id === session?.editorId) {
+    if (id === state.session?.editorId) {
       b.className = "is-current";
       b.setAttribute("aria-current", "true");
     }
@@ -2284,9 +2283,9 @@ function openViewPopover(): void {
   setTimeout(() => document.addEventListener("pointerdown", onViewOutside, true), 0);
 }
 viewBtn.addEventListener("click", () => {
-  if (viewChoices.length <= 1) return;
-  if (viewChoices.length === 2) {
-    const other = viewChoices.find((c) => c.editor.manifest.id !== session?.editorId);
+  if (state.viewChoices.length <= 1) return;
+  if (state.viewChoices.length === 2) {
+    const other = state.viewChoices.find((c) => c.editor.manifest.id !== state.session?.editorId);
     if (other) void changeEditor(other.editor.manifest.id);
   } else {
     openViewPopover();
@@ -2322,7 +2321,7 @@ dirtyEl.addEventListener("focus", showDirtyTip);
 dirtyEl.addEventListener("blur", hideDirtyTip);
 
 window.addEventListener("beforeunload", (e) => {
-  if (session?.dirty && !openingExternal()) {
+  if (state.session?.dirty && !openingExternal()) {
     e.preventDefault();
     e.returnValue = "";
   }
@@ -2332,22 +2331,22 @@ window.addEventListener("beforeunload", (e) => {
 
 const workspace: Workspace = {
   getActiveDocument() {
-    if (!session?.editor) return null;
+    if (!state.session?.editor) return null;
     return {
-      sessionId: session.id,
-      key: session.uri ?? session.id,
-      uri: session.uri,
-      filename: session.filename,
-      formatId: session.formatId,
-      text: session.binary ? "" : session.editor.getText(),
-      binary: session.binary,
-      readOnly: session.readOnly,
-      dirty: !!session.dirty,
-      editorId: session.editorId ?? null,
+      sessionId: state.session.id,
+      key: state.session.uri ?? state.session.id,
+      uri: state.session.uri,
+      filename: state.session.filename,
+      formatId: state.session.formatId,
+      text: state.session.binary ? "" : state.session.editor.getText(),
+      binary: state.session.binary,
+      readOnly: state.session.readOnly,
+      dirty: !!state.session.dirty,
+      editorId: state.session.editorId ?? null,
     };
   },
   activeCollabBinding() {
-    return session?.editor?.collab?.() ?? null;
+    return state.session?.editor?.collab?.() ?? null;
   },
   async useEditor(editorId: string) {
     await changeEditor(editorId, { remember: false });
@@ -2355,87 +2354,87 @@ const workspace: Workspace = {
   closeActive() {
     // Deleting the crash-recovery snapshot is the part that makes this a close rather
     // than a hide: without it a reload brings the document straight back.
-    const id = session?.id;
+    const id = state.session?.id;
     void (async () => {
       if (id) await store.remove(id).catch(() => undefined);
       await mountDoc({ text: "", filename: null, encoding: { label: "utf-8", bom: false } });
     })();
   },
   async getActiveBytes() {
-    if (!session?.editor || !session.binary) return null;
-    return (await session.editor.getBytes?.()) ?? null;
+    if (!state.session?.editor || !state.session.binary) return null;
+    return (await state.session.editor.getBytes?.()) ?? null;
   },
   async getCollabBase() {
-    if (!session?.editor || !session.binary) return null;
-    return (await session.editor.collabBase?.()) ?? (await session.editor.getBytes?.()) ?? null;
+    if (!state.session?.editor || !state.session.binary) return null;
+    return (await state.session.editor.collabBase?.()) ?? (await state.session.editor.getBytes?.()) ?? null;
   },
   openActiveAsText() {
-    if (!session?.editor || !session.binary) return;
+    if (!state.session?.editor || !state.session.binary) return;
     void (async () => {
-      const bytes = (await session?.editor?.getBytes?.()) ?? null;
-      if (!bytes || !session) return;
+      const bytes = (await state.session?.editor?.getBytes?.()) ?? null;
+      if (!bytes || !state.session) return;
       const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
       const decoded = decodeBytes(buf);
       const mounted = await mountDoc({
         text: decoded.text,
-        filename: session.filename,
+        filename: state.session.filename,
         encoding: decoded.encoding,
-        uri: session.uri,
-        fileHandle: session.fileHandle,
+        uri: state.session.uri,
+        fileHandle: state.session.fileHandle,
         srcBytes: buf,
       });
       if (mounted && decoded.lossyOnSave) setStatus(t("status.encodingUtf8"));
     })();
   },
   getActiveState() {
-    if (!session?.editor) return null;
-    return session.editor.getState?.() ?? null;
+    if (!state.session?.editor) return null;
+    return state.session.editor.getState?.() ?? null;
   },
-  countActiveStateChanges(state) {
-    return session?.editor?.countStateChanges?.(state) ?? null;
+  countActiveStateChanges(snap) {
+    return state.session?.editor?.countStateChanges?.(snap) ?? null;
   },
-  setActiveState(state) {
-    if (!session?.editor?.setState || !state) return;
+  setActiveState(snap) {
+    if (!state.session?.editor?.setState || !snap) return;
     // Restore happens in place (the editor re-renders the pristine doc and replays the edits);
     // mark dirty since the restored state differs from what is on disk.
-    session.editor.setState(state);
-    session.dirty = true;
+    state.session.editor.setState(snap);
+    state.session.dirty = true;
     updateUI();
   },
   setActiveBytes(bytes) {
-    if (!session?.editor || !session.binary) return;
+    if (!state.session?.editor || !state.session.binary) return;
     // Remount the binary editor from the restored bytes; mark dirty since the restored
     // content differs from what is on disk.
     void mountDoc({
       bytes,
       binary: true,
-      filename: session.filename,
-      encoding: session.encoding,
-      uri: session.uri,
-      fileHandle: session.fileHandle,
-      formatId: session.formatId,
-      editorId: session.editorId,
+      filename: state.session.filename,
+      encoding: state.session.encoding,
+      uri: state.session.uri,
+      fileHandle: state.session.fileHandle,
+      formatId: state.session.formatId,
+      editorId: state.session.editorId,
     }).then(() => {
-      if (!session?.editor) return;
-      session.dirty = true;
+      if (!state.session?.editor) return;
+      state.session.dirty = true;
       updateUI();
     });
   },
   setActiveText(text) {
-    if (!session?.editor) return;
-    const prevSaved = session.lastSavedText; // keep the on-disk baseline so restore is dirty
+    if (!state.session?.editor) return;
+    const prevSaved = state.session.lastSavedText; // keep the on-disk baseline so restore is dirty
     void mountDoc({
       text,
-      filename: session.filename,
-      encoding: session.encoding,
-      uri: session.uri,
-      fileHandle: session.fileHandle,
-      formatId: session.formatId,
-      editorId: session.editorId,
+      filename: state.session.filename,
+      encoding: state.session.encoding,
+      uri: state.session.uri,
+      fileHandle: state.session.fileHandle,
+      formatId: state.session.formatId,
+      editorId: state.session.editorId,
     }).then(() => {
-      if (!session?.editor) return;
-      session.lastSavedText = prevSaved;
-      session.dirty = session.editor.getText() !== prevSaved;
+      if (!state.session?.editor) return;
+      state.session.lastSavedText = prevSaved;
+      state.session.dirty = state.session.editor.getText() !== prevSaved;
       updateUI();
       scheduleAutosave();
     });
@@ -2446,23 +2445,23 @@ const workspace: Workspace = {
     const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
     void (async () => {
       let archive: ArchiveContext | undefined;
-      if (archivePath && session?.editor && session.binary) {
+      if (archivePath && state.session?.editor && state.session.binary) {
         // Prefer the streaming source; fall back to materializing bytes for an in-memory
         // (nested) archive that was opened without a Blob.
-        const archiveBlob = session.blob ?? new Blob([((await session.editor.getBytes?.()) ?? new Uint8Array()) as BlobPart]);
+        const archiveBlob = state.session.blob ?? new Blob([((await state.session.editor.getBytes?.()) ?? new Uint8Array()) as BlobPart]);
         archive = {
           archiveBlob,
           path: archivePath,
-          parentName: session.filename ?? "archive",
-          parentHandle: session.fileHandle,
+          parentName: state.session.filename ?? "archive",
+          parentHandle: state.session.fileHandle,
         };
         navStack.push({
           binary: true,
           blob: archiveBlob,
-          filename: session.filename,
-          formatId: session.formatId,
-          encoding: session.encoding,
-          fileHandle: session.fileHandle,
+          filename: state.session.filename,
+          formatId: state.session.formatId,
+          encoding: state.session.encoding,
+          fileHandle: state.session.fileHandle,
         });
         updateBackBtn();
       }
@@ -2478,8 +2477,8 @@ const workspace: Workspace = {
   print: () => printDoc(),
   // A queue plays one file after another inside one document: the title is the one playing.
   setTitle(title) {
-    if (!title || !session) return;
-    session.filename = title;
+    if (!title || !state.session) return;
+    state.session.filename = title;
     updateUI();
   },
   exportFile(name, bytes) {
@@ -2509,7 +2508,7 @@ const ui: UIContributions = {
     b.addEventListener("click", btn.onClick);
     if (btn.hideWhenReadOnly) {
       readOnlyHiddenTools.add(b);
-      b.hidden = !!session?.readOnly; // a tool can be registered while a document is open
+      b.hidden = !!state.session?.readOnly; // a tool can be registered while a document is open
     }
     toolsEl.appendChild(b);
     return {
@@ -2629,7 +2628,7 @@ async function start(): Promise<void> {
   engine.registerTool(historyTool); // registered after i18n so its button title is translated
   engine.registerTool(collabTool);
   void SessionStore.requestPersistent();
-  void store.prune(session?.id ?? null).catch(() => undefined); // old crash-recovery snapshots go at boot
+  void store.prune(state.session?.id ?? null).catch(() => undefined); // old crash-recovery snapshots go at boot
 
   // Fullscreen (a video, a slideshow) should own the whole screen on the phone: the
   // WebView leaves the system bars on top of it unless the app is told to hide them.
