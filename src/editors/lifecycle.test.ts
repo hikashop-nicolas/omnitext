@@ -12,13 +12,6 @@ import { saveSettings } from "../settings";
 const SKIP: Record<string, string> = {
   sqliteviewer: "sql.js fetches its wasm by URL, which node cannot load",
 };
-/** Leaks in a library an editor wraps: expected to fail until fixed there. */
-const KNOWN: Record<string, string> = {
-  doc: "richdoc's assist popup leaves mousedown/keydown on document",
-  docx: "richdoc's assist popup leaves mousedown/keydown on document",
-  odt: "richdoc's assist popup leaves mousedown/keydown on document",
-  sheet: "sheetedit's formula bar and assist leave click/mousedown/keydown/resize listeners",
-};
 
 async function descriptors(): Promise<EditorDescriptor[]> {
   const out: EditorDescriptor[] = [];
@@ -131,8 +124,7 @@ describe("editor lifecycle", async () => {
 
   for (const d of all) {
     const id = d.manifest.id;
-    const test = KNOWN[id] ? it.fails : it;
-    test(`${id} leaves nothing behind${KNOWN[id] ? ` (known: ${KNOWN[id]})` : ""}`, async () => {
+    it(`${id} leaves nothing behind`, async () => {
       const cycle = async () => {
         const t = track();
         try {
