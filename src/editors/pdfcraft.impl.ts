@@ -1,4 +1,4 @@
-import { EngineError, listPdfMedia, openPdf, pdfFontFaces, pdfMediaBytes, type PdfMediaInfo, type PdfFontFace, type FieldAction, type FieldActionInfo, type JsOutput, type JsRequest, type ScriptEvent, type AnnotationInfo, type Box, type CommentSpec, type EditCall, type FieldInfo, type FieldType, type StampInfo, type FindMatch, type LinkInfo, type MarkupKind, type ObjectRef, type PageObject, type PdfDocument, type TextStyle } from "craftbridge/pdf";
+import { EngineError, listPdfMedia, openPdf, pdfMediaBytes, type PdfMediaInfo, type FieldAction, type FieldActionInfo, type JsOutput, type JsRequest, type ScriptEvent, type AnnotationInfo, type Box, type CommentSpec, type EditCall, type FieldInfo, type FieldType, type StampInfo, type FindMatch, type LinkInfo, type MarkupKind, type ObjectRef, type PageObject, type PdfDocument, type TextStyle } from "craftbridge/pdf";
 import PdfWorker from "craftbridge/pdf/worker?worker";
 import type { CollabBinding, CollabContext, EditorInstance, HostAPI, EditorModule, EditorMountContext } from "../core/types";
 import { PdfLog, type Change } from "./pdfcraft-collab";
@@ -6,425 +6,110 @@ import { documentFaces } from "./pdfcraft-fonts";
 import { PdfFontPicker } from "./pdfcraft-picker";
 import { isMac, keyLabel, SHORTCUT_LIST, shortcutFor, type Shortcut } from "./pdfcraft-keys";
 import { backgroundDialog, headerFooterDialog, hiddenDialog, watermarkDialog, type MarkFont } from "./pdfcraft-docs";
-import { askText, formDialog, listDialog, messageDialog, playerDialog, signaturePad, type DrawnSignature, type Field } from "./ui/dialogs";
+import { askText, formDialog, listDialog, messageDialog, playerDialog, signaturePad, type Field } from "./ui/dialogs";
 import { saveFile } from "../core/save-file";
 import { openExternal } from "../core/external";
 import { isNative } from "../core/platform";
 import { pictureFromFile, PDF_PICTURES } from "../formats/picture-convert";
 import { t } from "../i18n";
-import { el, injectStyle } from "./ui/dom";
+import { el } from "./ui/dom";
 import { popupMenu, type MenuHandle } from "./ui/menu";
 import { hideToFit } from "./ui/overflow";
-import {
-  boxBetween,
-  currentPage,
-  fitPageZoom,
-  fitZoom,
-  hitBlock,
-  layoutPages,
-  newTextBox,
-  renderScale,
-  resizeBox,
-  visibleRange,
-  type Handle,
-  type Layout,
-  type PageSize,
-} from "./pdfcraft-layout";
+import { boxBetween, currentPage, fitPageZoom, fitZoom, hitBlock, layoutPages, newTextBox, renderScale, resizeBox, visibleRange, type Handle, type Layout, type PageSize } from "./pdfcraft-layout";
+import { pdfFonts, MIN_ZOOM, MAX_ZOOM, GAP, ensureStyles, placeIcon, PLACE_MARGIN, PLACES, type IconName, icon, hex, rgb, ACTION_CHOICES, actionChoice, actionDetails, actionFrom, message, type Tool, type Placing, EDIT_BUTTONS, type Slot, type Selection, type Extras, type TextSel, SIZES, bounds, plainLetters } from "./pdfcraft-shared";
 
-let fontFaces: Promise<PdfFontFace[]> | undefined;
-
-/** The faces the PDF module is built without, fetched once: Japanese, Simplified Chinese and Korean. */
-function pdfFonts(): Promise<PdfFontFace[]> {
-  fontFaces ??= Promise.all(
-    pdfFontFaces.map(async (f) => {
-      const r = await fetch(f.url);
-      if (!r.ok) throw new Error(`font ${f.family}: ${r.status}`);
-      return { bytes: new Uint8Array(await r.arrayBuffer()), family: f.family, style: f.style, scripts: f.scripts };
-    }),
-  ).catch(() => {
-    fontFaces = undefined;
-    return [];
-  });
-  return fontFaces;
-}
-
-const STYLE_ID = "omnitext-pdfcraft-style";
-const MIN_ZOOM = 0.25;
-const MAX_ZOOM = 6;
-const GAP = 12;
-
-function ensureStyles(): void {
-  injectStyle(STYLE_ID, `
-    .ot-pc { position:relative; height:100%; display:flex; flex-direction:column; background:var(--canvas); color:var(--text); }
-    .ot-pc-bar, .ot-pc-sub, .ot-pc-bottom { flex:0 0 auto; display:flex; align-items:center; gap:6px; padding:6px 8px; overflow-x:auto;
-      border-bottom:1px solid var(--border); background:var(--surface); }
-    .ot-pc-sub { background:var(--canvas); }
-    .ot-pc-bar { flex-wrap:nowrap; overflow:hidden; }
-    .ot-pc-bottom { border-bottom:0; border-top:1px solid var(--border); gap:4px; overflow-x:hidden; }
-    .ot-pc-bar .btn, .ot-pc-sub .btn, .ot-pc-bottom .btn, .ot-pc-float .btn { flex:0 0 auto; position:relative; }
-    .ot-pc .btn.on { background:var(--accent); border-color:var(--accent); color:var(--accent-fg); }
-    .ot-pc .btn:disabled { opacity:.45; cursor:default; }
-    .ot-pc-bar .sep, .ot-pc-sub .sep { flex:0 0 1px; width:1px; align-self:stretch; background:var(--border); margin:0 2px; }
-    .ot-pc-sub[hidden], .ot-pc-sub [hidden], .ot-pc-pill[hidden] { display:none; }
-    .ot-pc-bottom input[type=range] { flex:0 1 96px; width:96px; min-width:48px; accent-color:var(--accent); }
-    .ot-pc-bottom input[type=number] { flex:0 0 auto; width:48px; min-width:0; font:inherit; padding:4px 6px; color:var(--text);
-      background:var(--canvas); border:1px solid var(--border); border-radius:7px; }
-    .ot-pc-bottom span { color:var(--muted); font:13px system-ui, sans-serif; }
-    .ot-pc-bottom .grow { flex:1 1 auto; }
-    @media (max-width:600px) { .ot-pc-bottom input[type=range] { flex-basis:64px; width:64px; } }
-    /* Fullscreen reading: only the pages and the way out, in the corner the button came from. */
-    .ot-pc.reading .ot-pc-bar, .ot-pc.reading .ot-pc-sub { display:none !important; }
-    .ot-pc.fs .ot-pc-bar, .ot-pc.fs .ot-pc-sub, .ot-pc.fs .ot-pc-find, .ot-pc.fs .ot-pc-float, .ot-pc.fs .ot-pc-sel { display:none !important; }
-    .ot-pc.fs .ot-pc-bottom { position:absolute; right:12px; bottom:12px; z-index:20; padding:0; border:0; background:transparent; }
-    .ot-pc.fs .ot-pc-bottom > :not(.ot-pc-fs) { display:none; }
-    .ot-pc.fs .ot-pc-scroll { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
-    .ot-pc.fs .ot-pc-fs { display:flex; align-items:center; justify-content:center; padding:0; width:44px; height:44px; opacity:.7; background:var(--surface); }
-    .ot-pc.fs .ot-pc-fs svg { width:24px; height:24px; }
-    .ot-pc-fs[hidden] { display:none; }
-    .ot-pc-float { position:absolute; z-index:8; display:flex; flex-direction:column; white-space:nowrap; gap:4px; padding:4px; background:var(--surface); color:var(--text);
-      border:1px solid var(--border); border-radius:10px; box-shadow:0 2px 10px rgba(0,0,0,.35); touch-action:none; }
-    .ot-pc-float .btn { padding:6px 8px; }
-    .ot-pc-row { display:flex; flex-wrap:wrap; gap:4px; }
-    .ot-pc-float { max-width:calc(100vw - 16px); } /* wraps its rows on small phones instead of running off screen */
-    .ot-pc-row[hidden] { display:none; }
-    .ot-pc-pos { display:flex; gap:12px; justify-content:center; }
-    .ot-pc-pos > div { display:grid; grid-template-columns:repeat(3, 36px); grid-auto-rows:36px; gap:2px; }
-    .ot-pc-float .ot-pc-pos .btn { padding:0; display:flex; align-items:center; justify-content:center; touch-action:none; }
-    .ot-pc-float input[type=color] { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; border:0; padding:0; }
-    .ot-pc-stripe { position:absolute; left:8px; right:8px; bottom:4px; height:4px; border-radius:2px; border:1px solid var(--border); }
-    .ot-pc-float select { flex:0 0 auto; height:36px; max-width:112px; font:13px system-ui, sans-serif; color:var(--text); background:var(--canvas);
-      border:1px solid var(--border); border-radius:7px; padding:0 6px; cursor:pointer; }
-    .ot-pc-float select:hover { border-color:var(--accent); }
-    .ot-pc-pill { flex:0 0 auto; padding:3px 4px; color:var(--muted); font:13px system-ui, sans-serif; white-space:nowrap; }
-    .ot-pc-body { flex:1 1 auto; min-height:0; position:relative; display:flex; }
-    .ot-pc-scroll { flex:1 1 auto; min-height:0; overflow:auto; position:relative; touch-action:pan-x pan-y; }
-    .ot-pc-scroll.tool { touch-action:none; cursor:crosshair; }
-    .ot-pc-content { position:relative; transform-origin:0 0; }
-    .ot-pc-slot { position:absolute; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.35); }
-    .ot-pc-media { position:absolute; z-index:3; transform:translate(-50%,-50%); width:48px; height:48px; padding:0; border:0; border-radius:50%;
-      display:grid; place-items:center; color:var(--accent,#2f6fdd); background:none; cursor:pointer; filter:drop-shadow(0 1px 3px rgba(0,0,0,.45)); }
-    .ot-pc-media:hover svg, .ot-pc-media:focus-visible svg { transform:scale(1.12); }
-    .ot-pc-slot canvas { display:block; width:100%; height:100%; }
-    .ot-pc-sel { position:absolute; z-index:4; box-sizing:border-box; outline:2px solid #2a6df4; touch-action:none; cursor:move; }
-    .ot-pc-handle { position:absolute; width:24px; height:24px; margin:-12px 0 0 -12px; box-sizing:border-box; z-index:5;
-      background:#fff; border:2px solid #2a6df4; border-radius:50%; touch-action:none; }
-    .ot-pc-ov { position:absolute; inset:0; pointer-events:none; z-index:2; }
-    .ot-pc-ov > div { position:absolute; box-sizing:border-box; }
-    .ot-pc-field { background:rgba(42,109,244,.10); outline:1px solid rgba(42,109,244,.45); }
-    .ot-pc-field.radio { border-radius:50%; background:rgba(255,255,255,.92); outline:1.5px solid rgba(42,109,244,.85); }
-    .ot-pc-field.radio.on::after { content:""; position:absolute; inset:24%; border-radius:50%; background:#2a6df4; }
-    .ot-pc-field.check { background:rgba(255,255,255,.92); outline:1.5px solid rgba(42,109,244,.85); display:flex; align-items:center; justify-content:center; color:#2a6df4; font-weight:700; line-height:1; }
-    .ot-pc-field.combo::after { content:"\\25BE"; position:absolute; top:0; right:0; bottom:0; aspect-ratio:1; display:flex; align-items:center; justify-content:center;
-      background:rgba(42,109,244,.28); color:#1b4fc4; font-size:inherit; line-height:1; }
-    .ot-pc-field.list::after { content:""; position:absolute; top:0; right:0; bottom:0; width:10px; background:rgba(42,109,244,.25); }
-    .ot-pc-hit { background:rgba(255,213,0,.45); }
-    .ot-pc-hit.cur { background:rgba(255,140,0,.55); outline:2px solid rgba(255,140,0,.9); }
-    .ot-pc-tsel { background:rgba(42,109,244,.28); }
-    .ot-pc-sel.ann { pointer-events:none; cursor:default; }
-    .ot-pc-find { flex:0 0 auto; display:flex; align-items:center; gap:6px; padding:6px 8px; border-bottom:1px solid var(--border); background:var(--canvas); }
-    .ot-pc-find[hidden] { display:none; }
-    .ot-pc-find input { flex:1 1 auto; min-width:0; font:inherit; padding:5px 8px; color:var(--text); background:var(--surface);
-      border:1px solid var(--border); border-radius:7px; }
-    .ot-pc-find span { color:var(--muted); font:13px system-ui, sans-serif; white-space:nowrap; }
-    .ot-pc-link-entry { display:flex; gap:4px; align-items:center; }
-    .ot-pc-link-entry input { width:210px; max-width:60vw; font:inherit; padding:5px 8px; color:var(--text); background:var(--canvas);
-      border:1px solid var(--border); border-radius:7px; }
-    .ot-pc-menu { position:absolute; z-index:20; display:flex; flex-direction:column; min-width:200px; padding:4px; border-radius:10px;
-      background:var(--surface); color:var(--text); border:1px solid var(--border); box-shadow:0 6px 20px rgba(0,0,0,.4); }
-    .ot-pc-menu button .keys { margin-inline-start:auto; padding-inline-start:18px; color:var(--muted); font-size:12px; }
-    .ot-pc-menu button { display:flex; align-items:center; text-align:left; padding:9px 12px; border:0; border-radius:7px; background:none; color:inherit; font:14px system-ui, sans-serif; cursor:pointer; }
-    .ot-pc-menu button:hover, .ot-pc-menu button:focus-visible { background:var(--canvas); }
-    .ot-pc-menu .sep { height:1px; margin:4px 2px; background:var(--border); }
-    .ot-pc-banner { position:absolute; left:8px; right:8px; top:8px; margin:0 auto; width:fit-content; z-index:15; display:flex; align-items:center; gap:10px; padding:6px 8px 6px 12px; border-radius:999px; background:var(--surface); color:var(--text); border:1px solid var(--border);
-      box-shadow:0 2px 10px rgba(0,0,0,.35); font:13px system-ui, sans-serif; }
-    .ot-pc-banner .btn { padding:3px 12px; border-radius:999px; }
-    .ot-pc-stroke { position:absolute; inset:0; width:100%; height:100%; z-index:5; pointer-events:none; overflow:visible; }
-    .ot-pc-rubber { position:absolute; z-index:4; box-sizing:border-box; border:1.5px dashed #2a6df4; background:rgba(42,109,244,.12); pointer-events:none; }
-    .ot-pc-edit { position:absolute; z-index:6; box-sizing:border-box; resize:none; margin:0; padding:1px 2px;
-      font-family:system-ui, sans-serif; line-height:1.15; color:#000; background:rgba(255,255,230,.97);
-      border:1.5px solid #2a6df4; border-radius:2px; }
-    .ot-pc-edit-bar { position:absolute; z-index:7; display:flex; gap:6px; }
-    .ot-pc-msg { margin:32px auto; max-width:420px; padding:16px; text-align:center; font:14px system-ui, sans-serif; }
-    .ot-pc-msg form { display:flex; flex-direction:column; gap:8px; }
-    .ot-pc-msg input { font:inherit; padding:6px 8px; border:1px solid var(--border); border-radius:6px;
-      background:var(--surface); color:var(--text); min-width:0; flex:1 1 auto; }
-    .ot-pc-msg button { font:inherit; padding:6px 12px; border-radius:6px; border:1px solid var(--border);
-      background:var(--surface); color:var(--text); cursor:pointer; }
-    .ot-pc-err { color:#d33; margin-top:8px; }
-  `);
-}
-
-// Lucide-style outline icons (24 px grid, 2 px stroke), the same look as the app's own toolbar.
-const ICONS = {
-  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
-  redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/>',
-  select: '<path d="M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z"/>',
-  text: '<polyline points="4 7 4 4 20 4 20 7"/><line x1="9" x2="15" y1="20" y2="20"/><line x1="12" x2="12" y1="4" y2="20"/>',
-  image: '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
-  cover: '<path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/>',
-  zoomOut: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/>',
-  zoomIn: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/><path d="M11 8v6"/>',
-  fullscreen: '<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/>',
-  fullscreenExit: '<polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" x2="21" y1="10" y2="3"/><line x1="3" x2="10" y1="21" y2="14"/>',
-  fit: '<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>',
-  fitWidth: '<path d="m18 8 4 4-4 4"/><path d="M2 12h20"/><path d="m6 8-4 4 4 4"/>',
-  pages: '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
-  rotateLeft: '<path d="M3 12a9 9 0 1 0 9-9c-2.52 0-4.93 1-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
-  textColor: '<path d="m6 16 6-12 6 12"/><path d="M8.5 12h7"/>',
-  comment: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
-  form: '<path d="M5 4h1a3 3 0 0 1 3 3 3 3 0 0 1 3-3h1"/><path d="M13 20h-1a3 3 0 0 1-3-3 3 3 0 0 1-3 3H5"/><path d="M5 16H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h1"/><path d="M13 8h7a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-7"/><path d="M9 7v10"/>',
-  signPen: '<path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/>',
-  lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
-  layers: '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
-  badge: '<path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/>',
-  droplet: '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',
-  panelTop: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/>',
-  bucket: '<path d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z"/><path d="m5 2 5 5"/><path d="M2 13h15"/><path d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4Z"/>',
-  bookmark: '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>',
-  clip: '<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>',
-  keyboard: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/>',
-  redact: '<rect x="3" y="9" width="18" height="6" rx="1" fill="currentColor"/><path d="M3 4h18"/><path d="M3 20h13"/>',
-  play: '<polygon points="6 3 20 12 6 21 6 3"/>',
-  code: '<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>',
-  sliders: '<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
-  more: '<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>',
-  plus: '<path d="M12 5v14"/><path d="M5 12h14"/>',
-  rotate: '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>',
-  up: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
-  down: '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
-  blank: '<path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="M9 15h6"/>',
-  delete: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/>',
-  edit: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
-  bold: '<path d="M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8"/>',
-  italic: '<line x1="19" x2="10" y1="4" y2="4"/><line x1="14" x2="5" y1="20" y2="20"/><line x1="15" x2="9" y1="4" y2="20"/>',
-  smaller: '<path d="M3.5 13h6"/><path d="m2 16 4.5-9 4.5 9"/><path d="M18 7v9"/><path d="m14 12 4 4 4-4"/>',
-  larger: '<path d="M3.5 13h6"/><path d="m2 16 4.5-9 4.5 9"/><path d="M18 16V7"/><path d="m14 11 4-4 4 4"/>',
-  color:
-    '<circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>',
-  alignLeft: '<path d="M21 6H3"/><path d="M15 12H3"/><path d="M17 18H3"/>',
-  alignCenter: '<path d="M21 6H3"/><path d="M17 12H7"/><path d="M19 18H5"/>',
-  alignJustify: '<path d="M21 6H3"/><path d="M21 12H3"/><path d="M21 18H3"/>',
-  alignRight: '<path d="M21 6H3"/><path d="M21 12H9"/><path d="M21 18H7"/>',
-  textSelect:
-    '<path d="M5 3a2 2 0 0 0-2 2"/><path d="M19 3a2 2 0 0 1 2 2"/><path d="M21 19a2 2 0 0 1-2 2"/><path d="M5 21a2 2 0 0 1-2-2"/><path d="M9 3h1"/><path d="M9 21h1"/><path d="M14 3h1"/><path d="M14 21h1"/><path d="M3 9v1"/><path d="M21 9v1"/><path d="M3 14v1"/><path d="M21 14v1"/><line x1="7" x2="15" y1="8" y2="8"/><line x1="7" x2="17" y1="12" y2="12"/><line x1="7" x2="13" y1="16" y2="16"/>',
-  highlight: '<path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>',
-  underline: '<path d="M6 4v6a6 6 0 0 0 12 0V4"/><line x1="4" x2="20" y1="20" y2="20"/>',
-  strike: '<path d="M16 4H9a3 3 0 0 0-2.83 4"/><path d="M14 12a4 4 0 0 1 0 8H6"/><line x1="4" x2="20" y1="12" y2="12"/>',
-  copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
-  link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
-  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
-  chevUp: '<path d="m18 15-6-6-6 6"/>',
-  chevDown: '<path d="m6 9 6 6 6-6"/>',
-  family: '<path d="m3 15 4-8 4 8"/><path d="M4 13h6"/><circle cx="18" cy="12" r="3"/><path d="M21 9v6"/>',
-  check: '<path d="M20 6 9 17l-5-5"/>',
-  close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
-  move: '<path d="M12 2v20"/><path d="m15 19-3 3-3-3"/><path d="m19 9 3 3-3 3"/><path d="M2 12h20"/><path d="m5 9-3 3 3 3"/><path d="m9 5 3-3 3 3"/>',
-  chevLeft: '<path d="m15 18-6-6 6-6"/>',
-  chevRight: '<path d="m9 18 6-6-6-6"/>',
-} as const;
-
-/** The page drawn as a frame with a block where "place" puts the object: column and row 0..2. */
-function placeIcon(col: number, row: number): string {
-  return `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="${6 + col * 4.5}" y="${6 + row * 4.5}" width="3" height="3" fill="currentColor" stroke-width="1.5"/></svg>`;
-}
-
-/** Room kept between a placed object and the page edge, in points (half an inch), less on small pages. */
-const PLACE_MARGIN = 36;
-const PLACES = ["TopLeft", "Top", "TopRight", "Left", "Center", "Right", "BottomLeft", "Bottom", "BottomRight"] as const;
-
-type IconName = keyof typeof ICONS;
-
-function icon(name: IconName): string {
-  return `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
-}
-
-const hex = (c: [number, number, number]): string => "#" + c.map((v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, "0")).join("");
-const rgb = (h: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as [number, number, number];
-/** What a click can do, as the properties dialog lists it: the choice id and the string key of its name. */
-const ACTION_CHOICES: [string, string][] = [
-  ["none", "actNone"], ["javascript", "actJs"], ["uri", "actUri"], ["reset", "actReset"], ["show", "actShow"], ["hide", "actHide"], ["goto", "actPage"],
-  ["Print", "actPrint"], ["NextPage", "actNext"], ["PrevPage", "actPrev"], ["FirstPage", "actFirst"], ["LastPage", "actLast"], ["submit", "actSubmit"], ["keep", "actKeep"],
-];
-const MENU_ITEMS = ["Print", "NextPage", "PrevPage", "FirstPage", "LastPage"];
-
-function actionChoice(a: FieldAction): string {
-  if (a.kind === "named") return MENU_ITEMS.includes(a.name) ? a.name : "keep";
-  if (a.kind === "showhide") return a.hide ? "hide" : "show";
-  if (a.kind === "other") return "keep";
-  return a.kind;
-}
-
-function actionDetails(a: FieldAction): string {
-  if (a.kind === "javascript") return a.script;
-  if (a.kind === "uri" || a.kind === "submit") return a.url;
-  if (a.kind === "reset" || a.kind === "showhide") return a.fields.join(", ");
-  if (a.kind === "goto") return String(a.page + 1);
-  return "";
-}
-
-function actionFrom(choice: string, details: string): FieldAction | null {
-  const names = details.split(",").map((x) => x.trim()).filter(Boolean);
-  if (choice === "javascript") return { kind: "javascript", script: details };
-  if (choice === "uri") return { kind: "uri", url: details.trim() };
-  if (choice === "submit") return { kind: "submit", url: details.trim() };
-  if (choice === "reset") return { kind: "reset", fields: names };
-  if (choice === "show" || choice === "hide") return { kind: "showhide", fields: names, hide: choice === "hide" };
-  if (choice === "goto") return { kind: "goto", page: Math.max(0, (parseInt(details, 10) || 1) - 1) };
-  if (MENU_ITEMS.includes(choice)) return { kind: "named", name: choice };
-  return null;
-}
-
-const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));
-
-type Tool = "select" | "text" | "cover" | "textsel" | "place";
-
-/** What the next gesture on a page puts there. */
-interface Placing {
-  kind: "note" | "rect" | "oval" | "line" | "arrow" | "ink" | "textbox" | "typewriter" | "mark" | "stamp" | "picture" | "drawn" | "typed" | "field" | "signbox" | "redact";
-  /** Which top bar button it belongs to, so that one shows as on. */
-  group: "comment" | "form" | "sign" | "redact";
-  stamp?: StampInfo;
-  mark?: "check" | "cross";
-  field?: FieldType;
-  picture?: { name: string; bytes: Uint8Array; ratio: number; stamp: boolean };
-  drawn?: DrawnSignature;
-  text?: string;
-  /** Kept after one use (the pen), instead of going back to Select. */
-  sticky?: boolean;
-  /** For "signbox": the signing to do once the box is drawn. */
-  sign?: { p12: Uint8Array; password: string; reason: string; location: string; certify: boolean };
-}
-
-const EDIT_BUTTONS = ["text", "image", "cover", "textsel", "pages", "comment", "form", "sign", "redact", "protect", "watermark", "headerFooter", "background", "bookmarks", "attachments"];
-
-interface Slot {
-  box: HTMLElement;
-  canvas: HTMLCanvasElement | null;
-  /** Zoom and edit generation the canvas was drawn at; `tile` is the part of the page it covers (CSS px), when only a part was drawn. */
-  drawn: { zoom: number; gen: number; tile?: Box } | null;
-}
-
-interface Selection {
-  page: number;
-  obj: PageObject;
-  /** Set when the selection is a mark or comment, which can only be deleted. */
-  ann?: AnnotationInfo;
-  /** Set when the selection is a form field: it can be moved, resized, changed or deleted. */
-  field?: FieldInfo;
-}
-
-interface Extras {
-  annotations: AnnotationInfo[];
-  links: LinkInfo[];
-  fields: FieldInfo[];
-}
-
-interface TextSel {
-  page: number;
-  text: string;
-  rects: Box[];
-}
-
-const SIZES = [6, 7, 8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 60, 72];
-
-/** The box around a list of boxes. */
-const bounds = (rects: Box[]): Box => [Math.min(...rects.map((r) => r[0])), Math.min(...rects.map((r) => r[1])), Math.max(...rects.map((r) => r[2])), Math.max(...rects.map((r) => r[3]))];
-
-/** Ligature code points (fi, fl...) back to plain letters: the engine's fallback face has no glyph for them. */
-const plainLetters = (s: string): string => s.replace(/[\uFB00-\uFB06]/g, (c) => c.normalize("NFKC"));
-
-class PdfCraftInstance implements EditorInstance {
-  constructor(private readonly host: HostAPI) {}
-  private root!: HTMLElement;
-  private bar!: HTMLElement;
-  private sub!: HTMLElement;
-  private scroller!: HTMLElement;
-  private content!: HTMLElement;
-  private pill!: HTMLElement;
-  private fileInput!: HTMLInputElement;
-  private pdfInput!: HTMLInputElement;
-  private doc: PdfDocument | null = null;
-  private original: Uint8Array = new Uint8Array();
+export class PdfCraftInstance implements EditorInstance {
+  constructor(readonly host: HostAPI) {}
+  root!: HTMLElement;
+  bar!: HTMLElement;
+  sub!: HTMLElement;
+  scroller!: HTMLElement;
+  content!: HTMLElement;
+  pill!: HTMLElement;
+  fileInput!: HTMLInputElement;
+  pdfInput!: HTMLInputElement;
+  doc: PdfDocument | null = null;
+  original: Uint8Array = new Uint8Array();
   /** Sounds and videos embedded in the file's annotations, and the page count they were read at. */
-  private media: PdfMediaInfo[] = [];
-  private mediaPages = 0;
-  private onChange: (() => void) | undefined;
-  private sizes: PageSize[] = [];
-  private layout: Layout = { tops: [], widths: [], heights: [], total: 0 };
-  private slots: Slot[] = [];
-  private zoom = 1;
-  private fitKind: "page" | "width" | null = null;
-  private gen = 0;
-  private edited = false;
-  private disposed = false;
-  private fs = false;
-  private fsButton: HTMLButtonElement | null = null;
-  private rendering = false;
-  private raf = 0;
-  private objectCache = new Map<number, PageObject[]>();
-  private tool: Tool = "select";
-  private sel: Selection | null = null;
-  private selEl: HTMLElement | null = null;
-  private pagesOpen = false;
-  private editing: { page: number; obj: PageObject | null; box: Box; area: HTMLTextAreaElement; bar: HTMLElement; field?: { value: string; info?: FieldInfo; save: (text: string) => Promise<void> } } | null = null;
-  private buttons: Record<string, HTMLButtonElement> = {};
+  media: PdfMediaInfo[] = [];
+  mediaPages = 0;
+  onChange: (() => void) | undefined;
+  sizes: PageSize[] = [];
+  layout: Layout = { tops: [], widths: [], heights: [], total: 0 };
+  slots: Slot[] = [];
+  zoom = 1;
+  fitKind: "page" | "width" | null = null;
+  gen = 0;
+  edited = false;
+  disposed = false;
+  fs = false;
+  fsButton: HTMLButtonElement | null = null;
+  rendering = false;
+  raf = 0;
+  objectCache = new Map<number, PageObject[]>();
+  tool: Tool = "select";
+  sel: Selection | null = null;
+  selEl: HTMLElement | null = null;
+  pagesOpen = false;
+  editing: { page: number; obj: PageObject | null; box: Box; area: HTMLTextAreaElement; bar: HTMLElement; field?: { value: string; info?: FieldInfo; save: (text: string) => Promise<void> } } | null = null;
+  buttons: Record<string, HTMLButtonElement> = {};
   /** Everything on the top bar in order, so what does not fit can move behind the "..." button. */
-  private barItems: { el: HTMLElement; label: string; run: () => void; sep?: boolean }[] = [];
-  private moreBtn!: HTMLButtonElement;
-  private barObserver: ResizeObserver | null = null;
-  private tipObserver: MutationObserver | null = null;
-  private mac = isMac();
-  private subButtons: Record<string, HTMLButtonElement> = {};
-  private zoomRow!: HTMLElement;
-  private zoomRange!: HTMLInputElement;
-  private zoomNum!: HTMLInputElement;
-  private floatEl: HTMLElement | null = null;
-  private placing: Placing | null = null;
-  private menu: MenuHandle | null = null;
-  private bannerEl: HTMLElement | null = null;
+  barItems: { el: HTMLElement; label: string; run: () => void; sep?: boolean }[] = [];
+  moreBtn!: HTMLButtonElement;
+  barObserver: ResizeObserver | null = null;
+  tipObserver: MutationObserver | null = null;
+  mac = isMac();
+  subButtons: Record<string, HTMLButtonElement> = {};
+  zoomRow!: HTMLElement;
+  zoomRange!: HTMLInputElement;
+  zoomNum!: HTMLInputElement;
+  floatEl: HTMLElement | null = null;
+  placing: Placing | null = null;
+  menu: MenuHandle | null = null;
+  bannerEl: HTMLElement | null = null;
   /** While radio buttons are being placed: the group they join, so choosing one clears the others. */
-  private radioGroup: { name: string; count: number } | null = null;
-  private stroke: { page: number; pts: [number, number][]; el: SVGSVGElement } | null = null;
-  private stamps: StampInfo[] | null = null;
+  radioGroup: { name: string; count: number } | null = null;
+  stroke: { page: number; pts: [number, number][]; el: SVGSVGElement } | null = null;
+  stamps: StampInfo[] | null = null;
   /** After protecting, the file has to be written whole so it is encrypted. */
-  private fullSave = false;
+  fullSave = false;
   /** Whether the floating text bar shows its second row (alignment and delete). */
-  private floatMore = false;
+  floatMore = false;
   /** Whether the floating bar shows its position row (place on the page, move step by step). */
-  private floatPos = false;
-  private password: string | undefined;
+  floatPos = false;
+  password: string | undefined;
   /** Set while this peer is in a sharing session: every edit goes through the shared log. */
-  private shared: PdfLog | null = null;
-  private viewOnly = false;
+  shared: PdfLog | null = null;
+  viewOnly = false;
   /** View mode: taps follow links and fill forms; the edit tools wait behind the Edit button. */
-  private reading = true;
+  reading = true;
   /** View mode, touch: a finger held still starts a text selection, and from then on drags it instead of scrolling. */
-  private pressTimer = 0;
-  private touchSel = false;
-  private modeBtn!: HTMLButtonElement;
-  private localEdits = 0;
+  pressTimer = 0;
+  touchSel = false;
+  modeBtn!: HTMLButtonElement;
+  localEdits = 0;
   /** Faces named like the document's fonts go in by reopening it, so only before its first change. */
-  private fontsReady: Promise<void> | null = null;
-  private fontsFrozen = false;
+  fontsReady: Promise<void> | null = null;
+  fontsFrozen = false;
   /** The font picker of text objects, and the engine document its registered faces belong to. */
-  private fonts!: PdfFontPicker;
-  private fontDoc: PdfDocument | null = null;
+  fonts!: PdfFontPicker;
+  fontDoc: PdfDocument | null = null;
   /** The file every peer started the session from, and the bytes offered for it before the session binds. */
-  private sessionBase: Uint8Array | null = null;
-  private pendingBase: Uint8Array | null = null;
-  private extraCache = new Map<number, Extras>();
-  private textSel: TextSel | null = null;
-  private selDrag: { page: number; from: [number, number]; busy: boolean; pending: [number, number] | null } | null = null;
-  private findRow!: HTMLElement;
-  private findInput!: HTMLInputElement;
-  private findCount!: HTMLElement;
-  private matches: FindMatch[] = [];
-  private matchIndex = -1;
-  private findTimer = 0;
-  private pointers = new Map<number, { x: number; y: number }>();
-  private pinch: { dist: number; zoom: number; cx: number; cy: number } | null = null;
-  private tap: { x: number; y: number; time: number; moved: boolean } | null = null;
-  private rubber: { page: number; from: [number, number]; el: HTMLElement } | null = null;
+  sessionBase: Uint8Array | null = null;
+  pendingBase: Uint8Array | null = null;
+  extraCache = new Map<number, Extras>();
+  textSel: TextSel | null = null;
+  selDrag: { page: number; from: [number, number]; busy: boolean; pending: [number, number] | null } | null = null;
+  findRow!: HTMLElement;
+  findInput!: HTMLInputElement;
+  findCount!: HTMLElement;
+  matches: FindMatch[] = [];
+  matchIndex = -1;
+  findTimer = 0;
+  pointers = new Map<number, { x: number; y: number }>();
+  pinch: { dist: number; zoom: number; cx: number; cy: number } | null = null;
+  tap: { x: number; y: number; time: number; moved: boolean } | null = null;
+  rubber: { page: number; from: [number, number]; el: HTMLElement } | null = null;
 
   mount(container: HTMLElement, ctx: EditorMountContext): void {
     ensureStyles();
@@ -487,10 +172,10 @@ class PdfCraftInstance implements EditorInstance {
     void this.open();
   }
 
-  private lastWidth = 0;
+  lastWidth = 0;
 
   // the on-screen keyboard only changes the height: leave the layout and any open edit alone
-  private onResize = (): void => {
+  onResize = (): void => {
     const width = this.scroller.clientWidth;
     const same = width === this.lastWidth;
     this.lastWidth = width;
@@ -505,7 +190,7 @@ class PdfCraftInstance implements EditorInstance {
 
   // ------------------------------------------------------------------ toolbars
 
-  private button(into: HTMLElement, store: Record<string, HTMLButtonElement>, key: string, glyph: IconName, label: string, onClick: () => void, className?: string): HTMLButtonElement {
+  button(into: HTMLElement, store: Record<string, HTMLButtonElement>, key: string, glyph: IconName, label: string, onClick: () => void, className?: string): HTMLButtonElement {
     const b = el("button", `btn icon${className ? " " + className : ""}`);
     b.type = "button";
     b.innerHTML = icon(glyph);
@@ -517,7 +202,7 @@ class PdfCraftInstance implements EditorInstance {
     return b;
   }
 
-  private buildBar(): void {
+  buildBar(): void {
     const sep = () => {
       const s = el("span", "sep");
       this.bar.appendChild(s);
@@ -566,19 +251,18 @@ class PdfCraftInstance implements EditorInstance {
   }
 
   /** Shows as many bar buttons as fit on one row; the rest are listed under the "..." button. */
-  private layoutBar = (): void => {
+  layoutBar = (): void => {
     if (this.moreBtn) hideToFit(this.bar, this.barItems, this.moreBtn);
   };
 
-
   /** Where a menu opens from: its own button, or the "..." button when that one is folded away. */
-  private barAnchor(key: string): HTMLElement {
+  barAnchor(key: string): HTMLElement {
     const b = this.buttons[key];
     return b && b.style.display !== "none" ? b : this.moreBtn;
   }
 
   /** A tooltip on every control that has a name but no title. */
-  private addTooltips = (): void => {
+  addTooltips = (): void => {
     for (const e of this.root.querySelectorAll<HTMLElement>("button, input, select, textarea, [role=button]")) {
       if (e.title || (e instanceof HTMLInputElement && e.type === "hidden")) continue;
       const label = e.getAttribute("aria-label") || e.getAttribute("placeholder");
@@ -588,7 +272,7 @@ class PdfCraftInstance implements EditorInstance {
 
   // ------------------------------------------------------------------ keyboard
 
-  private onKey = (e: KeyboardEvent): void => {
+  onKey = (e: KeyboardEvent): void => {
     if (this.disposed || this.fs || !this.doc || !this.root.isConnected || this.root.offsetParent === null) return;
     // a dialog or the app's own overlays have the keys
     if (this.root.querySelector(".ot-pcd") || document.querySelector(".modal:not([hidden]), #palette:not([hidden])")) return;
@@ -602,7 +286,7 @@ class PdfCraftInstance implements EditorInstance {
   };
 
   /** Does what a shortcut says; true when it was used (so the browser's own meaning is held back). */
-  private run_shortcut(sc: Shortcut, e: KeyboardEvent): boolean {
+  run_shortcut(sc: Shortcut, e: KeyboardEvent): boolean {
     const editable = !this.viewOnly && !this.reading;
     const place = (p: Placing): boolean => {
       if (!editable) return false;
@@ -732,19 +416,19 @@ class PdfCraftInstance implements EditorInstance {
     return false;
   }
 
-  private async askPage(): Promise<void> {
+  async askPage(): Promise<void> {
     const text = await askText(this.root, { title: t("pdfcraft.goToPage"), label: t("pdfcraft.goToPageLabel", { total: this.sizes.length }), ok: t("pdfcraft.ok"), cancel: t("pdfcraft.cancel") });
     const n = parseInt(text ?? "", 10);
     if (Number.isFinite(n)) this.goToPage(Math.min(this.sizes.length, Math.max(1, n)) - 1);
   }
 
-  private async confirmDeletePage(): Promise<void> {
+  async confirmDeletePage(): Promise<void> {
     if (this.sizes.length < 2) return;
     const n = this.currentIndex() + 1;
     if (await messageDialog(this.root, { title: t("pdfcraft.deletePage"), message: t("pdfcraft.deletePageAsk", { n }), ok: t("pdfcraft.ok"), cancel: t("pdfcraft.cancel") })) await this.pageOp("delete");
   }
 
-  private async shortcutsDialog(): Promise<void> {
+  async shortcutsDialog(): Promise<void> {
     await listDialog(this.root, {
       title: t("pdfcraft.shortcuts"),
       close: t("pdfcraft.close"),
@@ -755,7 +439,7 @@ class PdfCraftInstance implements EditorInstance {
   }
 
   /** Fit button, zoom slider and the percentage, as the other editors have them. */
-  private buildZoom(): void {
+  buildZoom(): void {
     this.modeBtn = this.button(this.zoomRow, this.buttons, "mode", "edit", t("pdfcraft.editPdfTip"), () => this.setReading(!this.reading));
     this.button(this.zoomRow, this.buttons, "find", "search", t("pdfcraft.find"), () => this.toggleFind()).disabled = true;
     this.zoomRow.append(this.pill, el("span", "grow"));
@@ -784,7 +468,7 @@ class PdfCraftInstance implements EditorInstance {
   }
 
   /** Android: the pages alone, with pinch and scroll, and a button in the corner to leave. */
-  private async toggleFullscreen(): Promise<void> {
+  async toggleFullscreen(): Promise<void> {
     this.fitKind = null; // the new window size must not refit: zoom and place stay as they are
     if (document.fullscreenElement === this.root) {
       await document.exitFullscreen().catch(() => undefined);
@@ -796,7 +480,7 @@ class PdfCraftInstance implements EditorInstance {
     await this.root.requestFullscreen?.().catch(() => undefined);
   }
 
-  private onFullscreen = (): void => {
+  onFullscreen = (): void => {
     this.fs = document.fullscreenElement === this.root;
     this.root.classList.toggle("fs", this.fs);
     const b = this.fsButton;
@@ -807,13 +491,13 @@ class PdfCraftInstance implements EditorInstance {
     b.setAttribute("aria-label", label);
   };
 
-  private userZoom(percent: number): void {
+  userZoom(percent: number): void {
     if (!Number.isFinite(percent)) return;
     this.fitKind = null;
     this.setZoom(percent / 100, true);
   }
 
-  private buildFind(): void {
+  buildFind(): void {
     this.findInput = el("input");
     this.findInput.type = "search";
     this.findInput.placeholder = t("pdfcraft.find");
@@ -847,7 +531,7 @@ class PdfCraftInstance implements EditorInstance {
     );
   }
 
-  private toggleFind(open: boolean = !!this.findRow.hidden): void {
+  toggleFind(open: boolean = !!this.findRow.hidden): void {
     this.findRow.hidden = !open;
     this.buttons.find?.classList.toggle("on", open);
     if (open) {
@@ -861,7 +545,7 @@ class PdfCraftInstance implements EditorInstance {
     }
   }
 
-  private async runFind(): Promise<void> {
+  async runFind(): Promise<void> {
     const query = this.findInput.value.trim();
     if (!this.doc) return;
     try {
@@ -876,7 +560,7 @@ class PdfCraftInstance implements EditorInstance {
     this.revealMatch();
   }
 
-  private stepFind(dir: 1 | -1): void {
+  stepFind(dir: 1 | -1): void {
     if (!this.matches.length) return;
     this.matchIndex = (this.matchIndex + dir + this.matches.length) % this.matches.length;
     this.updateFindCount();
@@ -884,13 +568,13 @@ class PdfCraftInstance implements EditorInstance {
     this.revealMatch();
   }
 
-  private updateFindCount(): void {
+  updateFindCount(): void {
     const n = this.matches.length;
     this.findCount.textContent = this.findInput.value.trim() ? (n ? `${this.matchIndex + 1} / ${n}` : t("pdfcraft.noMatches")) : "";
   }
 
   /** Scrolls the current match to about a third of the way down the view. */
-  private revealMatch(): void {
+  revealMatch(): void {
     const m = this.matches[this.matchIndex];
     const r = m?.rects[0];
     if (!m || !r) return;
@@ -902,7 +586,7 @@ class PdfCraftInstance implements EditorInstance {
 
   // ------------------------------------------------------------------ overlays
 
-  private async extras(page: number): Promise<Extras> {
+  async extras(page: number): Promise<Extras> {
     const cached = this.extraCache.get(page);
     if (cached) return cached;
     const doc = this.doc;
@@ -912,7 +596,7 @@ class PdfCraftInstance implements EditorInstance {
   }
 
   /** Form fields, search matches and the text selection, drawn over a page. */
-  private paintOverlays(page: number): void {
+  paintOverlays(page: number): void {
     const slot = this.slots[page];
     if (!slot) return;
     slot.box.querySelector(":scope > .ot-pc-ov")?.remove();
@@ -938,12 +622,12 @@ class PdfCraftInstance implements EditorInstance {
     slot.box.appendChild(ov);
   }
 
-  private paintAll(): void {
+  paintAll(): void {
     for (let i = 0; i < this.slots.length; i++) this.paintOverlays(i);
   }
 
   /** Page operations: they act on the page in view, so they live in a panel of their own. */
-  private buildSub(): void {
+  buildSub(): void {
     const b = (key: string, glyph: IconName, label: string, onClick: () => void) => this.button(this.sub, this.subButtons, key, glyph, label, onClick);
     b("rotate", "rotate", t("pdfcraft.rotate"), () => void this.pageOp("rotate"));
     b("up", "up", t("pdfcraft.moveUp"), () => void this.pageOp("up"));
@@ -953,7 +637,7 @@ class PdfCraftInstance implements EditorInstance {
     b("deletePage", "delete", t("pdfcraft.deletePage"), () => void this.pageOp("delete"));
   }
 
-  private setTool(tool: Tool): void {
+  setTool(tool: Tool): void {
     this.tool = tool;
     this.cancelEdit();
     for (const [k, b] of Object.entries(this.buttons)) if (k === "select" || k === "text" || k === "cover" || k === "textsel") b.classList.toggle("on", k === tool);
@@ -970,7 +654,7 @@ class PdfCraftInstance implements EditorInstance {
   }
 
   /** Switches between view mode and edit mode; nothing is saved or lost either way. */
-  private setReading(on: boolean): void {
+  setReading(on: boolean): void {
     if (!on && this.viewOnly) return;
     if (on) {
       this.setTool("select");
@@ -984,7 +668,7 @@ class PdfCraftInstance implements EditorInstance {
   }
 
   /** Reopens the untouched document with the installed or downloaded faces its fonts name (see pdfcraft-fonts). */
-  private async addDocumentFaces(doc: PdfDocument): Promise<void> {
+  async addDocumentFaces(doc: PdfDocument): Promise<void> {
     try {
       const faces = await documentFaces(doc);
       const stale = () => this.fontsFrozen || this.disposed || this.shared !== null || this.doc !== doc;
@@ -1003,7 +687,7 @@ class PdfCraftInstance implements EditorInstance {
   }
 
   /** Gives the engine a chosen face (not in a shared session: its file would have to reach every peer). */
-  private async registerFont(bytes: Uint8Array): Promise<string> {
+  async registerFont(bytes: Uint8Array): Promise<string> {
     if (this.shared) throw new Error(t("pdfcraft.notShared"));
     // registering ends the reopening with the document's own faces, which would drop it
     await this.settleFonts();
@@ -1017,13 +701,13 @@ class PdfCraftInstance implements EditorInstance {
   }
 
   /** Before the first change: waits a little for the face lookup, then no more reopening. */
-  private async settleFonts(): Promise<void> {
+  async settleFonts(): Promise<void> {
     const ready = this.fontsReady;
     if (ready && !this.fontsFrozen) await Promise.race([ready, new Promise((r) => window.setTimeout(r, 2500))]);
     this.fontsFrozen = true;
   }
 
-  private applyMode(): void {
+  applyMode(): void {
     const r = this.reading || this.viewOnly;
     this.root.classList.toggle("reading", r);
     const b = this.modeBtn;
@@ -1036,13 +720,13 @@ class PdfCraftInstance implements EditorInstance {
     if (!r) this.layoutBar();
   }
 
-  private togglePages(): void {
+  togglePages(): void {
     this.pagesOpen = !this.pagesOpen;
     this.buttons.pages!.classList.toggle("on", this.pagesOpen);
     this.sub.hidden = !this.pagesOpen;
   }
 
-  private async refreshHistory(): Promise<void> {
+  async refreshHistory(): Promise<void> {
     if (!this.doc) return;
     if (this.shared) {
       this.buttons.undo!.disabled = this.viewOnly || !this.shared.canUndo();
@@ -1055,7 +739,7 @@ class PdfCraftInstance implements EditorInstance {
   }
 
   /** Every change to the document goes through here: straight to the engine, or through the shared log in a session. */
-  private async commit(call: EditCall): Promise<void> {
+  async commit(call: EditCall): Promise<void> {
     await this.settleFonts();
     const doc = this.doc;
     if (!doc) return;
@@ -1078,7 +762,7 @@ class PdfCraftInstance implements EditorInstance {
 
   // ------------------------------------------------------------------ opening
 
-  private showMessage(content: HTMLElement | string): void {
+  showMessage(content: HTMLElement | string): void {
     this.content.replaceChildren();
     this.content.style.height = "";
     const box = el("div", "ot-pc-msg");
@@ -1087,15 +771,15 @@ class PdfCraftInstance implements EditorInstance {
     this.content.appendChild(box);
   }
 
-  private fail(e: unknown): void {
+  fail(e: unknown): void {
     this.showMessage(t("pdfcraft.failed", { message: message(e) }));
   }
 
-  private busyEl: HTMLElement | null = null;
-  private busyTimer = 0;
+  busyEl: HTMLElement | null = null;
+  busyTimer = 0;
 
   /** A spinner over the pages while the engine reads the file and runs the form's scripts (a complex form takes seconds). */
-  private beginBusy(): void {
+  beginBusy(): void {
     this.endBusy();
     // not for a quick open, so ordinary files do not flash it
     this.busyTimer = window.setTimeout(() => {
@@ -1108,13 +792,13 @@ class PdfCraftInstance implements EditorInstance {
     }, 250);
   }
 
-  private endBusy(): void {
+  endBusy(): void {
     window.clearTimeout(this.busyTimer);
     this.busyEl?.remove();
     this.busyEl = null;
   }
 
-  private async open(password?: string, wrong = false): Promise<void> {
+  async open(password?: string, wrong = false): Promise<void> {
     this.beginBusy();
     try {
       await this.openDocument(password, wrong);
@@ -1123,7 +807,7 @@ class PdfCraftInstance implements EditorInstance {
     }
   }
 
-  private async openDocument(password?: string, wrong = false): Promise<void> {
+  async openDocument(password?: string, wrong = false): Promise<void> {
     try {
       this.doc = await openPdf(this.original, { password, worker: new PdfWorker(), fonts: await pdfFonts() });
       this.password = password;
@@ -1146,7 +830,7 @@ class PdfCraftInstance implements EditorInstance {
     await this.refreshHistory();
   }
 
-  private askPassword(wrong: boolean): void {
+  askPassword(wrong: boolean): void {
     const form = el("form");
     form.appendChild(el("div", undefined, t("pdfcraft.password")));
     const row = el("div");
@@ -1168,7 +852,7 @@ class PdfCraftInstance implements EditorInstance {
     input.focus();
   }
 
-  private async loadPages(): Promise<void> {
+  async loadPages(): Promise<void> {
     if (!this.doc) return;
     const sizes: PageSize[] = [];
     for (let i = 0; i < this.doc.pageCount; i++) {
@@ -1186,7 +870,7 @@ class PdfCraftInstance implements EditorInstance {
 
   // ------------------------------------------------------------------ layout and drawing
 
-  private buildSlots(): void {
+  buildSlots(): void {
     this.cancelEdit();
     this.selEl = null;
     this.content.replaceChildren();
@@ -1202,7 +886,7 @@ class PdfCraftInstance implements EditorInstance {
   // ------------------------------------------------------------------ embedded sounds and videos
 
   /** Reads the file's embedded sounds and videos (once: they come from the file as opened). */
-  private async loadMedia(): Promise<void> {
+  async loadMedia(): Promise<void> {
     const pages = this.sizes.length;
     const media = await listPdfMedia(this.original).catch(() => [] as PdfMediaInfo[]);
     if (this.disposed) return;
@@ -1212,7 +896,7 @@ class PdfCraftInstance implements EditorInstance {
   }
 
   /** A play button on each sound or video area. They sit in the page boxes, in % so zoom moves them. */
-  private placeMediaButtons(): void {
+  placeMediaButtons(): void {
     for (const slot of this.slots) for (const b of slot.box.querySelectorAll(".ot-pc-media")) b.remove();
     // Pages added, removed or moved since opening: the positions no longer match.
     if (this.sizes.length !== this.mediaPages) return;
@@ -1238,12 +922,12 @@ class PdfCraftInstance implements EditorInstance {
     }
   }
 
-  private mediaAt(page: number, x: number, y: number): PdfMediaInfo | undefined {
+  mediaAt(page: number, x: number, y: number): PdfMediaInfo | undefined {
     if (this.sizes.length !== this.mediaPages) return undefined;
     return this.media.find((m) => m.page === page && x >= m.view[0] && x <= m.view[2] && y >= m.view[1] && y <= m.view[3]);
   }
 
-  private async playMedia(m: PdfMediaInfo): Promise<void> {
+  async playMedia(m: PdfMediaInfo): Promise<void> {
     try {
       const media = await pdfMediaBytes(this.original, m.page, m.index);
       if (!media) throw new Error(m.name || m.mime);
@@ -1261,7 +945,7 @@ class PdfCraftInstance implements EditorInstance {
     }
   }
 
-  private applyLayout(): void {
+  applyLayout(): void {
     this.layout = layoutPages(this.sizes, this.zoom, GAP);
     const widest = this.layout.widths.reduce((m, w) => Math.max(m, w), 0);
     // Pages sit in the middle of a content box at least as wide as the view, so a page wider than
@@ -1282,7 +966,7 @@ class PdfCraftInstance implements EditorInstance {
     this.scheduleRender();
   }
 
-  private updatePageLabel(): void {
+  updatePageLabel(): void {
     if (!this.sizes.length) return;
     const n = currentPage(this.layout, this.scroller.scrollTop, this.scroller.clientHeight) + 1;
     this.pill.hidden = false;
@@ -1291,9 +975,9 @@ class PdfCraftInstance implements EditorInstance {
   }
 
   /** Fits the whole page, or only its width, to the view, and remembers which until the person zooms. */
-  private fitCap = Infinity;
+  fitCap = Infinity;
 
-  private fit(kind: "page" | "width", cap = Infinity): void {
+  fit(kind: "page" | "width", cap = Infinity): void {
     this.fitKind = kind;
     this.fitCap = cap;
     const w = this.scroller.clientWidth || 360;
@@ -1311,7 +995,7 @@ class PdfCraftInstance implements EditorInstance {
     }
   }
 
-  private setZoom(next: number, keepCenter: boolean, anchor?: { cx: number; cy: number }): void {
+  setZoom(next: number, keepCenter: boolean, anchor?: { cx: number; cy: number }): void {
     const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, next));
     if (zoom === this.zoom && this.layout.tops.length) {
       this.applyLayout();
@@ -1341,7 +1025,7 @@ class PdfCraftInstance implements EditorInstance {
     }
   }
 
-  private scheduleRender(): void {
+  scheduleRender(): void {
     if (this.raf || this.disposed) return;
     this.raf = requestAnimationFrame(() => {
       this.raf = 0;
@@ -1351,7 +1035,7 @@ class PdfCraftInstance implements EditorInstance {
   }
 
   /** Draws the pages near the viewport that are missing or stale, one at a time, and frees far ones. */
-  private async pump(): Promise<void> {
+  async pump(): Promise<void> {
     if (this.rendering || !this.doc || this.disposed) return;
     this.rendering = true;
     try {
@@ -1382,7 +1066,7 @@ class PdfCraftInstance implements EditorInstance {
     }
   }
 
-  private release(keep: [number, number] | null): void {
+  release(keep: [number, number] | null): void {
     this.slots.forEach((slot, i) => {
       if (slot.canvas && (!keep || i < keep[0] || i > keep[1])) {
         slot.canvas.width = 0;
@@ -1394,7 +1078,7 @@ class PdfCraftInstance implements EditorInstance {
   }
 
   /** The part of a page in view (CSS px from its top-left), widened by `margin` times the view's size. */
-  private visibleRegion(page: number, margin: number): Box {
+  visibleRegion(page: number, margin: number): Box {
     const slot = this.slots[page]!.box;
     const w = this.layout.widths[page] ?? 0;
     const h = this.layout.heights[page] ?? 0;
@@ -1407,7 +1091,7 @@ class PdfCraftInstance implements EditorInstance {
     return [Math.max(0, x0), Math.max(0, y0), Math.min(w, x1), Math.min(h, y1)];
   }
 
-  private async draw(page: number): Promise<boolean> {
+  async draw(page: number): Promise<boolean> {
     const doc = this.doc;
     const slot = this.slots[page];
     const size = this.sizes[page];
@@ -1460,7 +1144,7 @@ class PdfCraftInstance implements EditorInstance {
 
   // ------------------------------------------------------------------ pointer input
 
-  private onWheel(e: WheelEvent): void {
+  onWheel(e: WheelEvent): void {
     if (!(e.ctrlKey || e.metaKey)) return;
     e.preventDefault();
     this.fitKind = null;
@@ -1468,7 +1152,7 @@ class PdfCraftInstance implements EditorInstance {
     this.setZoom(this.zoom * Math.exp(-e.deltaY / 200), true, { cx: e.clientX - rect.left, cy: e.clientY - rect.top });
   }
 
-  private pageAt(clientX: number, clientY: number): { page: number; x: number; y: number } | null {
+  pageAt(clientX: number, clientY: number): { page: number; x: number; y: number } | null {
     for (let i = 0; i < this.slots.length; i++) {
       const r = this.slots[i]!.box.getBoundingClientRect();
       if (clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom) {
@@ -1478,7 +1162,7 @@ class PdfCraftInstance implements EditorInstance {
     return null;
   }
 
-  private onPointerDown(e: PointerEvent): void {
+  onPointerDown(e: PointerEvent): void {
     if ((e.target as HTMLElement).closest(".ot-pc-sel, .ot-pc-edit, .ot-pc-edit-bar, .ot-pc-float")) return;
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (this.pointers.size === 1) this.tap = { x: e.clientX, y: e.clientY, time: Date.now(), moved: false };
@@ -1522,7 +1206,7 @@ class PdfCraftInstance implements EditorInstance {
     }
   }
 
-  private onPointerMove(e: PointerEvent): void {
+  onPointerMove(e: PointerEvent): void {
     const p = this.pointers.get(e.pointerId);
     if (!p) return;
     p.x = e.clientX;
@@ -1549,7 +1233,7 @@ class PdfCraftInstance implements EditorInstance {
     }
   }
 
-  private onPointerUp(e: PointerEvent): void {
+  onPointerUp(e: PointerEvent): void {
     const tap = this.tap;
     const rubber = this.rubber;
     const wasPinch = !!this.pinch;
@@ -1575,7 +1259,7 @@ class PdfCraftInstance implements EditorInstance {
     }
   }
 
-  private onPointerEnd(e: PointerEvent): void {
+  onPointerEnd(e: PointerEvent): void {
     this.pointers.delete(e.pointerId);
     this.tap = null;
     clearTimeout(this.pressTimer);
@@ -1593,7 +1277,7 @@ class PdfCraftInstance implements EditorInstance {
 
   // ------------------------------------------------------------------ objects, selection
 
-  private async objects(page: number): Promise<PageObject[]> {
+  async objects(page: number): Promise<PageObject[]> {
     const cached = this.objectCache.get(page);
     if (cached) return cached;
     const list = this.doc ? await this.doc.objects(page) : [];
@@ -1601,7 +1285,7 @@ class PdfCraftInstance implements EditorInstance {
     return list;
   }
 
-  private async onTap(clientX: number, clientY: number): Promise<void> {
+  async onTap(clientX: number, clientY: number): Promise<void> {
     if (!this.doc || this.editing) return;
     const at = this.pageAt(clientX, clientY);
     if (!at) {
@@ -1647,7 +1331,7 @@ class PdfCraftInstance implements EditorInstance {
   }
 
   /** View mode: a form field fills, a link opens, anything else clears the text selection. */
-  private async readingTap(at: { page: number; x: number; y: number }): Promise<void> {
+  async readingTap(at: { page: number; x: number; y: number }): Promise<void> {
     const media = this.mediaAt(at.page, at.x, at.y);
     if (media) {
       void this.playMedia(media);
@@ -1669,7 +1353,7 @@ class PdfCraftInstance implements EditorInstance {
   }
 
   /** A long press follows a link even where text sits under it, which a tap would select for editing. */
-  private async onLongPress(clientX: number, clientY: number): Promise<void> {
+  async onLongPress(clientX: number, clientY: number): Promise<void> {
     if (!this.doc || this.tool !== "select") return;
     const at = this.pageAt(clientX, clientY);
     if (!at) return;
@@ -1683,7 +1367,7 @@ class PdfCraftInstance implements EditorInstance {
     if (link >= 0) this.followLink(extras.links[link]!);
   }
 
-  private followLink(link: LinkInfo): void {
+  followLink(link: LinkInfo): void {
     if (link.page !== undefined && this.layout.tops[link.page] !== undefined) {
       this.scroller.scrollTop = Math.max(0, this.layout.tops[link.page]! - GAP);
       return;
@@ -1693,7 +1377,7 @@ class PdfCraftInstance implements EditorInstance {
   }
 
   /** Fills a form field: a check box toggles, a radio button is chosen, a choice offers its options, text opens a box to type in. */
-  private async useField(page: number, field: FieldInfo): Promise<void> {
+  async useField(page: number, field: FieldInfo): Promise<void> {
     if (!this.doc || this.viewOnly) return;
     const keep = this.fieldSelection(page, field);
     if (field.kind === "button") {
@@ -1733,7 +1417,7 @@ class PdfCraftInstance implements EditorInstance {
 
   // ------------------------------------------------------------------ selecting text and marking it up
 
-  private clearTextSelection(): void {
+  clearTextSelection(): void {
     const had = this.textSel?.page;
     // the floating bar may belong to a selected object, not to the text selection
     if (this.textSel) {
@@ -1745,7 +1429,7 @@ class PdfCraftInstance implements EditorInstance {
     if (had !== undefined) this.paintOverlays(had);
   }
 
-  private async updateSelection(to: [number, number]): Promise<void> {
+  async updateSelection(to: [number, number]): Promise<void> {
     const drag = this.selDrag;
     if (!drag || !this.doc) return;
     if (drag.busy) {
@@ -1766,7 +1450,7 @@ class PdfCraftInstance implements EditorInstance {
     if (next && this.selDrag === drag) void this.updateSelection(next);
   }
 
-  private async finishSelection(drag: { page: number; from: [number, number] }, to: [number, number]): Promise<void> {
+  async finishSelection(drag: { page: number; from: [number, number] }, to: [number, number]): Promise<void> {
     if (!this.doc) return;
     try {
       const res = await this.doc.selectText(drag.page, drag.from, to);
@@ -1779,7 +1463,7 @@ class PdfCraftInstance implements EditorInstance {
   }
 
   /** The tools for the selected text: mark it up, copy it, or link it. */
-  private renderTextFloat(): void {
+  renderTextFloat(): void {
     this.floatEl?.remove();
     this.floatEl = null;
     const sel = this.textSel;
@@ -1818,7 +1502,7 @@ class PdfCraftInstance implements EditorInstance {
     this.placeFloat(bar, sel.page, bounds(sel.rects));
   }
 
-  private async copyText(text: string): Promise<void> {
+  async copyText(text: string): Promise<void> {
     let failure: unknown = null;
     try {
       await navigator.clipboard.writeText(text);
@@ -1841,7 +1525,7 @@ class PdfCraftInstance implements EditorInstance {
     this.host.notifications.info(t("pdfcraft.copied"));
   }
 
-  private async markSelection(kind: MarkupKind): Promise<void> {
+  async markSelection(kind: MarkupKind): Promise<void> {
     const sel = this.textSel;
     if (!sel || !this.doc) return;
     this.clearTextSelection();
@@ -1849,7 +1533,7 @@ class PdfCraftInstance implements EditorInstance {
   }
 
   /** Swaps the selection's tools for a box to type the link's address in. */
-  private askLink(bar: HTMLElement): void {
+  askLink(bar: HTMLElement): void {
     const sel = this.textSel;
     if (!sel) return;
     bar.replaceChildren();
@@ -1878,20 +1562,20 @@ class PdfCraftInstance implements EditorInstance {
     input.focus();
   }
 
-  private async linkSelection(target: string): Promise<void> {
+  async linkSelection(target: string): Promise<void> {
     const sel = this.textSel;
     if (!sel || !this.doc) return;
     this.clearTextSelection();
     await this.run(sel.page, () => this.commit({ op: "addLink", page: sel.page, view: bounds(sel.rects), target }));
   }
 
-  private select(sel: Selection | null): void {
+  select(sel: Selection | null): void {
     this.sel = this.reading || this.viewOnly ? null : sel;
     this.renderSelection();
   }
 
   /** Draws the box and handles of the selected object over its page. */
-  private renderSelection(): void {
+  renderSelection(): void {
     this.selEl?.remove();
     this.selEl = null;
     this.floatEl?.remove();
@@ -1933,7 +1617,7 @@ class PdfCraftInstance implements EditorInstance {
   }
 
   /** The tools for the selected object, floating next to it so the top bar stays short. */
-  private buildFloat(sel: Selection, slot: HTMLElement): void {
+  buildFloat(sel: Selection, slot: HTMLElement): void {
     const bar = el("div", "ot-pc-float");
     const main = el("div", "ot-pc-row");
     const extra = el("div", "ot-pc-row");
@@ -2104,7 +1788,7 @@ class PdfCraftInstance implements EditorInstance {
   }
 
   /** Puts a floating bar above `box` on its page, or below when there is no room above; kept inside the page. */
-  private placeFloat(bar: HTMLElement, page: number, box: Box): void {
+  placeFloat(bar: HTMLElement, page: number, box: Box): void {
     const z = this.zoom;
     const w = bar.offsetWidth;
     const h = bar.offsetHeight;
@@ -2119,7 +1803,7 @@ class PdfCraftInstance implements EditorInstance {
     bar.style.top = `${above >= 0 ? above : box[3] * z + 10}px`;
   }
 
-  private dragMove(ev: PointerEvent, sel: Selection, box: HTMLElement, isText: boolean): void {
+  dragMove(ev: PointerEvent, sel: Selection, box: HTMLElement, isText: boolean): void {
     ev.preventDefault();
     ev.stopPropagation();
     const start = { x: ev.clientX, y: ev.clientY };
@@ -2147,7 +1831,7 @@ class PdfCraftInstance implements EditorInstance {
     box.addEventListener("pointercancel", up);
   }
 
-  private dragHandle(ev: PointerEvent, handle: Handle, sel: Selection, box: HTMLElement): void {
+  dragHandle(ev: PointerEvent, handle: Handle, sel: Selection, box: HTMLElement): void {
     ev.preventDefault();
     ev.stopPropagation();
     const target = ev.currentTarget as HTMLElement;
@@ -2174,17 +1858,17 @@ class PdfCraftInstance implements EditorInstance {
     target.addEventListener("pointercancel", up);
   }
 
-  private ref(sel: Selection): ObjectRef {
+  ref(sel: Selection): ObjectRef {
     return { kind: sel.obj.kind, index: sel.obj.index };
   }
 
   /** A form field as something that can be selected, drawn like any other object. */
-  private fieldSelection(page: number, field: FieldInfo): Selection {
+  fieldSelection(page: number, field: FieldInfo): Selection {
     return { page, field, obj: { kind: "added", index: -1, type: "image", text: null, view: field.view, style: null } };
   }
 
   /** Moves the selected object so it sits in a corner, on a side or in the middle of its page. */
-  private async placeSelection(col: number, row: number): Promise<void> {
+  async placeSelection(col: number, row: number): Promise<void> {
     const sel = this.sel;
     if (!sel || sel.ann) return;
     const [x0, y0, x1, y1] = sel.obj.view;
@@ -2200,10 +1884,10 @@ class PdfCraftInstance implements EditorInstance {
     await this.commitMove(sel, dx, dy);
   }
 
-  private stepBusy = false;
+  stepBusy = false;
 
   /** One point in a direction, on the current selection; skipped while the previous step runs. */
-  private async stepSelection(dx: number, dy: number): Promise<void> {
+  async stepSelection(dx: number, dy: number): Promise<void> {
     const sel = this.sel;
     if (!sel || sel.ann || this.stepBusy) return;
     this.stepBusy = true;
@@ -2215,7 +1899,7 @@ class PdfCraftInstance implements EditorInstance {
   }
 
   /** A held arrow: a step now, then steps until the pointer lifts (the bar is rebuilt on each one). */
-  private holdMove(dx: number, dy: number): void {
+  holdMove(dx: number, dy: number): void {
     void this.stepSelection(dx, dy);
     const again = (): void => {
       void this.stepSelection(dx, dy);
@@ -2233,7 +1917,7 @@ class PdfCraftInstance implements EditorInstance {
     window.addEventListener("blur", stop);
   }
 
-  private async commitMove(sel: Selection, dx: number, dy: number): Promise<void> {
+  async commitMove(sel: Selection, dx: number, dy: number): Promise<void> {
     if (!this.doc) return;
     if (sel.field) {
       const [x0, y0, x1, y1] = sel.obj.view;
@@ -2246,13 +1930,13 @@ class PdfCraftInstance implements EditorInstance {
     await this.run(sel.page, () => this.commit({ op: "moveObjects", page: sel.page, targets: [this.ref(sel)], dx, dy }), sel);
   }
 
-  private async commitField(sel: Selection, box: Box): Promise<void> {
+  async commitField(sel: Selection, box: Box): Promise<void> {
     const field = sel.field;
     if (!field) return;
     await this.run(sel.page, () => this.commit({ op: "setFieldProps", name: field.name, change: { box, widget: field.widget } }), sel);
   }
 
-  private async commitResize(sel: Selection, box: Box): Promise<void> {
+  async commitResize(sel: Selection, box: Box): Promise<void> {
     if (!this.doc) return;
     if (sel.field) {
       await this.commitField(sel, box);
@@ -2265,7 +1949,7 @@ class PdfCraftInstance implements EditorInstance {
    * Runs an edit on a page, then draws it again and keeps the object selected when it can still be
    * found where it was (existing paragraphs are grouped again after an edit, so their index can move).
    */
-  private async run(page: number, edit: () => Promise<void>, keep: Selection | null = null, pick?: (list: PageObject[]) => PageObject | undefined): Promise<void> {
+  async run(page: number, edit: () => Promise<void>, keep: Selection | null = null, pick?: (list: PageObject[]) => PageObject | undefined): Promise<void> {
     try {
       await edit();
     } catch (e) {
@@ -2287,22 +1971,22 @@ class PdfCraftInstance implements EditorInstance {
     this.select(found ? { page, obj: found } : null);
   }
 
-  private async styleSelection(style: TextStyle): Promise<void> {
+  async styleSelection(style: TextStyle): Promise<void> {
     const sel = this.sel;
     if (!sel || !this.doc || sel.obj.type !== "text") return;
     await this.run(sel.page, () => this.commit({ op: "setText", page: sel.page, target: this.ref(sel), style }), sel);
   }
 
-  private async toggle(which: "bold" | "italic"): Promise<void> {
+  async toggle(which: "bold" | "italic"): Promise<void> {
     const style = this.sel?.obj.style;
     if (style) await this.styleSelection({ [which]: !style[which] });
   }
 
-  private async turnPicture(sel: Selection, quarterTurns: number): Promise<void> {
+  async turnPicture(sel: Selection, quarterTurns: number): Promise<void> {
     await this.run(sel.page, () => this.commit({ op: "rotateObject", page: sel.page, target: this.ref(sel), quarterTurns }), sel);
   }
 
-  private async deleteSelection(): Promise<void> {
+  async deleteSelection(): Promise<void> {
     const sel = this.sel;
     if (!sel || !this.doc) return;
     this.select(null);
@@ -2315,14 +1999,14 @@ class PdfCraftInstance implements EditorInstance {
 
   // ------------------------------------------------------------------ cover, images
 
-  private startRubber(page: number, from: [number, number]): void {
+  startRubber(page: number, from: [number, number]): void {
     const rubber = el("div", "ot-pc-rubber");
     this.slots[page]!.box.appendChild(rubber);
     this.rubber = { page, from, el: rubber };
     this.drawRubber(from);
   }
 
-  private drawRubber(to: [number, number]): void {
+  drawRubber(to: [number, number]): void {
     if (!this.rubber) return;
     const [x0, y0, x1, y1] = boxBetween(this.rubber.from, to, this.sizes[this.rubber.page]!);
     const s = this.rubber.el.style;
@@ -2332,12 +2016,12 @@ class PdfCraftInstance implements EditorInstance {
     s.height = `${(y1 - y0) * this.zoom}px`;
   }
 
-  private cancelRubber(): void {
+  cancelRubber(): void {
     this.rubber?.el.remove();
     this.rubber = null;
   }
 
-  private async finishRubber(to: [number, number]): Promise<void> {
+  async finishRubber(to: [number, number]): Promise<void> {
     const rubber = this.rubber;
     this.cancelRubber();
     if (!rubber || !this.doc) return;
@@ -2353,7 +2037,7 @@ class PdfCraftInstance implements EditorInstance {
     this.setTool("select");
   }
 
-  private async pickedImage(): Promise<void> {
+  async pickedImage(): Promise<void> {
     const file = this.fileInput.files?.[0];
     this.fileInput.value = "";
     if (!file || !this.doc) return;
@@ -2372,13 +2056,13 @@ class PdfCraftInstance implements EditorInstance {
 
   // ------------------------------------------------------------------ comments, stamps, fields, signing, protection
 
-  private closeMenu(): void {
+  closeMenu(): void {
     this.menu?.close();
     this.menu = null;
   }
 
   /** Opens a menu of tools under the top bar. */
-  private openMenu(which: "comment" | "form" | "sign" | "redact" | "more", anchorEl?: HTMLElement): void {
+  openMenu(which: "comment" | "form" | "sign" | "redact" | "more", anchorEl?: HTMLElement): void {
     const open = this.menu?.el.dataset.which === which;
     this.closeMenu();
     if (open) return;
@@ -2440,7 +2124,7 @@ class PdfCraftInstance implements EditorInstance {
     this.menu = menu;
   }
 
-  private startPlacing(p: Placing): void {
+  startPlacing(p: Placing): void {
     this.placing = p;
     this.setTool("place");
     this.placing = p;
@@ -2449,7 +2133,7 @@ class PdfCraftInstance implements EditorInstance {
   }
 
   /** Says what the next drag does and offers a way out, for as long as a tool is waiting for the page. */
-  private showBanner(): void {
+  showBanner(): void {
     this.hideBanner();
     const bar = el("div", "ot-pc-banner");
     bar.setAttribute("role", "status");
@@ -2462,17 +2146,17 @@ class PdfCraftInstance implements EditorInstance {
     this.root.querySelector(".ot-pc-body")?.appendChild(bar);
   }
 
-  private hideBanner(): void {
+  hideBanner(): void {
     this.bannerEl?.remove();
     this.bannerEl = null;
   }
 
-  private endPlacing(): void {
+  endPlacing(): void {
     if (this.placing?.sticky) return;
     this.setTool("select");
   }
 
-  private async chooseStamp(): Promise<void> {
+  async chooseStamp(): Promise<void> {
     if (!this.doc) return;
     try {
       this.stamps ??= await this.doc.stamps();
@@ -2497,7 +2181,7 @@ class PdfCraftInstance implements EditorInstance {
   }
 
   /** Reads a picture file the person picks, for a stamp or a signature. */
-  private async choosePicture(stamp: boolean): Promise<void> {
+  async choosePicture(stamp: boolean): Promise<void> {
     const values = await formDialog(this.root, {
       title: stamp ? t("pdfcraft.stampPicture") : t("pdfcraft.signPicture"),
       ok: t("pdfcraft.ok"),
@@ -2518,18 +2202,18 @@ class PdfCraftInstance implements EditorInstance {
     }
   }
 
-  private async chooseDrawnSignature(): Promise<void> {
+  async chooseDrawnSignature(): Promise<void> {
     const drawn = await signaturePad(this.root, { title: t("pdfcraft.drawTitle"), hint: t("pdfcraft.drawHint"), ok: t("pdfcraft.ok"), cancel: t("pdfcraft.cancel"), clear: t("pdfcraft.clear") });
     if (drawn) this.startPlacing({ group: "sign", kind: "drawn", drawn });
   }
 
-  private async chooseTypedSignature(): Promise<void> {
+  async chooseTypedSignature(): Promise<void> {
     const text = await askText(this.root, { title: t("pdfcraft.typedTitle"), label: t("pdfcraft.typedName"), ok: t("pdfcraft.ok"), cancel: t("pdfcraft.cancel") });
     if (text?.trim()) this.startPlacing({ group: "sign", kind: "typed", text: text.trim() });
   }
 
   /** What a tap puts at a point: a note, a mark, a typed signature, or a default-sized version of a box tool. */
-  private async placeAt(page: number, at: [number, number]): Promise<void> {
+  async placeAt(page: number, at: [number, number]): Promise<void> {
     const p = this.placing;
     if (!p) return;
     const size = this.sizes[page] ?? { w: 612, h: 792 };
@@ -2559,7 +2243,7 @@ class PdfCraftInstance implements EditorInstance {
   }
 
   /** Puts what is being placed over a box the person dragged (or the default one a tap made). */
-  private async placeBox(page: number, area: Box, from: [number, number], to: [number, number]): Promise<void> {
+  async placeBox(page: number, area: Box, from: [number, number], to: [number, number]): Promise<void> {
     let box = area;
     const p = this.placing;
     if (!p || !this.doc) return;
@@ -2638,7 +2322,7 @@ class PdfCraftInstance implements EditorInstance {
     }
   }
 
-  private async commitComment(page: number, spec: CommentSpec, askContents = false): Promise<void> {
+  async commitComment(page: number, spec: CommentSpec, askContents = false): Promise<void> {
     let full = spec;
     if (askContents) {
       const text = await askText(this.root, { title: t("pdfcraft.note"), label: t("pdfcraft.noteLabel"), multiline: true, ok: t("pdfcraft.ok"), cancel: t("pdfcraft.cancel") });
@@ -2652,14 +2336,14 @@ class PdfCraftInstance implements EditorInstance {
     }
   }
 
-  private async editComment(page: number, ann: AnnotationInfo): Promise<void> {
+  async editComment(page: number, ann: AnnotationInfo): Promise<void> {
     const text = await askText(this.root, { title: t("pdfcraft.editComment"), label: t("pdfcraft.noteLabel"), value: ann.contents ?? "", multiline: true, ok: t("pdfcraft.ok"), cancel: t("pdfcraft.cancel") });
     if (text === null) return;
     await this.run(page, () => this.commit({ op: "setAnnotationContents", page, index: ann.index, text }));
   }
 
   // the pen: strokes are drawn as a line while the finger is down and added when it lifts
-  private startStroke(page: number, at: [number, number]): void {
+  startStroke(page: number, at: [number, number]): void {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("class", "ot-pc-stroke");
     const path = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
@@ -2673,7 +2357,7 @@ class PdfCraftInstance implements EditorInstance {
     this.extendStroke(at);
   }
 
-  private extendStroke(at: [number, number]): void {
+  extendStroke(at: [number, number]): void {
     const s = this.stroke;
     if (!s) return;
     const last = s.pts[s.pts.length - 1]!;
@@ -2682,7 +2366,7 @@ class PdfCraftInstance implements EditorInstance {
     s.el.firstElementChild!.setAttribute("points", s.pts.map(([x, y]) => `${x * this.zoom},${y * this.zoom}`).join(" "));
   }
 
-  private async finishStroke(): Promise<void> {
+  async finishStroke(): Promise<void> {
     const s = this.stroke;
     this.stroke = null;
     s?.el.remove();
@@ -2690,7 +2374,7 @@ class PdfCraftInstance implements EditorInstance {
     await this.run(s.page, () => this.commit({ op: "addAnnotation", page: s.page, spec: { type: "ink", strokes: [s.pts], color: [0.85, 0.1, 0.1], width: 2 } }));
   }
 
-  private async flattenMarks(): Promise<void> {
+  async flattenMarks(): Promise<void> {
     if (!this.doc) return;
     try {
       await this.commit({ op: "flattenFillSign" });
@@ -2702,7 +2386,7 @@ class PdfCraftInstance implements EditorInstance {
   }
 
   /** Name, tooltip and choices of a form field, or its removal. */
-  private async fieldProperties(page: number, field: FieldInfo): Promise<void> {
+  async fieldProperties(page: number, field: FieldInfo): Promise<void> {
     const choice = field.kind === "choice";
     const fields: Field[] = [
       { key: "name", label: t("pdfcraft.fieldName"), kind: "text", value: field.name },
@@ -2740,10 +2424,10 @@ class PdfCraftInstance implements EditorInstance {
   // ------------------------------------------------------------------ redaction, page marks, bookmarks, attachments
 
   /** How many redaction marks waited the last time we looked (the menu shows it). */
-  private redactCount = 0;
+  redactCount = 0;
 
   /** Runs an edit that changes the whole document and shows the result. */
-  private async wholeDoc(edit: () => Promise<void>): Promise<boolean> {
+  async wholeDoc(edit: () => Promise<void>): Promise<boolean> {
     try {
       await edit();
     } catch (e) {
@@ -2754,7 +2438,7 @@ class PdfCraftInstance implements EditorInstance {
     return true;
   }
 
-  private async redactSelection(): Promise<void> {
+  async redactSelection(): Promise<void> {
     const sel = this.textSel;
     if (!sel || !this.doc) return;
     this.clearTextSelection();
@@ -2762,13 +2446,13 @@ class PdfCraftInstance implements EditorInstance {
     await this.countRedactions();
   }
 
-  private async countRedactions(): Promise<number> {
+  async countRedactions(): Promise<number> {
     this.redactCount = (await this.doc?.redactionCount().catch(() => 0)) ?? 0;
     return this.redactCount;
   }
 
   /** Marks every match of a search for redaction. */
-  private async redactSearch(): Promise<void> {
+  async redactSearch(): Promise<void> {
     const doc = this.doc;
     if (!doc) return;
     const query = await askText(this.root, { title: t("pdfcraft.redactSearch"), label: t("pdfcraft.redactSearchLabel"), ok: t("pdfcraft.ok"), cancel: t("pdfcraft.cancel") });
@@ -2790,7 +2474,7 @@ class PdfCraftInstance implements EditorInstance {
     await this.countRedactions();
   }
 
-  private async applyRedactions(): Promise<void> {
+  async applyRedactions(): Promise<void> {
     const n = await this.countRedactions();
     if (!n) {
       this.host.notifications.info(t("pdfcraft.redactNone"));
@@ -2801,7 +2485,7 @@ class PdfCraftInstance implements EditorInstance {
     await this.countRedactions();
   }
 
-  private async clearRedactions(): Promise<void> {
+  async clearRedactions(): Promise<void> {
     if (!(await this.countRedactions())) {
       this.host.notifications.info(t("pdfcraft.redactNone"));
       return;
@@ -2810,7 +2494,7 @@ class PdfCraftInstance implements EditorInstance {
     await this.countRedactions();
   }
 
-  private async hiddenInfoDialog(): Promise<void> {
+  async hiddenInfoDialog(): Promise<void> {
     if (!this.doc) return;
     const call = await hiddenDialog(this.root, await this.doc.hiddenInfo());
     if (call) await this.wholeDoc(() => this.commit(call));
@@ -2818,7 +2502,7 @@ class PdfCraftInstance implements EditorInstance {
 
   /** A watermark, header and footer or background: ask, then put it on the pages. */
   /** A font picker for a mark's text, starting on the face last chosen. */
-  private markFont(standard?: string[]): MarkFont {
+  markFont(standard?: string[]): MarkFont {
     let chosen = (this.fontDoc === this.doc ? this.fonts.lastFont : null) ?? "helvetica";
     const select = this.fonts.create({
       current: chosen,
@@ -2833,13 +2517,13 @@ class PdfCraftInstance implements EditorInstance {
     return { select, value: () => chosen };
   }
 
-  private async pageMark(dialog: (root: HTMLElement, page: number) => Promise<EditCall | null>): Promise<void> {
+  async pageMark(dialog: (root: HTMLElement, page: number) => Promise<EditCall | null>): Promise<void> {
     if (!this.doc) return;
     const call = await dialog(this.root, this.currentIndex());
     if (call) await this.wholeDoc(() => this.commit(call));
   }
 
-  private async bookmarksDialog(): Promise<void> {
+  async bookmarksDialog(): Promise<void> {
     const doc = this.doc;
     if (!doc) return;
     const act = async (call: EditCall): Promise<void> => {
@@ -2895,7 +2579,7 @@ class PdfCraftInstance implements EditorInstance {
     });
   }
 
-  private async attachmentsDialog(): Promise<void> {
+  async attachmentsDialog(): Promise<void> {
     const doc = this.doc;
     if (!doc) return;
     const sizeText = (n: number | null): string => (n == null ? "" : n < 1024 ? `${n} B` : n < 1048576 ? `${Math.round(n / 1024)} KB` : `${(n / 1048576).toFixed(1)} MB`);
@@ -2964,7 +2648,7 @@ class PdfCraftInstance implements EditorInstance {
   }
 
   /** A field's own scripts: what it works out, checks, shows and filters as it is used. */
-  private async fieldScripts(page: number, field: FieldInfo): Promise<void> {
+  async fieldScripts(page: number, field: FieldInfo): Promise<void> {
     if (!this.doc) return;
     const current = await this.doc.fieldScripts(field.name).catch(() => ({}) as Partial<Record<ScriptEvent, string>>);
     const events: [ScriptEvent, string][] = [["calculate", "scriptCalculate"], ["validate", "scriptValidate"], ["format", "scriptFormat"], ["keystroke", "scriptKeystroke"]];
@@ -2983,7 +2667,7 @@ class PdfCraftInstance implements EditorInstance {
   }
 
   /** Presses a button: runs the action it has for a click, then does what the script asked of the page. */
-  private async pressButton(page: number, field: FieldInfo): Promise<void> {
+  async pressButton(page: number, field: FieldInfo): Promise<void> {
     await this.settleFonts();
     const doc = this.doc;
     if (!doc || this.viewOnly) return;
@@ -3005,7 +2689,7 @@ class PdfCraftInstance implements EditorInstance {
     if (out) await this.handleScriptOutput(out);
   }
 
-  private async flushScriptOutput(): Promise<void> {
+  async flushScriptOutput(): Promise<void> {
     try {
       const out = await this.doc?.takeJsOutput();
       if (out) await this.handleScriptOutput(out);
@@ -3015,18 +2699,18 @@ class PdfCraftInstance implements EditorInstance {
   }
 
   /** Shows what scripts said and does what they asked of the page. */
-  private async handleScriptOutput(out: JsOutput): Promise<void> {
+  async handleScriptOutput(out: JsOutput): Promise<void> {
     for (const text of out.alerts.slice(0, 5)) await messageDialog(this.root, { title: t("pdfcraft.formMessage"), message: text, ok: t("pdfcraft.ok") });
     for (const error of out.errors.slice(0, 3)) this.host.notifications.warn(error);
     for (const request of out.requests.slice(0, 5)) await this.doRequest(request);
   }
 
-  private goToPage(page: number): void {
+  goToPage(page: number): void {
     if (page < 0 || page >= this.sizes.length) return;
     this.scroller.scrollTop = Math.max(0, (this.layout.tops[page] ?? GAP) - GAP);
   }
 
-  private async doRequest(r: JsRequest): Promise<void> {
+  async doRequest(r: JsRequest): Promise<void> {
     if (r.type === "goto") this.goToPage(r.page);
     else if (r.type === "named") {
       const here = this.currentIndex();
@@ -3040,12 +2724,12 @@ class PdfCraftInstance implements EditorInstance {
   }
 
   /** Prints the document the way the app does (a frame in the browser, the printer service on Android). */
-  private printDocument(): void {
+  printDocument(): void {
     this.host.workspace.print?.();
   }
 
   /** Sends the form's values to a web address, after the person has seen where they go. */
-  private async submitForm(url: string): Promise<void> {
+  async submitForm(url: string): Promise<void> {
     const doc = this.doc;
     if (!doc || !/^https?:/i.test(url)) return;
     if (!(await messageDialog(this.root, { title: t("pdfcraft.formMessage"), message: t("pdfcraft.submitAsk", { url }), ok: t("pdfcraft.submit"), cancel: t("pdfcraft.cancel") }))) return;
@@ -3059,7 +2743,7 @@ class PdfCraftInstance implements EditorInstance {
     }
   }
 
-  private async protectDialog(): Promise<void> {
+  async protectDialog(): Promise<void> {
     if (!this.doc) return;
     if (this.shared) {
       this.host.notifications.warn(t("pdfcraft.protectBlocked"));
@@ -3095,7 +2779,7 @@ class PdfCraftInstance implements EditorInstance {
     this.host.notifications.info(t("pdfcraft.protectDone"));
   }
 
-  private async layersDialog(): Promise<void> {
+  async layersDialog(): Promise<void> {
     if (!this.doc) return;
     const layers = await this.doc.layers();
     if (!layers.length) {
@@ -3116,20 +2800,20 @@ class PdfCraftInstance implements EditorInstance {
   }
 
   /** Draws every page again without changing the document (a layer was shown or hidden). */
-  private redrawAll(): void {
+  redrawAll(): void {
     this.gen++;
     for (const slot of this.slots) slot.drawn = null;
     this.scheduleRender();
   }
 
-  private async signaturesDialog(): Promise<void> {
+  async signaturesDialog(): Promise<void> {
     if (!this.doc) return;
     const sigs = await this.doc.signatures();
     const lines = sigs.map((x) => (x.signed ? `${t("pdfcraft.signedBy", { name: x.signer ?? x.field })}: ${x.summary}` : `${x.field}: ${t("pdfcraft.unsigned")}`));
     await formDialog(this.root, { title: t("pdfcraft.signaturesTitle"), ok: t("pdfcraft.ok"), cancel: t("pdfcraft.cancel"), fields: [], note: lines.length ? lines.join("\n") : t("pdfcraft.signaturesNone") });
   }
 
-  private async signWithCertificate(): Promise<void> {
+  async signWithCertificate(): Promise<void> {
     if (!this.doc) return;
     const v = await formDialog(this.root, {
       title: t("pdfcraft.certTitle"),
@@ -3156,7 +2840,7 @@ class PdfCraftInstance implements EditorInstance {
   }
 
   /** Signs, then opens the signed file as the document: it is final, so nothing can be edited after. */
-  private async finishCertificateSign(page: number, box: Box | null, sign: NonNullable<Placing["sign"]>): Promise<void> {
+  async finishCertificateSign(page: number, box: Box | null, sign: NonNullable<Placing["sign"]>): Promise<void> {
     const doc = this.doc;
     if (!doc) return;
     this.setTool("select");
@@ -3179,7 +2863,7 @@ class PdfCraftInstance implements EditorInstance {
     }
   }
 
-  private async makeDigitalId(): Promise<void> {
+  async makeDigitalId(): Promise<void> {
     if (!this.doc) return;
     const v = await formDialog(this.root, {
       title: t("pdfcraft.idTitle"),
@@ -3205,7 +2889,7 @@ class PdfCraftInstance implements EditorInstance {
   }
 
   /** Appends every page of the chosen PDF after the last page, then shows the first new one. */
-  private async pickedPdf(): Promise<void> {
+  async pickedPdf(): Promise<void> {
     const file = this.pdfInput.files?.[0];
     this.pdfInput.value = "";
     if (!file || !this.doc) return;
@@ -3222,14 +2906,14 @@ class PdfCraftInstance implements EditorInstance {
 
   // ------------------------------------------------------------------ editing text
 
-  private editSelection(): void {
+  editSelection(): void {
     const sel = this.sel;
     if (!sel || sel.obj.type !== "text" || this.editing) return;
     this.startEdit(sel.page, sel.obj, sel.obj.view);
   }
 
   /** Opens the text box over `box` for an existing text object, or for a new one (`obj` null). */
-  private startEdit(page: number, obj: PageObject | null, box: Box, field?: { value: string; info?: FieldInfo; save: (text: string) => Promise<void> }): void {
+  startEdit(page: number, obj: PageObject | null, box: Box, field?: { value: string; info?: FieldInfo; save: (text: string) => Promise<void> }): void {
     const slot = this.slots[page]?.box;
     if (!slot) return;
     this.cancelEdit();
@@ -3289,14 +2973,14 @@ class PdfCraftInstance implements EditorInstance {
     area.focus();
   }
 
-  private cancelEdit(): void {
+  cancelEdit(): void {
     if (!this.editing) return;
     this.editing.area.remove();
     this.editing.bar.remove();
     this.editing = null;
   }
 
-  private async finishEdit(commit: boolean): Promise<void> {
+  async finishEdit(commit: boolean): Promise<void> {
     const edit = this.editing;
     if (!edit || !this.doc) return;
     const text = edit.area.value;
@@ -3330,7 +3014,7 @@ class PdfCraftInstance implements EditorInstance {
 
   // ------------------------------------------------------------------ page operations and history
 
-  private afterEdit(pages: number[] | "all"): void {
+  afterEdit(pages: number[] | "all"): void {
     this.edited = true;
     this.gen++;
     if (pages === "all") {
@@ -3347,11 +3031,11 @@ class PdfCraftInstance implements EditorInstance {
     this.scheduleRender();
   }
 
-  private currentIndex(): number {
+  currentIndex(): number {
     return currentPage(this.layout, this.scroller.scrollTop, this.scroller.clientHeight);
   }
 
-  private async pageOp(op: "rotate" | "up" | "down" | "blank" | "delete"): Promise<void> {
+  async pageOp(op: "rotate" | "up" | "down" | "blank" | "delete"): Promise<void> {
     const doc = this.doc;
     if (!doc) return;
     const page = this.currentIndex();
@@ -3372,7 +3056,7 @@ class PdfCraftInstance implements EditorInstance {
     await this.reloadPages(op === "up" ? page - 1 : op === "down" || op === "blank" ? page + 1 : Math.min(page, this.sizes.length));
   }
 
-  private async history(which: "undo" | "redo"): Promise<void> {
+  async history(which: "undo" | "redo"): Promise<void> {
     if (!this.doc) return;
     try {
       if (this.shared) await (which === "undo" ? this.shared.undo() : this.shared.redo());
@@ -3385,7 +3069,7 @@ class PdfCraftInstance implements EditorInstance {
   }
 
   /** The page list may have changed: read it again, redraw, and come back to `page`. */
-  private async reloadPages(page: number): Promise<void> {
+  async reloadPages(page: number): Promise<void> {
     const before = this.scroller.scrollTop;
     this.sel = null;
     await this.loadPages();
@@ -3421,7 +3105,7 @@ class PdfCraftInstance implements EditorInstance {
     };
   }
 
-  private async joinSession(ctx: CollabContext): Promise<void> {
+  async joinSession(ctx: CollabContext): Promise<void> {
     const base = ctx.seed ? (this.pendingBase ?? (await this.getBytes())) : this.original;
     this.pendingBase = null;
     this.sessionBase = base;
@@ -3439,7 +3123,7 @@ class PdfCraftInstance implements EditorInstance {
     await this.refreshHistory();
   }
 
-  private leaveSession(): void {
+  leaveSession(): void {
     this.shared?.stop();
     this.shared = null;
     this.sessionBase = null;
@@ -3450,7 +3134,7 @@ class PdfCraftInstance implements EditorInstance {
   }
 
   /** The log changed the document: a lone edit of ours is already on screen, anything else needs a redraw. */
-  private onSharedChange(change: Change): void {
+  onSharedChange(change: Change): void {
     if (this.disposed) return;
     if (this.localEdits > 0 && change.undone === 0 && change.applied === 1) return;
     this.edited = true;
@@ -3490,6 +3174,8 @@ class PdfCraftInstance implements EditorInstance {
     this.root?.remove();
   }
 }
+
+
 
 export const pdfCraftEditor: EditorModule = {
   create: (host) => new PdfCraftInstance(host),
