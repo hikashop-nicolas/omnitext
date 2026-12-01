@@ -26,7 +26,14 @@ export interface CommandInfo {
   params?: string;
 }
 
-export type Hit = { kind: string; id?: number; text?: boolean; handle?: number; index?: number; end?: number; [key: string]: unknown };
+export type Hit =
+  | { kind: "resize"; id: number; handle: number }
+  | { kind: "rotate"; id: number }
+  | { kind: "adjust"; id: number; index: number }
+  | { kind: "lineEnd"; id: number; end: number }
+  | { kind: "shape"; id: number; text?: boolean }
+  | { kind: "frame"; id: number }
+  | { kind: string; id?: number; [key: string]: unknown };
 
 export interface SelectedShape {
   id: number;

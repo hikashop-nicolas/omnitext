@@ -1188,7 +1188,7 @@ export class PptxCraftInstance implements EditorInstance {
       .then((h) => {
         const k = h?.kind;
         this.svg.style.cursor =
-          k === "resize" ? (["nwse-resize", "ns-resize", "nesw-resize", "ew-resize"][(h?.handle ?? 0) % 4] ?? "default")
+          k === "resize" ? (["nwse-resize", "ns-resize", "nesw-resize", "ew-resize"][Number(h?.handle ?? 0) % 4] ?? "default")
           : k === "rotate" ? "grab"
           : k === "shape" ? (h?.text ? "text" : "move")
           : k === "frame" ? "move"

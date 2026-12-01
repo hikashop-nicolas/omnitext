@@ -245,7 +245,7 @@ export type EditCall =
   | { op: "deleteFieldWidget"; name: string; widget: number }
   | { op: "setFieldProps"; name: string; change: FieldChange }
   | { op: "setFieldActions"; name: string; actions: FieldActionInfo[] }
-  | { op: "runAction"; action: FieldAction | { kind: "click" }; target?: string }
+  | { op: "runAction"; action: RunnableAction; target?: string }
   | { op: "setFieldScript"; name: string; event: ScriptEvent; script: string }
   | { op: "addRedaction"; page: number; boxes: Box[]; overlay?: string }
   | { op: "applyRedactions" }
@@ -280,6 +280,8 @@ export type FieldAction =
   | { kind: "showhide"; fields: string[]; hide: boolean }
   | { kind: "submit"; url: string }
   | { kind: "other"; text: string };
+
+export type RunnableAction = FieldAction | { kind: "click" };
 
 export type FieldActionInfo = FieldAction & { trigger: ActionTrigger };
 
@@ -361,6 +363,11 @@ export interface AttachmentInfo {
 
 export type ScriptEvent = "keystroke" | "format" | "validate" | "calculate";
 
+export interface DocumentInfo {
+  pageCount: number;
+  encrypted: boolean;
+}
+
 export interface History {
   undo: string | null;
   redo: string | null;
@@ -432,7 +439,7 @@ export declare class PdfDocument {
   setFieldProps(name: string, change: FieldChange): Promise<void>;
   fieldActions(name: string): Promise<FieldActionInfo[]>;
   setFieldActions(name: string, actions: FieldActionInfo[]): Promise<void>;
-  runAction(action: FieldAction | { kind: "click" }, target?: string): Promise<JsOutput>;
+  runAction(action: RunnableAction, target?: string): Promise<JsOutput>;
   takeJsOutput(): Promise<JsOutput>;
   fieldScripts(name: string): Promise<Partial<Record<ScriptEvent, string>>>;
   setFieldScript(name: string, event: ScriptEvent, script: string): Promise<void>;
