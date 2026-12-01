@@ -222,6 +222,8 @@ class PptxCraftInstance implements EditorInstance {
   private session: DeckSession | null = null;
   private onChange: () => void = () => undefined;
   private disposed = false;
+  /** Ends the running slideshow (its document listeners and timers); dispose() calls it. */
+  private endShow: (() => void) | null = null;
   private busyEl: HTMLElement | null = null;
   private busyTimer = 0;
 
@@ -2271,6 +2273,7 @@ class PptxCraftInstance implements EditorInstance {
     );
     const go = (by: number): void => void (by > 0 ? runner.next() : runner.prev());
     const finish = (): void => {
+      this.endShow = null;
       window.clearInterval(tick);
       runner.stop();
       unmount?.();
@@ -2285,7 +2288,7 @@ class PptxCraftInstance implements EditorInstance {
         if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
         ext.remove();
       }
-      void this.cmd("slide.go", { index: runner.index });
+      if (!this.disposed) void this.cmd("slide.go", { index: runner.index });
     };
     const keys = (e: KeyboardEvent): void => {
       if (e.key === "Escape") finish();
@@ -2308,6 +2311,8 @@ class PptxCraftInstance implements EditorInstance {
     if (ext) document.addEventListener("fullscreenchange", onResize);
     end.addEventListener("click", finish);
     window.addEventListener("resize", onResize);
+    this.endShow = finish;
+    if (this.disposed) return finish(); // disposed while the show was being set up
     await runner.goto(this.ov.slide ?? 0);
   }
 
@@ -2391,6 +2396,7 @@ class PptxCraftInstance implements EditorInstance {
     };
     const go = (by: number): void => void (by > 0 ? runner.next() : runner.prev());
     const end = (): void => {
+      this.endShow = null;
       runner.stop();
       unmount?.();
       show.remove();
@@ -2399,7 +2405,7 @@ class PptxCraftInstance implements EditorInstance {
       document.removeEventListener("fullscreenchange", onResize);
       window.removeEventListener("resize", onResize);
       if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
-      void this.cmd("slide.go", { index: runner.index });
+      if (!this.disposed) void this.cmd("slide.go", { index: runner.index });
     };
     const onResize = (): void => {
       void runner.redraw().then(() => {
@@ -2434,6 +2440,8 @@ class PptxCraftInstance implements EditorInstance {
     };
     document.addEventListener("keydown", keys, true);
     window.addEventListener("resize", onResize);
+    this.endShow = end;
+    if (this.disposed) return end(); // disposed while the show was being set up
     let downX = 0;
     show.addEventListener("pointerdown", (e) => {
       downX = e.clientX;
@@ -2470,6 +2478,7 @@ class PptxCraftInstance implements EditorInstance {
     const full = show.requestFullscreen?.().catch(() => undefined);
     await Promise.race([full, new Promise((r) => setTimeout(r, 1000))]);
     await new Promise((r) => setTimeout(r, 350));
+    if (this.disposed) return;
     await runner.goto(from === 0 ? runner.first() : (from ?? this.ov.slide ?? 0));
     show.focus();
   }
@@ -2498,6 +2507,7 @@ class PptxCraftInstance implements EditorInstance {
 
   dispose(): void {
     this.disposed = true;
+    this.endShow?.();
     this.endBusy();
     this.resizeObserver?.disconnect();
     this.barObserver?.disconnect();
