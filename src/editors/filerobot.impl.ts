@@ -65,6 +65,7 @@ class FilerobotInstance implements EditorInstance {
   private async init(host: HTMLElement, onChange: () => void): Promise<void> {
     try {
       const mod = await import("filerobot-image-editor");
+      if (this.host !== host) return; // disposed while the library was loading
       const Filerobot = (mod.default ?? mod) as unknown as FilerobotCtor;
       const editor = new Filerobot(host, {
         source: this.srcUrl as string,
@@ -74,10 +75,6 @@ class FilerobotInstance implements EditorInstance {
         useBackendTranslations: false,
         onModify: () => onChange(),
       });
-      if (!this.host) {
-        editor.terminate?.(); // disposed while the library was loading
-        return;
-      }
       editor.render({ onClose: () => {} });
       this.editor = editor;
     } catch (e) {
