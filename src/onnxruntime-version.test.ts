@@ -31,7 +31,7 @@ describe("the onnxruntime-web the AI features run on", () => {
     expect({ version, broken: major === 1 && BROKEN_MINORS.includes(minor) }).toEqual({ version, broken: false });
   });
 
-  it("is still a dependency transformers.js resolves, so the override reaches it", () => {
+  it("is still a dependency of transformers.js, so localml's transformers version picks it", () => {
     const transformers = JSON.parse(readFileSync("node_modules/@huggingface/transformers/package.json", "utf8"));
     expect(transformers.dependencies?.["onnxruntime-web"]).toBeTruthy();
   });

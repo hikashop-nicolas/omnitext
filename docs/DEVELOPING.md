@@ -87,12 +87,13 @@ They are pinned in `package-lock.json`. `npm run bump-libs` reinstalls all of th
 typechecks and runs the tests.
 
 `onnxruntime-web`, which transformers.js runs the OCR, translation and transcription models on,
-is pinned by an `overrides` entry in `package.json`. Versions 1.25.x and 1.26.x refuse the q8
-encoder-decoder exports translation uses, so without the pin Translate fails to load a model
-on any device with no WebGPU. `src/onnxruntime-version.test.ts` guards the version;
+comes in through localml, which asks for `@huggingface/transformers` 4.3.0 or newer: 4.2.0 pins
+an onnxruntime-web 1.25.x build, and 1.25.x and 1.26.x refuse the q8 encoder-decoder exports
+translation uses, so Translate would fail to load a model on any device with no WebGPU. There is
+no `overrides` pin, since npm 9 (what the F-Droid build runs) ignores overrides.
+`src/onnxruntime-version.test.ts` guards the version that actually resolves;
 `node scripts/check-translate-wasm.mjs` does the real load against `npm run dev` and is run by
-hand, since the models are 500 to 800 MB. Re-check both when transformers.js is upgraded: a
-newer release may pin a clean engine and make the override unnecessary.
+hand, since the models are 500 to 800 MB. Re-check both when localml or transformers.js moves.
 
 ## Scripts
 
@@ -145,8 +146,32 @@ src/settings*  user settings and the settings dialog
 src/main.ts    the app: registers modules, wiring, open/save, detection, autosave, recovery
 ```
 
-The shell is about 140 KB gzipped; every editor is a separate chunk, loaded the first time a
-file needs it.
+The shell is about 90 KB gzipped (JS and CSS, measured December 2026); every editor is a separate
+chunk, loaded the first time a file needs it. To measure it, build into a scratch folder
+(`OMNITEXT_NO_PDF_ENGINE=1 npx vite build --outDir /tmp/dist-boot`) and gzip the scripts and
+stylesheets `index.html` references.
+
+## Adding a format or an editor
+
+1. **Descriptor and impl.** A format is `src/formats/<id>.ts` (a `FormatDescriptor`: manifest
+   with id, extensions, MIME types and `nativeEditor`, a cheap `detect`, and
+   `load: () => import("./<id>.impl")`) plus `src/formats/<id>.impl.ts` (parse and serialize;
+   `textImpl` and `passthroughBinary` in `src/formats/_util.ts` cover the common cases). An
+   editor is `src/editors/<id>.ts` (an `EditorDescriptor` with `consumesViews`, `readOnly` when
+   it cannot save) plus `src/editors/<id>.impl.ts`. A descriptor never imports its impl or a
+   heavy library statically: that keeps it out of the boot chunk.
+2. **Registration.** Import the descriptor in `src/app/modules.ts` and register it in
+   `createEngine()`; add a format to `NEW_FORMATS` only if the New dialog should offer it.
+3. **Sniffing (optional).** If the format has a magic number or a zip `mimetype`, teach
+   `src/core/sniff.ts` (or give the descriptor `sniffBytes`) so a file with a useless name
+   still opens in it.
+4. **Labels.** Add the editor's label under `app.editors.<id>` and any UI strings in all 12
+   locales in `src/i18n/`, appended at the end of their section, never reordered. The i18n tests
+   check key, plural and placeholder parity, and that every literal `t("...")` key exists in en.
+5. **Tests.** A `<id>.test.ts` next to the impl for parse and serialize round trips (untouched
+   bytes stay identical), plus the shared suites: `src/formats/detect-all.test.ts` for
+   detection, and the editor lifecycle test, which mounts and disposes every registered editor
+   and fails on leaked listeners or timers.
 
 ## Format coverage, and what does the work
 
