@@ -234,7 +234,7 @@ export const PAGES = [
     shot: {
       name: "epub",
       caption:
-        "A book open in Omnitext, laid out as pages.",
+        "Alice's Adventures in Wonderland open in Omnitext as two pages side by side, with the contents button and a position slider below.",
     },
     formats: ["epub"],
     name: "EPUB book",
