@@ -18,28 +18,4 @@ concurrency:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "24"
-          cache: npm
-      # npm ci reaches out to the registry and to GitHub for the git-hosted libs, and a timeout
-      # there has been the single biggest cause of failed runs. Retry before giving up, so a
-      # transient network blip does not fail a build that has nothing wrong with it.
-      - name: Install dependencies
-        env:
-          CYPRESS_INSTALL_BINARY: 0 # git-hosted libs install their dev deps to build; skip their e2e browser
-        run: |
-          for attempt in 1 2 3; do
-            npm ci && exit 0
-            echo "npm ci failed (attempt $attempt), retrying in $((attempt * 15))s"
-            sleep $((attempt * 15))
-          done
-          echo "npm ci failed after 3 attempts"
-          exit 1
-      - uses: ./.github/actions/pdf-engine # the new PDF editor needs the engine built first
-      - run: npm run typecheck:craftbridge # src against the real engine API, not the stubs
-      - run: npm run test
-      - run: npm run build # typechecks too, since build is tsc --noEmit then vite build
+    uses: ./.github/workflows/build.yml

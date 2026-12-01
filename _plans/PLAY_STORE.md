@@ -12,7 +12,7 @@ policy declarations, the first production submission) is done and archived in
 1. Bump `versionName` in `android/app/build.gradle`. The version code comes from CI
    (the run number), so it always increases on its own and never needs touching.
 2. Write `store-assets/whats-new-<version>.txt`, and add a row to the table below.
-3. Push to `main`. The "Build Android APK" workflow produces a signed AAB.
+3. Push to `main`. The "Build, deploy and APK" workflow (android.yml) produces a signed AAB.
 4. `gh run download <run-id> -n play-aab` to get `omnitext.aab`.
 5. Upload it to the Play Console track, paste the matching `whats-new-*.txt` as the
    release notes, and roll out.

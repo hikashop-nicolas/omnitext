@@ -1,46 +1,53 @@
-name: Build Android APK
+name: Build, deploy and APK
 
-# Builds the Android app from the same web bundle and publishes a downloadable
-# debug APK to a rolling "android-latest" release, so the README can link to it.
+# On main: one build (build.yml) feeds both the GitHub Pages deploy and the Android APK/AAB.
+# The file keeps its old name, android.yml, because github.run_number is per workflow file and
+# is the APK's versionCode: a new file would restart it below what Play already has.
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
 permissions:
-  contents: write # needed to publish the APK as a release asset
+  contents: read
 
+# A newer push cancels the run still going, deploy and APK together.
 concurrency:
-  group: android-apk
+  group: main-ship
   cancel-in-progress: true
 
 jobs:
   build:
+    uses: ./.github/workflows/build.yml
+    with:
+      ship: true
+
+  # Only main deploys: dispatching on a branch tests the pipeline without replacing the site.
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v6
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
+  apk:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # needed to publish the APK as a release asset
     steps:
       - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
+      - uses: actions/download-artifact@v7
         with:
-          node-version: "24"
-          cache: npm
-      # npm ci reaches out to the registry and to GitHub for the git-hosted libs, and a timeout
-      # there has been the single biggest cause of failed runs. Retry before giving up, so a
-      # transient network blip does not fail a build that has nothing wrong with it.
-      - name: Install dependencies
-        env:
-          CYPRESS_INSTALL_BINARY: 0 # git-hosted libs install their dev deps to build; skip their e2e browser
-        run: |
-          for attempt in 1 2 3; do
-            npm ci && exit 0
-            echo "npm ci failed (attempt $attempt), retrying in $((attempt * 15))s"
-            sleep $((attempt * 15))
-          done
-          echo "npm ci failed after 3 attempts"
-          exit 1
-      - uses: ./.github/actions/pdf-engine # the new PDF editor needs the engine built first
-      - run: npm run test # don't ship an APK from a bundle whose tests fail
-      - run: npm run build # the same web build GitHub Pages uses
+          name: android-project
 
       - uses: actions/setup-java@v6
         with:
@@ -55,9 +62,6 @@ jobs:
         run: |
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
           sdkmanager "platforms;android-36" "build-tools;36.0.0" > /dev/null
-
-      - name: Sync web assets into the Android project
-        run: npx cap sync android
 
       # Build a signed release APK when the keystore secrets are set; otherwise fall
       # back to a debug APK so the download link keeps working before signing is set up.

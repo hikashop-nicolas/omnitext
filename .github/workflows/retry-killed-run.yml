@@ -12,7 +12,7 @@ name: Retry a run whose runner was taken away
 
 on:
   workflow_run:
-    workflows: ["Build Android APK", "Deploy to GitHub Pages", "CI"]
+    workflows: ["Build, deploy and APK", "CI"]
     types: [completed]
 
 permissions:

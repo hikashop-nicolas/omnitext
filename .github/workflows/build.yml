@@ -1,0 +1,68 @@
+name: Build and test
+
+# The one build: npm ci, the engines, the typechecks, the suite and the web build. Pull requests
+# call it to judge a change; main calls it once and both the Pages deploy and the APK consume its
+# output, so neither builds the app a second time.
+on:
+  workflow_call:
+    inputs:
+      ship:
+        description: Upload dist for Pages and the synced Android project for the APK job
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+      # npm ci reaches out to the registry and to GitHub for the git-hosted libs, and a timeout
+      # there has been the single biggest cause of failed runs. Retry before giving up, so a
+      # transient network blip does not fail a build that has nothing wrong with it.
+      - name: Install dependencies
+        env:
+          CYPRESS_INSTALL_BINARY: 0 # git-hosted libs install their dev deps to build; skip their e2e browser
+        run: |
+          for attempt in 1 2 3; do
+            npm ci && exit 0
+            echo "npm ci failed (attempt $attempt), retrying in $((attempt * 15))s"
+            sleep $((attempt * 15))
+          done
+          echo "npm ci failed after 3 attempts"
+          exit 1
+      - uses: ./.github/actions/pdf-engine # the PDF and deck editors need the engines built first
+      - run: npm run typecheck:craftbridge # src against the real engine API, not the stubs
+      - run: npm run test # gate the deploy and the APK on the suite
+      - run: npm run build # typechecks too (npm run typecheck), then vite build
+
+      - name: Upload the site for Pages
+        if: inputs.ship
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+      # The APK job needs the synced project and the Capacitor modules its Gradle build includes,
+      # not the whole node_modules, so it never runs npm ci itself.
+      - name: Sync web assets into the Android project
+        if: inputs.ship
+        run: npx cap sync android
+      - name: Upload the Android project
+        if: inputs.ship
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-project
+          retention-days: 1
+          include-hidden-files: true
+          path: |
+            android/
+            !android/.gradle/
+            !android/app/build/
+            node_modules/@capacitor/android/
+            node_modules/@capacitor/filesystem/
+            node_modules/@capacitor/share/
