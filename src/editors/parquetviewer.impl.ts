@@ -1,6 +1,7 @@
 import { parquetReadObjects, parquetMetadata } from "hyparquet";
 import { compressors } from "hyparquet-compressors";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
+import { injectStyle } from "./ui/dom";
 
 // Read-only Apache Parquet viewer built on hyparquet (pure-JS reader) + its compressors
 // (Snappy/GZIP/Brotli/ZSTD). Shows the columns of the first rows in a grid; the file is
@@ -10,10 +11,7 @@ const STYLE_ID = "omnitext-parquet-style";
 const ROW_LIMIT = 1000;
 
 function ensureStyles(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const s = document.createElement("style");
-  s.id = STYLE_ID;
-  s.textContent = `
+  injectStyle(STYLE_ID, `
     .ot-parquet { height:100%; display:flex; flex-direction:column; overflow:hidden; background:var(--canvas);
       color:var(--text); }
     .ot-parquet-head { flex:0 0 auto; padding:8px 12px; border-bottom:1px solid var(--border);
@@ -27,8 +25,7 @@ function ensureStyles(): void {
     .ot-parquet-grid td.is-null { color:var(--muted); font-style:italic; }
     .ot-parquet-msg { margin:auto; color:var(--muted); font:14px system-ui, sans-serif; padding:24px;
       text-align:center; white-space:pre-wrap; }
-  `;
-  document.head.appendChild(s);
+  `);
 }
 
 function ab(bytes: Uint8Array): ArrayBuffer {

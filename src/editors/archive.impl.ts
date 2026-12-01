@@ -3,6 +3,7 @@ import { openArchiveStream, type ArchiveHandle } from "../core/archive-stream";
 import { extractWithLibarchive, isLibarchiveArchive } from "../core/libarchive";
 import type { EditorInstance, EditorModule, EditorMountContext, HostAPI } from "../core/types";
 import { t } from "../i18n";
+import { injectStyle } from "./ui/dom";
 
 // Read-only archive viewer: lists the entries and lets you Open one inside Omnitext (it is
 // routed back through the open flow to the right editor/viewer) or Extract it (save or
@@ -13,10 +14,7 @@ import { t } from "../i18n";
 const STYLE_ID = "omnitext-archive-style";
 
 function ensureStyles(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const s = document.createElement("style");
-  s.id = STYLE_ID;
-  s.textContent = `
+  injectStyle(STYLE_ID, `
     .ot-arc { height:100%; overflow:auto; background:var(--canvas); color:var(--text);
       font:13px/1.5 system-ui, -apple-system, sans-serif; }
     .ot-arc-head { padding:10px 16px; color:var(--muted); border-bottom:1px solid var(--border); }
@@ -27,8 +25,7 @@ function ensureStyles(): void {
       border-radius:6px; background:var(--surface); color:var(--text); cursor:pointer; }
     .ot-arc-btn:hover { border-color:var(--accent); }
     .ot-arc-msg { padding:24px; color:var(--muted); }
-  `;
-  document.head.appendChild(s);
+  `);
 }
 
 const fmtSize = (n: number): string =>

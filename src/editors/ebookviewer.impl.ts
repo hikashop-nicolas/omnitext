@@ -1,5 +1,6 @@
 import "foliate-js/view.js";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
+import { injectStyle } from "./ui/dom";
 
 // Read-only ebook viewer for non-EPUB books (MOBI, AZW3/KF8, FB2) built on foliate-js,
 // which auto-detects the format and paginates the book inside its <foliate-view> custom
@@ -19,10 +20,7 @@ interface FoliateView extends HTMLElement {
 }
 
 function ensureStyles(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const s = document.createElement("style");
-  s.id = STYLE_ID;
-  s.textContent = `
+  injectStyle(STYLE_ID, `
     .ot-ebook { height:100%; display:flex; flex-direction:column; overflow:hidden; background:var(--canvas);
       color:var(--text); }
     .ot-ebook-view { flex:1 1 auto; min-height:0; position:relative; }
@@ -37,8 +35,7 @@ function ensureStyles(): void {
     .ot-ebook-pct { color:var(--muted); font-variant-numeric:tabular-nums; }
     .ot-ebook-msg { margin:auto; color:var(--muted); font:14px system-ui, sans-serif; padding:24px;
       text-align:center; white-space:pre-wrap; }
-  `;
-  document.head.appendChild(s);
+  `);
 }
 
 class EbookInstance implements EditorInstance {

@@ -1,6 +1,7 @@
 import exifr from "exifr";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
 import { largestPreview } from "./raw-preview";
+import { injectStyle } from "./ui/dom";
 
 // Read-only viewer for camera RAW files (CR2/CR3, NEF, ARW, DNG, RW2, ORF, RAF, …). A
 // full RAW demosaic needs a multi-megabyte decoder; instead this shows the JPEG preview
@@ -10,10 +11,7 @@ import { largestPreview } from "./raw-preview";
 const STYLE_ID = "omnitext-raw-style";
 
 function ensureStyles(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const s = document.createElement("style");
-  s.id = STYLE_ID;
-  s.textContent = `
+  injectStyle(STYLE_ID, `
     .ot-raw { height:100%; display:flex; overflow:hidden; background:var(--canvas); color:var(--text); }
     .ot-raw-view { flex:1 1 auto; overflow:auto; display:flex; align-items:center; justify-content:center;
       padding:16px; }
@@ -29,8 +27,7 @@ function ensureStyles(): void {
     .ot-raw-meta dd { margin:0; word-break:break-word; }
     .ot-raw-msg { margin:auto; color:var(--muted); font:14px system-ui, sans-serif; padding:24px;
       text-align:center; white-space:pre-wrap; }
-  `;
-  document.head.appendChild(s);
+  `);
 }
 
 function fmtExposure(v: unknown): string {

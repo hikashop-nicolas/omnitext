@@ -1,5 +1,6 @@
 import dicomParser from "dicom-parser";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
+import { injectStyle } from "./ui/dom";
 
 // Read-only DICOM (.dcm) viewer built on dicom-parser. It renders uncompressed monochrome
 // (with window/level) and RGB images to a canvas and lists key metadata. Compressed
@@ -8,10 +9,7 @@ import type { EditorInstance, EditorModule, EditorMountContext } from "../core/t
 const STYLE_ID = "omnitext-dicom-style";
 
 function ensureStyles(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const s = document.createElement("style");
-  s.id = STYLE_ID;
-  s.textContent = `
+  injectStyle(STYLE_ID, `
     .ot-dicom { height:100%; display:flex; overflow:hidden; background:var(--canvas); color:var(--text); }
     .ot-dicom-view { flex:1 1 auto; overflow:auto; display:flex; align-items:center; justify-content:center;
       padding:16px; background:#000; }
@@ -26,8 +24,7 @@ function ensureStyles(): void {
     .ot-dicom-meta dd { margin:0; word-break:break-word; }
     .ot-dicom-msg { margin:auto; color:var(--muted); font:14px system-ui, sans-serif; padding:24px;
       text-align:center; white-space:pre-wrap; }
-  `;
-  document.head.appendChild(s);
+  `);
 }
 
 // Uncompressed transfer syntaxes we can render (implicit / explicit VR little-endian).

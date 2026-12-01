@@ -2,15 +2,12 @@
 // labelled fields, and a pad to draw a signature on. Each one resolves to what was entered, or
 // to null when it is dismissed, and removes itself either way.
 
-import { el } from "./dom";
+import { el, injectStyle } from "./dom";
 
 const STYLE_ID = "omnitext-pdfcraft-tools-style";
 
 function ensureStyles(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const s = document.createElement("style");
-  s.id = STYLE_ID;
-  s.textContent = `
+  injectStyle(STYLE_ID, `
     .ot-pcd { position:absolute; inset:0; z-index:30; display:flex; align-items:center; justify-content:center; padding:12px;
       background:rgba(0,0,0,.45); }
     .ot-pcd-card { box-sizing:border-box; width:min(440px, 100%); max-height:100%; overflow:auto; display:flex; flex-direction:column; gap:10px;
@@ -33,8 +30,7 @@ function ensureStyles(): void {
     .ot-pcd-actions { display:flex; justify-content:flex-end; gap:8px; }
     .ot-pcd-pad { width:100%; height:180px; touch-action:none; background:#fff; border:1px solid var(--border); border-radius:8px; cursor:crosshair; }
     .ot-pcd-note { color:var(--muted); font-size:12px; white-space:pre-wrap; }
-  `;
-  document.head.appendChild(s);
+  `);
 }
 
 interface Shell {

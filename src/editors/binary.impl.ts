@@ -1,6 +1,7 @@
 import type { EditorInstance, EditorModule, EditorMountContext, HostAPI } from "../core/types";
 import { extensionOf, formatRequestUrl, readFailureUrl } from "../core/links";
 import { t } from "../i18n";
+import { injectStyle } from "./ui/dom";
 
 // Read-only fallback for files Omnitext can't open as text or a known binary type: shows
 // size + MIME, a hex dump of the first chunk, and a Download/Share button (so nothing ever
@@ -35,10 +36,7 @@ function dismiss(ext: string): void {
 }
 
 function ensureStyles(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const s = document.createElement("style");
-  s.id = STYLE_ID;
-  s.textContent = `
+  injectStyle(STYLE_ID, `
     .ot-bin { height:100%; overflow:auto; background:var(--canvas); color:var(--text);
       font:13px/1.5 system-ui, -apple-system, sans-serif; }
     .ot-bin-head { display:flex; align-items:center; gap:12px; flex-wrap:wrap;
@@ -65,8 +63,7 @@ function ensureStyles(): void {
       border:0; border-radius:6px; background:transparent; color:var(--muted); font-size:16px;
       cursor:pointer; }
     .ot-bin-ask-close:hover { background:var(--chrome); color:var(--text); }
-  `;
-  document.head.appendChild(s);
+  `);
 }
 
 /** At least 90% of the first 8 KB, NULs aside, decodes as readable UTF-8 text. */

@@ -7,6 +7,7 @@ import type {
   ViewEdit,
 } from "../core/types";
 import { t } from "../i18n";
+import { injectStyle } from "./ui/dom";
 
 // Generic table editor (lazy-loaded). It consumes any format's "table" view adapter:
 // it parses text to the format's model, renders an editable grid, reconciles each cell
@@ -17,10 +18,7 @@ import { t } from "../i18n";
 const STYLE_ID = "omnitext-table-editor-style";
 
 function ensureStyles(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const s = document.createElement("style");
-  s.id = STYLE_ID;
-  s.textContent = `
+  injectStyle(STYLE_ID, `
     .ot-table-outer { height: 100%; display: flex; flex-direction: column; background: var(--canvas); }
     .ot-table-bar {
       display: flex; gap: 4px; padding: 4px 8px; flex: none;
@@ -50,8 +48,7 @@ function ensureStyles(): void {
     }
     .ot-table input:focus { box-shadow: inset 0 0 0 2px var(--accent); }
     .ot-table tr:first-child input { font-weight: 600; }
-  `;
-  document.head.appendChild(s);
+  `);
 }
 
 class TableInstance implements EditorInstance {

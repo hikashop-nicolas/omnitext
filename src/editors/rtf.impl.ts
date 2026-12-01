@@ -3,6 +3,7 @@ import type {
   EditorModule,
   EditorMountContext,
 } from "../core/types";
+import { injectStyle } from "./ui/dom";
 
 // Read-only RTF viewer. Renders the document with rtf.js (MIT, lazy-loaded) into a styled,
 // scrollable container. RTF cannot carry scripts, so rtf.js's generated DOM is rendered inline
@@ -11,10 +12,7 @@ import type {
 const STYLE_ID = "omnitext-rtf-style";
 
 function ensureStyles(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const s = document.createElement("style");
-  s.id = STYLE_ID;
-  s.textContent = `
+  injectStyle(STYLE_ID, `
     .ot-rtf { height: 100%; overflow: auto; background: var(--canvas); }
     .ot-rtf-doc {
       max-width: 820px; margin: 24px auto; padding: 40px 48px; background: #fff; color: #111;
@@ -23,8 +21,7 @@ function ensureStyles(): void {
     }
     .ot-rtf-doc img, .ot-rtf-doc svg { max-width: 100%; }
     .ot-rtf-status { color: var(--text); padding: 28px 34px; }
-  `;
-  document.head.appendChild(s);
+  `);
 }
 
 class RtfInstance implements EditorInstance {

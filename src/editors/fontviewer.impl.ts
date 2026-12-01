@@ -1,5 +1,6 @@
 import * as opentype from "opentype.js";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
+import { injectStyle } from "./ui/dom";
 
 // Read-only font viewer built on opentype.js. Renders a specimen (pangram at several
 // sizes), a name/metadata table, and a scrollable glyph grid. TTF, OTF and WOFF are
@@ -10,10 +11,7 @@ const PANGRAM = "The quick brown fox jumps over the lazy dog";
 const SPECIMEN_SIZES = [64, 40, 28, 20, 14];
 
 function ensureStyles(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const s = document.createElement("style");
-  s.id = STYLE_ID;
-  s.textContent = `
+  injectStyle(STYLE_ID, `
     .ot-font { height:100%; display:flex; overflow:hidden; background:var(--canvas); color:var(--text); }
     .ot-font-main { flex:1 1 auto; overflow:auto; padding:20px 24px; }
     .ot-font-title { font:600 20px system-ui, sans-serif; margin:0 0 2px; }
@@ -34,8 +32,7 @@ function ensureStyles(): void {
     .ot-font-meta dd { margin:0; word-break:break-word; }
     .ot-font-msg { margin:auto; color:var(--muted); font:14px system-ui, sans-serif; padding:24px;
       text-align:center; white-space:pre-wrap; }
-  `;
-  document.head.appendChild(s);
+  `);
 }
 
 // opentype name tables map a key to { en: "...", ... }; take English, else the first value.

@@ -1,6 +1,7 @@
 import initSqlJs, { type Database, type QueryExecResult } from "sql.js";
 import wasmUrl from "sql.js/dist/sql-wasm.wasm?url";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
+import { injectStyle } from "./ui/dom";
 
 // Read-only SQLite viewer built on sql.js (SQLite compiled to WASM). Lists the tables,
 // shows rows of the selected one, and runs ad-hoc read queries. The database lives in
@@ -10,10 +11,7 @@ const STYLE_ID = "omnitext-sqlite-style";
 const ROW_LIMIT = 500;
 
 function ensureStyles(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const s = document.createElement("style");
-  s.id = STYLE_ID;
-  s.textContent = `
+  injectStyle(STYLE_ID, `
     .ot-sqlite { height:100%; display:flex; overflow:hidden; background:var(--canvas); color:var(--text); }
     .ot-sqlite-side { flex:0 0 200px; border-right:1px solid var(--border); background:var(--chrome);
       display:flex; flex-direction:column; overflow:hidden; }
@@ -43,8 +41,7 @@ function ensureStyles(): void {
     .ot-sqlite-err { padding:8px 12px; color:#e5534b; font:12px/1.4 ui-monospace, monospace; white-space:pre-wrap; }
     .ot-sqlite-msg { margin:auto; color:var(--muted); font:14px system-ui, sans-serif; padding:24px;
       text-align:center; white-space:pre-wrap; }
-  `;
-  document.head.appendChild(s);
+  `);
 }
 
 let sqlStatic: Promise<Awaited<ReturnType<typeof initSqlJs>>> | null = null;

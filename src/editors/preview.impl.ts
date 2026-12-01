@@ -4,6 +4,7 @@ import type {
   EditorMountContext,
   PreviewView,
 } from "../core/types";
+import { injectStyle } from "./ui/dom";
 
 // Read-only preview editor. It asks the format for a "preview" view (ready-to-display
 // HTML) and renders it: inline when the format already sanitized it (Markdown), or in
@@ -12,10 +13,7 @@ import type {
 const STYLE_ID = "omnitext-preview-style";
 
 function ensureStyles(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const s = document.createElement("style");
-  s.id = STYLE_ID;
-  s.textContent = `
+  injectStyle(STYLE_ID, `
     .ot-preview { height: 100%; overflow: auto; background: var(--canvas); }
     .ot-preview-doc {
       max-width: 800px; margin: 0 auto; padding: 28px 34px;
@@ -37,8 +35,7 @@ function ensureStyles(): void {
     .ot-preview-doc table { border-collapse: collapse; }
     .ot-preview-doc th, .ot-preview-doc td { border: 1px solid var(--border); padding: 5px 9px; }
     .ot-preview-frame { width: 100%; height: 100%; border: 0; background: #fff; }
-  `;
-  document.head.appendChild(s);
+  `);
 }
 
 class PreviewInstance implements EditorInstance {

@@ -9,6 +9,7 @@ import type {
   EditorModule,
   EditorMountContext,
 } from "../core/types";
+import { injectStyle } from "./ui/dom";
 
 /** Where the shared rich text lives. One name per editor: a session pins the editor. */
 const SHARED_TEXT = "quill";
@@ -31,16 +32,12 @@ const TOOLBAR = [
 ];
 
 function ensureStyles(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const s = document.createElement("style");
-  s.id = STYLE_ID;
-  s.textContent = `
+  injectStyle(STYLE_ID, `
     .ot-quill { height: 100%; display: flex; flex-direction: column; background: var(--canvas); }
     .ot-quill .ql-toolbar { border-color: var(--border); background: var(--chrome); }
     .ot-quill .ql-container { flex: 1; overflow: auto; border-color: var(--border); font-size: 14px; }
     .ot-quill .ql-editor { color: var(--text); }
-  `;
-  document.head.appendChild(s);
+  `);
 }
 
 // Remote carets come from the cursors module, which has to exist when the editor is

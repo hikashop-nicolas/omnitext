@@ -1,5 +1,6 @@
 import UTIF from "utif";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
+import { injectStyle } from "./ui/dom";
 
 // Read-only TIFF viewer built on UTIF.js (pure-JS TIFF codec). A TIFF can hold several
 // pages/images; each IFD is decoded to RGBA and drawn to its own canvas, stacked with a
@@ -8,10 +9,7 @@ import type { EditorInstance, EditorModule, EditorMountContext } from "../core/t
 const STYLE_ID = "omnitext-tiff-style";
 
 function ensureStyles(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const s = document.createElement("style");
-  s.id = STYLE_ID;
-  s.textContent = `
+  injectStyle(STYLE_ID, `
     .ot-tiff { height:100%; overflow:auto; background:var(--canvas); color:var(--text); }
     .ot-tiff-doc { display:flex; flex-direction:column; align-items:center; gap:18px; padding:20px; }
     .ot-tiff-page { display:flex; flex-direction:column; align-items:center; gap:6px; max-width:100%; }
@@ -21,8 +19,7 @@ function ensureStyles(): void {
     .ot-tiff-cap { font:12px system-ui, sans-serif; color:var(--muted); }
     .ot-tiff-msg { margin:auto; color:var(--muted); font:14px system-ui, sans-serif; padding:24px;
       text-align:center; white-space:pre-wrap; }
-  `;
-  document.head.appendChild(s);
+  `);
 }
 
 class TiffInstance implements EditorInstance {

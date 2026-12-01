@@ -1,6 +1,7 @@
 import * as pdfjs from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.mjs?url";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
+import { injectStyle } from "./ui/dom";
 
 // Read-only Illustrator viewer. Renders the .ai file's PDF-compatible stream with pdf.js
 // (Illustrator saves it by default via "Create PDF Compatible File"). A pure/native .ai
@@ -11,18 +12,14 @@ pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 const STYLE_ID = "omnitext-ai-style";
 
 function ensureStyles(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const s = document.createElement("style");
-  s.id = STYLE_ID;
-  s.textContent = `
+  injectStyle(STYLE_ID, `
     .ot-ai { height:100%; overflow:auto; background:var(--canvas); padding:16px;
       display:flex; flex-direction:column; align-items:center; gap:16px; }
     .ot-ai canvas { max-width:100%; height:auto; box-shadow:0 1px 6px rgba(0,0,0,.25);
       background:#fff; }
     .ot-ai-msg { margin:auto; color:var(--muted); font:14px system-ui, sans-serif;
       padding:24px; text-align:center; white-space:pre-wrap; }
-  `;
-  document.head.appendChild(s);
+  `);
 }
 
 class AiInstance implements EditorInstance {

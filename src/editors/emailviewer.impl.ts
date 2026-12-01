@@ -1,4 +1,5 @@
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
+import { injectStyle } from "./ui/dom";
 
 // Read-only email viewer for .eml (postal-mime) and Outlook .msg (@kenjiuno/msgreader).
 // Both parsers run in the browser. The HTML body is rendered inside a sandboxed iframe
@@ -8,10 +9,7 @@ import type { EditorInstance, EditorModule, EditorMountContext } from "../core/t
 const STYLE_ID = "omnitext-email-style";
 
 function ensureStyles(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const s = document.createElement("style");
-  s.id = STYLE_ID;
-  s.textContent = `
+  injectStyle(STYLE_ID, `
     .ot-email { height:100%; display:flex; flex-direction:column; overflow:hidden; background:var(--canvas);
       color:var(--text); }
     .ot-email-head { flex:0 0 auto; padding:16px 20px; border-bottom:1px solid var(--border);
@@ -29,8 +27,7 @@ function ensureStyles(): void {
       font:13px/1.6 ui-monospace, monospace; padding:16px 20px; }
     .ot-email-msg { margin:auto; color:var(--muted); font:14px system-ui, sans-serif; padding:24px;
       text-align:center; white-space:pre-wrap; }
-  `;
-  document.head.appendChild(s);
+  `);
 }
 
 interface NormEmail {

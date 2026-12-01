@@ -1,5 +1,6 @@
 import { info, files as torrentFiles } from "@ctrl/torrent-file";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
+import { injectStyle } from "./ui/dom";
 
 // Read-only viewer for .torrent metadata files (@ctrl/torrent-file, a Buffer-free
 // bencode decoder that runs in the browser). It shows the torrent's name, size, tracker
@@ -13,10 +14,7 @@ import type { EditorInstance, EditorModule, EditorMountContext } from "../core/t
 const STYLE_ID = "omnitext-torrent-style";
 
 function ensureStyles(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const s = document.createElement("style");
-  s.id = STYLE_ID;
-  s.textContent = `
+  injectStyle(STYLE_ID, `
     .ot-torrent { height:100%; overflow:auto; background:var(--canvas); color:var(--text); }
     .ot-torrent-doc { max-width:820px; margin:0 auto; padding:24px 24px 40px; }
     .ot-torrent-name { font:600 20px system-ui, sans-serif; margin:0 0 4px; word-break:break-word; }
@@ -36,8 +34,7 @@ function ensureStyles(): void {
     .ot-torrent-file span:last-child { color:var(--muted); white-space:nowrap; }
     .ot-torrent-msg { margin:24px auto; color:var(--muted); font:14px system-ui, sans-serif; padding:24px;
       text-align:center; white-space:pre-wrap; max-width:640px; }
-  `;
-  document.head.appendChild(s);
+  `);
 }
 
 function fmtSize(bytes: number): string {

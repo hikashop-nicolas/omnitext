@@ -5,6 +5,7 @@ import { PLYLoader } from "three/examples/jsm/loaders/PLYLoader.js";
 import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
+import { injectStyle } from "./ui/dom";
 
 // Read-only 3D model viewer built on three.js. Loads STL, PLY, OBJ, glTF and GLB into a
 // WebGL scene with orbit controls, auto-frames the model, and lights it neutrally.
@@ -13,10 +14,7 @@ import type { EditorInstance, EditorModule, EditorMountContext } from "../core/t
 const STYLE_ID = "omnitext-model3d-style";
 
 function ensureStyles(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const s = document.createElement("style");
-  s.id = STYLE_ID;
-  s.textContent = `
+  injectStyle(STYLE_ID, `
     .ot-model3d { position:relative; height:100%; overflow:hidden; background:var(--canvas); }
     .ot-model3d canvas { display:block; }
     .ot-model3d-bar { position:absolute; left:12px; bottom:10px; font:12px system-ui, sans-serif;
@@ -25,8 +23,7 @@ function ensureStyles(): void {
     .ot-model3d-msg { position:absolute; inset:0; margin:auto; display:flex; align-items:center;
       justify-content:center; color:var(--muted); font:14px system-ui, sans-serif; padding:24px;
       text-align:center; white-space:pre-wrap; }
-  `;
-  document.head.appendChild(s);
+  `);
 }
 
 function ab(bytes: Uint8Array): ArrayBuffer {

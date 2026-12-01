@@ -1,5 +1,6 @@
 import libheif from "libheif-js/wasm-bundle";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
+import { injectStyle } from "./ui/dom";
 
 // Read-only HEIC/HEIF viewer built on libheif-js (the WASM build of libheif, LGPL-3.0,
 // bundled here as an unmodified artifact). It decodes the primary image to a canvas. A
@@ -9,10 +10,7 @@ import type { EditorInstance, EditorModule, EditorMountContext } from "../core/t
 const STYLE_ID = "omnitext-heic-style";
 
 function ensureStyles(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const s = document.createElement("style");
-  s.id = STYLE_ID;
-  s.textContent = `
+  injectStyle(STYLE_ID, `
     .ot-heic { height:100%; display:flex; overflow:auto; background:var(--canvas); align-items:flex-start;
       justify-content:center; padding:16px; }
     .ot-heic canvas { display:block; max-width:100%; height:auto; cursor:zoom-in;
@@ -21,8 +19,7 @@ function ensureStyles(): void {
     .ot-heic.is-actual canvas { max-width:none; cursor:zoom-out; }
     .ot-heic-msg { margin:auto; color:var(--muted); font:14px system-ui, sans-serif; padding:24px;
       text-align:center; white-space:pre-wrap; }
-  `;
-  document.head.appendChild(s);
+  `);
 }
 
 interface HeifImage {

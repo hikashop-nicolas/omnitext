@@ -3,6 +3,7 @@ import * as THREE from "three";
 // Text in drawings is drawn from this font; without one the viewer leaves every label out.
 import textFontUrl from "pdfjs-dist/standard_fonts/LiberationSans-Regular.ttf?url";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
+import { injectStyle } from "./ui/dom";
 
 // Read-only 2D CAD viewer for DXF and DWG drawings, built on cadview (a fork of dxf-viewer,
 // a WebGL renderer tuned for large real-world files, with DWG reading added). It renders
@@ -33,10 +34,7 @@ function makeCadWorker(): Worker | null {
 }
 
 function ensureStyles(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const s = document.createElement("style");
-  s.id = STYLE_ID;
-  s.textContent = `
+  injectStyle(STYLE_ID, `
     .ot-dxf { position:relative; height:100%; overflow:hidden; background:var(--canvas); }
     /* dxf-viewer forces position:relative on this host and sizes its canvas to the host,
        so it needs an explicit height (absolute inset:0 collapses to the 0-height canvas). */
@@ -92,8 +90,7 @@ function ensureStyles(): void {
     .ot-dxf-marked { position:absolute; top:12px; left:48px; font:12px system-ui, sans-serif;
       color:var(--muted); background:color-mix(in srgb, var(--canvas) 78%, transparent);
       padding:3px 8px; border-radius:4px; pointer-events:none; }
-  `;
-  document.head.appendChild(s);
+  `);
 }
 
 

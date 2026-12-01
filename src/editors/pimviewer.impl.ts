@@ -1,5 +1,6 @@
 import ICAL from "ical.js";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
+import { injectStyle } from "./ui/dom";
 
 // Read-only viewer for iCalendar (.ics) events and vCard (.vcf) contacts, parsed with
 // ical.js. It lays out each event or contact as a card. Editing stays available by
@@ -8,10 +9,7 @@ import type { EditorInstance, EditorModule, EditorMountContext } from "../core/t
 const STYLE_ID = "omnitext-pim-style";
 
 function ensureStyles(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const s = document.createElement("style");
-  s.id = STYLE_ID;
-  s.textContent = `
+  injectStyle(STYLE_ID, `
     .ot-pim { height:100%; overflow:auto; background:var(--canvas); color:var(--text); }
     .ot-pim-list { max-width:760px; margin:0 auto; padding:22px 20px; display:flex; flex-direction:column; gap:14px; }
     .ot-pim-h { font:600 12px system-ui, sans-serif; text-transform:uppercase; letter-spacing:.04em;
@@ -23,8 +21,7 @@ function ensureStyles(): void {
     .ot-pim-row span { flex:1 1 auto; word-break:break-word; white-space:pre-wrap; }
     .ot-pim-msg { margin:24px auto; color:var(--muted); font:14px system-ui, sans-serif; padding:24px;
       text-align:center; white-space:pre-wrap; max-width:640px; }
-  `;
-  document.head.appendChild(s);
+  `);
 }
 
 interface Card {

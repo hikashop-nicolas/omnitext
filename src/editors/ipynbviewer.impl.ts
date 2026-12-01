@@ -2,6 +2,7 @@ import { nb } from "notebookjs";
 import { marked } from "marked";
 import DOMPurify from "dompurify";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
+import { injectStyle } from "./ui/dom";
 
 // Read-only Jupyter notebook viewer built on notebookjs. It renders markdown, code and
 // output cells; we wire notebookjs to marked (markdown) and DOMPurify (sanitizer) so no
@@ -11,10 +12,7 @@ import type { EditorInstance, EditorModule, EditorMountContext } from "../core/t
 const STYLE_ID = "omnitext-ipynb-style";
 
 function ensureStyles(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const s = document.createElement("style");
-  s.id = STYLE_ID;
-  s.textContent = `
+  injectStyle(STYLE_ID, `
     .ot-ipynb { height:100%; overflow:auto; background:var(--canvas); color:var(--text); }
     .ot-ipynb-doc { max-width:920px; margin:0 auto; padding:24px 28px; }
     .ot-ipynb-doc .nb-notebook { font:15px/1.6 system-ui, sans-serif; }
@@ -34,8 +32,7 @@ function ensureStyles(): void {
     .ot-ipynb-doc a { color:var(--accent); }
     .ot-ipynb-msg { margin:24px auto; color:var(--muted); font:14px system-ui, sans-serif; padding:24px;
       text-align:center; white-space:pre-wrap; max-width:720px; }
-  `;
-  document.head.appendChild(s);
+  `);
 }
 
 let wired = false;

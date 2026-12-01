@@ -11,6 +11,7 @@ import { videoPosterPng } from "./video-poster";
 import { Inspector, type InspectorHost } from "./pptxcraft-inspector";
 import { ShowRunner, type ShowHost, type Surface } from "./pptxcraft-show";
 import { base64, colorMenu, el, icon, iconButton, overflowRow, popupMenu, unbase64, type IconName } from "./pptxcraft-ui";
+import { injectStyle } from "./ui/dom";
 
 // The presentation editor on DeckCraft's engine. The engine (wasm, in a worker) owns the document, the undo history and the
 // pointer tools; this file draws the chrome around it: the slide, its selection handles and caret, the slide strip, the
@@ -22,10 +23,7 @@ const MAX_ZOOM = 8;
 const THUMB_W = 152;
 
 function ensureStyles(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const s = document.createElement("style");
-  s.id = STYLE_ID;
-  s.textContent = `
+  injectStyle(STYLE_ID, `
     .ot-px { height:100%; display:flex; flex-direction:column; background:var(--canvas); color:var(--text); position:relative; outline:none;
       --fontshelf-bg:var(--surface); --fontshelf-fg:var(--text); --fontshelf-border:var(--border); --fontshelf-accent:var(--accent); --fontshelf-accent-fg:var(--accent-fg);
       --fontshelf-hover:var(--surface-hover); --fontshelf-hover-strong:var(--border); --fontshelf-input-bg:var(--canvas); }
@@ -148,8 +146,7 @@ function ensureStyles(): void {
     .ot-pv-clock { font:600 20px ui-monospace, monospace; font-variant-numeric:tabular-nums; }
     .ot-pv-label { color:var(--muted); font-size:12px; margin-bottom:4px; }
     .ot-px-msg { margin:32px auto; max-width:420px; padding:16px; text-align:center; font:14px system-ui, sans-serif; }
-  `;
-  document.head.appendChild(s);
+  `);
 }
 
 function message(e: unknown): string {

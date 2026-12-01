@@ -5,6 +5,7 @@ import type {
   TreeView,
 } from "../core/types";
 import { t } from "../i18n";
+import { injectStyle } from "./ui/dom";
 
 // Tree editor for structured data (JSON/JSON5/YAML). It asks the format for a "tree"
 // view (a parsed value + a stringify fn), renders an editable collapsible tree, and
@@ -21,10 +22,7 @@ export const PAGE = 100;
 export const OPEN_DEPTH = 30;
 
 function ensureStyles(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const s = document.createElement("style");
-  s.id = STYLE_ID;
-  s.textContent = `
+  injectStyle(STYLE_ID, `
     .ot-tree {
       height: 100%; overflow: auto; background: var(--canvas); color: var(--text); padding: 14px 18px;
       font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -67,8 +65,7 @@ function ensureStyles(): void {
     }
     .ot-tree .ot-add:hover { border-color: var(--accent); color: var(--accent); }
     .ot-tree-error { padding: 16px; color: var(--muted); }
-  `;
-  document.head.appendChild(s);
+  `);
 }
 
 const isContainer = (v: unknown): v is Record<string, unknown> =>

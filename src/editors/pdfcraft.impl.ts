@@ -12,7 +12,7 @@ import { openExternal } from "../core/external";
 import { isNative } from "../core/platform";
 import { pictureFromFile, PDF_PICTURES } from "../formats/picture-convert";
 import { t } from "../i18n";
-import { el } from "./ui/dom";
+import { el, injectStyle } from "./ui/dom";
 import { popupMenu, type MenuHandle } from "./ui/menu";
 import { hideToFit } from "./ui/overflow";
 import {
@@ -54,10 +54,7 @@ const MAX_ZOOM = 6;
 const GAP = 12;
 
 function ensureStyles(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const s = document.createElement("style");
-  s.id = STYLE_ID;
-  s.textContent = `
+  injectStyle(STYLE_ID, `
     .ot-pc { position:relative; height:100%; display:flex; flex-direction:column; background:var(--canvas); color:var(--text); }
     .ot-pc-bar, .ot-pc-sub, .ot-pc-bottom { flex:0 0 auto; display:flex; align-items:center; gap:6px; padding:6px 8px; overflow-x:auto;
       border-bottom:1px solid var(--border); background:var(--surface); }
@@ -154,8 +151,7 @@ function ensureStyles(): void {
     .ot-pc-msg button { font:inherit; padding:6px 12px; border-radius:6px; border:1px solid var(--border);
       background:var(--surface); color:var(--text); cursor:pointer; }
     .ot-pc-err { color:#d33; margin-top:8px; }
-  `;
-  document.head.appendChild(s);
+  `);
 }
 
 // Lucide-style outline icons (24 px grid, 2 px stroke), the same look as the app's own toolbar.

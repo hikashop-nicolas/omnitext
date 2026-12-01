@@ -1,6 +1,7 @@
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
 import type { Book, Rendition } from "@intity/epub-js";
 import { t } from "../i18n";
+import { injectStyle } from "./ui/dom";
 
 // Read-only EPUB reader. @intity/epub-js (BSD-2-Clause, lazy-loaded) renders the
 // book paginated inside an iframe; prev/next arrows and the keyboard turn pages.
@@ -12,10 +13,7 @@ type WithEvents = Rendition & { on(event: string, handler: (e: KeyboardEvent) =>
 const STYLE_ID = "omnitext-epub-style";
 
 function ensureStyles(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const s = document.createElement("style");
-  s.id = STYLE_ID;
-  s.textContent = `
+  injectStyle(STYLE_ID, `
     .ot-epub { position: relative; height: 100%; display: flex; flex-direction: column; background: var(--canvas); }
     .ot-epub-page {
       flex: 1; min-height: 0; max-width: 920px; width: calc(100% - 96px); margin: 16px auto;
@@ -31,8 +29,7 @@ function ensureStyles(): void {
     .ot-epub-prev { left: 4px; }
     .ot-epub-next { right: 4px; }
     .ot-epub-status { color: var(--text); padding: 28px 34px; }
-  `;
-  document.head.appendChild(s);
+  `);
 }
 
 class EpubInstance implements EditorInstance {

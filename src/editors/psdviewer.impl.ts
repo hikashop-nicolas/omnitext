@@ -1,5 +1,6 @@
 import Psd from "@webtoon/psd";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
+import { injectStyle } from "./ui/dom";
 
 // Read-only Photoshop viewer built on @webtoon/psd (zero-dependency PSD/PSB parser). It
 // renders the flattened composite to a canvas and lists the layer tree. Parsing +
@@ -8,10 +9,7 @@ import type { EditorInstance, EditorModule, EditorMountContext } from "../core/t
 const STYLE_ID = "omnitext-psd-style";
 
 function ensureStyles(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const s = document.createElement("style");
-  s.id = STYLE_ID;
-  s.textContent = `
+  injectStyle(STYLE_ID, `
     .ot-psd { height:100%; display:flex; overflow:hidden; background:var(--canvas); }
     .ot-psd-view { flex:1 1 auto; overflow:auto; display:flex; align-items:flex-start;
       justify-content:center; padding:16px; }
@@ -29,8 +27,7 @@ function ensureStyles(): void {
     .ot-psd-layer.is-group { font-weight:600; color:var(--muted); }
     .ot-psd-msg { margin:auto; color:var(--muted); font:14px system-ui, sans-serif;
       padding:24px; text-align:center; }
-  `;
-  document.head.appendChild(s);
+  `);
 }
 
 interface Node {
