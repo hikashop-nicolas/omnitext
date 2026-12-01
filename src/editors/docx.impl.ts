@@ -48,7 +48,7 @@ class DocxInstance implements EditorInstance {
         else {
           this.editor = editor;
           this.fullscreen?.attach(editor);
-          takeOverPrinting(editor);
+          takeOverPrinting(editor, this.host);
         }
       })
       .catch((e: unknown) => {

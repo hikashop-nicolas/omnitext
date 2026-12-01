@@ -1,7 +1,7 @@
 import "./app.css";
 import { detectArchiveKind, readArchiveAsync, writeArchiveAsync } from "./core/archive";
 import { gunzipAsync, gzipAsync } from "./core/zip";
-import { binaryFormatFor as binaryFormatForIn, mediaFormatForFile as mediaFormatForIn, routeOpen, streamFormatFor, type OpenDecision } from "./core/route-open";
+import { mediaFormatForFile as mediaFormatForIn, isPlaylistFile, routeOpen, streamFormatFor, traceArchiveFormat, type OpenDecision } from "./core/route-open";
 import { bootDocument } from "./core/boot";
 import { printDocument, printPdfBytes } from "./core/print";
 import { installBundledOcrEngine } from "./ocr-engine";
@@ -39,7 +39,6 @@ import { openingExternal } from "./core/external";
 import { pdfScoreXml } from "./editors/score-pdf";
 import { sheetExportFormatFor } from "./formats/sheet-export";
 import { createEngine, NEW_FORMATS } from "./app/modules";
-import { isTraceArchive } from "traceview";
 import { historyTool } from "./tools/history";
 import { collabTool } from "./tools/collab";
 import { TEXT_FORMAT_TABLE } from "./formats/codemirror-formats";
@@ -265,7 +264,7 @@ function placeViewSwitcher(instance: EditorInstance): void {
 function populateEditorSelect(choices: EditorResolution[], currentId: string): void {
   viewChoices = choices;
   // the PDF editor has no second view worth switching to and needs no status line of its own
-  viewBtn.hidden = choices.length <= 1 || currentId === "pdfcraft" || currentId === "pptxcraft"; // nothing to switch to
+  viewBtn.hidden = choices.length <= 1 || !!engine.editors.byId(currentId)?.manifest.soleView; // nothing to switch to
   viewLabelEl.textContent = editorLabel(currentId);
   refreshStatusBar();
 }
@@ -293,7 +292,7 @@ function updateUI(): void {
   // Encoding pill: only for text documents whose original bytes are re-decodable. Shows
   // the decode plus the file's BOM and line ending; clicking still reopens with an encoding.
   // A score has no use for its text encoding: the pill would keep the status bar up for nothing.
-  encBtnEl.hidden = !session || session.binary || !session.srcBytes || session.editorId === "score";
+  encBtnEl.hidden = !session || session.binary || !session.srcBytes || !!(session.editorId && engine.editors.byId(session.editorId)?.manifest.hidesEncoding);
   if (session && !encBtnEl.hidden) {
     const parts = [session.encoding.label];
     if (session.encoding.bom) parts.push("BOM");
@@ -391,7 +390,7 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
   }
   // An archive of traces opens on one timeline; the archive list stays one switch away.
   if (descriptor?.manifest.nativeEditor === "archive" && !opts.isSwitch && !opts.editorId && (opts.blob || bytes)) {
-    if (await isTraceArchive(opts.blob ?? new Blob([bytes as BlobPart]), opts.filename ?? "")) descriptor = engine.formats.byId("tracearchive") ?? descriptor;
+    descriptor = (await traceArchiveFormat(engine.formats, opts.blob ?? new Blob([bytes as BlobPart]), opts.filename ?? "")) ?? descriptor;
     if (superseded()) return false;
   }
   const formatId = descriptor?.manifest.id ?? null;
@@ -434,8 +433,8 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
     editorModule = await chosen.editor.load();
   } catch (e) {
     console.error("editor load failed", e);
-    const fallback = engine.editors.byId("codemirror");
-    if (!fallback || chosen.editor.manifest.id === "codemirror") throw e;
+    const fallback = engine.editors.byId(engine.fallbackEditorId);
+    if (!fallback || chosen.editor.manifest.id === engine.fallbackEditorId) throw e;
     engine.notificationSink.warn(
       t("notify.editorLoadFailed", { editor: editorLabel(chosen.editor.manifest.id) }),
     );
@@ -580,7 +579,7 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
         const err = parseError ?? e;
         const readFailure = formatId ? { format: formatId, message: String((err as Error)?.message ?? err).slice(0, 300) } : undefined;
         if (binary) return mountDoc({ ...opts, formatId: GENERIC_BINARY, editorId: null, fallbackMount: true, readFailure });
-        return mountDoc({ ...opts, editorId: "codemirror", fallbackMount: true });
+        return mountDoc({ ...opts, editorId: engine.fallbackEditorId, fallbackMount: true });
       }
       return true;
     }
@@ -611,7 +610,7 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
     // the note only costs a row of the picture. Say it for the formats that do look
     // editable (slides, ebooks, RTF, raw photos), where the missing Save needs a reason.
     : session.readOnly ? (/^(audio|video|image)\//.test(session.mime ?? "") ? "" : t("status.readOnly"))
-    : chosen.editor.manifest.id === "pdfcraft" || chosen.editor.manifest.id === "pptxcraft" || chosen.editor.manifest.id === "score" ? ""
+    : chosen.editor.manifest.quietStatus ? ""
     : t("status.ready", { where }),
   );
   return true;
@@ -671,7 +670,6 @@ function scheduleAutosave(): void {
 
 // --- open / save -------------------------------------------------------------
 
-const binaryFormatFor = (filename: string): FormatDescriptor | null => binaryFormatForIn(engine.formats, filename);
 const mediaFormatForFile = (name: string, mime?: string): string | null => mediaFormatForIn(engine.formats, name, mime);
 
 // Open a File from disk. Archives and media stream from the Blob (listed / played on demand
@@ -846,7 +844,7 @@ interface Picked {
 async function openSelection(picked: Picked[], scheme: string): Promise<Picked | null> {
   const [only] = picked;
   if (!only) return null;
-  const isPlaylist = (f: File): boolean => binaryFormatFor(f.name)?.manifest.id === "playlist";
+  const isPlaylist = (f: File): boolean => isPlaylistFile(engine.formats, f.name);
   const playlist = picked.find((p) => isPlaylist(p.file));
   const media = picked
     .filter((p) => !isPlaylist(p.file) && mediaFormatForFile(p.file.name, p.file.type) !== null)
@@ -877,8 +875,7 @@ async function openNativeSelection(docs: NativeDoc[]): Promise<void> {
     await openPicked(await stageDocumentNative(only.uri));
     return;
   }
-  const lower = (d: NativeDoc): string => d.name.toLowerCase();
-  const isPlaylist = (d: NativeDoc): boolean => binaryFormatFor(d.name)?.manifest.id === "playlist" || /\.(m3u8?|pls|xspf)$/.test(lower(d));
+  const isPlaylist = (d: NativeDoc): boolean => isPlaylistFile(engine.formats, d.name);
   const media = docs
     .filter((d) => !isPlaylist(d) && mediaFormatForFile(d.name, d.mime) !== null)
     .sort((a, b) => naturalCompare(a.name, b.name));
@@ -1067,16 +1064,6 @@ const i18nReady = initI18n();
       return false;
     }
   })();
-});
-
-// An editor produced a derived document (e.g. sheetedit's CSV-to-XLSX conversion):
-// open it as a new unsaved document, with the usual dirty guard.
-window.addEventListener("omnitext:open-bytes", async (e) => {
-  const { name, bytes, mime } = (e as CustomEvent<{ name: string; bytes: Uint8Array; mime?: string }>).detail ?? {};
-  if (!name || !bytes) return;
-  if (!confirmDiscard()) return;
-  const copy = bytes.slice();
-  await openBuffer(copy.buffer as ArrayBuffer, name, "upload", null, mime);
 });
 
 /**
@@ -1646,7 +1633,7 @@ async function createNew(
   const blankEditor =
     descriptor?.manifest.blankInDefaultEditor && descriptor.manifest.defaultEditor
       ? descriptor.manifest.defaultEditor
-      : "codemirror";
+      : engine.fallbackEditorId;
   void mountDoc({
     text: "",
     filename: null,
@@ -2034,7 +2021,6 @@ printBtn.addEventListener("click", printDoc);
 // An editor whose own print button cannot work on this platform routes it here instead
 // (richdoc in the app: its print opens a window and calls window.print(), which a WebView
 // does not implement). One print path, whichever button was pressed.
-window.addEventListener("omnitext:print", () => printDoc());
 backBtn.addEventListener("click", () => void goBack());
 $("btn-close").addEventListener("click", () => void closeDocument());
 // --- encoding pill: shows the decode in use; click re-decodes the original bytes ----
@@ -2380,14 +2366,6 @@ dirtyEl.addEventListener("click", showDirtyTip);
 dirtyEl.addEventListener("focus", showDirtyTip);
 dirtyEl.addEventListener("blur", hideDirtyTip);
 
-// A queue plays one file after another inside one document: the title is the one playing.
-window.addEventListener("omnitext:media-track", (e) => {
-  const title = (e as CustomEvent<{ title?: string }>).detail?.title;
-  if (!title || !session) return;
-  session.filename = title;
-  updateUI();
-});
-
 window.addEventListener("beforeunload", (e) => {
   if (session?.dirty && !openingExternal()) {
     e.preventDefault();
@@ -2536,6 +2514,19 @@ const workspace: Workspace = {
       const opened = await openBuffer(buf, name, "archive", null, mime);
       if (opened && archive && session) session.archive = archive;
     })();
+  },
+  // An editor produced a derived document (e.g. sheetedit's CSV-to-XLSX conversion).
+  openDerived(name, bytes, mime) {
+    if (!name || !bytes || !confirmDiscard()) return;
+    const copy = bytes.slice();
+    void openBuffer(copy.buffer as ArrayBuffer, name, "upload", null, mime);
+  },
+  print: () => printDoc(),
+  // A queue plays one file after another inside one document: the title is the one playing.
+  setTitle(title) {
+    if (!title || !session) return;
+    session.filename = title;
+    updateUI();
   },
   exportFile(name, bytes) {
     // Save/share an in-memory file (e.g. extract one archive entry).

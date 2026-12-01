@@ -61,6 +61,11 @@ export class OmnitextEngine {
 
   constructor(private readonly config: EngineConfig) {}
 
+  /** The universal text editor every document can fall back to. */
+  get fallbackEditorId(): string {
+    return this.config.fallbackEditorId;
+  }
+
   registerFormat(format: FormatDescriptor): Disposable {
     return this.formats.register(format);
   }

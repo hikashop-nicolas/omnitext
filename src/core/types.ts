@@ -159,6 +159,12 @@ export interface EditorManifest {
   readOnly?: boolean;
   /** Nothing here belongs on paper (subtitles, media): the app hides Print. */
   unprintable?: boolean;
+  /** The editor shows the whole document its own way: the app offers no view switch from it. */
+  soleView?: boolean;
+  /** The editor has its own bars: the app writes no "ready" line in the status bar for it. */
+  quietStatus?: boolean;
+  /** A text encoding means nothing to the reader here: the app hides the encoding pill. */
+  hidesEncoding?: boolean;
 }
 
 export interface EditorMountContext {
@@ -521,8 +527,15 @@ export interface Workspace {
    *  archivePath is set, the new document is an entry of the current archive at that path,
    *  so saving it writes back into the archive and a back button returns to it. */
   openFile?(name: string, bytes: Uint8Array, mime?: string, archivePath?: string): void;
+  /** Open a document an editor derived from the active one (e.g. a CSV converted to XLSX) as a
+   *  new unsaved document, after the usual unsaved-changes check. */
+  openDerived?(name: string, bytes: Uint8Array, mime?: string): void;
   /** Save/share in-memory bytes as a file (native share sheet, else browser download). */
   exportFile?(name: string, bytes: Uint8Array): void;
+  /** Print the active document the app's way (a print frame, or Android's printer service). */
+  print?(): void;
+  /** Show another title for the active document, e.g. the file a playing queue is on. */
+  setTitle?(title: string): void;
   /** Reopen the active binary document in the text editor: the escape hatch for a file the
    *  binary sniff called binary but a reader can see is text. */
   openActiveAsText?(): void;

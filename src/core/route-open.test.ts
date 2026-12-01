@@ -4,7 +4,7 @@ import { gzipSync, strToU8, zipSync } from "fflate";
 import { createEngine } from "../app/modules";
 import { TEXT_DECODE_MAX_BYTES } from "./encoding";
 import { GENERIC_ARCHIVE, GENERIC_BINARY, GENERIC_IMAGE, GENERIC_MEDIA } from "./generic-formats";
-import { routeOpen, streamFormatFor, type OpenDecision } from "./route-open";
+import { isPlaylistFile, routeOpen, streamFormatFor, type OpenDecision } from "./route-open";
 
 // The routing table against the formats the app really registers, in its order.
 const formats = createEngine().formats;
@@ -133,4 +133,9 @@ describe("streamFormatFor", () => {
 it("zip bytes behind a .bin name sniff as their office format", () => {
   const docx = zipSync({ "[Content_Types].xml": strToU8('<Override ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'), "word/document.xml": strToU8("<w:document/>") });
   expect(binaryId(route(docx, "file.bin"))).toBe("docx");
+});
+
+it("tells a playlist file from the media it names", () => {
+  for (const name of ["mix.m3u", "Mix.M3U8", "a.pls", "a.xspf"]) expect(isPlaylistFile(formats, name)).toBe(true);
+  for (const name of ["song.mp3", "clip.mp4", "notes.txt"]) expect(isPlaylistFile(formats, name)).toBe(false);
 });

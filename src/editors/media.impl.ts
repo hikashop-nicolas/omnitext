@@ -5,14 +5,12 @@ import {
   type MediaPlayerHandle,
   type QueueEntry,
 } from "mediaplay";
-import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
+import type { EditorInstance, EditorModule, EditorMountContext, HostAPI } from "../core/types";
 import { getLocale } from "../i18n";
 import { requestRemoteMedia } from "../remote-consent";
 import { setActiveQueue, takeHandedOverFiles, type HandedFile } from "../core/media-handoff";
 import { activeQueueOf, entriesFromFiles, pickFolderFiles, playlistKind, queueFromPlaylistFile, sortMedia } from "../core/media-queue";
 
-/** Told to the app when another file of a queue starts, so the title follows what is playing. */
-export const TRACK_EVENT = "omnitext:media-track";
 
 // Thin adapter wrapping the standalone mediaplay library (a read-only audio/video
 // player: plays the bytes directly, remuxes in memory when the browser can't, and
@@ -24,6 +22,7 @@ export const TRACK_EVENT = "omnitext:media-track";
 // A selection of files, a folder, or a playlist file becomes a queue: the app opens the first
 // file as the document and hands the rest over (core/media-queue.ts); mediaplay does the rest.
 class MediaInstance implements EditorInstance {
+  constructor(private readonly host: HostAPI) {}
   private handle: MediaPlayerHandle | null = null;
   private bytes: Uint8Array | null = null;
   private container: HTMLElement | null = null;
@@ -65,7 +64,7 @@ class MediaInstance implements EditorInstance {
     const hosts = (): string[] => [...new Set(entries.filter((e) => e.unavailable === "remote").map((e) => hostOf(e.source ?? "")))];
     const player = createMediaPlayer(this.container!, entries, {
       startIndex,
-      onTrackChange: (_i, entry) => window.dispatchEvent(new CustomEvent(TRACK_EVENT, { detail: { title: entry.title } })),
+      onTrackChange: (_i, entry) => this.host.workspace.setTitle?.(entry.title), // the title follows what is playing
       allowRemote: () => requestRemoteMedia(hosts()),
       onChooseFolder,
     });
@@ -134,5 +133,5 @@ function hostOf(url: string): string {
 }
 
 export const mediaEditor: EditorModule = {
-  create: () => new MediaInstance(),
+  create: (host) => new MediaInstance(host),
 };

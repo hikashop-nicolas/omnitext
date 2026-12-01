@@ -12,6 +12,7 @@ import type {
   EditorInstance,
   EditorModule,
   EditorMountContext,
+  HostAPI,
 } from "../core/types";
 import {
   changedCells,
@@ -58,6 +59,7 @@ const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.s
 // Binary workbooks flow through bytes; csv/tsv documents flow through the app's text
 // pipeline (encoding menu, history, .gz) via sheetedit's synchronous getText().
 class SheetInstance implements EditorInstance {
+  constructor(private readonly host: HostAPI) {}
   private editor: SheetEditor | null = null;
   private bytes: Uint8Array = new Uint8Array();
   private text = "";
@@ -170,13 +172,7 @@ class SheetInstance implements EditorInstance {
       },
       formatHint: ctx.binary || this.textExport ? undefined : isTsv ? "tsv" : "csv",
       fileName: ctx.filename,
-      onConvert: (bytes, name) => {
-        window.dispatchEvent(
-          new CustomEvent("omnitext:open-bytes", {
-            detail: { name, bytes, mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
-          }),
-        );
-      },
+      onConvert: (bytes, name) => this.host.workspace.openDerived?.(name, bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
     })
       .then((editor) => {
         if (this.disposed) editor.destroy(); // disposed while inflating: don't leak the editor
@@ -184,7 +180,7 @@ class SheetInstance implements EditorInstance {
           this.editor = editor;
           this.fullscreen?.attach(editor);
           // On this platform the editor's own print cannot reach a printer; route it here.
-          if (isNative()) editor.setPrintHandler(() => window.dispatchEvent(new CustomEvent("omnitext:print")));
+          if (isNative()) editor.setPrintHandler(() => this.host.workspace.print?.());
         }
       })
       .catch((e: unknown) => {
@@ -545,5 +541,5 @@ function rememberedPassword(bytes: Uint8Array): string | null {
 }
 
 export const sheetEditor: EditorModule = {
-  create: () => new SheetInstance(),
+  create: (host) => new SheetInstance(host),
 };

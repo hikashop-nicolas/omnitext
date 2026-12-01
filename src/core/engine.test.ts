@@ -21,6 +21,10 @@ function fakeEditor(id: string, views: string[]): EditorDescriptor {
 }
 
 describe("engine wiring", () => {
+  it("names its fallback editor", () => {
+    expect(new OmnitextEngine({ fallbackEditorId: "text" }).fallbackEditorId).toBe("text");
+  });
+
   it("detects by extension with a strong prior", () => {
     const e = new OmnitextEngine({ fallbackEditorId: "text" });
     e.registerFormat(csvFormat);

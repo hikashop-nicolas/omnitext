@@ -1,4 +1,5 @@
 // How a file opens: a pure decision from its name, OS type and bytes. The shell executes it.
+import { isTraceArchive } from "traceview";
 import { contentFormatFor } from "./sniff";
 import { exceedsTextDecodeLimit, hasUtf16Bom, looksBinary, looksUtf16 } from "./encoding";
 import { GENERIC_ARCHIVE, GENERIC_BINARY, GENERIC_IMAGE, GENERIC_MEDIA } from "./generic-formats";
@@ -53,6 +54,16 @@ export function mediaFormatForFile(formats: FormatRegistryReadonly, name: string
 /** The format a file on disk streams from its Blob (archives, media), or null to read its bytes. */
 export function streamFormatFor(formats: FormatRegistryReadonly, name: string, mime?: string): string | null {
   return archiveFormatForFile(formats, name, mime) ?? mediaFormatForFile(formats, name, mime);
+}
+
+/** A playlist file names other media to play rather than being one. */
+export function isPlaylistFile(formats: FormatRegistryReadonly, name: string): boolean {
+  return binaryFormatFor(formats, name)?.manifest.id === "playlist" || /\.(m3u8?|pls|xspf)$/i.test(name);
+}
+
+/** An archive of traces opens on one timeline: the trace archive format for it, else null. */
+export async function traceArchiveFormat(formats: FormatRegistryReadonly, source: Blob, name: string): Promise<FormatDescriptor | null> {
+  return (await isTraceArchive(source, name)) ? (formats.byId("tracearchive") ?? null) : null;
 }
 
 const isPdf = (b: Uint8Array): boolean => b.length >= 5 && String.fromCharCode(...b.subarray(0, 5)) === "%PDF-";

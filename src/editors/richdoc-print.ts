@@ -1,4 +1,5 @@
 import { isNative } from "../core/platform";
+import type { HostAPI } from "../core/types";
 
 /** The subset of a richdoc editor this needs; the three adapters pass different types. */
 interface Printable {
@@ -32,7 +33,7 @@ export function richdocPrintable(editor: Printable | null): HTMLElement | null {
  * opened a window and printed nothing. There it goes through the host instead, which
  * prints through Android's printer.
  */
-export function takeOverPrinting(editor: Printable): void {
+export function takeOverPrinting(editor: Printable, host: HostAPI): void {
   if (!isNative()) return;
-  editor.setPrintHandler(() => window.dispatchEvent(new CustomEvent("omnitext:print")));
+  editor.setPrintHandler(() => host.workspace.print?.());
 }

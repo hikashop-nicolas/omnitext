@@ -3089,7 +3089,7 @@ class PdfCraftInstance implements EditorInstance {
 
   /** Prints the document the way the app does (a frame in the browser, the printer service on Android). */
   private printDocument(): void {
-    window.dispatchEvent(new Event("omnitext:print"));
+    this.host.workspace.print?.();
   }
 
   /** Sends the form's values to a web address, after the person has seen where they go. */
