@@ -55,7 +55,7 @@ import { applyDom, getLocale, initI18n, t } from "./i18n";
 import { initInstall } from "./install";
 import { activeQueue, handOverFiles, naturalCompare, pickFolderFiles, relativePath } from "./core/media-handoff";
 import { dropHandles, readDropped } from "./core/dropped";
-import { saveFile as saveFileAs } from "./core/save-file";
+import { downloadBytes, saveFile as saveFileAs } from "./core/save-file";
 import { getSettings } from "./settings";
 import type {
   EditorInstance,
@@ -1149,15 +1149,6 @@ function confirmLossySave(): boolean {
   return true;
 }
 
-function downloadBytes(bytes: Uint8Array, name: string): void {
-  const blob = new Blob([bytes as BlobPart], { type: "application/octet-stream" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-  URL.revokeObjectURL(url);
-}
 
 // Saving an archive entry rebuilds the archive with the edited entry and writes the whole
 // archive back (in place via the handle on the web, else share/download).
