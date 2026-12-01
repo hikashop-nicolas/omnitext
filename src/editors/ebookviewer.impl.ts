@@ -238,7 +238,23 @@ class EbookInstance implements EditorInstance {
     // Keys pressed inside a page's iframe never reach the wrapper.
     view.addEventListener("load", (e) => {
       const doc = (e as CustomEvent<{ doc?: Document }>).detail?.doc;
-      doc?.addEventListener("keydown", onKey);
+      if (!doc) return;
+      doc.addEventListener("keydown", onKey);
+      // foliate pages vertical (Japanese) books with an up/down swipe; a sideways swipe,
+      // as in other readers, turns the page too.
+      if (!doc.defaultView?.getComputedStyle(doc.documentElement).writingMode.startsWith("vertical")) return;
+      let start: { x: number; y: number } | null = null;
+      doc.addEventListener("touchstart", (t) => {
+        const p = t.touches.length === 1 ? t.touches[0] : null;
+        start = p ? { x: p.screenX, y: p.screenY } : null;
+      }, { passive: true });
+      doc.addEventListener("touchend", (t) => {
+        const p = t.changedTouches[0];
+        if (!start || !p) return;
+        const dx = p.screenX - start.x, dy = p.screenY - start.y;
+        start = null;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) void (dx > 0 ? view.goLeft() : view.goRight());
+      });
     });
     // In-book links stay in the reader; external ones open in the browser (foliate's default).
 
