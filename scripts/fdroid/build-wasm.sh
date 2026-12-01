@@ -479,12 +479,22 @@ rust_use() { # [version]
 }
 
 # The PDF engine: PdfCraft (Rust) as wasm through craftbridge, at the commit in craftbridge.rev. It
-# needs rustc 1.96 or newer, for the workspace manifests of its git dependencies. wasm-opt is left
-# out (Debian's binaryen is too old for the engine's reference types), so the wasm is a few MB larger.
+# needs rustc 1.96 or newer; 1.99.1 is what craftbridge's rust-toolchain.toml pins for every other
+# build, so keep rust_use's default in step with it. wasm-opt is binaryen 133 as in CI (Debian's is
+# too old for the engine's reference types), so this engine matches the web and Play one.
 build_pdfengine() {
   echo "PDF engine"
   rust_use
-  INSTALL_WASM_BINDGEN=1 SKIP_WASM_OPT=1 sh "$ROOT/scripts/build-craftbridge.sh"
+  binaryen_use
+  PATH="$binaryen/bin:$PATH" INSTALL_WASM_BINDGEN=1 sh "$ROOT/scripts/build-craftbridge.sh"
+}
+
+# binaryen's release build, checksum pinned: Debian's 120 is older than what the engines need.
+BINARYEN_VERSION="133"
+BINARYEN_SHA256="2dc9c7813f5375db93d96ead4b78222fcc3e2677bbb832297af4797782a37489"
+binaryen_use() {
+  binaryen="$WORK/binaryen-version_$BINARYEN_VERSION"
+  [ -x "$binaryen/bin/wasm-opt" ] || tar xzf "$(fetch "https://github.com/WebAssembly/binaryen/releases/download/version_$BINARYEN_VERSION/binaryen-version_$BINARYEN_VERSION-x86_64-linux.tar.gz" "$BINARYEN_SHA256")" -C "$WORK"
 }
 
 # scoredit's MP3 encoder: rusty_mp3 (Apache-2.0) behind scoredit's C ABI in wasm/mp3, at the scoredit
@@ -493,14 +503,11 @@ build_pdfengine() {
 # shipped binary was made with: Debian's binaryen 120 drops two target features 1.100 emits, and
 # optimises differently. The binary is base64 in dist/vendor/mp3-wasm.js (and its .d.ts).
 MP3_RUST="1.100.0"
-BINARYEN_VERSION="133"
-BINARYEN_SHA256="2dc9c7813f5375db93d96ead4b78222fcc3e2677bbb832297af4797782a37489"
 build_mp3() {
   c="$(node -p "require('./package-lock.json').packages['node_modules/scoredit'].resolved.split('#')[1]")"
   echo "scoredit MP3 encoder at $c"
   rust_use "$MP3_RUST"
-  binaryen="$WORK/binaryen-version_$BINARYEN_VERSION"
-  [ -x "$binaryen/bin/wasm-opt" ] || tar xzf "$(fetch "https://github.com/WebAssembly/binaryen/releases/download/version_$BINARYEN_VERSION/binaryen-version_$BINARYEN_VERSION-x86_64-linux.tar.gz" "$BINARYEN_SHA256")" -C "$WORK"
+  binaryen_use
   src="$WORK/scoredit"
   if [ "$(git -C "$src" rev-parse HEAD 2>/dev/null)" != "$c" ]; then
     rm -rf "$src" && mkdir -p "$src"
