@@ -1,5 +1,6 @@
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
 import { injectStyle } from "./ui/dom";
+import { t } from "../i18n";
 
 // Read-only email viewer for .eml (postal-mime) and Outlook .msg (@kenjiuno/msgreader).
 // Both parsers run in the browser. The HTML body is rendered inside a sandboxed iframe
@@ -108,7 +109,7 @@ class EmailInstance implements EditorInstance {
     this.root = root;
     const msg = document.createElement("div");
     msg.className = "ot-email-msg";
-    msg.textContent = "Loading…";
+    msg.textContent = t("viewers.loading");
     root.appendChild(msg);
     void this.render(root, ctx.bytes ?? new Uint8Array(), ctx.filename ?? "");
   }
@@ -125,10 +126,10 @@ class EmailInstance implements EditorInstance {
       subj.textContent = email.subject;
       head.appendChild(subj);
       const rows: [string, string][] = [
-        ["From", email.from],
-        ["To", email.to.join(", ")],
-        ["Cc", email.cc.join(", ")],
-        ["Date", email.date],
+        [t("viewers.email.from"), email.from],
+        [t("viewers.email.to"), email.to.join(", ")],
+        [t("viewers.email.cc"), email.cc.join(", ")],
+        [t("viewers.date"), email.date],
       ];
       for (const [label, value] of rows) {
         if (!value) continue;
@@ -180,7 +181,7 @@ class EmailInstance implements EditorInstance {
       root.textContent = "";
       const m = document.createElement("div");
       m.className = "ot-email-msg";
-      m.textContent = "This message could not be displayed:\n" + ((e as Error)?.message ?? String(e));
+      m.textContent = t("viewers.email.failed", { message: ((e as Error)?.message ?? String(e)) });
       root.appendChild(m);
     }
   }

@@ -4,6 +4,7 @@ import * as THREE from "three";
 import textFontUrl from "pdfjs-dist/standard_fonts/LiberationSans-Regular.ttf?url";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
 import { injectStyle } from "./ui/dom";
+import { t } from "../i18n";
 
 // Read-only 2D CAD viewer for DXF and DWG drawings, built on cadview (a fork of dxf-viewer,
 // a WebGL renderer tuned for large real-world files, with DWG reading added). It renders
@@ -274,7 +275,7 @@ function buildAreaSelector(
   const button = document.createElement("button");
   button.type = "button";
   button.className = "ot-dxf-areabtn";
-  button.title = "Mark an area to print";
+  button.title = t("viewers.dxf.markArea");
   button.setAttribute("aria-pressed", "false");
   // A dashed frame with a solid corner: the marquee this draws, not a printer, because the
   // button marks the area rather than printing it.
@@ -402,7 +403,7 @@ class DxfInstance implements EditorInstance {
     this.root = root;
     const msg = document.createElement("div");
     msg.className = "ot-dxf-msg";
-    msg.textContent = "Loading…";
+    msg.textContent = t("viewers.loading");
     root.appendChild(msg);
     void this.render(root, ctx.bytes ?? new Uint8Array());
   }
@@ -461,14 +462,14 @@ class DxfInstance implements EditorInstance {
       // it did not render.
       const missing = Object.entries(unsupported);
       const left = missing.length
-        ? ` · ${missing.reduce((n, [, c]) => n + c, 0)} not drawn (${missing.map(([t]) => t.toLowerCase()).join(", ")})`
+        ? ` · ${t("viewers.dxf.notDrawn", { n: missing.reduce((n, [, c]) => n + c, 0), kinds: missing.map(([k]) => k.toLowerCase()).join(", ") })}`
         : "";
       // A linked picture is not a gap in this viewer: the drawing names a file that is not
       // in it, and no browser can go and get it. Said differently so it is not read as one.
       const linked = missingLinks.length
-        ? ` · ${missingLinks.length} linked image${missingLinks.length === 1 ? "" : "s"} not in the file`
+        ? ` · ${t("viewers.dxf.linked", { n: missingLinks.length })}`
         : "";
-      bar.textContent = `${dwg ? "DWG" : "DXF"} · ${layers.length} layer${layers.length === 1 ? "" : "s"} · scroll to zoom, drag to pan${left}${linked}`;
+      bar.textContent = `${dwg ? "DWG" : "DXF"} · ${t("viewers.dxf.layers", { n: layers.length })} · ${t("viewers.dxf.hint")}${left}${linked}`;
       root.appendChild(bar);
 
       const panel = buildLayerPanel(viewer as never);
@@ -479,7 +480,7 @@ class DxfInstance implements EditorInstance {
       const marked = document.createElement("div");
       marked.className = "ot-dxf-marked";
       marked.hidden = true;
-      marked.textContent = "Print will cover the marked area";
+      marked.textContent = t("viewers.dxf.printMarked");
 
       const selector = buildAreaSelector(root, (area) => {
         this.area = area;
@@ -494,7 +495,7 @@ class DxfInstance implements EditorInstance {
       root.textContent = "";
       const m = document.createElement("div");
       m.className = "ot-dxf-msg";
-      m.textContent = "This DXF could not be displayed:\n" + ((e as Error)?.message ?? String(e));
+      m.textContent = t("viewers.dxf.failed", { message: ((e as Error)?.message ?? String(e)) });
       root.appendChild(m);
     }
   }
@@ -581,7 +582,7 @@ class DxfInstance implements EditorInstance {
 
     const img = document.createElement("img");
     img.src = out.toDataURL("image/png");
-    img.alt = "The drawing";
+    img.alt = t("viewers.dxf.drawing");
     return img;
   }
 

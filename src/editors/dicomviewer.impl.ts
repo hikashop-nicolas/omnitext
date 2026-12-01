@@ -1,6 +1,7 @@
 import dicomParser from "dicom-parser";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
 import { injectStyle } from "./ui/dom";
+import { t } from "../i18n";
 
 // Read-only DICOM (.dcm) viewer built on dicom-parser. It renders uncompressed monochrome
 // (with window/level) and RGB images to a canvas and lists key metadata. Compressed
@@ -55,15 +56,15 @@ class DicomInstance implements EditorInstance {
         m.className = "ot-dicom-msg";
         const ts = ds.string("x00020010") || "";
         m.textContent = UNCOMPRESSED.has(ts)
-          ? "This image's pixel format isn't supported yet."
-          : "This DICOM uses a compressed transfer syntax that needs an extra codec.\nMetadata is shown on the right.";
+          ? t("viewers.dicom.pixelFormat")
+          : t("viewers.dicom.compressed");
         view.appendChild(m);
       }
       root.append(view, this.renderMeta(ds));
     } catch (e) {
       const m = document.createElement("div");
       m.className = "ot-dicom-msg";
-      m.textContent = "This DICOM file could not be read:\n" + ((e as Error)?.message ?? String(e));
+      m.textContent = t("viewers.dicom.failed", { message: ((e as Error)?.message ?? String(e)) });
       root.appendChild(m);
     }
   }
@@ -160,18 +161,18 @@ class DicomInstance implements EditorInstance {
     const cols = ds.uint16("x00280011");
     const frames = ds.intString("x00280008");
     const fields: [string, string][] = [
-      ["Modality", ds.string("x00080060") || ""],
-      ["Study", ds.string("x00081030") || ""],
-      ["Series", ds.string("x0008103e") || ""],
-      ["Body part", ds.string("x00180015") || ""],
-      ["Patient", ds.string("x00100010") || ""],
-      ["Patient ID", ds.string("x00100020") || ""],
-      ["Date", ds.string("x00080020") || ""],
-      ["Dimensions", rows && cols ? `${cols} × ${rows}${frames && frames > 1 ? ` × ${frames}` : ""}` : ""],
-      ["Manufacturer", ds.string("x00080070") || ""],
+      [t("viewers.dicom.modality"), ds.string("x00080060") || ""],
+      [t("viewers.dicom.study"), ds.string("x00081030") || ""],
+      [t("viewers.dicom.series"), ds.string("x0008103e") || ""],
+      [t("viewers.dicom.bodyPart"), ds.string("x00180015") || ""],
+      [t("viewers.dicom.patient"), ds.string("x00100010") || ""],
+      [t("viewers.dicom.patientId"), ds.string("x00100020") || ""],
+      [t("viewers.date"), ds.string("x00080020") || ""],
+      [t("viewers.dimensions"), rows && cols ? `${cols} × ${rows}${frames && frames > 1 ? ` × ${frames}` : ""}` : ""],
+      [t("viewers.manufacturer"), ds.string("x00080070") || ""],
     ];
     const h = document.createElement("h3");
-    h.textContent = "DICOM tags";
+    h.textContent = t("viewers.dicom.tags");
     side.appendChild(h);
     const dl = document.createElement("dl");
     dl.className = "ot-dicom-meta";

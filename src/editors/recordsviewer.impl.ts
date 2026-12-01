@@ -1,6 +1,7 @@
 import { tableFromIPC } from "apache-arrow";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
 import { injectStyle } from "./ui/dom";
+import { t } from "../i18n";
 
 // Read-only viewer for Apache Arrow IPC / Feather files (apache-arrow): renders the first
 // rows into a grid with column names and types. Read entirely in-browser.
@@ -69,7 +70,7 @@ class RecordsInstance implements EditorInstance {
     this.root = root;
     const msg = document.createElement("div");
     msg.className = "ot-records-msg";
-    msg.textContent = "Loading…";
+    msg.textContent = t("viewers.loading");
     root.appendChild(msg);
     void this.render(root, ctx.bytes ?? new Uint8Array());
   }
@@ -125,7 +126,7 @@ class RecordsInstance implements EditorInstance {
       root.textContent = "";
       const m = document.createElement("div");
       m.className = "ot-records-msg";
-      m.textContent = "This file could not be read:\n" + ((e as Error)?.message ?? String(e));
+      m.textContent = t("viewers.readFailed", { message: ((e as Error)?.message ?? String(e)) });
       root.appendChild(m);
     }
   }

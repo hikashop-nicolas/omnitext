@@ -1,6 +1,7 @@
 import ICAL from "ical.js";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
 import { injectStyle } from "./ui/dom";
+import { t } from "../i18n";
 
 // Read-only viewer for iCalendar (.ics) events and vCard (.vcf) contacts, parsed with
 // ical.js. It lays out each event or contact as a card. Editing stays available by
@@ -47,14 +48,14 @@ function eventCards(comp: ICAL.Component): Card[] {
     const ev = new ICAL.Event(ve);
     const when = [fmtTime(ev.startDate), fmtTime(ev.endDate)].filter(Boolean).join(" → ");
     const rows: [string, string][] = [];
-    if (when) rows.push(["When", when]);
+    if (when) rows.push([t("viewers.pim.when"), when]);
     const loc = ve.getFirstPropertyValue("location");
-    if (loc) rows.push(["Where", String(loc)]);
-    if (ev.organizer) rows.push(["Organizer", String(ev.organizer).replace(/^mailto:/i, "")]);
+    if (loc) rows.push([t("viewers.pim.where"), String(loc)]);
+    if (ev.organizer) rows.push([t("viewers.pim.organizer"), String(ev.organizer).replace(/^mailto:/i, "")]);
     const attendees = ev.attendees?.map((a) => String(a.getFirstValue()).replace(/^mailto:/i, "")) ?? [];
-    if (attendees.length) rows.push(["Attendees", attendees.join(", ")]);
+    if (attendees.length) rows.push([t("viewers.pim.attendees"), attendees.join(", ")]);
     const desc = ve.getFirstPropertyValue("description");
-    if (desc) rows.push(["Notes", String(desc)]);
+    if (desc) rows.push([t("viewers.pim.notes"), String(desc)]);
     return { title: ev.summary || "(untitled event)", rows };
   });
 }
@@ -69,17 +70,17 @@ function contactCard(comp: ICAL.Component): Card {
   const rows: [string, string][] = [];
   const org = comp.getFirstPropertyValue("org");
   const orgStr = Array.isArray(org) ? org.filter(Boolean).join(", ") : org ? String(org) : "";
-  if (orgStr || val("title")) rows.push(["Role", [val("title"), orgStr].filter(Boolean).join(" · ")]);
+  if (orgStr || val("title")) rows.push([t("viewers.pim.role"), [val("title"), orgStr].filter(Boolean).join(" · ")]);
   const emails = all("email");
-  if (emails.length) rows.push(["Email", emails.join(", ")]);
+  if (emails.length) rows.push([t("viewers.pim.email"), emails.join(", ")]);
   const tels = all("tel");
-  if (tels.length) rows.push(["Phone", tels.join(", ")]);
+  if (tels.length) rows.push([t("viewers.pim.phone"), tels.join(", ")]);
   for (const adr of comp.getAllProperties("adr")) {
     const parts = adr.getFirstValue();
     const str = Array.isArray(parts) ? parts.filter(Boolean).join(", ") : String(parts);
-    if (str) rows.push(["Address", str]);
+    if (str) rows.push([t("viewers.pim.address"), str]);
   }
-  if (val("note")) rows.push(["Note", val("note")]);
+  if (val("note")) rows.push([t("viewers.pim.note"), val("note")]);
   if (val("url")) rows.push(["URL", val("url")]);
   return { title: val("fn") || val("n") || "(unnamed contact)", rows };
 }
@@ -100,10 +101,10 @@ class PimInstance implements EditorInstance {
       for (const comp of comps) {
         if (comp.name === "vcalendar") {
           cards.push(...eventCards(comp));
-          heading = "Calendar";
+          heading = t("viewers.pim.calendar");
         } else if (comp.name === "vcard") {
           cards.push(contactCard(comp));
-          heading = "Contacts";
+          heading = t("viewers.pim.contacts");
         }
       }
       const list = document.createElement("div");
@@ -117,7 +118,7 @@ class PimInstance implements EditorInstance {
       if (!cards.length) {
         const m = document.createElement("div");
         m.className = "ot-pim-msg";
-        m.textContent = "No events or contacts found. Switch to the text editor to view the source.";
+        m.textContent = t("viewers.pim.empty");
         list.appendChild(m);
       }
       for (const card of cards) list.appendChild(renderCard(card));
@@ -125,7 +126,7 @@ class PimInstance implements EditorInstance {
     } catch (e) {
       const m = document.createElement("div");
       m.className = "ot-pim-msg";
-      m.textContent = "This file could not be displayed:\n" + ((e as Error)?.message ?? String(e));
+      m.textContent = t("viewers.showFailed", { message: ((e as Error)?.message ?? String(e)) });
       root.appendChild(m);
     }
   }

@@ -4,6 +4,7 @@ import type {
   EditorMountContext,
 } from "../core/types";
 import { injectStyle } from "./ui/dom";
+import { t } from "../i18n";
 
 // Read-only RTF viewer. Renders the document with rtf.js (MIT, lazy-loaded) into a styled,
 // scrollable container. RTF cannot carry scripts, so rtf.js's generated DOM is rendered inline
@@ -33,7 +34,7 @@ class RtfInstance implements EditorInstance {
     wrap.className = "ot-rtf";
     const doc = document.createElement("div");
     doc.className = "ot-rtf-doc";
-    doc.textContent = "Rendering…";
+    doc.textContent = t("viewer.rendering");
     wrap.appendChild(doc);
     container.appendChild(wrap);
     this.wrap = wrap;
@@ -43,7 +44,7 @@ class RtfInstance implements EditorInstance {
   private async renderInto(target: HTMLElement, bytes: Uint8Array | null): Promise<void> {
     if (!bytes || bytes.length === 0) {
       target.className = "ot-rtf-status";
-      target.textContent = "No RTF content.";
+      target.textContent = t("viewer.empty");
       return;
     }
     try {
@@ -55,7 +56,7 @@ class RtfInstance implements EditorInstance {
       target.replaceChildren(...els);
     } catch (e) {
       target.className = "ot-rtf-status";
-      target.textContent = `Could not render this RTF file: ${e instanceof Error ? e.message : String(e)}`;
+      target.textContent = t("viewer.failed", { error: e instanceof Error ? e.message : String(e) });
     }
   }
 

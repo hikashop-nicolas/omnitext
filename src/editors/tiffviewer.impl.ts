@@ -1,6 +1,7 @@
 import UTIF from "utif";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
 import { injectStyle } from "./ui/dom";
+import { t } from "../i18n";
 
 // Read-only TIFF viewer built on UTIF.js (pure-JS TIFF codec). A TIFF can hold several
 // pages/images; each IFD is decoded to RGBA and drawn to its own canvas, stacked with a
@@ -68,7 +69,7 @@ class TiffInstance implements EditorInstance {
         page.appendChild(canvas);
         const cap = document.createElement("div");
         cap.className = "ot-tiff-cap";
-        cap.textContent = pages.length > 1 ? `Page ${i + 1} of ${pages.length} · ${w} × ${h}` : `${w} × ${h}`;
+        cap.textContent = pages.length > 1 ? `${t("viewers.tiff.page", { n: i + 1, total: pages.length })} · ${w} × ${h}` : `${w} × ${h}`;
         page.appendChild(cap);
         doc.appendChild(page);
       });
@@ -76,7 +77,7 @@ class TiffInstance implements EditorInstance {
     } catch (e) {
       const m = document.createElement("div");
       m.className = "ot-tiff-msg";
-      m.textContent = "This TIFF could not be displayed:\n" + ((e as Error)?.message ?? String(e));
+      m.textContent = t("viewers.tiff.failed", { message: ((e as Error)?.message ?? String(e)) });
       root.appendChild(m);
     }
   }

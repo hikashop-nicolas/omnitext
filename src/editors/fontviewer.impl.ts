@@ -1,6 +1,7 @@
 import * as opentype from "opentype.js";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
 import { injectStyle } from "./ui/dom";
+import { t } from "../i18n";
 
 // Read-only font viewer built on opentype.js. Renders a specimen (pangram at several
 // sizes), a name/metadata table, and a scrollable glyph grid. TTF, OTF and WOFF are
@@ -91,7 +92,7 @@ class FontInstance implements EditorInstance {
       const main = document.createElement("div");
       main.className = "ot-font-main";
 
-      const family = name(names, "fontFamily") || filename || "Font";
+      const family = name(names, "fontFamily") || filename || t("viewers.font.fallbackName");
       const subfamily = name(names, "fontSubfamily") || "Regular";
       const title = document.createElement("h1");
       title.className = "ot-font-title";
@@ -112,7 +113,7 @@ class FontInstance implements EditorInstance {
       main.appendChild(specimen);
 
       main.appendChild(el("hr", "ot-font-hr"));
-      main.appendChild(el("div", "ot-font-h", "Glyphs"));
+      main.appendChild(el("div", "ot-font-h", t("viewers.font.glyphs")));
       const grid = document.createElement("div");
       grid.className = "ot-font-glyphs";
       const limit = Math.min(font.glyphs.length, 400);
@@ -126,7 +127,7 @@ class FontInstance implements EditorInstance {
       }
       main.appendChild(grid);
       if (font.glyphs.length > limit) {
-        main.appendChild(el("p", "ot-font-sub", `Showing the first ${limit} of ${font.glyphs.length} glyphs.`));
+        main.appendChild(el("p", "ot-font-sub", t("viewers.font.firstGlyphs", { n: limit, total: font.glyphs.length })));
       }
 
       const side = document.createElement("div");
@@ -134,15 +135,15 @@ class FontInstance implements EditorInstance {
       const dl = document.createElement("dl");
       dl.className = "ot-font-meta";
       const fields: [string, string][] = [
-        ["Family", family],
-        ["Style", subfamily],
-        ["Full name", name(names, "fullName")],
-        ["Version", name(names, "version")],
-        ["Designer", name(names, "designer")],
-        ["Manufacturer", name(names, "manufacturer")],
-        ["Copyright", name(names, "copyright")],
-        ["Trademark", name(names, "trademark")],
-        ["License", name(names, "license") || name(names, "licenseURL")],
+        [t("viewers.font.family"), family],
+        [t("viewers.font.style"), subfamily],
+        [t("viewers.font.fullName"), name(names, "fullName")],
+        [t("viewers.font.version"), name(names, "version")],
+        [t("viewers.font.designer"), name(names, "designer")],
+        [t("viewers.manufacturer"), name(names, "manufacturer")],
+        [t("viewers.font.copyright"), name(names, "copyright")],
+        [t("viewers.font.trademark"), name(names, "trademark")],
+        [t("viewers.font.license"), name(names, "license") || name(names, "licenseURL")],
       ];
       for (const [label, value] of fields) {
         if (!value) continue;
@@ -159,8 +160,8 @@ class FontInstance implements EditorInstance {
         "div",
         "ot-font-msg",
         woff2
-          ? "WOFF2 fonts are Brotli-compressed and can't be previewed here yet.\nDecompress to TTF/OTF/WOFF to view."
-          : "This font could not be displayed:\n" + ((e as Error)?.message ?? String(e)),
+          ? t("viewers.font.woff2")
+          : t("viewers.font.failed", { message: ((e as Error)?.message ?? String(e)) }),
       );
       root.appendChild(m);
     }

@@ -1,6 +1,7 @@
 import "foliate-js/view.js";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
 import { injectStyle } from "./ui/dom";
+import { t } from "../i18n";
 
 // Read-only ebook viewer for non-EPUB books (MOBI, AZW3/KF8, FB2) built on foliate-js,
 // which auto-detects the format and paginates the book inside its <foliate-view> custom
@@ -51,7 +52,7 @@ class EbookInstance implements EditorInstance {
     this.root = root;
     const msg = document.createElement("div");
     msg.className = "ot-ebook-msg";
-    msg.textContent = "Loading…";
+    msg.textContent = t("viewers.loading");
     root.appendChild(msg);
     void this.render(root, ctx.bytes ?? new Uint8Array(), ctx.filename ?? "book");
   }
@@ -67,10 +68,10 @@ class EbookInstance implements EditorInstance {
       bar.className = "ot-ebook-bar";
       const prev = document.createElement("button");
       prev.textContent = "◀";
-      prev.title = "Previous page";
+      prev.title = t("viewer.prevPage");
       const next = document.createElement("button");
       next.textContent = "▶";
-      next.title = "Next page";
+      next.title = t("viewer.nextPage");
       const title = document.createElement("span");
       title.className = "ot-ebook-title";
       const pct = document.createElement("span");
@@ -102,7 +103,7 @@ class EbookInstance implements EditorInstance {
       root.textContent = "";
       const m = document.createElement("div");
       m.className = "ot-ebook-msg";
-      m.textContent = "This book could not be displayed:\n" + ((e as Error)?.message ?? String(e));
+      m.textContent = t("viewers.ebook.failed", { message: ((e as Error)?.message ?? String(e)) });
       root.appendChild(m);
     }
   }

@@ -6,6 +6,7 @@ import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
 import { injectStyle } from "./ui/dom";
+import { t } from "../i18n";
 
 // Read-only 3D model viewer built on three.js. Loads STL, PLY, OBJ, glTF and GLB into a
 // WebGL scene with orbit controls, auto-frames the model, and lights it neutrally.
@@ -94,7 +95,7 @@ class Model3dInstance implements EditorInstance {
     this.root = root;
     const msg = document.createElement("div");
     msg.className = "ot-model3d-msg";
-    msg.textContent = "Loading…";
+    msg.textContent = t("viewers.loading");
     root.appendChild(msg);
     const ext = (ctx.filename?.match(/\.([a-z0-9]+)$/i)?.[1] ?? "").toLowerCase();
     void this.render(root, ext, ctx.bytes ?? new Uint8Array());
@@ -108,7 +109,7 @@ class Model3dInstance implements EditorInstance {
       root.textContent = "";
       const m = document.createElement("div");
       m.className = "ot-model3d-msg";
-      m.textContent = "This model could not be displayed:\n" + ((e as Error)?.message ?? String(e));
+      m.textContent = t("viewers.model3d.failed", { message: ((e as Error)?.message ?? String(e)) });
       root.appendChild(m);
       return;
     }

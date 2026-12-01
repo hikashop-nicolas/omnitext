@@ -1,6 +1,7 @@
 import { info, files as torrentFiles } from "@ctrl/torrent-file";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
 import { injectStyle } from "./ui/dom";
+import { t } from "../i18n";
 
 // Read-only viewer for .torrent metadata files (@ctrl/torrent-file, a Buffer-free
 // bencode decoder that runs in the browser). It shows the torrent's name, size, tracker
@@ -126,7 +127,7 @@ class TorrentInstance implements EditorInstance {
     } catch (e) {
       const m = document.createElement("div");
       m.className = "ot-torrent-msg";
-      m.textContent = "This torrent could not be read:\n" + ((e as Error)?.message ?? String(e));
+      m.textContent = t("viewers.torrent.failed", { message: ((e as Error)?.message ?? String(e)) });
       root.appendChild(m);
     }
   }
@@ -163,16 +164,16 @@ class TorrentInstance implements EditorInstance {
     hashSpan.textContent = "…";
     const hashRow = document.createElement("div");
     const hashLabel = document.createElement("b");
-    hashLabel.textContent = "Info hash";
+    hashLabel.textContent = t("viewers.torrent.infoHash");
     hashRow.append(hashLabel, hashSpan);
     metaBox.appendChild(hashRow);
 
     const rows: [string, string][] = [
-      ["Piece length", fileData.pieceLength ? fmtSize(fileData.pieceLength) : ""],
-      ["Created", meta.created ? new Date(meta.created).toLocaleString() : ""],
-      ["Created by", meta.createdBy || ""],
-      ["Comment", meta.comment || ""],
-      ["Private", meta.private ? "yes" : ""],
+      [t("viewers.torrent.pieceLength"), fileData.pieceLength ? fmtSize(fileData.pieceLength) : ""],
+      [t("viewers.torrent.created"), meta.created ? new Date(meta.created).toLocaleString() : ""],
+      [t("viewers.torrent.createdBy"), meta.createdBy || ""],
+      [t("viewers.torrent.comment"), meta.comment || ""],
+      [t("viewers.torrent.private"), meta.private ? t("viewers.torrent.yes") : ""],
     ];
     for (const [label, value] of rows) {
       if (!value) continue;
@@ -188,7 +189,7 @@ class TorrentInstance implements EditorInstance {
 
     const trackers = meta.announce || [];
     if (trackers.length) {
-      doc.appendChild(this.heading(`Trackers (${trackers.length})`));
+      doc.appendChild(this.heading(t("viewers.torrent.trackers", { n: trackers.length })));
       const box = document.createElement("div");
       box.className = "ot-torrent-meta ot-torrent-mono";
       for (const tr of trackers) {
@@ -201,7 +202,7 @@ class TorrentInstance implements EditorInstance {
       doc.appendChild(box);
     }
 
-    doc.appendChild(this.heading(`Files (${fileData.files.length})`));
+    doc.appendChild(this.heading(t("viewers.torrent.files", { n: fileData.files.length })));
     const list = document.createElement("div");
     list.className = "ot-torrent-files";
     const shown = fileData.files.slice(0, 2000);
@@ -218,7 +219,7 @@ class TorrentInstance implements EditorInstance {
     }
     doc.appendChild(list);
     if (fileData.files.length > shown.length) {
-      doc.appendChild(this.heading(`Showing the first ${shown.length} files.`));
+      doc.appendChild(this.heading(t("viewers.torrent.firstFiles", { n: shown.length })));
     }
     return { doc, setHash: (hex) => (hashSpan.textContent = hex) };
   }

@@ -1,6 +1,7 @@
 import libheif from "libheif-js/wasm-bundle";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
 import { injectStyle } from "./ui/dom";
+import { t } from "../i18n";
 
 // Read-only HEIC/HEIF viewer built on libheif-js (the WASM build of libheif, LGPL-3.0,
 // bundled here as an unmodified artifact). It decodes the primary image to a canvas. A
@@ -44,7 +45,7 @@ class HeicInstance implements EditorInstance {
     this.root = root;
     const msg = document.createElement("div");
     msg.className = "ot-heic-msg";
-    msg.textContent = "Decoding…";
+    msg.textContent = t("viewers.decoding");
     root.appendChild(msg);
     void this.render(root, ctx.bytes ?? new Uint8Array());
   }
@@ -75,7 +76,7 @@ class HeicInstance implements EditorInstance {
       root.textContent = "";
       const m = document.createElement("div");
       m.className = "ot-heic-msg";
-      m.textContent = "This image could not be displayed:\n" + ((e as Error)?.message ?? String(e));
+      m.textContent = t("viewers.heic.failed", { message: ((e as Error)?.message ?? String(e)) });
       root.appendChild(m);
     } finally {
       // The decoder's wasm memory is not garbage collected: release the handles and the context.

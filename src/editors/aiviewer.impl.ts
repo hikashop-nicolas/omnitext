@@ -2,6 +2,7 @@ import * as pdfjs from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.mjs?url";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
 import { injectStyle } from "./ui/dom";
+import { t } from "../i18n";
 
 // Read-only Illustrator viewer. Renders the .ai file's PDF-compatible stream with pdf.js
 // (Illustrator saves it by default via "Create PDF Compatible File"). A pure/native .ai
@@ -35,7 +36,7 @@ class AiInstance implements EditorInstance {
 
     const msg = document.createElement("div");
     msg.className = "ot-ai-msg";
-    msg.textContent = "Loading…";
+    msg.textContent = t("viewers.loading");
     root.appendChild(msg);
 
     void this.render(root, ctx.bytes ?? new Uint8Array());
@@ -67,9 +68,7 @@ class AiInstance implements EditorInstance {
       const m = document.createElement("div");
       m.className = "ot-ai-msg";
       m.textContent =
-        "This .ai file has no PDF-compatible preview to display.\n" +
-        "Re-save it from Illustrator with “Create PDF Compatible File” enabled.\n\n" +
-        ((e as Error)?.message ?? String(e));
+        t("viewers.ai.noPreview", { message: ((e as Error)?.message ?? String(e)) });
       root.appendChild(m);
     }
   }

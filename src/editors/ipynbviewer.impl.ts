@@ -3,6 +3,7 @@ import { marked } from "marked";
 import DOMPurify from "dompurify";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
 import { injectStyle } from "./ui/dom";
+import { t } from "../i18n";
 
 // Read-only Jupyter notebook viewer built on notebookjs. It renders markdown, code and
 // output cells; we wire notebookjs to marked (markdown) and DOMPurify (sanitizer) so no
@@ -63,7 +64,7 @@ class IpynbInstance implements EditorInstance {
       const m = document.createElement("div");
       m.className = "ot-ipynb-msg";
       m.textContent =
-        "This notebook could not be displayed:\n" + ((e as Error)?.message ?? String(e));
+        t("viewers.ipynb.failed", { message: ((e as Error)?.message ?? String(e)) });
       root.appendChild(m);
     }
   }

@@ -2,6 +2,7 @@ import initSqlJs, { type Database, type QueryExecResult } from "sql.js";
 import wasmUrl from "sql.js/dist/sql-wasm.wasm?url";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
 import { injectStyle } from "./ui/dom";
+import { t } from "../i18n";
 
 // Read-only SQLite viewer built on sql.js (SQLite compiled to WASM). Lists the tables,
 // shows rows of the selected one, and runs ad-hoc read queries. The database lives in
@@ -66,7 +67,7 @@ class SqliteInstance implements EditorInstance {
     this.root = root;
     const msg = document.createElement("div");
     msg.className = "ot-sqlite-msg";
-    msg.textContent = "Loading…";
+    msg.textContent = t("viewers.loading");
     root.appendChild(msg);
     void this.render(root, ctx.bytes ?? new Uint8Array());
   }
@@ -85,7 +86,7 @@ class SqliteInstance implements EditorInstance {
       const side = document.createElement("div");
       side.className = "ot-sqlite-side";
       const h = document.createElement("h3");
-      h.textContent = `Tables (${tableNames.length})`;
+      h.textContent = t("viewers.sqlite.tables", { n: tableNames.length });
       const listEl = document.createElement("div");
       listEl.className = "ot-sqlite-tables";
       side.append(h, listEl);
@@ -100,7 +101,7 @@ class SqliteInstance implements EditorInstance {
       ta.placeholder = "SELECT * FROM …";
       const run = document.createElement("button");
       run.className = "ot-sqlite-run";
-      run.textContent = "Run";
+      run.textContent = t("viewers.sqlite.run");
       qbar.append(ta, run);
       const grid = document.createElement("div");
       grid.className = "ot-sqlite-grid";
@@ -123,15 +124,15 @@ class SqliteInstance implements EditorInstance {
         if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && ta.value.trim()) runQuery(ta.value);
       });
 
-      for (const t of tableNames) {
+      for (const name of tableNames) {
         const btn = document.createElement("button");
         btn.className = "ot-sqlite-table";
-        btn.textContent = t;
+        btn.textContent = name;
         btn.addEventListener("click", () => {
           this.activeBtn?.classList.remove("is-active");
           btn.classList.add("is-active");
           this.activeBtn = btn;
-          const q = `SELECT * FROM "${t.replace(/"/g, '""')}" LIMIT ${ROW_LIMIT}`;
+          const q = `SELECT * FROM "${name.replace(/"/g, '""')}" LIMIT ${ROW_LIMIT}`;
           ta.value = q;
           runQuery(q);
         });
@@ -140,12 +141,12 @@ class SqliteInstance implements EditorInstance {
 
       root.append(side, main);
       if (tableNames.length) (listEl.firstElementChild as HTMLElement | null)?.click();
-      else note.textContent = "No tables in this database.";
+      else note.textContent = t("viewers.sqlite.noTables");
     } catch (e) {
       root.textContent = "";
       const m = document.createElement("div");
       m.className = "ot-sqlite-msg";
-      m.textContent = "This database could not be opened:\n" + ((e as Error)?.message ?? String(e));
+      m.textContent = t("viewers.sqlite.failed", { message: ((e as Error)?.message ?? String(e)) });
       root.appendChild(m);
     }
   }
@@ -154,7 +155,7 @@ class SqliteInstance implements EditorInstance {
     if (!this.grid || !this.note) return;
     this.grid.textContent = "";
     if (!res.length) {
-      this.note.textContent = "Query ran; no rows returned.";
+      this.note.textContent = t("viewers.sqlite.noRows");
       return;
     }
     const { columns, values } = res[0];
@@ -188,7 +189,7 @@ class SqliteInstance implements EditorInstance {
     table.append(thead, tbody);
     this.grid.appendChild(table);
     this.note.textContent =
-      values.length >= ROW_LIMIT ? `Showing the first ${ROW_LIMIT} rows.` : `${values.length} row(s).`;
+      values.length >= ROW_LIMIT ? t("viewers.sqlite.firstRows", { n: ROW_LIMIT }) : t("viewers.sqlite.rows", { n: values.length });
   }
 
   private showError(message: string): void {

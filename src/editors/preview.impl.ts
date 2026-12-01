@@ -5,6 +5,7 @@ import type {
   PreviewView,
 } from "../core/types";
 import { injectStyle } from "./ui/dom";
+import { t } from "../i18n";
 
 // Read-only preview editor. It asks the format for a "preview" view (ready-to-display
 // HTML) and renders it: inline when the format already sanitized it (Markdown), or in
@@ -50,7 +51,7 @@ class PreviewInstance implements EditorInstance {
 
     const fmt = ctx.format;
     if (!fmt?.toView) {
-      wrap.textContent = "No preview available for this format.";
+      wrap.textContent = t("viewers.noPreview");
     } else {
       const view = fmt.toView(fmt.parse(ctx.text).model, "preview") as PreviewView;
       if (view.sandbox) {

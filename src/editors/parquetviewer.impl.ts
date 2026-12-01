@@ -2,6 +2,7 @@ import { parquetReadObjects, parquetMetadata } from "hyparquet";
 import { compressors } from "hyparquet-compressors";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
 import { injectStyle } from "./ui/dom";
+import { t } from "../i18n";
 
 // Read-only Apache Parquet viewer built on hyparquet (pure-JS reader) + its compressors
 // (Snappy/GZIP/Brotli/ZSTD). Shows the columns of the first rows in a grid; the file is
@@ -58,7 +59,7 @@ class ParquetInstance implements EditorInstance {
     this.root = root;
     const msg = document.createElement("div");
     msg.className = "ot-parquet-msg";
-    msg.textContent = "Loading…";
+    msg.textContent = t("viewers.loading");
     root.appendChild(msg);
     void this.render(root, ctx.bytes ?? new Uint8Array());
   }
@@ -136,7 +137,7 @@ class ParquetInstance implements EditorInstance {
       root.textContent = "";
       const m = document.createElement("div");
       m.className = "ot-parquet-msg";
-      m.textContent = "This Parquet file could not be read:\n" + ((e as Error)?.message ?? String(e));
+      m.textContent = t("viewers.parquet.failed", { message: ((e as Error)?.message ?? String(e)) });
       root.appendChild(m);
     }
   }

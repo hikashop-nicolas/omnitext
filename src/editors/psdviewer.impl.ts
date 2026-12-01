@@ -1,6 +1,7 @@
 import Psd from "@webtoon/psd";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
 import { injectStyle } from "./ui/dom";
+import { t } from "../i18n";
 
 // Read-only Photoshop viewer built on @webtoon/psd (zero-dependency PSD/PSB parser). It
 // renders the flattened composite to a canvas and lists the layer tree. Parsing +
@@ -48,7 +49,7 @@ class PsdInstance implements EditorInstance {
 
     const msg = document.createElement("div");
     msg.className = "ot-psd-msg";
-    msg.textContent = "Loading…";
+    msg.textContent = t("viewers.loading");
     root.appendChild(msg);
 
     void this.render(root, ctx.bytes ?? new Uint8Array());
@@ -91,7 +92,7 @@ class PsdInstance implements EditorInstance {
       root.textContent = "";
       const m = document.createElement("div");
       m.className = "ot-psd-msg";
-      m.textContent = "This PSD could not be displayed:\n" + ((e as Error)?.message ?? String(e));
+      m.textContent = t("viewers.psd.failed", { message: ((e as Error)?.message ?? String(e)) });
       root.appendChild(m);
     }
   }

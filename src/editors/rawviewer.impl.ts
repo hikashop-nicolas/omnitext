@@ -2,6 +2,7 @@ import exifr from "exifr";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
 import { largestPreview } from "./raw-preview";
 import { injectStyle } from "./ui/dom";
+import { t } from "../i18n";
 
 // Read-only viewer for camera RAW files (CR2/CR3, NEF, ARW, DNG, RW2, ORF, RAF, …). A
 // full RAW demosaic needs a multi-megabyte decoder; instead this shows the JPEG preview
@@ -48,7 +49,7 @@ class RawInstance implements EditorInstance {
     this.root = root;
     const msg = document.createElement("div");
     msg.className = "ot-raw-msg";
-    msg.textContent = "Reading…";
+    msg.textContent = t("viewers.reading");
     root.appendChild(msg);
     void this.render(root, ctx.bytes ?? new Uint8Array(), ctx.filename ?? "");
   }
@@ -71,7 +72,7 @@ class RawInstance implements EditorInstance {
       } else {
         const none = document.createElement("div");
         none.className = "ot-raw-none";
-        none.textContent = "No embedded preview in this RAW file.\nShot metadata is shown on the right.";
+        none.textContent = t("viewers.raw.noPreview");
         view.appendChild(none);
       }
 
@@ -80,19 +81,19 @@ class RawInstance implements EditorInstance {
       const m = (meta ?? {}) as Record<string, unknown>;
       const ext = (filename.match(/\.([a-z0-9]+)$/i)?.[1] ?? "RAW").toUpperCase();
       const fields: [string, string][] = [
-        ["Format", ext],
-        ["Camera", [m.Make, m.Model].filter(Boolean).join(" ")],
-        ["Lens", String(m.LensModel ?? m.LensInfo ?? "")],
-        ["Dimensions", m.ImageWidth && m.ImageHeight ? `${m.ImageWidth} × ${m.ImageHeight}` : ""],
+        [t("viewers.raw.format"), ext],
+        [t("viewers.raw.camera"), [m.Make, m.Model].filter(Boolean).join(" ")],
+        [t("viewers.raw.lens"), String(m.LensModel ?? m.LensInfo ?? "")],
+        [t("viewers.dimensions"), m.ImageWidth && m.ImageHeight ? `${m.ImageWidth} × ${m.ImageHeight}` : ""],
         ["ISO", m.ISO != null ? String(m.ISO) : ""],
-        ["Aperture", m.FNumber != null ? `f/${m.FNumber}` : ""],
-        ["Shutter", fmtExposure(m.ExposureTime)],
-        ["Focal length", m.FocalLength != null ? `${m.FocalLength} mm` : ""],
-        ["Taken", m.DateTimeOriginal ? new Date(m.DateTimeOriginal as string).toLocaleString() : ""],
-        ["Software", String(m.Software ?? "")],
+        [t("viewers.raw.aperture"), m.FNumber != null ? `f/${m.FNumber}` : ""],
+        [t("viewers.raw.shutter"), fmtExposure(m.ExposureTime)],
+        [t("viewers.raw.focalLength"), m.FocalLength != null ? `${m.FocalLength} mm` : ""],
+        [t("viewers.raw.taken"), m.DateTimeOriginal ? new Date(m.DateTimeOriginal as string).toLocaleString() : ""],
+        [t("viewers.raw.software"), String(m.Software ?? "")],
       ];
       const h = document.createElement("h3");
-      h.textContent = "Metadata";
+      h.textContent = t("viewers.metadata");
       side.appendChild(h);
       const dl = document.createElement("dl");
       dl.className = "ot-raw-meta";
@@ -111,7 +112,7 @@ class RawInstance implements EditorInstance {
       root.textContent = "";
       const m = document.createElement("div");
       m.className = "ot-raw-msg";
-      m.textContent = "This RAW file could not be read:\n" + ((e as Error)?.message ?? String(e));
+      m.textContent = t("viewers.raw.failed", { message: ((e as Error)?.message ?? String(e)) });
       root.appendChild(m);
     }
   }
