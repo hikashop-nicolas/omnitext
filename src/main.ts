@@ -1004,11 +1004,13 @@ async function openLocalFile(file: File, scheme: string, handle: FsHandle | null
 async function openScorePdf(buffer: ArrayBuffer, filename: string, scheme: string, handle: FsHandle | null, mime?: string): Promise<boolean | null> {
   const bytes = new Uint8Array(buffer);
   if (String.fromCharCode(...bytes.subarray(0, 5)) !== "%PDF-") return null;
-  const scoredit = await import("scoredit").catch(() => null);
-  if (!scoredit?.isScorePdf(bytes)) return null;
+  // The light sniff first: the full library is 2 MB, and most PDFs are not scores.
+  const sniff = await import("scoredit/sniff").catch(() => null);
+  if (!sniff?.isScorePdf(bytes)) return null;
   beginLoading(filename);
   let xml: string;
   try {
+    const scoredit = await import("scoredit");
     xml = new XMLSerializer().serializeToString(await scoredit.readPdfScore(bytes));
   } catch (e) {
     console.error("score PDF not read", e);
