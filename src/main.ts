@@ -33,6 +33,8 @@ import { renderWelcome, welcomeWanted, type QuickNew, type RecentView } from "./
 import { forgetRecent, getRecent, listRecent, rememberRecent, type RecentEntry } from "./core/recent-files";
 import { type PaletteEntry } from "./core/palette";
 import { createPalette, shortcutLabel } from "./ui/palette";
+import { createToolUi } from "./ui/tool-ui";
+import { createWorkspace } from "./app/workspace";
 import { encodingPillLabel, initEncodingPill } from "./ui/encoding-pill";
 import { editorLabel, initViewSwitcher } from "./ui/view-switcher";
 import { trapModalTab } from "./ui/modal";
@@ -44,7 +46,7 @@ import { pdfScoreXml } from "./editors/score-pdf";
 import { sheetExportFormatFor } from "./formats/sheet-export";
 import { createEngine, NEW_FORMATS } from "./app/modules";
 import { state } from "./app/state";
-import { carryOver, dirtyAfterSwitch, type ArchiveContext, type FsHandle, type Session, type SessionCarry, type SessionLinks } from "./app/session";
+import { carryOver, dirtyAfterSwitch, type ArchiveContext, type FsHandle, type MountOpts, type NavSnapshot, type Session, type SessionLinks } from "./app/session";
 import { historyTool } from "./tools/history";
 import { collabTool } from "./tools/collab";
 import { blankTemplate, type Paper } from "./formats/blank-templates";
@@ -60,9 +62,6 @@ import type {
   ExportTarget,
   FormatDescriptor,
   FormatModule,
-  TextEncoding,
-  UIContributions,
-  Workspace,
 } from "./core/types";
 
 declare global {
@@ -100,18 +99,6 @@ function savePrefs(): void {
 // --- session state -----------------------------------------------------------
 
 // Back navigation: opening an archive entry pushes the archive here so a back button returns.
-interface NavSnapshot {
-  binary: boolean;
-  bytes?: Uint8Array;
-  /** The archive's on-disk source, when it was opened by streaming (no full bytes). */
-  blob?: Blob;
-  text?: string;
-  filename: string | null;
-  formatId: string | null;
-  mime?: string;
-  encoding: TextEncoding;
-  fileHandle: FsHandle | null;
-}
 const navStack: NavSnapshot[] = [];
 function updateBackBtn(): void {
   backBtn.hidden = navStack.length === 0;
@@ -157,7 +144,7 @@ const printBtn = $("btn-print");
 const exportBtn = $("btn-export");
 const backBtn = $<HTMLButtonElement>("btn-back");
 // Tool buttons that asked to be hidden on a read-only document (see addToolbarButton).
-const readOnlyHiddenTools = new Set<HTMLElement>();
+const toolUi = createToolUi(() => !!state.session?.readOnly);
 const reasonEl = $("reason");
 const statusTextEl = $("status-text");
 const statusEl = $("status");
@@ -166,10 +153,6 @@ const formatLabelEl = $("format-label");
 const viewBtn = $<HTMLButtonElement>("view-btn");
 const viewLabelEl = $("view-label");
 const fileInput = $<HTMLInputElement>("file-input");
-const toolsEl = $("tools");
-const panelEl = $("panel");
-const panelTitleEl = $("panel-title");
-const panelBodyEl = $("panel-body");
 
 // Format is a read-only label for the active document: it is determined by the file's
 // content/extension on open, or chosen up front in the New dialog. Switching the format
@@ -195,7 +178,7 @@ function updateUI(): void {
   saveBtn.hidden = readOnly;
   dirtyEl.hidden = readOnly;
   newBtn.hidden = readOnly;
-  for (const b of readOnlyHiddenTools) b.hidden = readOnly;
+  toolUi.setReadOnly(readOnly);
   const modified = !!state.session?.dirty;
   dirtyEl.classList.toggle("is-modified", modified);
   dirtyEl.title = modified ? t("app.unsavedChanges") : t("app.allSaved");
@@ -232,42 +215,6 @@ function refreshStatusBar(): void {
 
 // --- core flow ---------------------------------------------------------------
 
-interface MountOpts {
-  text?: string;
-  bytes?: Uint8Array | null;
-  /** On-disk source for streaming binary viewers (archive), when bytes weren't loaded. */
-  blob?: Blob | null;
-  binary?: boolean;
-  filename: string | null;
-  encoding: TextEncoding;
-  uri?: string | null;
-  fileHandle?: FsHandle | null;
-  formatId?: string | null;
-  editorId?: string | null;
-  mime?: string | null;
-  gzipName?: string | null;
-  srcBytes?: ArrayBuffer | null;
-  recovered?: boolean;
-  /** New document the user asked for. A blank plain text one is otherwise indistinguishable
-      from the boot state, and the start screen comes straight back over it. */
-  created?: boolean;
-  /** Internal: this mount is already the safe fallback after a mount failure. */
-  fallbackMount?: boolean;
-  /** Internal: why the fallback was needed (the format that failed and its error). */
-  readFailure?: { format: string; message: string };
-  /** A view switch within the same document (keeps other editors alive for undo): what it keeps. */
-  carry?: SessionCarry;
-  /** Where the document saves back to (archive entry, Android document). */
-  links?: SessionLinks;
-  /** The session id to restore under (crash recovery). */
-  sessionId?: string;
-  /** Opens as unsaved work. */
-  startDirty?: boolean;
-  /** Per-document editor options chosen at creation (e.g. richdoc pagination). */
-  docOptions?: { paginated?: boolean };
-  /** Remount even when a cached editor of the same id could be reused (theme change). */
-  forceFresh?: boolean;
-}
 
 // Bumped by every mountDoc: an open that is no longer the latest stops at its next await.
 let openSeq = 0;
@@ -1339,7 +1286,7 @@ function androidBack(): boolean {
     closePalette();
     return true;
   }
-  const layer = [...document.querySelectorAll<HTMLElement>(".modal")].some((m) => !m.hidden) || !panelEl.hidden;
+  const layer = [...document.querySelectorAll<HTMLElement>(".modal")].some((m) => !m.hidden) || toolUi.isPanelOpen();
   if (layer) {
     // The open dialog or panel closes on Escape like on desktop.
     (document.activeElement ?? document).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
@@ -1896,158 +1843,12 @@ window.addEventListener("beforeunload", (e) => {
 
 // --- workspace + UI providers for tools, then register tools -----------------
 
-const workspace: Workspace = {
-  getActiveDocument() {
-    if (!state.session?.editor) return null;
-    return {
-      sessionId: state.session.id,
-      key: state.session.uri ?? state.session.id,
-      uri: state.session.uri,
-      filename: state.session.filename,
-      formatId: state.session.formatId,
-      text: state.session.binary ? "" : state.session.editor.getText(),
-      binary: state.session.binary,
-      readOnly: state.session.readOnly,
-      dirty: !!state.session.dirty,
-      editorId: state.session.editorId ?? null,
-    };
-  },
-  activeCollabBinding() {
-    return state.session?.editor?.collab?.() ?? null;
-  },
-  async useEditor(editorId: string) {
-    await changeEditor(editorId, { remember: false });
-  },
-  closeActive() {
-    // Deleting the crash-recovery snapshot is the part that makes this a close rather
-    // than a hide: without it a reload brings the document straight back.
-    const id = state.session?.id;
-    void (async () => {
-      if (id) await store.remove(id).catch(() => undefined);
-      await mountDoc({ text: "", filename: null, encoding: { label: "utf-8", bom: false } });
-    })();
-  },
-  async getActiveBytes() {
-    if (!state.session?.editor || !state.session.binary) return null;
-    return (await state.session.editor.getBytes?.()) ?? null;
-  },
-  async getCollabBase() {
-    if (!state.session?.editor || !state.session.binary) return null;
-    return (await state.session.editor.collabBase?.()) ?? (await state.session.editor.getBytes?.()) ?? null;
-  },
-  openActiveAsText() {
-    if (!state.session?.editor || !state.session.binary) return;
-    void (async () => {
-      const bytes = (await state.session?.editor?.getBytes?.()) ?? null;
-      if (!bytes || !state.session) return;
-      const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
-      const decoded = decodeBytes(buf);
-      const mounted = await mountDoc({
-        text: decoded.text,
-        filename: state.session.filename,
-        encoding: decoded.encoding,
-        uri: state.session.uri,
-        fileHandle: state.session.fileHandle,
-        srcBytes: buf,
-      });
-      if (mounted && decoded.lossyOnSave) setStatus(t("status.encodingUtf8"));
-    })();
-  },
-  getActiveState() {
-    if (!state.session?.editor) return null;
-    return state.session.editor.getState?.() ?? null;
-  },
-  countActiveStateChanges(snap) {
-    return state.session?.editor?.countStateChanges?.(snap) ?? null;
-  },
-  setActiveState(snap) {
-    if (!state.session?.editor?.setState || !snap) return;
-    // Restore happens in place (the editor re-renders the pristine doc and replays the edits);
-    // mark dirty since the restored state differs from what is on disk.
-    state.session.editor.setState(snap);
-    state.session.dirty = true;
-    updateUI();
-  },
-  setActiveBytes(bytes) {
-    if (!state.session?.editor || !state.session.binary) return;
-    // Remount the binary editor from the restored bytes; mark dirty since the restored
-    // content differs from what is on disk.
-    void mountDoc({
-      bytes,
-      binary: true,
-      filename: state.session.filename,
-      encoding: state.session.encoding,
-      uri: state.session.uri,
-      fileHandle: state.session.fileHandle,
-      formatId: state.session.formatId,
-      editorId: state.session.editorId,
-    }).then(() => {
-      if (!state.session?.editor) return;
-      state.session.dirty = true;
-      updateUI();
-    });
-  },
-  setActiveText(text) {
-    if (!state.session?.editor) return;
-    const prevSaved = state.session.lastSavedText; // keep the on-disk baseline so restore is dirty
-    void mountDoc({
-      text,
-      filename: state.session.filename,
-      encoding: state.session.encoding,
-      uri: state.session.uri,
-      fileHandle: state.session.fileHandle,
-      formatId: state.session.formatId,
-      editorId: state.session.editorId,
-    }).then(() => {
-      if (!state.session?.editor) return;
-      state.session.lastSavedText = prevSaved;
-      state.session.dirty = state.session.editor.getText() !== prevSaved;
-      updateUI();
-      scheduleAutosave();
-    });
-  },
-  openFile(name, bytes, mime, archivePath) {
-    // Open an in-memory file. When it's an archive entry, remember the parent archive so
-    // saving writes back into it and the back button returns to it.
-    const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
-    void (async () => {
-      let archive: ArchiveContext | undefined;
-      if (archivePath && state.session?.editor && state.session.binary) {
-        // Prefer the streaming source; fall back to materializing bytes for an in-memory
-        // (nested) archive that was opened without a Blob.
-        const archiveBlob = state.session.blob ?? new Blob([((await state.session.editor.getBytes?.()) ?? new Uint8Array()) as BlobPart]);
-        archive = {
-          archiveBlob,
-          path: archivePath,
-          parentName: state.session.filename ?? "archive",
-          parentHandle: state.session.fileHandle,
-        };
-        navStack.push({
-          binary: true,
-          blob: archiveBlob,
-          filename: state.session.filename,
-          formatId: state.session.formatId,
-          encoding: state.session.encoding,
-          fileHandle: state.session.fileHandle,
-        });
-        updateBackBtn();
-      }
-      await openBuffer(buf, name, "archive", null, mime, null, archive ? { archive } : undefined);
-    })();
-  },
-  // An editor produced a derived document (e.g. sheetedit's CSV-to-XLSX conversion).
-  openDerived(name, bytes, mime) {
-    if (!name || !bytes || !confirmDiscard()) return;
-    const copy = bytes.slice();
-    void openBuffer(copy.buffer as ArrayBuffer, name, "upload", null, mime);
-  },
-  print: () => printDoc(),
-  // A queue plays one file after another inside one document: the title is the one playing.
-  setTitle(title) {
-    if (!title || !state.session) return;
-    state.session.filename = title;
-    updateUI();
-  },
+engine.workspace = createWorkspace({
+  mountDoc,
+  openBuffer,
+  changeEditor,
+  confirmDiscard,
+  print: printDoc,
   exportFile(name, bytes) {
     // Save/share an in-memory file (e.g. extract one archive entry).
     if (isNative()) void saveBytesNative(bytes, name);
@@ -2057,63 +1858,16 @@ const workspace: Workspace = {
       setStatus(t("status.downloaded", { name }));
     }
   },
-};
-
-let panelCleanup: (() => void) | null = null;
-const ui: UIContributions = {
-  addToolbarButton(btn) {
-    const b = document.createElement("button");
-    b.className = btn.icon ? "btn icon" : "btn";
-    b.id = `toolbtn-${btn.id}`;
-    if (btn.icon) {
-      b.innerHTML = btn.icon;
-      b.title = btn.title;
-      b.setAttribute("aria-label", btn.title);
-    } else {
-      b.textContent = btn.title;
-    }
-    b.addEventListener("click", btn.onClick);
-    if (btn.hideWhenReadOnly) {
-      readOnlyHiddenTools.add(b);
-      b.hidden = !!state.session?.readOnly; // a tool can be registered while a document is open
-    }
-    toolsEl.appendChild(b);
-    return {
-      dispose: () => {
-        readOnlyHiddenTools.delete(b);
-        b.remove();
-      },
-    };
+  forget: (id) => store.remove(id),
+  pushNav(snapshot) {
+    navStack.push(snapshot);
+    updateBackBtn();
   },
-  openPanel(panel) {
-    ui.closePanels();
-    panelTitleEl.textContent = panel.title;
-    panelBodyEl.textContent = "";
-    const cleanup = panel.render(panelBodyEl);
-    if (typeof cleanup === "function") panelCleanup = cleanup;
-    panelEl.hidden = false;
-    return { close: () => ui.closePanels() };
-  },
-  closePanels() {
-    if (panelCleanup) {
-      try {
-        panelCleanup();
-      } catch {
-        /* ignore */
-      }
-      panelCleanup = null;
-    }
-    panelBodyEl.textContent = "";
-    panelEl.hidden = true;
-  },
-};
-
-engine.workspace = workspace;
-engine.ui = ui;
-$("panel-close").addEventListener("click", () => ui.closePanels());
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !panelEl.hidden) ui.closePanels();
+  updateUI,
+  setStatus,
+  scheduleAutosave,
 });
+engine.ui = toolUi.ui;
 
 // --- startup: an "Open with" file, else crash recovery, else a blank doc ------
 

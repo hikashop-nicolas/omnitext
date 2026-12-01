@@ -91,3 +91,55 @@ export function carryOver(s: Session): SessionCarry {
 export function dirtyAfterSwitch(c: SessionCarry, binary: boolean, text: string): boolean {
   return binary ? c.dirty : c.editsOutsideText || text !== c.lastSavedText;
 }
+
+/** What mountDoc is asked to show. */
+export interface MountOpts {
+  text?: string;
+  bytes?: Uint8Array | null;
+  /** On-disk source for streaming binary viewers (archive), when bytes weren't loaded. */
+  blob?: Blob | null;
+  binary?: boolean;
+  filename: string | null;
+  encoding: TextEncoding;
+  uri?: string | null;
+  fileHandle?: FsHandle | null;
+  formatId?: string | null;
+  editorId?: string | null;
+  mime?: string | null;
+  gzipName?: string | null;
+  srcBytes?: ArrayBuffer | null;
+  recovered?: boolean;
+  /** New document the user asked for. A blank plain text one is otherwise indistinguishable
+      from the boot state, and the start screen comes straight back over it. */
+  created?: boolean;
+  /** Internal: this mount is already the safe fallback after a mount failure. */
+  fallbackMount?: boolean;
+  /** Internal: why the fallback was needed (the format that failed and its error). */
+  readFailure?: { format: string; message: string };
+  /** A view switch within the same document (keeps other editors alive for undo): what it keeps. */
+  carry?: SessionCarry;
+  /** Where the document saves back to (archive entry, Android document). */
+  links?: SessionLinks;
+  /** The session id to restore under (crash recovery). */
+  sessionId?: string;
+  /** Opens as unsaved work. */
+  startDirty?: boolean;
+  /** Per-document editor options chosen at creation (e.g. richdoc pagination). */
+  docOptions?: { paginated?: boolean };
+  /** Remount even when a cached editor of the same id could be reused (theme change). */
+  forceFresh?: boolean;
+}
+
+/** An archive the user drilled into, for the Back button. */
+export interface NavSnapshot {
+  binary: boolean;
+  bytes?: Uint8Array;
+  /** The archive's on-disk source, when it was opened by streaming (no full bytes). */
+  blob?: Blob;
+  text?: string;
+  filename: string | null;
+  formatId: string | null;
+  mime?: string;
+  encoding: TextEncoding;
+  fileHandle: FsHandle | null;
+}
