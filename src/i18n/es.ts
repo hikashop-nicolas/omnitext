@@ -197,6 +197,7 @@ const es: Dict = {
     scoreNotSaved: "Algunos signos de las notas editadas aún no se guardan en el archivo de MuseScore: {marks}.",
     scoreMarksDropped: "Algunos signos no se pudieron escribir en el archivo de {format}: {marks}.",
     scorePdfFallback: "Este PDF parece una partitura, pero no se pudo leer como tal: se abre como PDF.",
+    gzipCorrupt: "Este archivo tiene la extensión .gz pero no se pudo descomprimir: se abre tal cual.",
     scorePdfReengraved: "Al guardar, el PDF se vuelve a grabar a partir de la partitura editada.",
   },
   history: {

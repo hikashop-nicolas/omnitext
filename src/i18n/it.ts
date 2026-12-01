@@ -197,6 +197,7 @@ const it: Dict = {
     scoreNotSaved: "Alcuni segni sulle note modificate non sono ancora salvati nel file MuseScore: {marks}.",
     scoreMarksDropped: "Alcuni segni non sono stati scritti nel file {format}: {marks}.",
     scorePdfFallback: "Questo PDF sembra uno spartito ma non è stato possibile leggerlo come tale, quindi si apre come PDF.",
+    gzipCorrupt: "Questo file ha estensione .gz ma non è stato possibile decomprimerlo, quindi si apre così com'è.",
     scorePdfReengraved: "Il salvataggio riscrive il PDF, impaginato a partire dallo spartito modificato.",
   },
   history: {

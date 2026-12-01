@@ -199,6 +199,7 @@ const ko: Dict = {
     scoreNotSaved: "편집한 음표의 일부 기호가 아직 MuseScore 파일에 저장되지 않습니다: {marks}.",
     scoreMarksDropped: "일부 기호를 {format} 파일에 쓸 수 없습니다: {marks}.",
     scorePdfFallback: "이 PDF는 악보처럼 보이지만 악보로 읽을 수 없어 PDF로 엽니다.",
+    gzipCorrupt: "이 파일은 .gz 이름이지만 압축을 풀 수 없어 그대로 엽니다.",
     scorePdfReengraved: "저장하면 편집한 악보로 PDF를 다시 조판하여 씁니다.",
   },
   history: {

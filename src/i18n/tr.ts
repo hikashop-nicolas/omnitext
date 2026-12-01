@@ -199,6 +199,7 @@ const tr: Dict = {
     scoreNotSaved: "Düzenlenen notalardaki bazı işaretler henüz MuseScore dosyasına kaydedilmiyor: {marks}.",
     scoreMarksDropped: "Bazı işaretler {format} dosyasına yazılamadı: {marks}.",
     scorePdfFallback: "Bu PDF bir notaya benziyor ancak nota olarak okunamadı, bu yüzden PDF olarak açılıyor.",
+    gzipCorrupt: "Bu dosyanın uzantısı .gz ancak açılamadı, bu yüzden olduğu gibi açılıyor.",
     scorePdfReengraved: "Kaydetme, PDF'yi düzenlenen notadan yeniden dizerek baştan yazar.",
   },
   history: {

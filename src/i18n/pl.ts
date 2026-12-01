@@ -199,6 +199,7 @@ const pl: Dict = {
     scoreNotSaved: "Niektóre oznaczenia przy edytowanych nutach nie są jeszcze zapisywane w pliku MuseScore: {marks}.",
     scoreMarksDropped: "Nie można zapisać niektórych oznaczeń w pliku {format}: {marks}.",
     scorePdfFallback: "Ten plik PDF wygląda na partyturę, ale nie można go odczytać jako partytury, więc otwiera się jako PDF.",
+    gzipCorrupt: "Ten plik ma rozszerzenie .gz, ale nie udało się go rozpakować, więc otwiera się bez zmian.",
     scorePdfReengraved: "Zapisanie tworzy plik PDF od nowa, składając go z edytowanej partytury.",
   },
   history: {

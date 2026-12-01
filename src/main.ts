@@ -750,6 +750,7 @@ async function runOpenDecision(
       inner = await gunzipAsync(new Uint8Array(buffer));
     } catch (e) {
       console.error("gunzip failed", e);
+      engine.notificationSink.warn(t("notify.gzipCorrupt"));
       return runOpenDecision(route.orElse, src);
     }
     try {
