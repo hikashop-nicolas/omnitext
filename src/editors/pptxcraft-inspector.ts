@@ -2,7 +2,7 @@ import type { Overlay } from "craftbridge/deck";
 import { OFFICE_PICTURES, pictureFromFile } from "../formats/picture-convert";
 import { t } from "../i18n";
 import type { SlideFonts } from "./pptxcraft-fonts";
-import { formDialog } from "./pdfcraft-tools";
+import { formDialog } from "./ui/dialogs";
 import { base64, colorMenu, el } from "./pptxcraft-ui";
 
 // The side panel of the presentation editor: everything the floating bar has no room for, for the slide and for the selection.

@@ -1,6 +1,8 @@
-// Small dialogs the PDF editor opens over itself: a line or paragraph of text, a form of
+// Small dialogs an editor opens over itself: a line or paragraph of text, a form of
 // labelled fields, and a pad to draw a signature on. Each one resolves to what was entered, or
 // to null when it is dismissed, and removes itself either way.
+
+import { el } from "./dom";
 
 const STYLE_ID = "omnitext-pdfcraft-tools-style";
 
@@ -33,13 +35,6 @@ function ensureStyles(): void {
     .ot-pcd-note { color:var(--muted); font-size:12px; white-space:pre-wrap; }
   `;
   document.head.appendChild(s);
-}
-
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag);
-  if (className) e.className = className;
-  if (text !== undefined) e.textContent = text;
-  return e;
 }
 
 interface Shell {
@@ -353,5 +348,3 @@ export function signaturePad(root: HTMLElement, o: { title: string; ok: string; 
     requestAnimationFrame(resize);
   });
 }
-
-export { saveFile } from "../core/save-file";

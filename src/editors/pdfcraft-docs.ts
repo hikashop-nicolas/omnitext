@@ -1,7 +1,7 @@
 import type { EditCall, HiddenInfo } from "craftbridge/pdf";
 import { t } from "../i18n";
 import { pictureFromFile, PDF_PICTURES } from "../formats/picture-convert";
-import { formDialog, type Field } from "./pdfcraft-tools";
+import { formDialog, type Field } from "./ui/dialogs";
 
 // Dialogs for what applies to the whole document. Each one asks and returns the edit to make (or null),
 // so the editor commits it the way it commits any edit, shared session included.

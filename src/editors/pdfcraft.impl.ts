@@ -6,11 +6,15 @@ import { documentFaces } from "./pdfcraft-fonts";
 import { PdfFontPicker } from "./pdfcraft-picker";
 import { isMac, keyLabel, SHORTCUT_LIST, shortcutFor, type Shortcut } from "./pdfcraft-keys";
 import { backgroundDialog, headerFooterDialog, hiddenDialog, watermarkDialog, type MarkFont } from "./pdfcraft-docs";
-import { askText, formDialog, listDialog, messageDialog, playerDialog, saveFile, signaturePad, type DrawnSignature, type Field } from "./pdfcraft-tools";
+import { askText, formDialog, listDialog, messageDialog, playerDialog, signaturePad, type DrawnSignature, type Field } from "./ui/dialogs";
+import { saveFile } from "../core/save-file";
 import { openExternal } from "../core/external";
 import { isNative } from "../core/platform";
 import { pictureFromFile, PDF_PICTURES } from "../formats/picture-convert";
 import { t } from "../i18n";
+import { el } from "./ui/dom";
+import { popupMenu, type MenuHandle } from "./ui/menu";
+import { hideToFit } from "./ui/overflow";
 import {
   boxBetween,
   currentPage,
@@ -238,13 +242,6 @@ function icon(name: IconName): string {
   return `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
 }
 
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag);
-  if (className) e.className = className;
-  if (text !== undefined) e.textContent = text;
-  return e;
-}
-
 const hex = (c: [number, number, number]): string => "#" + c.map((v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, "0")).join("");
 const rgb = (h: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as [number, number, number];
 /** What a click can do, as the properties dialog lists it: the choice id and the string key of its name. */
@@ -387,7 +384,7 @@ class PdfCraftInstance implements EditorInstance {
   private zoomNum!: HTMLInputElement;
   private floatEl: HTMLElement | null = null;
   private placing: Placing | null = null;
-  private menuEl: HTMLElement | null = null;
+  private menu: MenuHandle | null = null;
   private bannerEl: HTMLElement | null = null;
   /** While radio buttons are being placed: the group they join, so choosing one clears the others. */
   private radioGroup: { name: string; count: number } | null = null;
@@ -574,27 +571,9 @@ class PdfCraftInstance implements EditorInstance {
 
   /** Shows as many bar buttons as fit on one row; the rest are listed under the "..." button. */
   private layoutBar = (): void => {
-    if (!this.moreBtn) return;
-    for (const it of this.barItems) it.el.style.display = "";
-    this.moreBtn.style.display = "none";
-    const fits = (): boolean => this.bar.scrollWidth <= this.bar.clientWidth + 1;
-    if (fits()) return;
-    this.moreBtn.style.display = "";
-    for (let i = this.barItems.length - 1; i >= 0 && !fits(); i--) if (!this.barItems[i]!.sep) this.barItems[i]!.el.style.display = "none";
-    // a separator with nothing to separate goes too
-    let seen = false;
-    for (const it of this.barItems) {
-      if (!it.sep) {
-        if (it.el.style.display !== "none") seen = true;
-      } else it.el.style.display = seen ? "" : "none";
-    }
-    for (let i = this.barItems.length - 1, any = false; i >= 0; i--) {
-      const it = this.barItems[i]!;
-      if (it.sep) it.el.style.display = any ? it.el.style.display : "none";
-      else if (it.el.style.display !== "none") any = true;
-    }
-    if (!this.barItems.some((it) => !it.sep && it.el.style.display === "none")) this.moreBtn.style.display = "none";
+    if (this.moreBtn) hideToFit(this.bar, this.barItems, this.moreBtn);
   };
+
 
   /** Where a menu opens from: its own button, or the "..." button when that one is folded away. */
   private barAnchor(key: string): HTMLElement {
@@ -699,7 +678,7 @@ class PdfCraftInstance implements EditorInstance {
         void this.chooseStamp();
         return true;
       case "escape": {
-        const busy = this.tool !== "select" || !!this.sel || !!this.textSel || !!this.menuEl;
+        const busy = this.tool !== "select" || !!this.sel || !!this.textSel || !!this.menu;
         if (!busy) return false;
         this.closeMenu();
         this.clearTextSelection();
@@ -2398,13 +2377,13 @@ class PdfCraftInstance implements EditorInstance {
   // ------------------------------------------------------------------ comments, stamps, fields, signing, protection
 
   private closeMenu(): void {
-    this.menuEl?.remove();
-    this.menuEl = null;
+    this.menu?.close();
+    this.menu = null;
   }
 
   /** Opens a menu of tools under the top bar. */
   private openMenu(which: "comment" | "form" | "sign" | "redact" | "more", anchorEl?: HTMLElement): void {
-    const open = this.menuEl?.dataset.which === which;
+    const open = this.menu?.el.dataset.which === which;
     this.closeMenu();
     if (open) return;
     type Item = { label: string; run: () => void; keys?: string } | "sep";
@@ -2452,40 +2431,17 @@ class PdfCraftInstance implements EditorInstance {
               : this.barItems
                   .filter((it) => !it.sep && it.el.style.display === "none")
                   .map((it): Item => ({ label: it.label, run: it.run }));
-    const menu = el("div", "ot-pc-menu");
-    menu.dataset.which = which;
-    menu.setAttribute("role", "menu");
-    for (const item of items) {
-      if (item === "sep") {
-        menu.appendChild(el("div", "sep"));
-        continue;
-      }
-      const b = el("button", undefined, item.label);
-      b.type = "button";
-      b.setAttribute("role", "menuitem");
-      if (item.keys) b.appendChild(el("span", "keys", keyLabel(item.keys, this.mac)));
-      b.addEventListener("click", () => {
-        this.closeMenu();
-        item.run();
-      });
-      menu.appendChild(b);
-    }
     const anchor = anchorEl ?? this.buttons[which === "more" ? "moreTools" : which]!;
-    const root = this.root.getBoundingClientRect();
-    const a = anchor.getBoundingClientRect();
-    this.root.appendChild(menu);
-    menu.style.top = `${a.bottom - root.top + 4}px`;
-    menu.style.left = `${Math.max(4, Math.min(a.left - root.left, root.width - menu.offsetWidth - 4))}px`;
-    // On a short screen the longest menus would run off the bottom: scroll them instead.
-    menu.style.maxHeight = `${Math.max(120, root.bottom - a.bottom - 12)}px`;
-    menu.style.overflowY = "auto";
-    this.menuEl = menu;
-    const close = (e: PointerEvent): void => {
-      if (menu.contains(e.target as Node) || anchor.contains(e.target as Node)) return;
-      document.removeEventListener("pointerdown", close, true);
-      if (this.menuEl === menu) this.closeMenu();
-    };
-    document.addEventListener("pointerdown", close, true);
+    const menu: MenuHandle = popupMenu(
+      this.root,
+      anchor,
+      items.map((item) => (item === "sep" || !item.keys ? item : { ...item, keys: keyLabel(item.keys, this.mac) })),
+      { className: "ot-pc-menu", onClose: () => {
+        if (this.menu === menu) this.menu = null;
+      } },
+    );
+    menu.el.dataset.which = which;
+    this.menu = menu;
   }
 
   private startPlacing(p: Placing): void {
@@ -3528,6 +3484,7 @@ class PdfCraftInstance implements EditorInstance {
     if (document.fullscreenElement === this.root) void document.exitFullscreen().catch(() => undefined);
     this.barObserver?.disconnect();
     this.tipObserver?.disconnect();
+    this.closeMenu();
     this.cancelEdit();
     this.cancelRubber();
     this.release(null);

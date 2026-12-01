@@ -3,7 +3,8 @@ import { EngineError, deckFontUrls, openDeck, type DeckSession, type Overlay, ty
 import DeckWorker from "craftbridge/deck/worker?worker";
 import type { EditorInstance, EditorMountContext, EditorModule, ExportTarget, HostAPI } from "../core/types";
 import { getLocale, t } from "../i18n";
-import { formDialog, messageDialog, saveFile } from "./pdfcraft-tools";
+import { formDialog, messageDialog } from "./ui/dialogs";
+import { saveFile } from "../core/save-file";
 import { SlideFonts } from "./pptxcraft-fonts";
 import { OFFICE_PICTURES, pictureFor } from "../formats/picture-convert";
 import { videoPosterPng } from "./video-poster";

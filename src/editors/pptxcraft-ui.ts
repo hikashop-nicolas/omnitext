@@ -1,11 +1,9 @@
 // Small DOM helpers and the icon set of the presentation editor.
+import { el } from "./ui/dom";
+import { placeUnder, popupMenu as sharedMenu, type MenuItem } from "./ui/menu";
+import { overflowRow as sharedOverflow } from "./ui/overflow";
 
-export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag);
-  if (className) e.className = className;
-  if (text !== undefined) e.textContent = text;
-  return e;
-}
+export { el };
 
 // Lucide-style outline icons (24 px grid, 2 px stroke), the same look as the rest of the app.
 const ICONS = {
@@ -75,54 +73,9 @@ export function iconButton(name: IconName, title: string, onClick: () => void): 
   return b;
 }
 
-export interface MenuItem {
-  label: string;
-  run(): void;
-  /** Marks the current choice. */
-  on?: boolean;
-}
-
-/** A small popup menu under `anchor`, closed by a click anywhere else or Escape. */
+/** A popup menu in the deck editor's style; Escape closes it. */
 export function popupMenu(host: HTMLElement, anchor: HTMLElement, items: MenuItem[]): void {
-  for (const old of host.querySelectorAll(".ot-px-menu")) old.remove();
-  const menu = el("div", "ot-px-menu");
-  menu.setAttribute("role", "menu");
-  const close = (): void => {
-    menu.remove();
-    document.removeEventListener("pointerdown", away, true);
-    document.removeEventListener("keydown", esc, true);
-  };
-  const away = (e: Event): void => {
-    if (!menu.contains(e.target as Node)) close();
-  };
-  const esc = (e: KeyboardEvent): void => {
-    if (e.key === "Escape") close();
-  };
-  for (const item of items) {
-    const b = el("button", item.on ? "on" : undefined, item.label);
-    b.type = "button";
-    b.setAttribute("role", "menuitem");
-    b.addEventListener("click", () => {
-      close();
-      item.run();
-    });
-    menu.appendChild(b);
-  }
-  host.appendChild(menu);
-  const a = anchor.getBoundingClientRect();
-  const h = host.getBoundingClientRect();
-  menu.style.left = `${Math.max(4, Math.min(a.left - h.left, h.width - menu.offsetWidth - 4))}px`;
-  // Below the anchor when it fits, else above (the strip's last "+"), scrolling if neither side has room.
-  const below = h.bottom - a.bottom - 12;
-  const above = a.top - h.top - 12;
-  const up = menu.offsetHeight > below && above > below;
-  menu.style.maxHeight = `${Math.max(120, up ? above : below)}px`;
-  menu.style.overflowY = "auto";
-  menu.style.top = up ? `${Math.max(4, a.top - h.top - 4 - menu.offsetHeight)}px` : `${a.bottom - h.top + 4}px`;
-  setTimeout(() => {
-    document.addEventListener("pointerdown", away, true);
-    document.addEventListener("keydown", esc, true);
-  }, 0);
+  sharedMenu(host, anchor, items, { className: "ot-px-menu", escape: true });
 }
 
 export const PALETTE = ["#000000", "#595959", "#a6a6a6", "#ffffff", "#c00000", "#ed7d31", "#ffc000", "#92d050", "#00b050", "#00b0f0", "#0070c0", "#7030a0"];
@@ -175,16 +128,7 @@ export function colorMenu(host: HTMLElement, anchor: HTMLElement, o: { none?: st
     menu.appendChild(none);
   }
   host.appendChild(menu);
-  const a = anchor.getBoundingClientRect();
-  const h = host.getBoundingClientRect();
-  menu.style.left = `${Math.max(4, Math.min(a.left - h.left, h.width - menu.offsetWidth - 4))}px`;
-  // Below the anchor when it fits, else above (the strip's last "+"), scrolling if neither side has room.
-  const below = h.bottom - a.bottom - 12;
-  const above = a.top - h.top - 12;
-  const up = menu.offsetHeight > below && above > below;
-  menu.style.maxHeight = `${Math.max(120, up ? above : below)}px`;
-  menu.style.overflowY = "auto";
-  menu.style.top = up ? `${Math.max(4, a.top - h.top - 4 - menu.offsetHeight)}px` : `${a.bottom - h.top + 4}px`;
+  placeUnder(menu, host, anchor);
   setTimeout(() => {
     document.addEventListener("pointerdown", away, true);
     document.addEventListener("keydown", esc, true);
@@ -206,42 +150,5 @@ export function base64(bytes: Uint8Array): string {
 
 /** Keeps a toolbar to one row: what does not fit moves, in order, into a panel opened by a "more" button. */
 export function overflowRow(host: HTMLElement, row: HTMLElement, items: () => HTMLElement[], label: string): { more: HTMLButtonElement; layout: () => void; close: () => void } {
-  const panel = el("div", "ot-px-morepanel");
-  panel.hidden = true;
-  host.appendChild(panel);
-  const more = iconButton("more", label, () => {
-    if (!panel.hidden) return close();
-    panel.hidden = false;
-    const a = more.getBoundingClientRect();
-    const h = host.getBoundingClientRect();
-    panel.style.left = `${Math.max(4, Math.min(a.left - h.left, h.width - panel.offsetWidth - 4))}px`;
-    panel.style.top = `${a.bottom - h.top + 4}px`;
-    setTimeout(() => document.addEventListener("pointerdown", away, true));
-  });
-  more.hidden = true;
-  row.appendChild(more);
-  const home = new Map<HTMLElement, HTMLElement>();
-  const away = (e: Event): void => {
-    if (!panel.contains(e.target as Node) && !more.contains(e.target as Node)) close();
-  };
-  function close(): void {
-    panel.hidden = true;
-    document.removeEventListener("pointerdown", away, true);
-  }
-  panel.addEventListener("click", () => close());
-  const layout = (): void => {
-    for (const [it, parent] of home) {
-      if (parent === row) row.insertBefore(it, more);
-      else parent.appendChild(it);
-    }
-    close();
-    const list = items();
-    for (const it of list) if (!home.has(it)) home.set(it, it.parentElement as HTMLElement);
-    more.hidden = true;
-    const fits = (): boolean => row.scrollWidth <= row.clientWidth + 1;
-    if (fits() || !row.clientWidth) return;
-    more.hidden = false;
-    for (let i = list.length - 1; i >= 0 && !fits(); i--) panel.insertBefore(list[i]!, panel.firstChild);
-  };
-  return { more, layout, close };
+  return sharedOverflow(host, row, items, (onClick) => iconButton("more", label, onClick), "ot-px-morepanel");
 }
