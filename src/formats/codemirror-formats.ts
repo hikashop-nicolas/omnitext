@@ -1,6 +1,7 @@
 import type { StreamParser } from "@codemirror/language";
 import type { Extension } from "@codemirror/state";
-import type { FormatDescriptor, FormatModule, ParseResult } from "../core/types";
+import type { FormatDescriptor, FormatModule } from "../core/types";
+import { textImpl } from "./_util";
 
 // Data-driven registration of the long tail of text formats. Each entry is just an id,
 // some extensions, and an optional highlighting `mode`; the editing surface is always
@@ -153,15 +154,10 @@ const TEXT_FORMATS: TextFormat[] = [
   { id: "plaintext", exts: [".txt", ".text", ".nfo", ".me", ".1st", ".readme"], mimes: ["text/plain"] },
 ];
 
-function textImpl(mode?: string): () => Promise<FormatModule> {
+function textLoader(mode?: string): () => Promise<FormatModule> {
   return async () => {
     const ext = mode ? await loadMode(mode) : null;
-    const mod: FormatModule = {
-      parse: (text): ParseResult => ({ ok: true, model: text, diagnostics: [] }),
-      serialize: (model) => String(model),
-    };
-    if (ext) mod.language = () => ext;
-    return mod;
+    return textImpl(ext ? () => ext : undefined);
   };
 }
 
@@ -176,7 +172,7 @@ export function makeTextFormats(): FormatDescriptor[] {
       nativeEditor: "codemirror",
     },
     detect: () => 0,
-    load: textImpl(f.mode),
+    load: textLoader(f.mode),
   }));
 }
 

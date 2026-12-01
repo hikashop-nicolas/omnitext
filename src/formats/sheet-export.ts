@@ -1,4 +1,5 @@
 import type { FormatDescriptor, FormatModule } from "../core/types";
+import { textImpl } from "./_util";
 
 // Spreadsheet exports saved as text under a web page or XML name: Excel 2003 XML (SpreadsheetML),
 // Excel's "Save as Web Page" and its single-file .mht. They open in the sheet editor, the source
@@ -71,10 +72,7 @@ export async function sheetExportFormatFor(bytes: Uint8Array, filename: string, 
   return /^\s*(?:MIME-Version:|Content-Type:)/i.test(headText(bytes, 512)) ? mhtSheetFormat.manifest.id : htmlSheetFormat.manifest.id;
 }
 
-const plainImpl: FormatModule = {
-  parse: (text) => ({ ok: true, model: text, diagnostics: [] }),
-  serialize: (model) => String(model),
-};
+const plainImpl: FormatModule = textImpl();
 
 // No extensions: these are reached only by the content check above, never by name.
 export const xmlSheetFormat: FormatDescriptor = {

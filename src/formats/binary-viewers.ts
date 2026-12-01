@@ -1,4 +1,5 @@
 import type { FormatDescriptor, FormatModule } from "../core/types";
+import { textImpl } from "./_util";
 import { GENERIC_ARCHIVE, GENERIC_BINARY, GENERIC_IMAGE, GENERIC_MEDIA } from "../core/generic-formats";
 
 // Binary "viewer" formats: images and audio/video that the WebView can render natively.
@@ -65,11 +66,8 @@ const VIEWER_FORMATS: ViewerFormat[] = [
   { id: "bzip2", exts: [".bz2", ".tbz2", ".tbz"], mime: "application/x-bzip2", viewer: "archive" },
 ];
 
-const viewerModule = (): FormatModule => ({
-  // Binary viewers do not transform content; the editor reads ctx.bytes directly.
-  parse: (text) => ({ ok: true, model: text, diagnostics: [] }),
-  serialize: (model) => String(model),
-});
+// Binary viewers do not transform content; the editor reads ctx.bytes directly.
+const viewerModule = (): FormatModule => textImpl();
 
 function descriptor(id: string, exts: string[], mime: string, viewer: string): FormatDescriptor {
   return {
