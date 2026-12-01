@@ -3,8 +3,7 @@
 // subset lacks a letter being typed, instead of drawing that letter in Helvetica.
 import { WEB_FONTS, catalogFiles, getFontFile, hasConsent, parseFontInfo, pickCatalogFile, setRemoteEnabled, styleOf, type FontFile } from "fontshelf";
 import type { PdfDocument, PdfFontFace } from "craftbridge/pdf";
-
-declare const __REMOTE_FONTS__: boolean | undefined;
+import { remoteFontsInBuild } from "./ui/remote-fonts";
 
 export interface FontQuery {
   /** The font's name without its subset tag: "Arial-BoldMT". The face is registered under it. */
@@ -96,8 +95,7 @@ export function usableFace(f: Pick<FontFile, "variable">, bytes: Uint8Array): bo
 
 /** Remote catalog files only in builds that offer them (not F-Droid) and after the user's consent. */
 function remoteOk(): boolean {
-  const build = typeof __REMOTE_FONTS__ === "boolean" ? __REMOTE_FONTS__ : true;
-  if (!build || !hasConsent()) return false;
+  if (!remoteFontsInBuild() || !hasConsent()) return false;
   setRemoteEnabled(true);
   return true;
 }

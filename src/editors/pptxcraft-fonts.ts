@@ -4,7 +4,7 @@ import {
   showFontToast, showInstalledFonts, fontT,
 } from "fontshelf";
 import { getLocale, t } from "../i18n";
-import { richdocFonts } from "./richdoc-fonts";
+import { remoteFontsInBuild } from "./ui/remote-fonts";
 
 // Font choice for the slide engine: a picker fed by fontshelf, and the font files the wasm engine needs to draw a family.
 // The engine only has what it was given (Inter, Ubuntu, the script faces), so a family is usable once its file was added.
@@ -70,7 +70,7 @@ export class SlideFonts {
 
   constructor(private readonly h: FontsHost) {
     setFontLocale(getLocale());
-    this.remote = !!richdocFonts().remote;
+    this.remote = remoteFontsInBuild();
     if (this.remote) setRemoteEnabled(true);
     this.select.setAttribute("aria-label", t("pptxcraft.font"));
     this.select.title = t("pptxcraft.font");
