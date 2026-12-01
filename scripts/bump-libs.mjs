@@ -8,11 +8,12 @@
 // then commit the updated package-lock.json. `npm install github:<owner>/<lib>` re-resolves to
 // the newest commit on the default branch.
 import { execSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 
 const OWNER = "hikashop-nicolas";
 /** Libraries this app depends on directly. */
 const LIBS = ["richdoc", "geoedit", "sheetedit", "mediaplay", "subedit", "imageview",
-              "cadview", "walletview", "scoredit", "traceview"];
+              "cadview", "walletview", "scoredit", "traceview", "fontshelf"];
 /**
  * Libraries reached THROUGH those, which `npm install github:...` on the parent does not move:
  * the lockfile already holds a commit that satisfies the parent's unpinned spec, so npm keeps it.
@@ -38,6 +39,17 @@ const run = (cmd, what) => {
     process.exit(1);
   }
 };
+
+// Every git dependency in the lockfile must be bumped by one list or the other.
+const lock = JSON.parse(readFileSync("package-lock.json", "utf8"));
+const gitLibs = Object.entries(lock.packages)
+  .filter(([, p]) => p.resolved?.startsWith("git+"))
+  .map(([path]) => path.split("node_modules/").pop());
+const missed = [...new Set(gitLibs)].filter((n) => !LIBS.includes(n) && !NESTED.includes(n));
+if (missed.length) {
+  console.error(`Git dependencies neither in LIBS nor in NESTED: ${missed.join(", ")}. Add them.`);
+  process.exit(1);
+}
 
 for (const lib of LIBS) {
   console.log(`\n=== bumping ${lib} ===`);

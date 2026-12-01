@@ -1,7 +1,7 @@
-# Keep the third-party npm packages and the GitHub Actions current. Dependabot DOES track the
-# in-house git dependencies (richdoc/geoedit/sheetedit/mediaplay) and opens a per-lib PR
-# when their `main` HEAD moves, so it also keeps those current; `npm run bump-libs` is now just a
-# manual "bump every lib at once" shortcut. The xlsx CDN tarball is still invisible; bump by hand.
+# Keep the third-party npm packages and the GitHub Actions current. Dependabot also tracks the
+# in-house git dependencies (the hikashop-nicolas libraries listed in scripts/bump-libs.mjs) and
+# opens a per-lib PR when a lib's `main` HEAD moves; `npm run bump-libs` is the manual "bump every
+# lib at once" shortcut, and the one that also moves the libs reached only through another lib.
 version: 2
 updates:
   - package-ecosystem: "npm"
