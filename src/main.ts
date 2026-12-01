@@ -1,14 +1,13 @@
 import "./app.css";
 import { detectArchiveKind, readArchiveAsync, writeArchiveAsync } from "./core/archive";
 import { gunzipAsync, gzipAsync } from "./core/zip";
-import { contentFormatFor } from "./core/sniff";
+import { binaryFormatFor as binaryFormatForIn, mediaFormatForFile as mediaFormatForIn, routeOpen, streamFormatFor, type OpenDecision } from "./core/route-open";
 import { bootDocument } from "./core/boot";
 import { printDocument, printPdfBytes } from "./core/print";
 import { installBundledOcrEngine } from "./ocr-engine";
 import { installRemoteConsent } from "./remote-consent";
 import { applyDocumentCanvas, initSettingsDialog } from "./settings-dialog";
-import { OmnitextEngine } from "./core/engine";
-import { decodeBytes, detectLineEnding, encodeText, exceedsTextDecodeLimit, hasUtf16Bom, looksBinary, looksUtf16, ENCODINGS, type LineEnding } from "./core/encoding";
+import { decodeBytes, detectLineEnding, encodeText, ENCODINGS, type LineEnding } from "./core/encoding";
 import {
   createDocumentNative,
   deleteDocumentNative,
@@ -36,145 +35,16 @@ import { filterEntries, type PaletteEntry } from "./core/palette";
 import { isQuotaError } from "./core/retention";
 import { SessionStore, type DocSnapshot } from "./core/session-store";
 import { adoptViewButton } from "./editors/own-bar";
-import { codemirrorEditor } from "./editors/codemirror";
-import { milkdownEditor } from "./editors/milkdown";
-import { docxEditor } from "./editors/docx";
-import { docEditor } from "./editors/doc";
-import { odtEditor } from "./editors/odt";
-import { rtfEditor } from "./editors/rtf";
-import { previewEditor } from "./editors/preview";
-import { quillEditor } from "./editors/quill";
-import { sheetEditor } from "./editors/sheet";
-import { tableEditor } from "./editors/table";
-import { treeEditor } from "./editors/tree";
-import { cssFormat } from "./formats/css";
-import { csvFormat } from "./formats/csv/index";
-import { dotenvFormat } from "./formats/dotenv";
-import { htmlFormat } from "./formats/html";
-import { iniFormat } from "./formats/ini";
-import { javascriptFormat } from "./formats/javascript";
-import { jsonFormat } from "./formats/json";
-import { json5Format } from "./formats/json5";
-import { docxFormat } from "./formats/docx";
-import { docFormat } from "./formats/doc";
-import { markdownFormat } from "./formats/markdown";
-import { odsFormat } from "./formats/ods";
-import { odtFormat } from "./formats/odt";
-import { propertiesFormat } from "./formats/properties";
-import { pythonFormat } from "./formats/python";
-import { sqlFormat } from "./formats/sql";
-import { shellFormat } from "./formats/shell";
-import { tomlFormat } from "./formats/toml";
-import { tsvFormat } from "./formats/tsv";
-import { typescriptFormat } from "./formats/typescript";
-import { pdfFormat } from "./formats/pdf";
-import { rtfFormat } from "./formats/rtf";
-import { xlsFormat, xlsTextFormat } from "./formats/xls";
-import { sheetExportFormatFor, sheetExportFormats } from "./formats/sheet-export";
-import { xlsxFormat } from "./formats/xlsx";
-import { xmlFormat } from "./formats/xml";
-import { yamlFormat } from "./formats/yaml";
-import { imageEditor } from "./editors/image";
-import { scoreEditor } from "./editors/score";
-import { filerobotEditor } from "./editors/filerobot";
-import { mediaEditor } from "./editors/media";
-import { archiveEditor } from "./editors/archive";
-import { binaryEditor } from "./editors/binary";
-import { latexPreviewEditor } from "./editors/latexpreview";
-import { svgEditor } from "./editors/svgeditor";
-import { geoEditor } from "./editors/geoeditor";
-import { subtitleEditor } from "./editors/subtitle";
-import { psdViewer } from "./editors/psdviewer";
-import { aiViewer } from "./editors/aiviewer";
-import { fontViewer } from "./editors/fontviewer";
-import { sqliteViewer } from "./editors/sqliteviewer";
-import { ipynbViewer } from "./editors/ipynbviewer";
-import { emailViewer } from "./editors/emailviewer";
-import { pimViewer } from "./editors/pimviewer";
-import { walletViewer } from "./editors/walletviewer";
-import { pdfCraftEditor } from "./editors/pdfcraft";
 import { openingExternal } from "./core/external";
-import { tiffViewer } from "./editors/tiffviewer";
-import { torrentViewer } from "./editors/torrentviewer";
-import { model3dViewer } from "./editors/model3dviewer";
-import { parquetViewer } from "./editors/parquetviewer";
-import { heicViewer } from "./editors/heicviewer";
-import { ebookViewer } from "./editors/ebookviewer";
-import { dxfViewer } from "./editors/dxfviewer";
-import { dicomViewer } from "./editors/dicomviewer";
-import { traceViewer } from "./editors/traceviewer";
-import { recordsViewer } from "./editors/recordsviewer";
-import { rawViewer } from "./editors/rawviewer";
-import { pptxCraftEditor } from "./editors/pptxcraft";
-import { epubEditor } from "./editors/epub";
-import { pptxFormat } from "./formats/pptx";
-import { epubFormat } from "./formats/epub";
-import { latexFormat } from "./formats/latex";
-import { svgFormat } from "./formats/svg";
-import { geojsonFormat } from "./formats/geojson";
-import { kmlFormat } from "./formats/kml";
-import { kmzFormat } from "./formats/kmz";
-import { gpxFormat } from "./formats/gpx";
 import { pdfScoreXml } from "./editors/score-pdf";
-import { abcFormat, guitarproFormat, midiFormat, mscxFormat, msczFormat, musicxmlFormat, mxlFormat, scorePdfFormat } from "./formats/musicxml";
-import { topojsonFormat } from "./formats/topojson";
-import { wktFormat } from "./formats/wkt";
-import { srtFormat } from "./formats/srt";
-import { vttFormat } from "./formats/vtt";
-import { assFormat } from "./formats/ass";
-import { ssaFormat } from "./formats/ssa";
-import { microdvdFormat } from "./formats/microdvd";
-import { lrcFormat } from "./formats/lrc";
-import { ttmlFormat } from "./formats/ttml";
-import { sbvFormat } from "./formats/sbv";
-import { samiFormat } from "./formats/sami";
-import { mpl2Format } from "./formats/mpl2";
-import { ytjsonFormat } from "./formats/ytjson";
-import { spruceFormat } from "./formats/spruce";
-import { ttxtSubFormat } from "./formats/ttxtsub";
-import { shpFormat } from "./formats/shp";
-import { psdFormat } from "./formats/psd";
-import { aiFormat } from "./formats/ai";
-import { fontFormat } from "./formats/font";
-import { pkpassFormat } from "./formats/pkpass";
-import { healthCardFormat } from "./formats/healthcard";
-import { boardingPassFormat } from "./formats/boardingpass";
-import { sqliteFormat } from "./formats/sqlite";
-import { ipynbFormat } from "./formats/ipynb";
-import { emlFormat } from "./formats/eml";
-import { msgFormat } from "./formats/msg";
-import { icsFormat } from "./formats/ics";
-import { vcfFormat } from "./formats/vcf";
-import { tiffFormat } from "./formats/tiff";
-import { torrentFormat } from "./formats/torrent";
-import { model3dFormat } from "./formats/model3d";
-import { parquetFormat } from "./formats/parquet";
-import { heicFormat } from "./formats/heic";
-import { ebookFormat } from "./formats/ebook";
-import { dxfFormat } from "./formats/dxf";
-import { dwgFormat } from "./formats/dwg";
-import { dicomFormat } from "./formats/dicom";
-import { perfettoFormat } from "./formats/perfetto";
-import { chromeTraceFormat } from "./formats/chrometrace";
-import { systraceFormat } from "./formats/systrace";
-import { traceFormats } from "./formats/trace-formats";
-import { arrowFormat } from "./formats/arrow";
-import { rawFormat } from "./formats/raw";
-import { profileFormats } from "./formats/profiles";
-import { profileViewer } from "./editors/profileviewer";
+import { sheetExportFormatFor } from "./formats/sheet-export";
+import { createEngine, NEW_FORMATS } from "./app/modules";
 import { isTraceArchive } from "traceview";
 import { historyTool } from "./tools/history";
 import { collabTool } from "./tools/collab";
-import { makeTextFormats, TEXT_FORMAT_TABLE } from "./formats/codemirror-formats";
+import { TEXT_FORMAT_TABLE } from "./formats/codemirror-formats";
 import { blankTemplate, BLANK_BINARY_FORMATS, PAPER_FORMATS, type Paper } from "./formats/blank-templates";
-import {
-  GENERIC_ARCHIVE,
-  GENERIC_BINARY,
-  GENERIC_IMAGE,
-  GENERIC_MEDIA,
-  makeGenericViewerFormats,
-  makeViewerFormats,
-} from "./formats/binary-viewers";
+import { GENERIC_BINARY } from "./core/generic-formats";
 import { applyDom, getLocale, initI18n, t } from "./i18n";
 import { initInstall } from "./install";
 import { activeQueue, handOverFiles, naturalCompare, pickFolderFiles, relativePath } from "./core/media-handoff";
@@ -207,152 +77,7 @@ interface FsHandle {
 
 // --- engine + module registration (descriptors only; impls load on demand) ----
 
-// The PDF editor runs on the PDF engine (see vite.config.ts); a dev build without it opens PDFs as plain data.
-const engine = new OmnitextEngine({ fallbackEditorId: "codemirror", preferredByFormat: { ...(__CRAFT_PDF__ ? { pdf: "pdfcraft" } : {}), ...(__CRAFT_DECK__ ? { pptx: "pptxcraft" } : {}) } });
-engine.registerEditor(codemirrorEditor);
-engine.registerEditor(tableEditor);
-engine.registerEditor(previewEditor);
-engine.registerEditor(treeEditor);
-engine.registerEditor(milkdownEditor);
-engine.registerEditor(quillEditor);
-if (__CRAFT_PDF__) engine.registerEditor(pdfCraftEditor);
-engine.registerEditor(rtfEditor);
-engine.registerEditor(odtEditor);
-engine.registerEditor(docxEditor);
-engine.registerEditor(docEditor);
-engine.registerEditor(sheetEditor);
-engine.registerEditor(imageEditor);
-engine.registerEditor(scoreEditor);
-engine.registerEditor(filerobotEditor);
-engine.registerEditor(mediaEditor);
-engine.registerEditor(archiveEditor);
-engine.registerEditor(latexPreviewEditor);
-engine.registerEditor(svgEditor);
-engine.registerEditor(geoEditor);
-engine.registerEditor(subtitleEditor);
-engine.registerEditor(psdViewer);
-engine.registerEditor(aiViewer);
-engine.registerEditor(fontViewer);
-engine.registerEditor(sqliteViewer);
-engine.registerEditor(ipynbViewer);
-engine.registerEditor(emailViewer);
-engine.registerEditor(pimViewer);
-engine.registerEditor(walletViewer);
-engine.registerEditor(tiffViewer);
-engine.registerEditor(torrentViewer);
-engine.registerEditor(model3dViewer);
-engine.registerEditor(parquetViewer);
-engine.registerEditor(heicViewer);
-engine.registerEditor(ebookViewer);
-engine.registerEditor(dxfViewer);
-engine.registerEditor(dicomViewer);
-engine.registerEditor(traceViewer);
-engine.registerEditor(recordsViewer);
-engine.registerEditor(rawViewer);
-engine.registerEditor(profileViewer);
-if (__CRAFT_DECK__) engine.registerEditor(pptxCraftEditor);
-engine.registerEditor(epubEditor);
-engine.registerEditor(binaryEditor);
-const FORMATS: FormatDescriptor[] = [
-  jsonFormat,
-  json5Format,
-  markdownFormat,
-  csvFormat,
-  tsvFormat,
-  xlsxFormat,
-  xlsFormat,
-  pdfFormat,
-  rtfFormat,
-  odtFormat,
-  docxFormat,
-  docFormat,
-  odsFormat,
-  latexFormat,
-  svgFormat,
-  geojsonFormat,
-  kmlFormat,
-  kmzFormat,
-  gpxFormat,
-  musicxmlFormat,
-  mxlFormat,
-  msczFormat,
-  mscxFormat,
-  topojsonFormat,
-  wktFormat,
-  srtFormat,
-  vttFormat,
-  assFormat,
-  ssaFormat,
-  microdvdFormat,
-  lrcFormat,
-  ttmlFormat,
-  sbvFormat,
-  samiFormat,
-  mpl2Format,
-  ytjsonFormat,
-  spruceFormat,
-  ttxtSubFormat,
-  shpFormat,
-  psdFormat,
-  aiFormat,
-  yamlFormat,
-  xmlFormat,
-  tomlFormat,
-  iniFormat,
-  htmlFormat,
-  cssFormat,
-  javascriptFormat,
-  typescriptFormat,
-  pythonFormat,
-  sqlFormat,
-  shellFormat,
-  dotenvFormat,
-  propertiesFormat,
-];
-for (const f of FORMATS) engine.registerFormat(f);
-// Scores scoredit only reads: opened, never created.
-for (const f of [abcFormat, guitarproFormat, midiFormat, scorePdfFormat]) engine.registerFormat(f);
-// The long tail of text formats (highlighting via CodeMirror). Registered for opening
-// existing files; the New dialog stays the curated FORMATS list above.
-for (const f of makeTextFormats()) engine.registerFormat(f);
-// Image / audio / video viewer formats (read-only), plus generic ones for MIME-class routing.
-for (const f of makeViewerFormats()) engine.registerFormat(f);
-for (const f of makeGenericViewerFormats()) engine.registerFormat(f);
-// Office/book viewers (read-only, open-only: not offered in the New dialog).
-engine.registerFormat(pptxFormat);
-engine.registerFormat(epubFormat);
-// After xlsFormat, so a real .xls stays the default for its extension.
-engine.registerFormat(xlsTextFormat);
-// Spreadsheet exports under a web page or XML name: claimed by content in openBuffer, never by name.
-for (const f of sheetExportFormats) engine.registerFormat(f);
-// Data/design/PIM viewers (open-only). ipynb/ics/vcf are text (raw editing via the text
-// editor); font/sqlite/eml/msg/tiff/torrent are binary.
-engine.registerFormat(fontFormat);
-engine.registerFormat(pkpassFormat);
-engine.registerFormat(healthCardFormat);
-engine.registerFormat(boardingPassFormat);
-engine.registerFormat(sqliteFormat);
-engine.registerFormat(ipynbFormat);
-engine.registerFormat(emlFormat);
-engine.registerFormat(msgFormat);
-engine.registerFormat(icsFormat);
-engine.registerFormat(vcfFormat);
-engine.registerFormat(tiffFormat);
-engine.registerFormat(torrentFormat);
-engine.registerFormat(model3dFormat);
-engine.registerFormat(parquetFormat);
-engine.registerFormat(heicFormat);
-engine.registerFormat(ebookFormat);
-engine.registerFormat(dxfFormat);
-engine.registerFormat(dwgFormat);
-engine.registerFormat(dicomFormat);
-engine.registerFormat(perfettoFormat);
-engine.registerFormat(chromeTraceFormat);
-engine.registerFormat(systraceFormat);
-for (const f of traceFormats) engine.registerFormat(f);
-engine.registerFormat(arrowFormat);
-engine.registerFormat(rawFormat);
-for (const f of profileFormats) engine.registerFormat(f);
+const engine = createEngine();
 
 const store = new SessionStore();
 
@@ -946,44 +671,14 @@ function scheduleAutosave(): void {
 
 // --- open / save -------------------------------------------------------------
 
-/** A registered binary format matching the filename's extension, else null. With the first
- *  bytes, a binary format that recognises them wins over another one sharing the extension. */
-function binaryFormatFor(filename: string, head?: Uint8Array): FormatDescriptor | null {
-  const dot = filename.lastIndexOf(".");
-  if (dot < 0) return null;
-  const all = engine.formats.byExtension(filename.slice(dot));
-  const sniffed = head ? all.find((f) => f.manifest.binary && f.sniffBytes?.(head)) : undefined;
-  if (sniffed) return sniffed;
-  const d = all[0];
-  return d?.manifest.binary ? d : null;
-}
-
-// The archive format id for a file we can stream (list without loading it all), or null.
-// A bare single-file .gz is NOT an archive here (it is transparently decompressed instead).
-function archiveFormatForFile(name: string, mime?: string): string | null {
-  const lower = name.toLowerCase();
-  if (lower.endsWith(".tar.gz")) return "tar"; // trailing ext is .gz, so match by full name
-  const bin = binaryFormatFor(name); // .zip/.jar/.cbz/.tar/.tgz/.7z/.rar/.cbr/.xz/.txz/.bz2/.tbz2/.tbz
-  if (bin && bin.manifest.nativeEditor === "archive") return bin.manifest.id;
-  if (mime === "application/zip" || mime === "application/java-archive") return GENERIC_ARCHIVE;
-  return null;
-}
-
-// The media format id for a video/audio file, or null. Media plays straight from the Blob
-// (mediaplay streams it), so it never needs its bytes loaded up front.
-function mediaFormatForFile(name: string, mime?: string): string | null {
-  const bin = binaryFormatFor(name);
-  if (bin) return bin.manifest.nativeEditor === "media" ? bin.manifest.id : null; // .mid is audio/midi but a score
-  const cls = (mime ?? "").split("/")[0];
-  if (cls === "video" || cls === "audio") return GENERIC_MEDIA;
-  return null;
-}
+const binaryFormatFor = (filename: string): FormatDescriptor | null => binaryFormatForIn(engine.formats, filename);
+const mediaFormatForFile = (name: string, mime?: string): string | null => mediaFormatForIn(engine.formats, name, mime);
 
 // Open a File from disk. Archives and media stream from the Blob (listed / played on demand
 // without loading the whole file); everything else reads its bytes as before.
 // False when a later open superseded this one (see mountDoc).
 async function openLocalFile(file: File, scheme: string, handle: FsHandle | null): Promise<boolean> {
-  const streamFormat = archiveFormatForFile(file.name, file.type) ?? mediaFormatForFile(file.name, file.type);
+  const streamFormat = streamFormatFor(engine.formats, file.name, file.type);
   if (streamFormat) {
     return mountDoc({
       blob: file,
@@ -1003,7 +698,6 @@ async function openLocalFile(file: File, scheme: string, handle: FsHandle | null
  *  failed) when it is not one. */
 async function openScorePdf(buffer: ArrayBuffer, filename: string, scheme: string, handle: FsHandle | null, mime?: string): Promise<boolean | null> {
   const bytes = new Uint8Array(buffer);
-  if (String.fromCharCode(...bytes.subarray(0, 5)) !== "%PDF-") return null;
   // The light sniff first: the full library is 2 MB, and most PDFs are not scores.
   const sniff = await import("scoredit/sniff").catch(() => null);
   if (!sniff?.isScorePdf(bytes)) return null;
@@ -1035,128 +729,50 @@ async function openBuffer(
     navStack.length = 0;
     updateBackBtn();
   }
-  const lower = filename.toLowerCase();
-  // tar family (incl. gzip-wrapped) -> the archive viewer. Checked by full name because
-  // .tar.gz's trailing extension is .gz.
-  if (lower.endsWith(".tar") || lower.endsWith(".tgz") || lower.endsWith(".tar.gz")) {
-    return mountDoc({
-      bytes: new Uint8Array(buffer),
-      binary: true,
-      formatId: "tar",
-      filename,
-      encoding: { label: "binary", bom: false },
-      uri: `${scheme}://${filename}`,
-      fileHandle: handle,
-      mime,
-    });
+  return runOpenDecision(routeOpen(buffer, filename, mime, engine.formats), { buffer, filename, scheme, handle, gzipName });
+}
+
+/** Carries out routeOpen's decision. */
+async function runOpenDecision(
+  decision: OpenDecision,
+  src: { buffer: ArrayBuffer; filename: string; scheme: string; handle: FsHandle | null; gzipName: string | null },
+): Promise<boolean> {
+  const { buffer, filename, scheme, handle, gzipName } = src;
+  if (decision.scorePdf) {
+    const score = await openScorePdf(buffer, filename, scheme, handle, decision.scorePdf.mime);
+    if (score !== null) return score;
   }
-  // A single gzip-compressed file (foo.json.gz): transparently decompress and open the inner
-  // file, so it lands in the right editor. The wrapper name (and handle) ride along so Save
-  // re-compresses and writes foo.json.gz back, instead of a plain foo.json.
-  if (lower.endsWith(".gz")) {
+  const route = decision.route;
+  if (route.kind === "gunzip") {
+    // foo.json.gz opens as foo.json; the wrapper name and handle ride along so Save re-compresses.
+    let inner: Uint8Array;
     try {
-      const inner = await gunzipAsync(new Uint8Array(buffer));
-      const innerBuf = inner.buffer.slice(inner.byteOffset, inner.byteOffset + inner.byteLength) as ArrayBuffer;
-      return await openBuffer(innerBuf, filename.slice(0, -3), scheme, handle, undefined, filename);
+      inner = await gunzipAsync(new Uint8Array(buffer));
     } catch (e) {
       console.error("gunzip failed", e);
+      return runOpenDecision(route.orElse, src);
+    }
+    try {
+      const innerBuf = inner.buffer.slice(inner.byteOffset, inner.byteOffset + inner.byteLength) as ArrayBuffer;
+      return await openBuffer(innerBuf, route.innerName, scheme, handle, undefined, filename);
+    } catch (e) {
+      console.error("gunzip failed", e);
+      return runOpenDecision(route.orElse, src);
     }
   }
-  // A PDF engraved by notation software opens as the score it is (read-only), not as a PDF.
-  const score = lower.endsWith(".pdf") ? await openScorePdf(buffer, filename, scheme, handle, mime) : null;
-  if (score !== null) return score;
-  // A registered binary format by extension (image/media/office/pdf) wins.
-  const bin = binaryFormatFor(filename, new Uint8Array(buffer, 0, Math.min(16, buffer.byteLength)));
-  if (bin) {
-    return mountDoc({
-      bytes: new Uint8Array(buffer),
-      binary: true,
-      formatId: bin.manifest.id,
-      filename,
-      encoding: { label: "binary", bom: false },
-      uri: `${scheme}://${filename}`,
-      fileHandle: handle,
-      mime,
-      gzipName,
-    });
-  }
-  // The name says nothing (.bin, none, unknown) or binary bytes sit behind a text extension: go by content.
-  const sniffed = contentFormatFor(new Uint8Array(buffer), filename, engine.formats);
-  if (sniffed) {
-    const sniffedId = sniffed.manifest.id;
-    const sniffedScore = sniffedId === "pdf" ? await openScorePdf(buffer, filename, scheme, handle) : null;
-    if (sniffedScore !== null) return sniffedScore;
-    return mountDoc({
-      bytes: new Uint8Array(buffer),
-      binary: true,
-      formatId: sniffedId,
-      filename,
-      encoding: { label: "binary", bom: false },
-      uri: `${scheme}://${filename}`,
-      fileHandle: handle,
-      // No mime: the OS type (often octet-stream) misled us, so the format supplies its own.
-      gzipName,
-    });
-  }
-  // No extension match, but the OS told us the type: route by MIME class.
-  // SVG is excluded: it is editable XML handled by the svg (vector + source) format.
-  const cls = mime?.split("/")[0];
-  const isZip = mime === "application/zip" || mime === "application/java-archive";
-  const generic =
-    mime === "image/svg+xml"
-      ? null
-      : isZip
-        ? GENERIC_ARCHIVE
-        : cls === "image"
-          ? GENERIC_IMAGE
-          : cls === "video" || cls === "audio"
-            ? GENERIC_MEDIA
-            : null;
-  if (generic) {
-    return mountDoc({
-      bytes: new Uint8Array(buffer),
-      binary: true,
-      formatId: generic,
-      filename,
-      encoding: { label: "binary", bom: false },
-      uri: `${scheme}://${filename}`,
-      fileHandle: handle,
-      mime,
-      gzipName,
-    });
-  }
-  // Unknown type and the content looks binary (scattered NULs / many control bytes): show
-  // the hex fallback rather than decoding it into garbage text. UTF-16 text is full of
-  // NULs, so a BOM overrides the sniff and routes to the text decoder below.
-  if (!hasUtf16Bom(buffer) && !looksUtf16(buffer) && looksBinary(buffer)) {
-    return mountDoc({
-      bytes: new Uint8Array(buffer),
-      binary: true,
-      formatId: GENERIC_BINARY,
-      filename,
-      encoding: { label: "binary", bom: false },
-      uri: `${scheme}://${filename}`,
-      fileHandle: handle,
-      mime,
-      gzipName,
-    });
-  }
-  // Too large to decode into one string and parse on the main thread without freezing the
-  // tab: open it read-only in the hex viewer instead. (Binary files of any size already went
-  // to their own viewers above; this catches only the text-decode path.)
-  if (exceedsTextDecodeLimit(buffer.byteLength)) {
+  if (route.kind === "binary") {
     const mounted = await mountDoc({
       bytes: new Uint8Array(buffer),
       binary: true,
-      formatId: GENERIC_BINARY,
+      formatId: route.formatId,
       filename,
       encoding: { label: "binary", bom: false },
       uri: `${scheme}://${filename}`,
       fileHandle: handle,
-      mime,
-      gzipName,
+      mime: route.mime,
+      gzipName: route.keepGzipName ? gzipName : null,
     });
-    if (mounted) setStatus(t("status.tooLargeForText"));
+    if (mounted && route.tooLargeForText) setStatus(t("status.tooLargeForText"));
     return mounted;
   }
   const decoded = decodeBytes(buffer);
@@ -1856,7 +1472,7 @@ function buildNewFormatOptions(): NewFormatOption[] {
     opts.push({ id, label: id, ext: exts.join(" "), search: `${id} ${exts.join(" ")}`.toLowerCase() });
   };
   const creatableBinary = BLANK_BINARY_FORMATS as readonly string[];
-  for (const f of FORMATS) {
+  for (const f of NEW_FORMATS) {
     if (f.manifest.binary && !creatableBinary.includes(f.manifest.id)) continue; // binary needs a blank template
     add(f.manifest.id, f.manifest.extensions ?? []);
   }
