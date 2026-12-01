@@ -7,7 +7,7 @@ import { printDocument, printPdfBytes } from "./core/print";
 import { installBundledOcrEngine } from "./ocr-engine";
 import { installRemoteConsent } from "./remote-consent";
 import { applyDocumentCanvas, initSettingsDialog } from "./settings-dialog";
-import { decodeBytes, detectLineEnding, encodeText, ENCODINGS, type LineEnding } from "./core/encoding";
+import { decodeBytes, detectLineEnding, encodeText } from "./core/encoding";
 import {
   createDocumentNative,
   deleteDocumentNative,
@@ -33,11 +33,12 @@ import { renderWelcome, welcomeWanted, type QuickNew, type RecentView } from "./
 import { forgetRecent, getRecent, listRecent, rememberRecent, type RecentEntry } from "./core/recent-files";
 import { type PaletteEntry } from "./core/palette";
 import { createPalette, shortcutLabel } from "./ui/palette";
+import { encodingPillLabel, initEncodingPill } from "./ui/encoding-pill";
+import { editorLabel, initViewSwitcher } from "./ui/view-switcher";
 import { trapModalTab } from "./ui/modal";
 import { initNewDialog, type NewChoice } from "./ui/new-dialog";
 import { isQuotaError } from "./core/retention";
 import { SessionStore, type DocSnapshot } from "./core/session-store";
-import { adoptViewButton } from "./editors/own-bar";
 import { openingExternal } from "./core/external";
 import { pdfScoreXml } from "./editors/score-pdf";
 import { sheetExportFormatFor } from "./formats/sheet-export";
@@ -56,7 +57,6 @@ import { saveFile as saveFileAs } from "./core/save-file";
 import { getSettings } from "./settings";
 import type {
   EditorInstance,
-  EditorResolution,
   ExportTarget,
   FormatDescriptor,
   FormatModule,
@@ -78,14 +78,6 @@ declare global {
 const engine = createEngine();
 
 const store = new SessionStore();
-
-// Friendly labels for editor ids (shown in the switcher and status pill); from i18n,
-// falling back to the raw id when a label is missing.
-const editorLabel = (id: string): string => {
-  const key = `app.editors.${id}`;
-  const label = t(key);
-  return label === key ? id : label;
-};
 
 // Per-format editor preference, persisted so a choice (e.g. "edit CSV as a table") sticks.
 const PREF_KEY = "omnitext:prefEditor";
@@ -187,31 +179,7 @@ function setFormatLabel(current: string | null): void {
   formatLabelEl.textContent = current ?? t("app.plainText");
 }
 
-// The View switcher: an eye button (bottom-right). One view -> hidden; two -> a click
-// toggles directly; three+ -> a click opens a popover. Current choices are kept here.
-let releaseViewSwitcher: (() => void) | null = null;
-/** Put the switcher in the shown editor's own bar when it has one, and back in the status bar otherwise. */
-function placeViewSwitcher(instance: EditorInstance): void {
-  releaseViewSwitcher?.();
-  releaseViewSwitcher = null;
-  const slot = instance.viewSwitcherSlot?.();
-  if (slot) releaseViewSwitcher = adoptViewButton(slot);
-  // the shown editor's own status bar controls, before the encoding and view buttons
-  statusEl.querySelector(".status-items")?.remove();
-  const items = instance.statusItems?.();
-  if (items) {
-    items.classList.add("status-items");
-    statusEl.insertBefore(items, encBtnEl);
-  }
-  refreshStatusBar();
-}
-function populateEditorSelect(choices: EditorResolution[], currentId: string): void {
-  state.viewChoices = choices;
-  // the PDF editor has no second view worth switching to and needs no status line of its own
-  viewBtn.hidden = choices.length <= 1 || !!engine.editors.byId(currentId)?.manifest.soleView; // nothing to switch to
-  viewLabelEl.textContent = editorLabel(currentId);
-  refreshStatusBar();
-}
+const viewSwitcher = initViewSwitcher({ editors: engine.editors, changeEditor: (id) => void changeEditor(id), refreshStatusBar });
 
 function updateUI(): void {
   filenameEl.textContent = state.session?.filename ?? t("app.untitled");
@@ -238,26 +206,11 @@ function updateUI(): void {
   // A score has no use for its text encoding: the pill would keep the status bar up for nothing.
   encBtnEl.hidden = !state.session || state.session.binary || !state.session.srcBytes || !!(state.session.editorId && engine.editors.byId(state.session.editorId)?.manifest.hidesEncoding);
   if (state.session && !encBtnEl.hidden) {
-    const parts = [state.session.encoding.label];
-    if (state.session.encoding.bom) parts.push("BOM");
-    const eol = lineEndingLabel(state.session.lineEnding);
-    if (eol) parts.push(eol);
-    encBtnEl.textContent = parts.join(" · ");
+    encBtnEl.textContent = encodingPillLabel(state.session.encoding, state.session.lineEnding);
   } else {
     encBtnEl.textContent = "";
   }
   refreshStatusBar();
-}
-
-// Short status-bar label for a line ending; "none" (no line breaks) shows nothing.
-function lineEndingLabel(eol: LineEnding | undefined): string {
-  switch (eol) {
-    case "lf": return "LF";
-    case "crlf": return "CRLF";
-    case "cr": return "CR";
-    case "mixed": return t("app.lineEndingMixed");
-    default: return "";
-  }
 }
 
 function setStatus(msg: string): void {
@@ -401,8 +354,7 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
   if (superseded()) return false;
   const targetId = chosen.editor.manifest.id;
   // Before the outgoing editor is hidden or disposed: the button must not go with it.
-  releaseViewSwitcher?.();
-  releaseViewSwitcher = null;
+  viewSwitcher.release();
   if (!isSwitch) {
     // New document (open / create / restore): drop every cached editor and start clean.
     disposeLiveEditors();
@@ -556,8 +508,8 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
   const reasonText = t(reasonKey) === reasonKey ? chosen.reason : t(reasonKey);
   reasonEl.textContent = `${editorLabel(chosen.editor.manifest.id)} · ${reasonText}`;
   setFormatLabel(formatId);
-  populateEditorSelect(choices, chosen.editor.manifest.id);
-  placeViewSwitcher(instance);
+  viewSwitcher.populate(choices, chosen.editor.manifest.id);
+  viewSwitcher.place(instance);
   updateUI();
   engine.events.emit("documentOpened", { sessionId: state.session.id, uri: state.session.uri, formatId });
   const where = isNative() ? t("status.onThisDevice") : t("status.inThisBrowser");
@@ -1379,8 +1331,8 @@ function androidBack(): boolean {
     void document.exitFullscreen();
     return true;
   }
-  if (viewPop) {
-    closeViewPop();
+  if (viewSwitcher.isPopoverOpen()) {
+    viewSwitcher.closePopover();
     return true;
   }
   if (palette.isOpen()) {
@@ -1830,42 +1782,7 @@ printBtn.addEventListener("click", printDoc);
 backBtn.addEventListener("click", () => void goBack());
 $("btn-close").addEventListener("click", () => void closeDocument());
 // --- encoding pill: shows the decode in use; click re-decodes the original bytes ----
-const encBtn = $("enc-btn");
-let encPop: HTMLElement | null = null;
-const closeEncPop = () => {
-  encPop?.remove();
-  encPop = null;
-};
-encBtn.addEventListener("click", () => {
-  if (encPop) {
-    closeEncPop();
-    return;
-  }
-  if (!state.session?.srcBytes || state.session.binary) return;
-  const pop = document.createElement("div");
-  pop.className = "view-pop";
-  for (const enc of ENCODINGS) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.textContent = enc;
-    if (enc === state.session.encoding.label) b.setAttribute("aria-current", "true");
-    b.addEventListener("click", () => {
-      closeEncPop();
-      void reopenWithEncoding(enc);
-    });
-    pop.appendChild(b);
-  }
-  const r = encBtn.getBoundingClientRect();
-  pop.style.position = "fixed";
-  pop.style.left = `${r.left}px`;
-  pop.style.bottom = `${window.innerHeight - r.top + 4}px`;
-  document.body.appendChild(pop);
-  encPop = pop;
-  setTimeout(() => document.addEventListener("click", function once(e) {
-    if (!pop.contains(e.target as Node)) closeEncPop();
-    document.removeEventListener("click", once);
-  }), 0);
-});
+initEncodingPill(encBtnEl, () => (state.session?.srcBytes && !state.session.binary ? state.session.encoding.label : null), (enc) => void reopenWithEncoding(enc));
 async function reopenWithEncoding(enc: string): Promise<void> {
   if (!state.session?.srcBytes) return;
   if (!confirmDiscard()) return; // re-decoding replaces any unsaved edits
@@ -1941,73 +1858,6 @@ function paletteEntries(): PaletteEntry[] {
   }
   return out;
 }
-
-// View switcher: with two views a click toggles to the other directly; with three or more
-// it opens a small popover. (One view hides the button entirely.)
-let viewPop: HTMLElement | null = null;
-function closeViewPop(returnFocus = false): void {
-  viewPop?.remove();
-  viewPop = null;
-  viewBtn.setAttribute("aria-expanded", "false");
-  document.removeEventListener("pointerdown", onViewOutside, true);
-  if (returnFocus) viewBtn.focus();
-}
-function onViewOutside(e: Event): void {
-  const t2 = e.target as Node;
-  if (viewPop && !viewPop.contains(t2) && !viewBtn.contains(t2)) closeViewPop();
-}
-function openViewPopover(): void {
-  if (viewPop) {
-    closeViewPop(true);
-    return;
-  }
-  const pop = document.createElement("div");
-  pop.className = "view-pop";
-  pop.setAttribute("role", "menu");
-  for (const c of state.viewChoices) {
-    const id = c.editor.manifest.id;
-    const b = document.createElement("button");
-    b.type = "button";
-    b.setAttribute("role", "menuitem");
-    b.textContent = editorLabel(id);
-    if (id === state.session?.editorId) {
-      b.className = "is-current";
-      b.setAttribute("aria-current", "true");
-    }
-    b.addEventListener("click", () => {
-      closeViewPop(true);
-      void changeEditor(id);
-    });
-    pop.appendChild(b);
-  }
-  // Keyboard: arrows move between items, Home/End jump, Escape closes and returns focus.
-  pop.addEventListener("keydown", (e) => {
-    const items = [...pop.querySelectorAll<HTMLElement>("button")];
-    const i = items.indexOf(document.activeElement as HTMLElement);
-    if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length]?.focus(); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length]?.focus(); }
-    else if (e.key === "Home") { e.preventDefault(); items[0]?.focus(); }
-    else if (e.key === "End") { e.preventDefault(); items[items.length - 1]?.focus(); }
-    else if (e.key === "Escape") { e.preventDefault(); closeViewPop(true); }
-  });
-  document.body.appendChild(pop);
-  viewPop = pop;
-  viewBtn.setAttribute("aria-expanded", "true");
-  const r = viewBtn.getBoundingClientRect();
-  pop.style.left = `${Math.round(Math.min(r.left, window.innerWidth - pop.offsetWidth - 8))}px`;
-  pop.style.top = `${Math.round(r.top - pop.offsetHeight - 6)}px`; // above the button
-  (pop.querySelector<HTMLElement>("button.is-current") ?? pop.querySelector<HTMLElement>("button"))?.focus();
-  setTimeout(() => document.addEventListener("pointerdown", onViewOutside, true), 0);
-}
-viewBtn.addEventListener("click", () => {
-  if (state.viewChoices.length <= 1) return;
-  if (state.viewChoices.length === 2) {
-    const other = state.viewChoices.find((c) => c.editor.manifest.id !== state.session?.editorId);
-    if (other) void changeEditor(other.editor.manifest.id);
-  } else {
-    openViewPopover();
-  }
-});
 
 // Show the save-state dot's meaning as a brief tooltip: on tap (touch has no hover) and on
 // keyboard focus (no hover either), so keyboard users get the same hint.
