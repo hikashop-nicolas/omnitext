@@ -7,6 +7,8 @@ import type {
 export interface ResolveOptions {
   /** Id of the universal fallback editor (a text editor). Config, not a literal. */
   fallbackEditorId: string;
+  /** Id of the last-resort editor for binary documents (a hex viewer). */
+  binaryFallbackEditorId?: string;
   /** Optional per-format user override: format id -> editor id. */
   preferredByFormat?: Record<string, string>;
 }
@@ -22,6 +24,7 @@ export function editorCandidates(
   format: FormatDescriptor | null,
   editors: EditorRegistryReadonly,
   fallbackEditorId: string,
+  binaryFallbackEditorId?: string,
 ): EditorResolution[] {
   const out: EditorResolution[] = [];
   const seen = new Set<string>();
@@ -49,6 +52,13 @@ export function editorCandidates(
     if (fallback) add({ editor: fallback, view: "text", reason: "fallback" });
   }
 
+  // Nothing else can show it (say its editor is left out of this build): the last resort for its kind.
+  if (out.length === 0) {
+    const lastId = format?.manifest.binary ? binaryFallbackEditorId : fallbackEditorId;
+    const last = lastId ? editors.byId(lastId) : undefined;
+    if (last) add({ editor: last, view: format?.manifest.binary ? "binary" : "text", reason: "fallback" });
+  }
+
   // Promote the format's preferred default editor to the front (the "nicest" surface).
   const def = format?.manifest.defaultEditor;
   if (def) {
@@ -68,7 +78,7 @@ export function resolveEditor(
   editors: EditorRegistryReadonly,
   opts: ResolveOptions,
 ): EditorResolution {
-  const candidates = editorCandidates(format, editors, opts.fallbackEditorId);
+  const candidates = editorCandidates(format, editors, opts.fallbackEditorId, opts.binaryFallbackEditorId);
 
   if (format) {
     const overrideId = opts.preferredByFormat?.[format.manifest.id];

@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { OmnitextEngine } from "./engine";
 import { csvFormat } from "../formats/csv/index";
 import { csvImpl } from "../formats/csv/impl";
-import type { EditorDescriptor, EditorInstance, TableView } from "./types";
+import type { EditorDescriptor, EditorInstance, FormatDescriptor, TableView } from "./types";
 
 // A headless fake editor descriptor (no DOM) so we can test wiring without CodeMirror.
 function fakeEditor(id: string, views: string[]): EditorDescriptor {
@@ -69,6 +69,24 @@ describe("engine wiring", () => {
     e.registerEditor(fakeEditor("table", ["table"]));
     e.registerFormat(csvFormat);
     expect(e.resolve(csvFormat).editor.manifest.id).toBe("text");
+  });
+
+  it("opens a binary format whose editor is not registered in the binary fallback", () => {
+    const e = new OmnitextEngine({ fallbackEditorId: "text", binaryFallbackEditorId: "hex" });
+    e.registerEditor(fakeEditor("text", ["text"]));
+    e.registerEditor(fakeEditor("hex", ["binary"]));
+    const pdf = { manifest: { kind: "format", id: "pdf", extensions: [".pdf"], binary: true, viewAdapters: ["pdf"] }, detect: () => 0, load: () => Promise.reject(new Error("unused")) } as unknown as FormatDescriptor;
+    const r = e.resolve(pdf);
+    expect(r.editor.manifest.id).toBe("hex");
+    expect(r.reason).toBe("fallback");
+  });
+
+  it("keeps the binary fallback out of the choices when a real editor exists", () => {
+    const e = new OmnitextEngine({ fallbackEditorId: "text", binaryFallbackEditorId: "hex" });
+    e.registerEditor(fakeEditor("hex", ["binary"]));
+    e.registerEditor(fakeEditor("pdfed", ["pdf"]));
+    const pdf = { manifest: { kind: "format", id: "pdf", extensions: [".pdf"], binary: true, viewAdapters: ["pdf"] }, detect: () => 0, load: () => Promise.reject(new Error("unused")) } as unknown as FormatDescriptor;
+    expect(e.editorChoices(pdf).map((c) => c.editor.manifest.id)).toEqual(["pdfed"]);
   });
 
   it("editorChoices lists every compatible editor, best fidelity first", () => {

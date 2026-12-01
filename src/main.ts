@@ -285,12 +285,14 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
     editorModule = await chosen.editor.load();
   } catch (e) {
     console.error("editor load failed", e);
-    const fallback = engine.editors.byId(engine.fallbackEditorId);
-    if (!fallback || chosen.editor.manifest.id === engine.fallbackEditorId) throw e;
+    // A binary document has no text to show: its last resort is the hex viewer.
+    const fallbackId = binary ? engine.binaryFallbackEditorId : engine.fallbackEditorId;
+    const fallback = fallbackId ? engine.editors.byId(fallbackId) : undefined;
+    if (!fallback || chosen.editor.manifest.id === fallbackId) throw e;
     engine.notificationSink.warn(
       t("notify.editorLoadFailed", { editor: editorLabel(chosen.editor.manifest.id) }),
     );
-    chosen = { editor: fallback, view: "text", reason: "fallback" };
+    chosen = { editor: fallback, view: binary ? "binary" : "text", reason: "fallback" };
     editorModule = await fallback.load();
   }
   // The editor parses its document synchronously inside mount(), so a timer cannot fire during

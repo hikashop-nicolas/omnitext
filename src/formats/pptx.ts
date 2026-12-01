@@ -1,6 +1,6 @@
 import type { FormatDescriptor } from "../core/types";
 
-// PowerPoint presentations, edited by pptxcraft on DeckCraft's engine. A build without the engine opens them as bytes.
+// PowerPoint presentations, edited by pptxcraft on DeckCraft's engine. A build without the engine opens them in the hex viewer.
 export const pptxFormat: FormatDescriptor = {
   manifest: {
     kind: "format",

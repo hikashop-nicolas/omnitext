@@ -22,6 +22,8 @@ import type {
 export interface EngineConfig {
   /** Id of the universal text fallback editor. */
   fallbackEditorId: string;
+  /** Id of the last-resort editor for binary documents no other editor can show. */
+  binaryFallbackEditorId?: string;
   preferredByFormat?: Record<string, string>;
 }
 
@@ -66,6 +68,11 @@ export class OmnitextEngine {
     return this.config.fallbackEditorId;
   }
 
+  /** The editor a binary document falls back to, if the app named one. */
+  get binaryFallbackEditorId(): string | undefined {
+    return this.config.binaryFallbackEditorId;
+  }
+
   registerFormat(format: FormatDescriptor): Disposable {
     return this.formats.register(format);
   }
@@ -93,6 +100,7 @@ export class OmnitextEngine {
   resolve(format: FormatDescriptor | null): EditorResolution {
     const opts: ResolveOptions = {
       fallbackEditorId: this.config.fallbackEditorId,
+      binaryFallbackEditorId: this.config.binaryFallbackEditorId,
       preferredByFormat: this.config.preferredByFormat,
     };
     return resolveEditor(format, this.editors, opts);
@@ -100,7 +108,7 @@ export class OmnitextEngine {
 
   /** All editors that can render this document (for the editor switcher UI). */
   editorChoices(format: FormatDescriptor | null): EditorResolution[] {
-    return editorCandidates(format, this.editors, this.config.fallbackEditorId);
+    return editorCandidates(format, this.editors, this.config.fallbackEditorId, this.config.binaryFallbackEditorId);
   }
 
   /** Build the scoped capability object handed to a module. */

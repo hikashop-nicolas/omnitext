@@ -188,8 +188,8 @@ export const NEW_FORMATS: readonly FormatDescriptor[] = [
 
 /** The engine with every editor and format registered; tools come later, after i18n. */
 export function createEngine(): OmnitextEngine {
-  // The PDF editor runs on the PDF engine (see vite.config.ts); a dev build without it opens PDFs as plain data.
-  const engine = new OmnitextEngine({ fallbackEditorId: "codemirror", preferredByFormat: { ...(__CRAFT_PDF__ ? { pdf: "pdfcraft" } : {}), ...(__CRAFT_DECK__ ? { pptx: "pptxcraft" } : {}) } });
+  // The PDF and deck editors run on the engines (see vite.config.ts); a build without them opens PDF and PPTX in the hex viewer.
+  const engine = new OmnitextEngine({ fallbackEditorId: "codemirror", binaryFallbackEditorId: "binary", preferredByFormat: { ...(__CRAFT_PDF__ ? { pdf: "pdfcraft" } : {}), ...(__CRAFT_DECK__ ? { pptx: "pptxcraft" } : {}) } });
   engine.registerEditor(codemirrorEditor);
   engine.registerEditor(tableEditor);
   engine.registerEditor(previewEditor);

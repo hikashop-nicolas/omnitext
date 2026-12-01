@@ -110,7 +110,8 @@ npm run android:open  # open the Android project in Android Studio
 The PDF editor runs on a Rust engine compiled to wasm. Build it once with `scripts/build-craftbridge.sh`
 (a Rust toolchain with the wasm32-unknown-unknown target, and git; add binaryen 133 or newer for a smaller
 module), then build the app with `CRAFTBRIDGE_DIR=$PWD/vendor/craftbridge npm run build`. The dev server and
-the tests do not need it; `OMNITEXT_NO_PDF_ENGINE=1 npm run build` builds an app with no PDF editor.
+the tests do not need it; `OMNITEXT_NO_PDF_ENGINE=1 npm run build` builds an app with no PDF editor. Without the engines (that build, or the dev server
+with no `CRAFTBRIDGE_DIR`) PDF and PPTX files open in the read-only hex viewer.
 The Japanese, Simplified Chinese and Korean faces are not inside the engine modules: the build copies them to
 `wasm/fonts/` and the editors load them at run time (`pdfFontFaces` for the PDF engine, `deckFontUrls` for the deck
 engine), so one copy serves both. The service worker leaves both engines' wasm and these faces out of
@@ -207,7 +208,7 @@ file needs it.
   Apple Wallet `.pkpass`, SMART Health Cards and boarding-pass barcodes.
 - **RTF** (read-only): [rtf.js](https://github.com/tbluemel/rtf.js).
 - **PPTX**: edited on DeckCraft's engine (pptxcraft: slide strip, format panel, insert and tools menus, slideshow with
-  transitions and animations, presenter view). Builds without the engine open them as bytes. The plan is in
+  transitions and animations, presenter view). Builds without the engine open them in the hex viewer. The plan is in
   `_plans/PPTX_EDITING_PLAN.md`.
 - **EPUB** (read-only): paginated pages via [epub-js](https://github.com/intity/epub-js).
   MOBI, AZW3 and FB2 (DRM-free only) via
