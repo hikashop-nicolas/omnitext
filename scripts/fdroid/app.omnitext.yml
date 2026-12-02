@@ -18,7 +18,7 @@ Binaries:
 Builds:
   - versionName: '2.10'
     versionCode: 21000
-    commit: 9cd23e7f383d591ac5fcee1504f689ba4f5e83f1
+    commit: 424f1b3f0d9b23ca0b4bbba9ec1755cd44c501d3
     subdir: android/app
     sudo:
       - apt-get update
