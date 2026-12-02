@@ -12,13 +12,14 @@ describe("precache filter", () => {
     for (const p of [
       "assets/pdfcraft_wasm_bg-COrSPoAC.wasm",
       "assets/deckcraft_wasm_bg-C2y4dtlk.wasm",
+      "libav/libav-6.9.8.1-video.wasm.wasm",
       "assets/BIZUDPGothic-Regular-Cb4pYHWU.ttf",
       "assets/NanumGothic-Regular-xHXjSUfO.ttf",
       "assets/OmnitextHans-Regular-CwUUVu26.otf",
     ]) expect(classify(p), p).toBe("lazy");
   });
   it("precaches everything else the app needs", () => {
-    for (const p of ["index.html", "assets/index-abc.js", "assets/Inter-Regular-x.ttf", "assets/geoeditor.impl-x.js", "svgedit/omni.html"]) {
+    for (const p of ["index.html", "assets/index-abc.js", "assets/Inter-Regular-x.ttf", "assets/geoeditor.impl-x.js", "svgedit/omni.html", "libav/libav-6.9.8.1-audio.wasm.wasm"]) {
       expect(classify(p), p).toBe("precache");
     }
   });

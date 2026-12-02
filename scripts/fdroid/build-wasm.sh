@@ -108,7 +108,7 @@ build_sqljs() {
   done
 }
 
-# libav.js audio decoders (AC-3, E-AC-3, DTS, TrueHD), mediaplay's configuration: see
+# libav.js decoders, sound (AC-3, E-AC-3, DTS, TrueHD) and AVI/WMV video, mediaplay's configuration: see
 # node_modules/mediaplay/libav/NOTICE.md. The version comes from the file names it ships.
 build_libav() {
   v="$(ls node_modules/mediaplay/libav/ | sed -n 's/^libav-\(.*\)-audio\.mjs$/\1/p')"
@@ -116,14 +116,20 @@ build_libav() {
   emsdk_use 5.0.0
   src="$WORK/libav.js"
   [ -d "$src" ] || git -c advice.detachedHead=false clone -q --depth 1 --branch "v$v" https://github.com/Yahweasel/libav.js.git "$src"
-  (cd "$src/configs" && node mkconfig.js audio '["avcodec","decoder-eac3","decoder-ac3","parser-ac3","decoder-dca","parser-dca","decoder-truehd","decoder-mlp","parser-mlp"]')
+  (cd "$src/configs" && node mkconfig.js audio '["avcodec","decoder-eac3","decoder-ac3","parser-ac3","decoder-dca","parser-dca","decoder-truehd","decoder-mlp","parser-mlp"]' \
+    && node mkconfig.js video '["avformat","avcodec","swscale","demuxer-avi","demuxer-asf","demuxer-dv","decoder-mpeg4","decoder-msmpeg4v1","decoder-msmpeg4v2","decoder-msmpeg4v3","decoder-wmv1","decoder-wmv2","decoder-wmv3","decoder-vc1","decoder-mjpeg","decoder-h263","decoder-mpeg1video","decoder-mpeg2video","decoder-cinepak","decoder-msvideo1","decoder-msrle","decoder-indeo3","decoder-indeo4","decoder-indeo5","decoder-huffyuv","decoder-dvvideo","decoder-rawvideo","parser-mpeg4video","parser-vc1","parser-h263","parser-mpegvideo","parser-mjpeg","parser-h264","parser-dvaudio","decoder-mp3","decoder-mp2","parser-mpegaudio","decoder-wmav1","decoder-wmav2","decoder-wmapro","decoder-wmavoice","decoder-ac3","decoder-eac3","parser-ac3","decoder-dca","parser-dca","decoder-aac","parser-aac","decoder-vorbis","decoder-pcm_u8","decoder-pcm_s16le","decoder-pcm_s24le","decoder-pcm_s32le","decoder-pcm_f32le","decoder-pcm_mulaw","decoder-pcm_alaw","decoder-adpcm_ms","decoder-adpcm_ima_wav","decoder-dvaudio","bsf-mpeg4_unpack_bframes"]')
   # From inside the checkout, not make -C: its Makefile installs to $(PWD)/build/inst, and -C
   # leaves PWD pointing at the caller (the library then lands outside and the link fails).
   # Serial second pass if the parallel one trips over the cache anyway: libav builds a dozen
   # variants, each wanting its own system libraries, which is where the race still showed.
   (cd "$src" && export PWD="$src" && { make -j"$(nproc)" build-audio || make -j1 build-audio; }) \
     >"$WORK/libav-build.log" 2>&1 || { tail -20 "$WORK/libav-build.log"; exit 1; }
-  for f in "libav-$v-audio.mjs" "libav-$v-audio.wasm.mjs" "libav-$v-audio.wasm.wasm"; do
+  # Only the variant the app ships, and for speed: the pictures have to keep up with playback.
+  (cd "$src" && export PWD="$src" && vid="dist/libav-$v-video.mjs dist/libav-$v-video.wasm.mjs" \
+    && { make -j"$(nproc)" OPTFLAGS="-O3 -msimd128" $vid || make -j1 OPTFLAGS="-O3 -msimd128" $vid; }) \
+    >"$WORK/libav-video-build.log" 2>&1 || { tail -20 "$WORK/libav-video-build.log"; exit 1; }
+  for f in "libav-$v-audio.mjs" "libav-$v-audio.wasm.mjs" "libav-$v-audio.wasm.wasm" \
+    "libav-$v-video.mjs" "libav-$v-video.wasm.mjs" "libav-$v-video.wasm.wasm"; do
     install_over "$src/dist/$f" "node_modules/mediaplay/libav/$f"
   done
 }

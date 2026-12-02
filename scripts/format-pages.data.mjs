@@ -659,6 +659,7 @@ export const PAGES = [
     can: [
       "Play a file straight from your disk, however large it is",
       "Watch containers the browser will not open on its own, repackaged as they play",
+      "Play old AVI and WMV files, such as DivX, Xvid and camera videos, which browsers cannot play",
       "Show subtitles, both the ones embedded in the file and a separate subtitle file",
       "Hear audio tracks the browser cannot decode by itself, including Dolby AC-3",
       "Open the subtitle file itself, in the same app, to fix a line or the timing",
