@@ -40,8 +40,9 @@ class MediaInstance implements EditorInstance {
     } else if (files && sortMedia(files).length > 1) {
       const entries = entriesFromFiles(files);
       // The file this document was opened on is already in hand; do not fetch it a second time.
+      // Unless it is one piece of a DVD film, whose entry joins them all.
       const own = entries.findIndex((e) => e.title === ctx.filename);
-      if (own >= 0 && ctx.blob) {
+      if (own >= 0 && ctx.blob && !entries[own]!.parts) {
         entries[own]!.load = async () => ({ blob: ctx.blob!, mime: ctx.mime, filename: ctx.filename });
       }
       this.mountQueue(entries, Math.max(0, own));

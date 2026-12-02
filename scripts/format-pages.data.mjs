@@ -651,7 +651,7 @@ export const PAGES = [
         "A video playing in Omnitext, with the player's own controls: timeline, clock, volume, speed, subtitles and fullscreen.",
     },
     name: "video",
-    formats: ["mp4", "mkv", "mov", "avi", "webmv", "wmv", "ogv", "3gp", "mpegts"],
+    formats: ["mp4", "mkv", "mov", "avi", "webmv", "wmv", "mpeg", "ogv", "3gp", "mpegts"],
     headline: "Play a video file in your browser",
     summary:
       "Play MP4, MKV, MOV, AVI and more in the browser, with subtitles, and without uploading the file anywhere.",
@@ -660,6 +660,7 @@ export const PAGES = [
       "Play a file straight from your disk, however large it is",
       "Watch containers the browser will not open on its own, repackaged as they play",
       "Play old AVI and WMV files, such as DivX, Xvid and camera videos, which browsers cannot play",
+      "Play MPG files, television recordings and the VOB files of an unprotected DVD, joined into one film",
       "Show subtitles, both the ones embedded in the file and a separate subtitle file",
       "Hear audio tracks the browser cannot decode by itself, including Dolby AC-3",
       "Open the subtitle file itself, in the same app, to fix a line or the timing",

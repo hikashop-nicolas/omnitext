@@ -36,6 +36,9 @@ export function sniffHead(b: Uint8Array): string | null {
   if (s4 === "MThd") return "midi";
   if (starts(b, [0x1a, 0x45, 0xdf, 0xa3])) return ascii(b, 0, 64).includes("webm") ? "webmv" : "mkv";
   if (starts(b, [0x30, 0x26, 0xb2, 0x75, 0x8e, 0x66, 0xcf, 0x11])) return "wmv";
+  if (starts(b, [0, 0, 1, 0xba]) || starts(b, [0, 0, 1, 0xb3])) return "mpeg";
+  // MPEG transport stream: a sync byte every 188 bytes, or 192 in .m2ts. Shares .mts and .ts with TypeScript.
+  if ([[0, 188], [4, 192]].some(([at, step]) => [0, 1, 2].every((i) => b[at! + i * step!] === 0x47))) return "mpegts";
   if (ascii(b, 0, 16) === "SQLite format 3\0") return "sqlite";
   if (s4 === "PAR1") return "parquet";
   if (ascii(b, 0, 6) === "ARROW1") return "arrow";

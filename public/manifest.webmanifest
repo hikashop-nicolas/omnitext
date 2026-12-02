@@ -142,6 +142,11 @@
           ".mts",
           ".m2ts"
         ],
+        "video/mpeg": [
+          ".mpg",
+          ".mpeg",
+          ".vob"
+        ],
         "video/x-msvideo": [
           ".avi"
         ],

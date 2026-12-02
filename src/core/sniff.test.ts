@@ -94,6 +94,15 @@ describe("content sniffing (issue #53)", () => {
     expect(opened(PNG, "wrong.txt")).toBe("png");
   });
 
+  it("opens a television recording as video, though .mts and .ts are also TypeScript", () => {
+    const ts = new Uint8Array(188 * 4).fill(0xff);
+    for (let i = 0; i < ts.length; i += 188) ts.set([0x47, 0x40, 0x11, 0x10, 0x00, 0x42], i);
+    expect(opened(ts, "rec.mts")).toBe("mpegts");
+    expect(opened(ts, "rec.ts")).toBe("mpegts");
+    expect(opened(bytesOf("GGG export const a = 1;".repeat(40)), "code.mts")).toBe(null);
+    expect(sniffHead(new Uint8Array([0, 0, 1, 0xba, 0x44]))).toBe("mpeg");
+  });
+
   it("only names formats the app registers", () => {
     const samples = [
       PNG, bytesOf("ID3\x04"), bytesOf("OggS\0"), bytesOf("fLaC\0"), bytesOf("MThd\0\0\0\x06"),

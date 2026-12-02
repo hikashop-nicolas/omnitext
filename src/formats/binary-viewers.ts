@@ -39,6 +39,7 @@ const VIEWER_FORMATS: ViewerFormat[] = [
   { id: "mpegts", exts: [".mts", ".m2ts"], mime: "video/mp2t", viewer: "media" },
   { id: "avi", exts: [".avi"], mime: "video/x-msvideo", viewer: "media" },
   { id: "wmv", exts: [".wmv", ".asf"], mime: "video/x-ms-wmv", viewer: "media" },
+  { id: "mpeg", exts: [".mpg", ".mpeg", ".mpe", ".vob", ".m2v"], mime: "video/mpeg", viewer: "media" },
   // Audio
   { id: "mp3", exts: [".mp3"], mime: "audio/mpeg", viewer: "media" },
   { id: "wav", exts: [".wav"], mime: "audio/wav", viewer: "media" },

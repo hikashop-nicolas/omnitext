@@ -108,7 +108,7 @@ build_sqljs() {
   done
 }
 
-# libav.js decoders, sound (AC-3, E-AC-3, DTS, TrueHD) and AVI/WMV video, mediaplay's configuration: see
+# libav.js decoders, sound (AC-3, E-AC-3, DTS, TrueHD) and AVI/WMV/MPEG video, mediaplay's configuration: see
 # node_modules/mediaplay/libav/NOTICE.md. The version comes from the file names it ships.
 build_libav() {
   v="$(ls node_modules/mediaplay/libav/ | sed -n 's/^libav-\(.*\)-audio\.mjs$/\1/p')"
@@ -117,7 +117,7 @@ build_libav() {
   src="$WORK/libav.js"
   [ -d "$src" ] || git -c advice.detachedHead=false clone -q --depth 1 --branch "v$v" https://github.com/Yahweasel/libav.js.git "$src"
   (cd "$src/configs" && node mkconfig.js audio '["avcodec","decoder-eac3","decoder-ac3","parser-ac3","decoder-dca","parser-dca","decoder-truehd","decoder-mlp","parser-mlp"]' \
-    && node mkconfig.js video '["avformat","avcodec","swscale","demuxer-avi","demuxer-asf","demuxer-dv","decoder-mpeg4","decoder-msmpeg4v1","decoder-msmpeg4v2","decoder-msmpeg4v3","decoder-wmv1","decoder-wmv2","decoder-wmv3","decoder-vc1","decoder-mjpeg","decoder-h263","decoder-mpeg1video","decoder-mpeg2video","decoder-cinepak","decoder-msvideo1","decoder-msrle","decoder-indeo3","decoder-indeo4","decoder-indeo5","decoder-huffyuv","decoder-dvvideo","decoder-rawvideo","parser-mpeg4video","parser-vc1","parser-h263","parser-mpegvideo","parser-mjpeg","parser-h264","parser-dvaudio","decoder-mp3","decoder-mp2","parser-mpegaudio","decoder-wmav1","decoder-wmav2","decoder-wmapro","decoder-wmavoice","decoder-ac3","decoder-eac3","parser-ac3","decoder-dca","parser-dca","decoder-aac","parser-aac","decoder-vorbis","decoder-pcm_u8","decoder-pcm_s16le","decoder-pcm_s24le","decoder-pcm_s32le","decoder-pcm_f32le","decoder-pcm_mulaw","decoder-pcm_alaw","decoder-adpcm_ms","decoder-adpcm_ima_wav","decoder-dvaudio","bsf-mpeg4_unpack_bframes"]')
+    && node mkconfig.js video '["avformat","avcodec","swscale","demuxer-avi","demuxer-asf","demuxer-dv","demuxer-mpegps","demuxer-mpegts","demuxer-mpegvideo","decoder-mpeg4","decoder-msmpeg4v1","decoder-msmpeg4v2","decoder-msmpeg4v3","decoder-wmv1","decoder-wmv2","decoder-wmv3","decoder-vc1","decoder-mjpeg","decoder-h263","decoder-mpeg1video","decoder-mpeg2video","decoder-cinepak","decoder-msvideo1","decoder-msrle","decoder-indeo3","decoder-indeo4","decoder-indeo5","decoder-huffyuv","decoder-dvvideo","decoder-rawvideo","parser-mpeg4video","parser-vc1","parser-h263","parser-mpegvideo","parser-mjpeg","parser-h264","parser-dvaudio","decoder-mp3","decoder-mp2","decoder-mp1","decoder-pcm_dvd","parser-mpegaudio","decoder-wmav1","decoder-wmav2","decoder-wmapro","decoder-wmavoice","decoder-wmalossless","decoder-ac3","decoder-eac3","parser-ac3","decoder-dca","parser-dca","decoder-aac","parser-aac","decoder-vorbis","decoder-pcm_u8","decoder-pcm_s16le","decoder-pcm_s24le","decoder-pcm_s32le","decoder-pcm_f32le","decoder-pcm_mulaw","decoder-pcm_alaw","decoder-adpcm_ms","decoder-adpcm_ima_wav","decoder-dvaudio","bsf-mpeg4_unpack_bframes"]')
   # From inside the checkout, not make -C: its Makefile installs to $(PWD)/build/inst, and -C
   # leaves PWD pointing at the caller (the library then lands outside and the link fails).
   # Serial second pass if the parallel one trips over the cache anyway: libav builds a dozen
