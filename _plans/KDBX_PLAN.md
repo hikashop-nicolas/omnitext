@@ -61,3 +61,13 @@ It is an additional reader first: suggest, fill, copy codes. Saving new logins c
 5. Android: edit, fingerprint, then an Autofill service as its own project.
 
 An independent review of the crypto and the extension comes before recommending it to the public.
+
+## Phase 0 results
+
+Library, 2026-12-03 (kdbxweb 2.1.1, made-up vault): opens and saves KDBX 4 with Argon2id, refuses a
+wrong password and a damaged file. Elements it does not know are dropped on save, in entries and in
+Meta, which breaks "what we do not understand survives". npm audit reports its xmldom as high severity.
+Proposal: our own reader and writer that keeps the XML tree, on WebCrypto and hash-wasm.
+Argon2id in wasm on the Intel Mac: 64 MB x10 about 1.7 s, 256 MB x4 about 3.4 s.
+
+Fingerprint and file access: test extension at ~/dev/vault-spike/extension, waiting for the owner's run.
