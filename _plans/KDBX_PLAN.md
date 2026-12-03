@@ -9,7 +9,7 @@ in a Dropbox folder, and fills passwords in Chrome. Later, the same file on Andr
 
 ## Decisions proposed
 
-- New MIT library (working name vaultkit), no UI framework: KDBX 4 read and write, KDBX 3.1 read.
+- New MIT library (working name vaultkit), no UI framework: KDBX 4 and 3.1 read and write.
   Phase 0 compares kdbxweb (last npm release 2022) with our own reader and writer on
   maintained crypto (WebCrypto, hash-wasm or @noble for Argon2 and ChaCha20).
 - Omnitext and the Chrome extension both use this library.
@@ -87,3 +87,5 @@ its own storage is only a backup for when the permission is lost. Saves always m
 Library: our own (owner agreed, nothing better found). keepass-rs, experimental at saving, serves as an
 independent check in the tests.
 A native helper stays the fallback.
+
+The owner's file is version 3 (2026-12-03): it is saved as version 3, and Manage offers the upgrade to 4.

@@ -190,15 +190,6 @@ class VaultInstance implements EditorInstance {
           const cred = { password: pw.value === "" && keyFile ? null : pw.value, keyFile };
           const v = create ? await Vault.create(t("vault.title"), cred) : await Vault.open(this.bytes, cred);
           if (this.root !== root) return;
-          if (v.needsUpgrade) {
-            if (!(await this.tell(t("vault.upgrade"), true)) || this.root !== root) {
-              go.disabled = false;
-              msg.textContent = "";
-              return;
-            }
-            v.upgrade();
-          }
-          const upgraded = this.bytes.length > 0 && v.file.strong === null;
           this.vault = v;
           this.lastSeen = Date.now();
           this.current = null;
@@ -206,7 +197,7 @@ class VaultInstance implements EditorInstance {
           form.remove();
           root.append(this.split);
           this.drawAll();
-          if (create || upgraded) this.touched();
+          if (create) this.touched();
         } catch (x) {
           msg.textContent = this.problem(x);
           go.disabled = false;
@@ -642,6 +633,7 @@ class VaultInstance implements EditorInstance {
       fields: [{ key: "what", label: g ? this.nameOf(g) : t("vault.allGroups"), kind: "select", options: [
         ["group", t("vault.newGroup")], ...(isRoot ? [] : [["rename", t("vault.renameGroup")], ["drop", t("vault.deleteGroup")]] as [string, string][]),
         ["key", t("vault.changePassword")], ["backups", t("vault.backups")], ["copy", t("vault.saveCopy")], ["merge", t("vault.mergeFile")],
+        ...(v.version === 3 ? [["upgrade", t("vault.upgrade")]] as [string, string][] : []),
       ] }],
     });
     if (!choice || this.vault !== v) return;
@@ -659,6 +651,10 @@ class VaultInstance implements EditorInstance {
       }
       case "drop": return this.remove(g!);
       case "key": return this.changeKey(v);
+      case "upgrade":
+        if (!(await this.tell(t("vault.upgradeAsk"), true)) || this.vault !== v) return;
+        v.upgrade();
+        return this.touched();
       case "copy": {
         const bytes = await v.save();
         await saveFile(bytes, this.name, "application/x-keepass2").catch(() => this.say(t("vault.failed")));
