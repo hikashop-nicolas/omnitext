@@ -70,4 +70,16 @@ Meta, which breaks "what we do not understand survives". npm audit reports its x
 Proposal: our own reader and writer that keeps the XML tree, on WebCrypto and hash-wasm.
 Argon2id in wasm on the Intel Mac: 64 MB x10 about 1.7 s, 256 MB x4 about 3.4 s.
 
-Fingerprint and file access: test extension at ~/dev/vault-spike/extension, waiting for the owner's run.
+Fingerprint and file access, 2026-12-03 (owner's Intel Mac, test extension, Chrome 157 then 158):
+- PRF works in an extension page with Touch ID, the same secret each time, also after a restart and
+  Chrome's update. The key reports the "hybrid" transport, so it may be a synced passkey: to settle.
+- Before the restart, the page, the worker and an offscreen document could all read the file, and the
+  last two could save it. After the restart every one was back to "prompt", without access.
+- After one "Allow again" click, reading was granted but writing was still "prompt". The worker's
+  save failed; the offscreen one went through. Why is not known: probably a second Chrome question.
+- Not known: whether Chrome offers extensions "allow on every visit".
+
+Proposal: the extension keeps an encrypted copy of the file in its own storage. After a restart a
+fingerprint is enough to fill from that copy. Access to the file itself is asked for when it has to
+check for a newer version or save. The copy's date is shown, and saves always merge with the file.
+A native helper stays the fallback.
