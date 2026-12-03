@@ -77,9 +77,13 @@ Fingerprint and file access, 2026-12-03 (owner's Intel Mac, test extension, Chro
   last two could save it. After the restart every one was back to "prompt", without access.
 - After one "Allow again" click, reading was granted but writing was still "prompt". The worker's
   save failed; the offscreen one went through. Why is not known: probably a second Chrome question.
-- Not known: whether Chrome offers extensions "allow on every visit".
+- Chrome asks again for a stored file once its permission is gone, and then offers "Allow on every
+  visit". With that choice the page, the worker and an offscreen document could read and save after a
+  restart, without a click. (The earlier runs chose "this time".)
+- Where the test key is stored is still open (it may sync).
 
-Proposal: the extension keeps an encrypted copy of the file in its own storage. After a restart a
-fingerprint is enough to fill from that copy. Access to the file itself is asked for when it has to
-check for a newer version or save. The copy's date is shown, and saves always merge with the file.
+Decision: the extension works on the real file and asks for "on every visit" once. An encrypted copy in
+its own storage is only a backup for when the permission is lost. Saves always merge with the file.
+Library: our own (owner agreed, nothing better found). keepass-rs, experimental at saving, serves as an
+independent check in the tests.
 A native helper stays the fallback.
