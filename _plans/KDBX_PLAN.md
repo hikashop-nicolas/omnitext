@@ -1,0 +1,63 @@
+# KeePass (KDBX) plan
+
+Status: draft for review, 2026-12-03. No code yet.
+
+## Goal
+
+Replace KeePass for a person who uses it on a computer, unlocks by fingerprint, keeps the file
+in a Dropbox folder, and fills passwords in Chrome. Later, the same file on Android.
+
+## Decisions proposed
+
+- New MIT library (working name vaultkit), no UI framework: KDBX 4 read and write, KDBX 3.1 read.
+  Phase 0 compares kdbxweb (last npm release 2022) with our own reader and writer on
+  maintained crypto (WebCrypto, hash-wasm or @noble for Argon2 and ChaCha20).
+- Omnitext and the Chrome extension both use this library.
+- Unknown XML fields, custom data, icons and history survive a save.
+- Entry values stay protected in memory where possible; JavaScript cannot guarantee wiping.
+
+## Safety rules
+
+1. Recovery snapshots hold encrypted bytes only. No text history, shared editing, or raw text view.
+2. Save: encrypt, decrypt again in memory and compare, keep a backup, write, read back and compare.
+   Android opens the file with "wt" (truncate then write), so the backup must exist first.
+3. Before saving, compare the disk file with the one we opened. If it changed, merge by entry UUID,
+   times and history, as KeePass does, and never overwrite silently. Also merge a Dropbox
+   "conflicted copy" on request.
+4. Lock on delay, sleep and close. Unsaved work must survive a lock, encrypted.
+5. Android: FLAG_SECURE while open, sensitive clipboard flag; check allowBackup covers no secret.
+6. Web: the github.io origin is shared by all our project pages, so offer no fingerprint unlock
+   there. It needs an origin of its own.
+7. Tests use generated vaults only. The owner's vault and password never enter the AI context.
+
+## Fingerprint
+
+WebAuthn PRF gives a secret after a fingerprint check; that secret encrypts the vault key kept on
+the device. So fingerprint unlock does store the key, encrypted. The password is always the fallback.
+Search results disagree on Touch ID PRF in Chrome on macOS. Spike on this Intel Mac.
+Android uses the Keystore with BiometricPrompt, not WebAuthn.
+
+## Chrome extension
+
+The extension opens the vault itself (own origin, own file handle), so Omnitext need not be open.
+It is an additional reader first: suggest, fill, copy codes. Saving new logins comes after merging.
+
+- Fill only after a click, only in the frame whose site matches the entry URL. No automatic submit.
+- Exact host by default; subdomain matching by registrable domain (public suffix list); https only.
+- Secrets stay in the extension, and only the chosen login reaches the page.
+- Unknowns: does a file permission last across Chrome restarts for an extension, can a worker read
+  it, and does PRF work in an extension page. Web search did not answer these.
+- Fallback if file access fails: the extension asks an open Omnitext tab, or a small native helper.
+- Import: Chrome's password CSV export. The CSV is plain text, so tell the person to delete it.
+- The person turns off Chrome's own password offers to avoid two popups.
+
+## Phases and gates
+
+0. Spikes: library choice; PRF on the Mac; extension file access. Gate: owner picks the design.
+1. Library with KeePassXC-made test vaults, both directions; merge; damaged-file tests.
+2. Omnitext editor: groups, search, entries, generator, TOTP, history, attachments, safe save.
+3. Chrome extension: unlock, suggest, fill, TOTP, Chrome CSV import.
+4. Fingerprint in the extension, and save new logins.
+5. Android: edit, fingerprint, then an Autofill service as its own project.
+
+An independent review of the crypto and the extension comes before recommending it to the public.
