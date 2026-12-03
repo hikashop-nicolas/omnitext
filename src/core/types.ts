@@ -163,6 +163,8 @@ export interface EditorManifest {
   soleView?: boolean;
   /** The editor has its own bars: the app writes no "ready" line in the status bar for it. */
   quietStatus?: boolean;
+  /** Holds secrets: no version history, and screenshots are blocked in the Android app. */
+  secret?: boolean;
   /** A text encoding means nothing to the reader here: the app hides the encoding pill. */
   hidesEncoding?: boolean;
 }
@@ -353,6 +355,11 @@ export interface EditorInstance {
   exports?(): ExportTarget[];
   /** What saving in the open format will not keep, one sentence each; the host confirms first. */
   saveWarnings?(): string[];
+  /** Called before a save with the file as it now is on disk: the editor takes in what changed there.
+   *  False stops the save (the editor has said why). */
+  takeDisk?(disk: Uint8Array): Promise<boolean>;
+  /** Called after a save that was read back and is what was written. */
+  savedToDisk?(bytes: Uint8Array): void;
   /** The open file is never written back from this view (a spreadsheet read from an XML or web page
    *  export): Save writes getBytes() as a new file of this type, and the notice is shown once first. */
   saveConverts?(): { ext: string; mime: string; notice: string | null } | null;
@@ -485,6 +492,8 @@ export interface ActiveDocument {
   binary: boolean;
   /** A view-only surface (media/image/archive viewers): it has no edits to track or store. */
   readOnly: boolean;
+  /** Holds secrets: nothing of it goes into the version history. */
+  secret?: boolean;
   /** Unsaved changes. Collaboration refuses to replace a dirty document with a host's. */
   dirty: boolean;
   /** Which editor is rendering it. A collaboration binding belongs to one, so both peers

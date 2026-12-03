@@ -371,6 +371,7 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
     mime: opts.mime ?? descriptor?.manifest.mimeTypes?.[0] ?? null,
     readOnly: !!chosen.editor.manifest.readOnly || !!descriptor?.manifest.readOnly,
     unprintable: !!chosen.editor.manifest.unprintable,
+    secret: !!chosen.editor.manifest.secret,
     gzipName: opts.gzipName ?? carry?.gzipName ?? null,
     srcBytes: opts.srcBytes ?? carry?.srcBytes ?? null,
     blob: opts.blob ?? carry?.blob ?? null,
@@ -1004,6 +1005,15 @@ async function saveFile(): Promise<void> {
   let savedText = "";
   try {
     let bytes: Uint8Array;
+    // A vault that changed on disk meanwhile (a synced folder) is merged, never written over.
+    const onDisk = async (): Promise<Uint8Array | null> => {
+      const file = isNative() ? (s.nativeUri && s.nativeWritable ? (await reopenDocumentNative(s.nativeUri))?.file : undefined) : chosen ? undefined : await s.fileHandle?.getFile();
+      return file ? new Uint8Array(await file.arrayBuffer()) : null;
+    };
+    if (s.editor.takeDisk) {
+      const disk = await onDisk();
+      if (disk?.length && !(await s.editor.takeDisk(disk))) return;
+    }
     if (s.binary) {
       const b = await s.editor.getBytes?.();
       if (!b) {
@@ -1069,6 +1079,11 @@ async function saveFile(): Promise<void> {
       }
     } else {
       downloadBytes(bytes, name);
+    }
+    if (s.editor.savedToDisk) {
+      const back = isNative() ? await onDisk() : s.fileHandle ? new Uint8Array(await (await s.fileHandle.getFile()).arrayBuffer()) : null;
+      if (back && (back.length !== bytes.length || back.some((x, i) => x !== bytes[i]))) throw new Error("the saved file does not match");
+      s.editor.savedToDisk(bytes);
     }
   } catch (e) {
     console.error("save failed", e);

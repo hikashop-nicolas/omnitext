@@ -54,6 +54,35 @@ interface FileOpenerPlugin {
 }
 const FileOpener = registerPlugin<FileOpenerPlugin>("FileOpener");
 
+interface SecretPlugin {
+  setSecure(o: { value: boolean }): Promise<void>;
+  copy(o: { text: string; seconds: number }): Promise<void>;
+}
+const Secret = registerPlugin<SecretPlugin>("Secret");
+
+/** Blocks screenshots and the recent-apps picture while secrets are on screen (Android app only). */
+export async function setSecure(value: boolean): Promise<void> {
+  if (isNative()) await Secret.setSecure({ value }).catch(() => undefined);
+}
+
+/** Copies a secret, to be cleared after a while; Android is told not to show it. */
+export async function copySecret(text: string, seconds: number): Promise<void> {
+  if (isNative()) {
+    await Secret.copy({ text, seconds });
+    return;
+  }
+  await navigator.clipboard.writeText(text);
+  const at = Date.now();
+  const clear = async (): Promise<void> => {
+    // A browser only lets the page in front touch the clipboard. Long after, it likely holds something else.
+    if (document.hasFocus()) await navigator.clipboard.writeText("").catch(() => undefined);
+    else window.addEventListener("focus", () => {
+      if (Date.now() - at < 120_000) void navigator.clipboard.writeText("").catch(() => undefined);
+    }, { once: true });
+  };
+  setTimeout(() => void clear(), seconds * 1000);
+}
+
 interface HandoffPlugin {
   addEvent(o: { title: string; place: string; notes: string; start: number; end: number; allDay: boolean; rule: string; zone: string }): Promise<void>;
   addContact(o: { name: string; company: string; job: string; phones: string[]; emails: string[]; address: string; notes: string }): Promise<void>;

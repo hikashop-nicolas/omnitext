@@ -91,7 +91,7 @@ export async function snapshot(host: HostAPI, store: VersionStore, label: string
   // A viewer's document cannot change, so every snapshot would be the file itself: for a
   // video opened out of an archive that means storing the whole thing in IndexedDB to offer
   // a restore of what is already on screen.
-  if (doc.readOnly) return;
+  if (doc.readOnly || doc.secret) return;
   if (doc.binary) {
     // Editors that expose a lossless session snapshot (PDF) store that, so restore re-renders
     // the pristine document and replays edits rather than re-opening the lossy export.

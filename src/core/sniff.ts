@@ -28,6 +28,7 @@ export function sniffHead(b: Uint8Array): string | null {
   if (ascii(b, 4, 4) === "ftyp") return ftyp(ascii(b, 8, 4));
   if (s4 === "II*\0" || s4 === "MM\0*") return "tiff";
   if (s4 === "8BPS") return "psd";
+  if (starts(b, [0x03, 0xd9, 0xa2, 0x9a, 0x67, 0xfb, 0x4b, 0xb5])) return "kdbx";
   if (ascii(b, 0, 2) === "BM" && b.length >= 10 && b[6] === 0 && b[7] === 0 && b[8] === 0 && b[9] === 0) return "bmp";
   if (starts(b, [0, 0, 1, 0]) && b.length >= 10 && b[4]! > 0 && b[9] === 0) return "icon";
   if (s4 === "OggS") return "oga";

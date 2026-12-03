@@ -30,6 +30,8 @@ export interface Session {
   binary: boolean;
   mime: string | null;
   readOnly: boolean;
+  /** Holds secrets (a password vault). */
+  secret?: boolean;
   /** Nothing this surface holds belongs on paper: the app hides Print. */
   unprintable: boolean;
   /** The original .gz filename when opened from a gzip wrapper: Save re-compresses under it. */

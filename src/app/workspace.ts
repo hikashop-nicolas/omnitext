@@ -36,6 +36,7 @@ export function createWorkspace(shell: Shell): Workspace {
         text: s.binary ? "" : s.editor.getText(),
         binary: s.binary,
         readOnly: s.readOnly,
+        secret: !!s.secret,
         dirty: !!s.dirty,
         editorId: s.editorId ?? null,
       };

@@ -57,6 +57,8 @@ import { fontViewer } from "../editors/fontviewer";
 import { sqliteViewer } from "../editors/sqliteviewer";
 import { ipynbViewer } from "../editors/ipynbviewer";
 import { emailViewer } from "../editors/emailviewer";
+import { vaultEditor } from "../editors/vault";
+import { kdbxFormat } from "../formats/kdbx";
 import { pimViewer } from "../editors/pimviewer";
 import { walletViewer } from "../editors/walletviewer";
 import { pdfCraftEditor } from "../editors/pdfcraft";
@@ -150,6 +152,7 @@ export const NEW_FORMATS: readonly FormatDescriptor[] = [
   gpxFormat,
   icsFormat,
   vcfFormat,
+  kdbxFormat,
   musicxmlFormat,
   mxlFormat,
   msczFormat,
@@ -219,6 +222,7 @@ export function createEngine(): OmnitextEngine {
   engine.registerEditor(ipynbViewer);
   engine.registerEditor(emailViewer);
   engine.registerEditor(pimViewer);
+  engine.registerEditor(vaultEditor);
   engine.registerEditor(walletViewer);
   engine.registerEditor(tiffViewer);
   engine.registerEditor(torrentViewer);
