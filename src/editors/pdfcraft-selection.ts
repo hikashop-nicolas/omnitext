@@ -3,7 +3,7 @@ import { type Box, type FieldInfo, type MarkupKind, type ObjectRef, type PageObj
 import { pictureFromFile, PDF_PICTURES } from "../formats/picture-convert";
 import { t } from "../i18n";
 import { el } from "./ui/dom";
-import { boxBetween, resizeBox, type Handle } from "./pdfcraft-layout";
+import { boxBetween, heldDistance, MAX_HELD_STEP, resizeBox, stepInside, type Handle } from "./pdfcraft-layout";
 import { placeIcon, PLACE_MARGIN, PLACES, type IconName, icon, hex, rgb, message, type Selection, SIZES, bounds } from "./pdfcraft-shared";
 
 // Selecting text and marking it up; selecting an object, its floating bar, moving and resizing it.
@@ -487,12 +487,25 @@ export const selectionMethods = {
     }
   },
 
-  /** A held arrow: a step now, then steps until the pointer lifts (the bar is rebuilt on each one). */
+  /** A held arrow: one point now, then faster and faster until the pointer lifts or the page ends. */
   holdMove(this: PdfCraftInstance, dx: number, dy: number): void {
     void this.stepSelection(dx, dy);
+    let since = 0;
+    let done = 0;
     const again = (): void => {
-      void this.stepSelection(dx, dy);
-      timer = window.setTimeout(again, 80);
+      timer = window.setTimeout(again, 50);
+      since ||= performance.now();
+      // Each step is drawn before the next one: the time that took counts in the next step's length.
+      if (this.stepBusy || !this.sel) return;
+      const due = heldDistance(performance.now() - since);
+      const step = Math.min(Math.floor(due - done), MAX_HELD_STEP);
+      if (step < 1) return;
+      done = due - Math.min(due - done - step, 1);
+      const [x0, y0, x1, y1] = this.sel.obj.view;
+      const page = this.sizes[this.sel.page] ?? { w: 612, h: 792 };
+      const mx = stepInside(dx * step, x0, x1, page.w);
+      const my = stepInside(dy * step, y0, y1, page.h);
+      if (mx || my) void this.stepSelection(mx, my);
     };
     let timer = window.setTimeout(again, 400);
     const stop = (): void => {

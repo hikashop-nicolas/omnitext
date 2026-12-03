@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boxBetween, currentPage, fitPageZoom, fitZoom, hitBlock, layoutPages, newTextBox, renderScale, resizeBox, visibleRange } from "./pdfcraft-layout";
+import { boxBetween, currentPage, fitPageZoom, fitZoom, heldDistance, hitBlock, layoutPages, newTextBox, renderScale, resizeBox, stepInside, visibleRange } from "./pdfcraft-layout";
 
 const pages = [
   { w: 200, h: 300 },
@@ -88,5 +88,17 @@ describe("pdfcraft layout", () => {
     expect(newTextBox(50, 100, page)).toEqual([32, 100, 192, 136]); // would stick out on the right: pushed back
     expect(newTextBox(190, 295, page)).toEqual([32, 256, 192, 292]); // pushed back inside
     expect(newTextBox(-10, -10, page)).toEqual([8, 8, 168, 44]);
+  });
+
+  it("speeds up a held arrow, and stops it at the page's edge", () => {
+    expect(heldDistance(0)).toBe(0);
+    const gained = [0, 500, 1000, 1500, 2000].map((ms) => heldDistance(ms + 500) - heldDistance(ms));
+    for (let i = 1; i < 4; i++) expect(gained[i]!).toBeGreaterThan(gained[i - 1]!);
+    expect(gained[0]!).toBeLessThan(20);
+    expect(gained[4]!).toBe(100);
+    expect(stepInside(30, 100, 190, 200)).toBe(10);
+    expect(stepInside(-30, 12, 50, 200)).toBe(-12);
+    expect(Math.abs(stepInside(-5, -3, 50, 200))).toBe(0);
+    expect(stepInside(5, -3, 50, 200)).toBe(5);
   });
 });

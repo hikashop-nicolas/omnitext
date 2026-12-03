@@ -150,3 +150,19 @@ export function newTextBox(x: number, y: number, page: PageSize, width = 160, he
   const top = Math.min(Math.max(margin, y), page.h - margin - height);
   return [left, top, left + w, top + height];
 }
+
+/** How far a held arrow has gone, in points, `ms` after it began to repeat: slow at first (12 a
+ *  second, for small moves), then faster up to 200 a second after two seconds. */
+export function heldDistance(ms: number): number {
+  const s = Math.max(0, ms) / 1000;
+  const ramp = Math.min(s, 2);
+  return 12 * ramp + 47 * ramp * ramp + 200 * Math.max(0, s - 2);
+}
+
+/** The longest single step of a held arrow: where drawing is slow, letting go must not overshoot. */
+export const MAX_HELD_STEP = 30;
+
+/** `step` along one axis, cut so that a held arrow stops at the page's edge. */
+export function stepInside(step: number, from: number, to: number, size: number): number {
+  return step < 0 ? -Math.min(-step, Math.max(0, from)) : Math.min(step, Math.max(0, size - to));
+}
