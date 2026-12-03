@@ -30,6 +30,8 @@ function styles(): void {
     .ot-vault-code { font:600 22px ui-monospace, Menlo, Consolas, monospace; letter-spacing:.08em; margin:0; flex:1; }
     .ot-pim-tools select { flex:1 1 100%; }
     .ot-pim-field > .ot-pim-row > input { flex:1; width:auto; }
+    @media (max-width:600px) { .ot-pim-field > .ot-pim-row:has(> input.ot-vault-mono) { flex-wrap:wrap; }
+      .ot-pim-field > .ot-pim-row > input.ot-vault-mono { flex:1 1 100%; } }
     .ot-vault-say { position:absolute; left:50%; bottom:16px; transform:translateX(-50%); z-index:30; padding:9px 14px; border-radius:9px;
       background:var(--text); color:var(--bg); max-width:90%; }
   `);
