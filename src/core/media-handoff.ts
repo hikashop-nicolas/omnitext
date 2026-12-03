@@ -48,9 +48,9 @@ export function activeQueue(): ActiveQueue | null {
   return active && active.length() > 1 ? active : null;
 }
 
-/** Lyrics and subtitles, which go with a media file chosen along with them. */
+/** Lyrics, subtitles and CUE sheets, which go with a media file chosen along with them. */
 export function isSidecarName(name: string): boolean {
-  return /\.(lrc|srt|vtt|ass|ssa)$/i.test(name);
+  return /\.(lrc|srt|vtt|ass|ssa|cue)$/i.test(name);
 }
 
 /** Natural order of picked files: "ep2" before "ep10", a folder's files by their path. */

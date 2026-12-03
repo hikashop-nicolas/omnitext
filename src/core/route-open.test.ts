@@ -136,6 +136,6 @@ it("zip bytes behind a .bin name sniff as their office format", () => {
 });
 
 it("tells a playlist file from the media it names", () => {
-  for (const name of ["mix.m3u", "Mix.M3U8", "a.pls", "a.xspf"]) expect(isPlaylistFile(formats, name)).toBe(true);
+  for (const name of ["mix.m3u", "Mix.M3U8", "a.pls", "a.xspf", "album.cue"]) expect(isPlaylistFile(formats, name)).toBe(true);
   for (const name of ["song.mp3", "clip.mp4", "notes.txt"]) expect(isPlaylistFile(formats, name)).toBe(false);
 });

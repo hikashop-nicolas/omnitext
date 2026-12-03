@@ -29,7 +29,7 @@ describe("binary viewer formats", () => {
     const playlist = makeViewerFormats().find((d) => d.manifest.id === "playlist")!;
     expect(playlist.manifest.nativeEditor).toBe("media");
     expect(playlist.manifest.binary).toBe(true);
-    expect(playlist.manifest.extensions).toEqual([".m3u", ".m3u8", ".pls", ".xspf"]);
+    expect(playlist.manifest.extensions).toEqual([".m3u", ".m3u8", ".pls", ".xspf", ".cue"]);
   });
 
   it("provides extensionless generic formats for MIME-class routing", () => {

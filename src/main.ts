@@ -709,7 +709,7 @@ async function openSelection(picked: Picked[], scheme: string): Promise<Picked |
   const [only] = picked;
   if (!only) return null;
   const isPlaylist = (f: File): boolean => isPlaylistFile(engine.formats, f.name);
-  const playlist = picked.find((p) => isPlaylist(p.file));
+  const playlist = picked.find((p) => isPlaylist(p.file) && !isSidecarName(p.file.name));
   const media = picked
     .filter((p) => !isPlaylist(p.file) && mediaFormatForFile(p.file.name, p.file.type) !== null)
     .sort((a, b) => naturalCompare(relativePath(a.file), relativePath(b.file)));
@@ -746,7 +746,7 @@ async function openNativeSelection(docs: NativeDoc[]): Promise<void> {
     .filter((d) => !isPlaylist(d) && mediaFormatForFile(d.name, d.mime) !== null)
     .sort((a, b) => naturalCompare(a.name, b.name));
   const sides = docs.some((d) => isSidecarName(d.name));
-  const first = docs.find(isPlaylist) ?? (media.length > 1 || sides ? media[0] : undefined);
+  const first = docs.find((d) => isPlaylist(d) && !isSidecarName(d.name)) ?? (media.length > 1 || sides ? media[0] : undefined);
   if (!first) {
     await openPicked(await stageDocumentNative(only.uri));
     return;

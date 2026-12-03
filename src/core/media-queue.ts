@@ -10,6 +10,7 @@ import {
   parsePlaylist,
   playlistFromEntries,
   playlistKind,
+  readPlaylistText,
   sortMedia,
   writeM3u,
   type PlaylistHandle,
@@ -31,7 +32,7 @@ export function activeQueueOf(handle: PlaylistHandle): ActiveQueue {
 
 /** The queue for a playlist file and the files it can be resolved against. */
 export async function queueFromPlaylistFile(file: File, among: readonly HandedFile[]): Promise<QueueEntry[]> {
-  const items = parsePlaylist(await file.text(), file.name);
+  const items = parsePlaylist(await readPlaylistText(file, file.name), file.name);
   return entriesFromPlaylist(items, fileFinder([...among], relativePath(file)));
 }
 

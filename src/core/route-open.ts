@@ -58,7 +58,7 @@ export function streamFormatFor(formats: FormatRegistryReadonly, name: string, m
 
 /** A playlist file names other media to play rather than being one. */
 export function isPlaylistFile(formats: FormatRegistryReadonly, name: string): boolean {
-  return binaryFormatFor(formats, name)?.manifest.id === "playlist" || /\.(m3u8?|pls|xspf)$/i.test(name);
+  return binaryFormatFor(formats, name)?.manifest.id === "playlist" || /\.(m3u8?|pls|xspf|cue)$/i.test(name);
 }
 
 /** An archive of traces opens on one timeline: the trace archive format for it, else null. */
