@@ -89,3 +89,10 @@ independent check in the tests.
 A native helper stays the fallback.
 
 The owner's file is version 3 (2026-12-03): it is saved as version 3, and Manage offers the upgrade to 4.
+
+## Chrome extension, 2026-12-03
+
+Built in `~/dev/omnitext-passwords` (local git, not published): fingerprint, suggestions, filling, codes, Chrome import.
+- The file is opened again for each need; only its composite key stays, in storage.session.
+- The choice is made in the extension's own window, never in the page. Pages only get a key icon.
+- Tested in a throwaway Chrome with a virtual fingerprint reader; not yet with real Touch ID or a real disk file.
