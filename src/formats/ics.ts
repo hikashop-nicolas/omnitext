@@ -1,7 +1,7 @@
 import type { FormatDescriptor } from "../core/types";
 
-// iCalendar (.ics): calendar events, rendered by the PIM viewer; raw text editing stays
-// available via the text editor.
+// iCalendar (.ics): calendar events, edited by the contacts and calendar editor; the raw text stays
+// available in the text editor.
 export const icsFormat: FormatDescriptor = {
   manifest: {
     kind: "format",
@@ -10,7 +10,8 @@ export const icsFormat: FormatDescriptor = {
     mimeTypes: ["text/calendar"],
     nativeEditor: "pimviewer",
     defaultEditor: "pimviewer",
+    blankInDefaultEditor: true,
   },
   detect: ({ sample }) => (/BEGIN:VCALENDAR/i.test(sample) ? 0.9 : 0),
-  load: () => import("./pim.impl").then((m) => m.pimImpl),
+  load: () => import("./pim.impl").then((m) => m.icsImpl),
 };

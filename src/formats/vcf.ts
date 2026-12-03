@@ -1,7 +1,7 @@
 import type { FormatDescriptor } from "../core/types";
 
-// vCard (.vcf): contact cards, rendered by the PIM viewer; raw text editing stays
-// available via the text editor.
+// vCard (.vcf): contact cards, edited by the contacts and calendar editor; the raw text stays
+// available in the text editor.
 export const vcfFormat: FormatDescriptor = {
   manifest: {
     kind: "format",
@@ -10,7 +10,8 @@ export const vcfFormat: FormatDescriptor = {
     mimeTypes: ["text/vcard"],
     nativeEditor: "pimviewer",
     defaultEditor: "pimviewer",
+    blankInDefaultEditor: true,
   },
   detect: ({ sample }) => (/BEGIN:VCARD/i.test(sample) ? 0.9 : 0),
-  load: () => import("./pim.impl").then((m) => m.pimImpl),
+  load: () => import("./pim.impl").then((m) => m.vcfImpl),
 };

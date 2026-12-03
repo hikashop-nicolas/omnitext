@@ -969,23 +969,25 @@ export const PAGES = [
   },
   {
     id: "calendar-contacts",
-    viewOnly: true,
     shot: {
       name: "calendar",
       caption:
-        "An .ics file with three event invitations, each shown as a card.",
+        "An .ics file open in Omnitext: the events on the left, the chosen one ready to edit.",
     },
     formats: ["ics", "vcf"],
     name: "calendar and contact",
-    headline: "Open an .ics invitation or a .vcf contact card",
+    headline: "Open and edit .ics calendars and .vcf contacts",
     summary:
-      "Read calendar invitations (.ics) and contact cards (.vcf) in the browser, without importing them into anything first.",
-    lead: "An .ics attachment or a .vcf card usually goes straight into your calendar or address book the moment you open it. Omnitext shows you what is inside first, so you can decide whether you want it there at all.",
+      "Read and edit calendar files (.ics) and contact cards (.vcf) in the browser, without importing them into anything first.",
+    lead: "An .ics attachment or a .vcf card usually goes straight into your calendar or address book the moment you open it. Omnitext shows you what is inside first, so you can correct it, or decide whether you want it there at all.",
     can: [
-      "See each event's title, time, place, organiser, attendees and notes",
-      "See each contact's organisation, emails, phone numbers, addresses and links",
-      "Open files holding many events or many contacts at once",
+      "Edit a contact's name, photo, phones, emails, addresses, birthday and notes",
+      "Edit an event's title, dates, time zone, place, repeats, reminders and notes",
+      "Tick off tasks and change their due date",
+      "Add, delete and search among many contacts or events in one file",
+      "Save back in place: what you did not change stays exactly as it was",
     ],
+    note: "A repeating event is edited as a whole series. Changing an invitation only changes the file: nobody is told.",
   },
   {
     id: "fonts",

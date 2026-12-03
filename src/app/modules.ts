@@ -148,6 +148,8 @@ export const NEW_FORMATS: readonly FormatDescriptor[] = [
   kmlFormat,
   kmzFormat,
   gpxFormat,
+  icsFormat,
+  vcfFormat,
   musicxmlFormat,
   mxlFormat,
   msczFormat,
@@ -248,7 +250,7 @@ export function createEngine(): OmnitextEngine {
   engine.registerFormat(xlsTextFormat);
   // Spreadsheet exports under a web page or XML name: claimed by content in openBuffer, never by name.
   for (const f of sheetExportFormats) engine.registerFormat(f);
-  // Data/design/PIM viewers (open-only). ipynb/ics/vcf are text (raw editing via the text
+  // Data/design viewers (open-only). ipynb is text (raw editing via the text
   // editor); font/sqlite/eml/msg/tiff/torrent are binary.
   engine.registerFormat(fontFormat);
   engine.registerFormat(pkpassFormat);
@@ -258,8 +260,6 @@ export function createEngine(): OmnitextEngine {
   engine.registerFormat(ipynbFormat);
   engine.registerFormat(emlFormat);
   engine.registerFormat(msgFormat);
-  engine.registerFormat(icsFormat);
-  engine.registerFormat(vcfFormat);
   engine.registerFormat(tiffFormat);
   engine.registerFormat(torrentFormat);
   engine.registerFormat(model3dFormat);
