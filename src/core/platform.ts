@@ -54,6 +54,13 @@ interface FileOpenerPlugin {
 }
 const FileOpener = registerPlugin<FileOpenerPlugin>("FileOpener");
 
+interface HandoffPlugin {
+  addEvent(o: { title: string; place: string; notes: string; start: number; end: number; allDay: boolean; rule: string; zone: string }): Promise<void>;
+  addContact(o: { name: string; company: string; job: string; phones: string[]; emails: string[]; address: string; notes: string }): Promise<void>;
+}
+/** Filled-in forms of the phone's own calendar and contacts apps (native only). */
+export const Handoff = registerPlugin<HandoffPlugin>("Handoff");
+
 interface PrinterPlugin {
   print(options: { name: string }): Promise<void>;
   printFile(options: { path: string; name: string }): Promise<void>;

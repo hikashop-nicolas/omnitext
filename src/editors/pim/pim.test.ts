@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import * as H from "./handoff";
 import * as I from "./ical";
 import { comps, first, lines, parseDoc, serializeDoc, type Comp } from "./lines";
 import * as V from "./vcard";
@@ -236,5 +237,34 @@ describe("events", () => {
     expect(out).toMatch(/^BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID/);
     expect(out).toContain("SUMMARY:Dinner\\, late");
     expect(serializeDoc(parseDoc(out))).toBe(out);
+  });
+});
+
+describe("handing over", () => {
+  it("fills in Google Calendar and Outlook", () => {
+    const { doc, c } = cal();
+    const e = H.eventParts(doc, c)!;
+    const g = new URL(H.googleUrl(e)).searchParams;
+    expect([g.get("text"), g.get("dates"), g.get("ctz"), g.get("recur")]).toEqual(["Class, weekly", "20261005T070000Z/20261005T080000Z", "Europe/Paris", "RRULE:FREQ=WEEKLY;BYDAY=MO;UNTIL=20261130T080000Z"]);
+    expect(e.skips).toBe(true);
+    expect(H.outlookUrl(e)).toContain("subject=Class%2C%20weekly&startdt=2026-10-05T07%3A00%3A00Z");
+  });
+  it("gives a whole-day event the day after as its end", () => {
+    const { doc, c } = cal(crlf("BEGIN:VCALENDAR\nBEGIN:VEVENT\nDTSTART;VALUE=DATE:20261224\nDTEND;VALUE=DATE:20261227\nEND:VEVENT\nEND:VCALENDAR"));
+    const e = H.eventParts(doc, c)!;
+    expect(new URL(H.googleUrl(e)).searchParams.get("dates")).toBe("20261224/20261227");
+    expect(new URL(H.outlookUrl(e)).searchParams.get("enddt")).toBe("2026-12-27");
+  });
+  it("does not guess an unknown time zone", () => {
+    const { doc, c } = cal(CAL.replace(/Europe\/Paris/g, "My Zone"));
+    expect(H.eventParts(doc, c)).toBeNull();
+  });
+  it("saves one event with its changed dates, and one contact", () => {
+    const { doc, c } = cal(CAL.replace("END:VCALENDAR", "BEGIN:VEVENT\r\nUID:z\r\nEND:VEVENT\r\nEND:VCALENDAR"));
+    const f = H.eventFile(doc, c);
+    expect(I.allOf(parseDoc(f), "VEVENT")).toHaveLength(2);
+    expect(f.startsWith("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n")).toBe(true);
+    expect(H.contactFile(card(CARD).c, E)).toBe(CARD);
+    expect(H.contactParts(card(CARD).c)).toMatchObject({ name: "Jane Doe", phones: ["+1 555 0100"], emails: ["jane@example.com"] });
   });
 });

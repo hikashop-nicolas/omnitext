@@ -1,10 +1,15 @@
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
+import { openExternal } from "../core/external";
+import { Handoff, isNative } from "../core/platform";
+import { saveFile } from "../core/save-file";
 import { getLocale, t } from "../i18n";
+import * as H from "./pim/handoff";
 import * as I from "./pim/ical";
 import { append, type Comp, comps, type Doc, first, type Line, lines, parseDoc, remove, serializeDoc } from "./pim/lines";
 import * as V from "./pim/vcard";
 import { messageDialog } from "./ui/dialogs";
 import { el, injectStyle } from "./ui/dom";
+import { type MenuHandle, popupMenu } from "./ui/menu";
 
 const PAGE = 200;
 const UNDO_STEPS = 100;
@@ -17,6 +22,7 @@ function ensureStyles(): void {
     .ot-pim-side { flex:0 0 280px; min-width:0; display:flex; flex-direction:column; border-right:1px solid var(--border); background:var(--chrome); }
     .ot-pim-tools { display:flex; flex-wrap:wrap; gap:6px; padding:10px; }
     .ot-pim-tools input { flex:1 1 100%; }
+    .ot-pim-form label > :is(input:not([type=checkbox]), select) { width:100%; }
     .ot-pim input:not([type=checkbox]):not([type=file]), .ot-pim select, .ot-pim textarea { box-sizing:border-box; min-width:0; min-height:36px;
       padding:6px 9px; border:1px solid color-mix(in srgb, var(--text) 24%, transparent); border-radius:7px; background:var(--canvas); color:var(--text); font:inherit; }
     .ot-pim textarea { min-height:92px; resize:vertical; width:100%; }
@@ -48,7 +54,12 @@ function ensureStyles(): void {
     .ot-pim-note.warn { color:var(--amber); }
     .ot-pim-photo { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
     .ot-pim-photo img, .ot-pim-photo i { width:72px; height:72px; border-radius:50%; object-fit:cover; background:var(--surface); display:grid; place-items:center; font:600 24px system-ui; color:var(--muted); }
-    .ot-pim-bar { display:flex; gap:6px; justify-content:space-between; }
+    .ot-pim-bar { display:flex; flex-wrap:wrap; gap:6px; }
+    .ot-pim-bar .danger { margin-left:auto; }
+    .ot-pim-menu { position:absolute; z-index:20; min-width:200px; padding:5px; display:flex; flex-direction:column; border:1px solid var(--border);
+      border-radius:9px; background:var(--chrome); box-shadow:0 6px 24px rgba(0,0,0,.22); }
+    .ot-pim .ot-pim-menu button { border:0; background:transparent; text-align:left; }
+    .ot-pim .ot-pim-menu button:hover { background:var(--surface-hover); }
     .ot-pim-back { display:none; }
     .ot-pim-msg { margin:auto; padding:24px; color:var(--muted); text-align:center; }
     .ot-pim-print section { break-inside:avoid; margin:0 0 16px; }
@@ -74,7 +85,7 @@ function weekday(code: string): string {
 }
 
 /** Not the year 0002 that a date field reports while 2026 is being typed. */
-const typedDate = (key: "date" | "time", v: string): boolean => key === "time" || /^[1-9]\d{3}-/.test(v);
+const typedDate = (key: "date" | "time", v: string): boolean => key === "time" ? v !== "" : /^[1-9]\d{3}-/.test(v);
 
 function whenText(w: I.When | null): string {
   if (!w) return "";
@@ -94,6 +105,7 @@ class PimInstance implements EditorInstance {
   private doc: Doc = parseDoc("");
   private text = "";
   private stale = false;
+  private menu: MenuHandle | null = null;
   private calendar = false;
   private current: Comp | null = null;
   private shown = PAGE;
@@ -375,12 +387,70 @@ class PimInstance implements EditorInstance {
     bar.append(this.button(t("pim.back"), () => {
       this.drawList();
       this.select(this.current, false);
-    }, "ot-pim-back"), this.button(t("pim.delete"), () => void this.removeCurrent(), "danger"));
+    }, "ot-pim-back"), ...this.handoffButtons(c), this.button(t("pim.delete"), () => void this.removeCurrent(), "danger"));
     form.append(bar);
     if (c.name === "VCARD") this.contactForm(form, c);
     else if (c.name === "VTODO") this.taskForm(form, c);
     else this.eventForm(form, c);
     this.main.append(form);
+  }
+
+  /** Adding this one event or contact to another app. Tasks have no such form. */
+  private handoffButtons(c: Comp): HTMLElement[] {
+    const contact = c.name === "VCARD";
+    const save = (): void => {
+      const text = contact ? H.contactFile(c, this.doc.eol) : H.eventFile(this.doc, c);
+      const name = H.fileName(this.title(c), contact ? ".vcf" : ".ics");
+      saveFile(new TextEncoder().encode(text), name, contact ? "text/vcard" : "text/calendar").catch((e: unknown) => this.say(String((e as Error)?.message ?? e)));
+    };
+    const fileItem = { label: t("pim.saveOne"), run: save };
+    if (c.name === "VTODO") return [this.button(t("pim.saveOne"), save)];
+    const items = contact
+      ? [...(isNative() ? [{ label: t("pim.contactsApp"), run: () => void this.toContacts(c) }] : []), fileItem]
+      : [
+          ...(isNative() ? [{ label: t("pim.calendarApp"), run: () => void this.toCalendar(c, "app") }] : []),
+          ...(isNative() ? [] : [{ label: "Google Calendar…", run: () => void this.toCalendar(c, "Google Calendar") }, { label: "Outlook…", run: () => void this.toCalendar(c, "Outlook") }]),
+          fileItem,
+        ];
+    const b = this.button(t(contact ? "pim.addToContacts" : "pim.addToCalendar"), () => {
+      this.menu = popupMenu(this.root!, b, items, { className: "ot-pim-menu", escape: true });
+    });
+    b.setAttribute("aria-haspopup", "menu");
+    return [b];
+  }
+
+  private async say(message: string, cancel = false): Promise<boolean> {
+    if (!this.root) return false;
+    return messageDialog(this.root, { title: t("pim.addTitle"), message, ok: t("pim.ok"), ...(cancel ? { cancel: t("pim.cancel") } : {}) });
+  }
+
+  private async toCalendar(c: Comp, where: "app" | "Google Calendar" | "Outlook"): Promise<void> {
+    const e = H.eventParts(this.doc, c);
+    if (!e) return void this.say(t("pim.cannotSend"));
+    const notes: string[] = [];
+    // The web form is another company's page: nothing is sent before the person agrees.
+    if (where !== "app") notes.push(t("pim.sendsTo", { service: where }));
+    if (e.rule && where === "Outlook") notes.push(t("pim.noRepeat"));
+    else if (e.skips) notes.push(t("pim.noSkips"));
+    const reminders = comps(c, "VALARM").length > 0;
+    if (reminders) notes.push(t("pim.noReminders"));
+    if (notes.length && !(await this.say(notes.join("\n\n"), true))) return;
+    if (where === "app") {
+      try {
+        await Handoff.addEvent({ title: e.title, place: e.place, notes: e.notes, start: e.startMs, end: e.endMs, allDay: e.allDay, rule: e.rule, zone: e.zone });
+      } catch {
+        void this.say(t("pim.noApp"));
+      }
+    } else openExternal(where === "Outlook" ? H.outlookUrl(e) : H.googleUrl(e));
+  }
+
+  private async toContacts(c: Comp): Promise<void> {
+    if (H.contactIsPartial(c) && !(await this.say(t("pim.contactPartial"), true))) return;
+    try {
+      await Handoff.addContact(H.contactParts(c));
+    } catch {
+      void this.say(t("pim.noApp"));
+    }
   }
 
   private contactForm(form: HTMLElement, c: Comp): void {
@@ -564,13 +634,15 @@ class PimInstance implements EditorInstance {
         const add = (key: "date" | "time", text: string): void => {
           const f = this.field(text, w[key], (v) => {
             const now = get();
-            if (!now || !v || !typedDate(key, v)) return;
+            if (!now || !typedDate(key, v)) return;
             set({ ...now, [key]: v });
             for (const s of sync) s();
             this.eventRest(rest, c);
           }, { type: key, on: "change", disabled: off });
           const input = f.querySelector("input")!;
           if (key === "time" && w.time.length > 5) input.step = "1";
+          // An emptied date goes back to the event's own: an event cannot be without one.
+          input.addEventListener("blur", () => (input.value = get()?.[key] ?? ""));
           sync.push(() => {
             if (input !== document.activeElement) input.value = get()?.[key] ?? "";
           });
@@ -780,6 +852,18 @@ class PimInstance implements EditorInstance {
     return out;
   }
 
+  /** On a phone the form covers the list: Back returns to it. */
+  back(): boolean {
+    if (this.menu?.el.isConnected) {
+      this.menu.close();
+      return true;
+    }
+    if (!this.split.classList.contains("open") || getComputedStyle(this.split.firstElementChild!).display !== "none") return false;
+    this.drawList();
+    this.select(this.current, false);
+    return true;
+  }
+
   selection(): unknown {
     return null;
   }
@@ -790,6 +874,7 @@ class PimInstance implements EditorInstance {
     if (b) b.focus({ preventScroll: true });
   }
   dispose(): void {
+    this.menu?.close();
     this.root?.remove();
     this.root = null;
   }

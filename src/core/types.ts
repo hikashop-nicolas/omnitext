@@ -367,6 +367,8 @@ export interface EditorInstance {
   viewSwitcherSlot?(): HTMLElement | null;
   /** Controls this editor adds to the app's status bar while it is shown (the text editor's zoom). */
   statusItems?(): HTMLElement | null;
+  /** One Android Back step inside the editor (a form over its list); false when there is none left. */
+  back?(): boolean;
   dispose(): void;
 }
 

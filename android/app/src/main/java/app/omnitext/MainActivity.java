@@ -16,6 +16,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(PrinterPlugin.class);
         registerPlugin(SystemBarsPlugin.class);
         registerPlugin(MediaPlaybackPlugin.class);
+        registerPlugin(HandoffPlugin.class);
         super.onCreate(savedInstanceState);
         FileOpenerPlugin.handleIntent(this, getIntent());
         // Back steps out inside the app first (fullscreen, a popup, the document); only the start screen exits.

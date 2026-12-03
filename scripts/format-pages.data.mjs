@@ -985,6 +985,7 @@ export const PAGES = [
       "Edit an event's title, dates, time zone, place, repeats, reminders and notes",
       "Tick off tasks and change their due date",
       "Add, delete and search among many contacts or events in one file",
+      "Send one event to Google Calendar, Outlook or the phone's calendar, or one contact to the phone's contacts",
       "Save back in place: what you did not change stays exactly as it was",
     ],
     note: "A repeating event is edited as a whole series. Changing an invitation only changes the file: nobody is told.",

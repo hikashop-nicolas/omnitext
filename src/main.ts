@@ -1288,6 +1288,13 @@ function androidBack(): boolean {
     (document.activeElement ?? document).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     return true;
   }
+  // An editor's own dialog closes on Escape too.
+  const dialog = document.querySelector<HTMLElement>(".ot-pcd-card");
+  if (dialog) {
+    dialog.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    return true;
+  }
+  if (state.session?.editor?.back?.()) return true;
   if (navStack.length) {
     void goBack();
     return true;
