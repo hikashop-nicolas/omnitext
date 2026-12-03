@@ -44,7 +44,7 @@ const VIEWER_FORMATS: ViewerFormat[] = [
   { id: "mp3", exts: [".mp3"], mime: "audio/mpeg", viewer: "media" },
   { id: "wav", exts: [".wav"], mime: "audio/wav", viewer: "media" },
   { id: "oga", exts: [".ogg", ".oga", ".opus"], mime: "audio/ogg", viewer: "media" },
-  { id: "m4a", exts: [".m4a"], mime: "audio/mp4", viewer: "media" },
+  { id: "m4a", exts: [".m4a", ".m4b"], mime: "audio/mp4", viewer: "media" },
   { id: "aac", exts: [".aac"], mime: "audio/aac", viewer: "media" },
   { id: "flac", exts: [".flac"], mime: "audio/flac", viewer: "media" },
   { id: "weba", exts: [".weba"], mime: "audio/webm", viewer: "media" },

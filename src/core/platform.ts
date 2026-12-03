@@ -65,6 +65,29 @@ interface SystemBarsPlugin {
 }
 const SystemBars = registerPlugin<SystemBarsPlugin>("SystemBars");
 
+export interface PlaybackInfo {
+  title: string;
+  artist: string;
+  playing: boolean;
+  hasNext: boolean;
+  hasPrevious: boolean;
+  /** Seconds. */
+  position: number;
+  duration: number;
+  rate: number;
+}
+export interface MediaPlaybackPlugin {
+  update(info: PlaybackInfo): Promise<void>;
+  stop(): Promise<void>;
+  addListener(event: "action", fn: (e: { action: string; position?: number }) => void): Promise<{ remove(): Promise<void> }>;
+}
+const MediaPlayback = registerPlugin<MediaPlaybackPlugin>("MediaPlayback");
+
+/** What keeps music playing with the screen off; null on the web, where the browser does it. */
+export function mediaPlaybackNative(): MediaPlaybackPlugin | null {
+  return isNative() ? MediaPlayback : null;
+}
+
 /**
  * Hide the Android status and navigation bars while something is fullscreen. The WebView
  * does not react to the page's Fullscreen API, so without this a fullscreen video still

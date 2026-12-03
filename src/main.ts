@@ -53,7 +53,7 @@ import { blankTemplate, type Paper } from "./formats/blank-templates";
 import { GENERIC_BINARY } from "./core/generic-formats";
 import { applyDom, getLocale, initI18n, t } from "./i18n";
 import { initInstall } from "./install";
-import { activeQueue, handOverFiles, naturalCompare, pickFolderFiles, relativePath } from "./core/media-handoff";
+import { activeQueue, handOverFiles, isSidecarName, naturalCompare, pickFolderFiles, relativePath } from "./core/media-handoff";
 import { dropHandles, readDropped } from "./core/dropped";
 import { downloadBytes, saveFile as saveFileAs } from "./core/save-file";
 import { getSettings } from "./settings";
@@ -713,7 +713,9 @@ async function openSelection(picked: Picked[], scheme: string): Promise<Picked |
   const media = picked
     .filter((p) => !isPlaylist(p.file) && mediaFormatForFile(p.file.name, p.file.type) !== null)
     .sort((a, b) => naturalCompare(relativePath(a.file), relativePath(b.file)));
-  const first = picked.length > 1 ? (playlist ?? (media.length > 1 ? media[0] : undefined)) : undefined;
+  // One song or film chosen with its lyrics or subtitles opens as that, not as the text file.
+  const sides = picked.some((p) => isSidecarName(p.file.name));
+  const first = picked.length > 1 ? (playlist ?? (media.length > 1 || sides ? media[0] : undefined)) : undefined;
   if (!first) {
     await openLocalFile(only.file, scheme, only.handle);
     return only;
@@ -743,7 +745,8 @@ async function openNativeSelection(docs: NativeDoc[]): Promise<void> {
   const media = docs
     .filter((d) => !isPlaylist(d) && mediaFormatForFile(d.name, d.mime) !== null)
     .sort((a, b) => naturalCompare(a.name, b.name));
-  const first = docs.find(isPlaylist) ?? (media.length > 1 ? media[0] : undefined);
+  const sides = docs.some((d) => isSidecarName(d.name));
+  const first = docs.find(isPlaylist) ?? (media.length > 1 || sides ? media[0] : undefined);
   if (!first) {
     await openPicked(await stageDocumentNative(only.uri));
     return;
