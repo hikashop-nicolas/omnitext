@@ -168,6 +168,7 @@ const zh: Dict = {
       tiffviewer: "图片",
       torrentviewer: "种子",
       traceviewer: "跟踪",
+      pbixviewer: "Power BI",
       walletviewer: "卡券",
       profileviewer: "性能剖析",
     },

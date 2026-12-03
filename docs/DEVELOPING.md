@@ -232,6 +232,7 @@ stylesheets `index.html` references.
   as .xls.
 - **Wallet passes** (read-only, [walletview](https://github.com/hikashop-nicolas/walletview)):
   Apple Wallet `.pkpass`, SMART Health Cards and boarding-pass barcodes.
+- **Power BI** (read-only, pbixview and daxlang): `.pbix` report pages, tables, formulas and queries.
 - **RTF** (read-only): [rtf.js](https://github.com/tbluemel/rtf.js).
 - **PPTX**: edited on DeckCraft's engine (pptxcraft: slide strip, format panel, insert and tools menus, slideshow with
   transitions and animations, presenter view). Builds without the engine open them in the hex viewer. The plan is in

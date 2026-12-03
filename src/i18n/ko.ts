@@ -165,6 +165,7 @@ const ko: Dict = {
       tiffviewer: "이미지",
       torrentviewer: "토렌트",
       traceviewer: "트레이스",
+      pbixviewer: "Power BI",
       walletviewer: "패스",
       profileviewer: "프로필",
     },

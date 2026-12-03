@@ -112,6 +112,7 @@
     "trystero": "^0.27.0",
     "utif": "^3.1.0",
     "vaultkit": "github:hikashop-nicolas/vaultkit",
+    "pbixview": "file:../pbixview",
     "walletview": "github:hikashop-nicolas/walletview",
     "xzwasm": "^0.1.2",
     "y-codemirror.next": "^0.3.6",

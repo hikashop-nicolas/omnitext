@@ -164,6 +164,7 @@ const pt: Dict = {
       tiffviewer: "Imagem",
       torrentviewer: "Torrent",
       traceviewer: "Trace",
+      pbixviewer: "Power BI",
       walletviewer: "Passe",
       profileviewer: "Perfil",
     },

@@ -117,7 +117,7 @@ describe("content sniffing (issue #53)", () => {
       expect(id, String.fromCharCode(...s.subarray(0, 8))).not.toBe(null);
       expect(formats.byId(id!)?.manifest.binary, id!).toBe(true);
     }
-    for (const id of ["docx", "xlsx", "pptx", "odt", "ods", "epub", "mxl", "pkpass", "mscz", "kmz", "jar", "zip"]) {
+    for (const id of ["docx", "xlsx", "pptx", "odt", "ods", "epub", "mxl", "pkpass", "pbix", "mscz", "kmz", "jar", "zip"]) {
       expect(formats.byId(id)?.manifest.binary, id).toBe(true);
     }
     expect(sniffFormat(new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1, 2]))).toBe("zip"); // truncated zip

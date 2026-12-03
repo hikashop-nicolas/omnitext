@@ -165,6 +165,7 @@ const ja: Dict = {
       tiffviewer: "画像",
       torrentviewer: "トレント",
       traceviewer: "トレース",
+      pbixviewer: "Power BI",
       walletviewer: "パス",
       profileviewer: "プロファイル",
     },

@@ -1,0 +1,43 @@
+import { createPbixView, type PbixViewHandle } from "pbixview";
+import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
+import { saveFile } from "../core/save-file";
+
+class PbixInstance implements EditorInstance {
+  private handle: PbixViewHandle | null = null;
+  private root: HTMLElement | null = null;
+
+  mount(container: HTMLElement, ctx: EditorMountContext): void {
+    const root = document.createElement("div");
+    root.style.cssText = "height:100%";
+    container.appendChild(root);
+    this.root = root;
+    this.handle = createPbixView(
+      root,
+      { bytes: ctx.bytes ?? new TextEncoder().encode(ctx.text), filename: ctx.filename },
+      {
+        language: document.documentElement.lang || undefined,
+        onExport: (name, data) => {
+          void data.arrayBuffer().then((b) => saveFile(new Uint8Array(b), name, "text/csv")).catch(() => {});
+        },
+      },
+    );
+  }
+
+  getText(): string {
+    return "";
+  }
+  selection(): unknown {
+    return null;
+  }
+  focus(): void {}
+  dispose(): void {
+    this.handle?.destroy();
+    this.root?.remove();
+    this.handle = null;
+    this.root = null;
+  }
+}
+
+export const pbixViewer: EditorModule = {
+  create: () => new PbixInstance(),
+};

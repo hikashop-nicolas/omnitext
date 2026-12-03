@@ -167,6 +167,7 @@ const ru: Dict = {
       tiffviewer: "Изображение",
       torrentviewer: "Торрент",
       traceviewer: "Трассировка",
+      pbixviewer: "Power BI",
       walletviewer: "Пропуск",
       profileviewer: "Профиль",
     },

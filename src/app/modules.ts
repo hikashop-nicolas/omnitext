@@ -60,6 +60,7 @@ import { emailViewer } from "../editors/emailviewer";
 import { vaultEditor } from "../editors/vault";
 import { kdbxFormat } from "../formats/kdbx";
 import { pimViewer } from "../editors/pimviewer";
+import { pbixViewer } from "../editors/pbixviewer";
 import { walletViewer } from "../editors/walletviewer";
 import { pdfCraftEditor } from "../editors/pdfcraft";
 import { tiffViewer } from "../editors/tiffviewer";
@@ -102,6 +103,7 @@ import { shpFormat } from "../formats/shp";
 import { psdFormat } from "../formats/psd";
 import { aiFormat } from "../formats/ai";
 import { fontFormat } from "../formats/font";
+import { pbixFormat } from "../formats/pbix";
 import { pkpassFormat } from "../formats/pkpass";
 import { healthCardFormat } from "../formats/healthcard";
 import { boardingPassFormat } from "../formats/boardingpass";
@@ -223,6 +225,7 @@ export function createEngine(): OmnitextEngine {
   engine.registerEditor(emailViewer);
   engine.registerEditor(pimViewer);
   engine.registerEditor(vaultEditor);
+  engine.registerEditor(pbixViewer);
   engine.registerEditor(walletViewer);
   engine.registerEditor(tiffViewer);
   engine.registerEditor(torrentViewer);
@@ -257,6 +260,7 @@ export function createEngine(): OmnitextEngine {
   // Data/design viewers (open-only). ipynb is text (raw editing via the text
   // editor); font/sqlite/eml/msg/tiff/torrent are binary.
   engine.registerFormat(fontFormat);
+  engine.registerFormat(pbixFormat);
   engine.registerFormat(pkpassFormat);
   engine.registerFormat(healthCardFormat);
   engine.registerFormat(boardingPassFormat);

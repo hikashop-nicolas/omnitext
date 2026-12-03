@@ -164,6 +164,7 @@ const de: Dict = {
       tiffviewer: "Bild",
       torrentviewer: "Torrent",
       traceviewer: "Trace",
+      pbixviewer: "Power BI",
       walletviewer: "Pass",
       profileviewer: "Profil",
     },

@@ -224,7 +224,7 @@ export default defineConfig({
     include: ["src/**/*.test.ts"],
     setupFiles: ["./src/vendor/test-setup.ts"],
     // These dists import their modules without extensions, which node's resolver refuses.
-    server: { deps: { inline: ["sheetedit", "richdoc", "scoredit", "geoedit", "imageview", "mediaplay", "subedit", "walletview", "localml"] } },
+    server: { deps: { inline: ["sheetedit", "richdoc", "scoredit", "geoedit", "imageview", "mediaplay", "subedit", "walletview", "pbixview", "localml"] } },
     // The libarchive wasm is imported as a URL for the browser. Under node that string has
     // to be a filesystem path instead, or emscripten looks for it at the filesystem root.
     // Aliased here rather than made configurable in the app: it is the test environment
