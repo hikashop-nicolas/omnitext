@@ -784,7 +784,10 @@ class PimInstance implements EditorInstance {
     return null;
   }
   focus(): void {
-    this.search.focus({ preventScroll: true });
+    // Not the search box: it would raise the keyboard on a phone. A new item keeps its title focused.
+    if (this.root?.contains(document.activeElement)) return;
+    const b = this.current && this.buttons.get(this.current);
+    if (b) b.focus({ preventScroll: true });
   }
   dispose(): void {
     this.root?.remove();
