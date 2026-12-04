@@ -37,7 +37,7 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@capacitor/core": "^8.6.3",
+    "@capacitor/core": "^9.0.0",
     "@capacitor/filesystem": "^8.1.6",
     "@capacitor/share": "^8.0.3",
     "@codemirror/lang-css": "^6.3.1",
