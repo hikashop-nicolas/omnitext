@@ -3,22 +3,34 @@
 Issue #84. Built 2026-12-04, local only: `~/dev/daxlang` (DAX engine), `~/dev/pbixview` (reader and
 screen), branch `pbix` of Omnitext in `~/dev/omnitext-pbix`.
 
+Opens .pbix, .pbit (templates, no data), .pbip projects (folder or zip). Protected (sensitivity label) files get a message.
+
 ## Before publishing
 
 - Publish daxlang and pbixview, then replace the `file:` dependencies in both package.json.
-- Heavy visuals run on the page's own thread: each is stopped after 5 s. Move to a worker.
 - Android intent filter, format page, translations other than French.
+- Have the custom visual sandbox reviewed.
+
+## Done
+
+- Navigation: page and bookmark buttons, drillthrough, back, tooltip pages.
+- Drill-down on charts, cross-highlighting.
+- Formatting rules: colours, data bars, icons, web pictures; dynamic titles and formats; calculation groups.
+- DAX: calculation groups, window functions, ROLLUP/ISSUBTOTAL, user functions, visual calculations, RLS with "view as role".
+- Online access asked first (pictures, place lookups, links), like map tiles.
+- Files are read in a worker (pbixview/worker); models over 40M cells are read on the page.
 
 ## Known gaps
 
-- Maps are drawn by country, US state or latitude and longitude, from bundled outlines; cities and postal codes need an online lookup and stay as tables.
+- Drawing a page still runs on the page's thread (it yields between visuals; each is stopped after 5 s). The opening freeze went from about 0.8 s to 0.36 s on AdventureWorks; what is left is building the first page.
 - Key influencers compare each group with the rest (Power BI fits a statistical model; the page says its list may differ).
-- Custom visuals run their own code in a sandboxed srcdoc frame (allow-scripts only, CSP with no network); old ones get jQuery and lodash as Power BI's host gave them. R visuals and those needing an online service (Power Apps, Power Automate, Mapbox) fall back to their data. Have the sandbox reviewed before publishing.
-- Q&A matches question words to field names; smart narratives are a summary of the page written here (Power BI's come from Copilot).
-- Bookmarks, drill-down on charts, conditional formatting. Relative date slicers are shown, not applied.
-- "Up to the last date" slicer conditions are not applied; the visual is flagged.
-- DAX: no ROLLUP, window functions, calculation groups; ambiguous relationship paths are not settled as Power BI does.
-- .pbit templates, models with compressed or encrypted parts other than those seen in samples.
+- Custom visuals run in a sandboxed srcdoc frame (allow-scripts only, no network unless pictures are allowed). R visuals and those needing an online service (Power Apps, Power Automate, Mapbox) fall back to their data.
+- Q&A matches question words to field names; smart narratives are a summary written here.
+- Relative date and "up to the last date" slicer conditions are shown, not applied.
+- Forecast lines are not drawn.
+- Ambiguous active relationship paths intersect both paths (Power BI refuses such models).
+- The Data tab is not filtered by the role chosen in "view as".
+- Picture URL columns without a file extension are not recognised; place lookups stop at 50 places.
 
 ## Checks
 
