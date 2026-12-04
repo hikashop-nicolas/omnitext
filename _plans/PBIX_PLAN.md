@@ -11,8 +11,9 @@ screen), branch `pbix` of Omnitext in `~/dev/omnitext-pbix`.
 
 ## Known gaps
 
-- Not drawn: maps, waterfall and ribbon (shown as tables), key influencers, decomposition tree, custom visuals.
-- Field parameters, bookmarks, drill-down on charts, date range sliders, conditional formatting.
+- Maps are drawn by country, US state or latitude and longitude, from bundled outlines; cities and postal codes need an online lookup and stay as tables.
+- Not drawn: key influencers, Q&A, smart narratives, custom visuals.
+- Bookmarks, drill-down on charts, conditional formatting. Relative date slicers are shown, not applied.
 - "Up to the last date" slicer conditions are not applied; the visual is flagged.
 - DAX: no ROLLUP, window functions, calculation groups; ambiguous relationship paths are not settled as Power BI does.
 - .pbit templates, models with compressed or encrypted parts other than those seen in samples.
