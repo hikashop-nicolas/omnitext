@@ -94,6 +94,7 @@
                 <data android:mimeType="application/x-mobipocket-ebook" />
                 <data android:mimeType="application/x-sqlite3" />
                 <data android:mimeType="application/x-keepass2" />
+                <data android:mimeType="application/vnd.ms-powerbi.pbix" />
                 <data android:mimeType="application/x-subrip" />
                 <data android:mimeType="application/x-tex" />
                 <data android:mimeType="font/otf" />
@@ -183,6 +184,7 @@
                 <data android:mimeType="application/x-mobipocket-ebook" />
                 <data android:mimeType="application/x-sqlite3" />
                 <data android:mimeType="application/x-keepass2" />
+                <data android:mimeType="application/vnd.ms-powerbi.pbix" />
                 <data android:mimeType="application/x-subrip" />
                 <data android:mimeType="application/x-tex" />
                 <data android:mimeType="font/otf" />
