@@ -40,6 +40,10 @@ class PbixInstance implements EditorInstance {
     return null;
   }
   focus(): void {}
+  /** Android back closes the viewer's own menu or focused visual first. */
+  back(): boolean {
+    return this.handle?.back() ?? false;
+  }
   dispose(): void {
     this.fullscreen?.dispose();
     this.fullscreen = null;
