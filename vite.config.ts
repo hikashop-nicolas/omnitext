@@ -211,7 +211,7 @@ export default defineConfig({
   // esbuild's dep pre-bundling mangles temml (richdoc's equation editor), making it error on every
   // LaTeX command; serve its raw ESM instead.
   // traceview starts its parser with new Worker(new URL(...)), which pre-bundling would break.
-  optimizeDeps: { exclude: ["temml", "traceview"] },
+  optimizeDeps: { exclude: ["temml", "traceview"], include: ["pbixview"] },
   build: {
     target: "es2022",
     // No sourcemaps in the shipped build: they were ~18MB of the dist (two-thirds of it),
