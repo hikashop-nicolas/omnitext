@@ -5,7 +5,7 @@ export const pbixFormat: FormatDescriptor = {
   manifest: {
     kind: "format",
     id: "pbix",
-    extensions: [".pbix"],
+    extensions: [".pbix", ".pbit", ".pbip"],
     mimeTypes: ["application/vnd.ms-powerbi.pbix"],
     binary: true,
     nativeEditor: "pbixviewer",

@@ -109,7 +109,8 @@ export function sniffZip(bytes: Uint8Array): string {
     if (/spreadsheetml\.(sheet|template)\.main|ms-excel\.(sheet|template)\.macroEnabled/.test(types)) return "xlsx";
     if (/presentationml\.(presentation|slideshow|template)\.main|ms-powerpoint\.(presentation|slideshow|template)\.macroEnabled/.test(types)) return "pptx";
   }
-  if (names.includes("Version") && (names.includes("DataModel") || names.some((n) => /^Report\/(Layout$|definition\/)/.test(n)))) return "pbix";
+  if (names.some((n) => /(^|\/)[^/]+\.Report\/definition\.pbir$/i.test(n))) return "pbix";
+  if (names.includes("Version") && (names.includes("DataModelSchema") || names.includes("DataModel") || names.some((n) => /^Report\/(Layout$|definition\/)/.test(n)))) return "pbix";
   if (names.includes("pass.json") && names.includes("manifest.json")) return "pkpass";
   if (names.some((n) => /^[^/]+\.mscx$/i.test(n))) return "mscz";
   if (names.some((n) => /^[^/]+\.kml$/i.test(n))) return "kmz";
