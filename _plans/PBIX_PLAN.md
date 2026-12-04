@@ -1,15 +1,13 @@
 # Power BI (.pbix) viewer
 
-Issue #84. Built 2026-12-04, local only: `~/dev/daxlang` (DAX engine), `~/dev/pbixview` (reader and
-screen), branch `pbix` of Omnitext in `~/dev/omnitext-pbix`.
+Issue #84. Built 2026-12-04: github.com/hikashop-nicolas/daxlang (DAX engine) and
+github.com/hikashop-nicolas/pbixview (reader and screen), shipped in Omnitext 2.11.
 
 Opens .pbix, .pbit (templates, no data), .pbip projects (folder or zip). Protected (sensitivity label) files get a message.
 
-## Before publishing
+## Still to do
 
-- Publish daxlang and pbixview, then replace the `file:` dependencies in both package.json.
 - Translations other than French.
-- Ships in 2.11: merge `pbix` into main, then the F-Droid recipe and tag (docs and version bump are on the branch).
 - Have the custom visual sandbox reviewed.
 
 ## Done
@@ -31,7 +29,7 @@ Opens .pbix, .pbit (templates, no data), .pbip projects (folder or zip). Protect
 - Theme colours (ColorId and Percent) resolved everywhere; page backgrounds from the theme.
 - Page navigator honours hidden pages, layout and colours; bookmark navigator marks the selected one. Hidden pages get no tab, as in Power BI.
 - Phone: pinch zoom without reflow, a "..." menu for tabs that do not fit, focus view of one visual, full screen; Android back closes the menu or focus view.
-- Format page (Power BI) and README section with a screenshot.
+- Format page (Power BI) and README section with a screenshot of our own Harbor Bakery project (pbixview examples/), whose tables are all DAX: templates and projects now work out calculated tables and columns.
 
 ## Known gaps
 
