@@ -45,7 +45,7 @@ jobs:
       contents: write # needed to publish the APK as a release asset
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: android-project
 
