@@ -1,0 +1,11 @@
+New in this update:
+
+• Power BI reports open with their charts, slicers and figures
+• KeePass password files: open, edit and save
+• Edit contacts and calendars, and add them to other apps
+• Play AVI, WMV, MPG, DVD VOB and WMA files
+• CUE sheets, chapters, lyrics and background music
+• Playlists resume where you left off and can be reordered
+• PDF: a held arrow moves faster
+
+Still offline unless you choose to share or get fonts.
