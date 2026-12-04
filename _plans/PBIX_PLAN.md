@@ -18,19 +18,20 @@ Opens .pbix, .pbit (templates, no data), .pbip projects (folder or zip). Protect
 - Formatting rules: colours, data bars, icons, web pictures; dynamic titles and formats; calculation groups.
 - DAX: calculation groups, window functions, ROLLUP/ISSUBTOTAL, user functions, visual calculations, RLS with "view as role".
 - Online access asked first (pictures, place lookups, links), like map tiles.
-- Files are read in a worker (pbixview/worker); models over 40M cells are read on the page.
+- Files are read in a worker (pbixview/worker), which then works out every query a visual needs; the page only draws. Models over 40M cells are read and worked out on the page.
+- Forecast lines with a confidence band; relative date slicers applied; ambiguous relationship paths settled in Power BI's order.
+- Place lookups cached in the browser (localStorage `pbixview-places`), one at a time page-wide, up to 300 per map.
+- ImageUrl columns and measures show pictures; the Data tab follows "view as".
 
 ## Known gaps
 
-- Drawing a page still runs on the page's thread (it yields between visuals; each is stopped after 5 s). The opening freeze went from about 0.8 s to 0.36 s on AdventureWorks; what is left is building the first page.
+- Worker and page each hold the decoded columns (memory doubled, up to the 40M-cell limit).
+- Event-time work (matrix expand, text slicer search, tooltip value list) still runs on the page.
 - Key influencers compare each group with the rest (Power BI fits a statistical model; the page says its list may differ).
 - Custom visuals run in a sandboxed srcdoc frame (allow-scripts only, no network unless pictures are allowed). R visuals and those needing an online service (Power Apps, Power Automate, Mapbox) fall back to their data.
 - Q&A matches question words to field names; smart narratives are a summary written here.
-- Relative date and "up to the last date" slicer conditions are shown, not applied.
-- Forecast lines are not drawn.
-- Ambiguous active relationship paths intersect both paths (Power BI refuses such models).
-- The Data tab is not filtered by the role chosen in "view as".
-- Picture URL columns without a file extension are not recognised; place lookups stop at 50 places.
+- Forecasts use our own exponential smoothing: close to Power BI's, not identical.
+- Two paths of equal priority are settled by the first found (Power BI refuses such a model).
 
 ## Checks
 
