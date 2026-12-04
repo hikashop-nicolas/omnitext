@@ -13,7 +13,7 @@ import { readFileSync } from "node:fs";
 const OWNER = "hikashop-nicolas";
 /** Libraries this app depends on directly. */
 const LIBS = ["richdoc", "geoedit", "sheetedit", "mediaplay", "subedit", "imageview",
-              "cadview", "walletview", "scoredit", "traceview", "fontshelf"];
+              "cadview", "walletview", "scoredit", "traceview", "fontshelf", "vaultkit", "pbixview"];
 /**
  * Libraries reached THROUGH those, which `npm install github:...` on the parent does not move:
  * the lockfile already holds a commit that satisfies the parent's unpinned spec, so npm keeps it.
@@ -22,7 +22,7 @@ const LIBS = ["richdoc", "geoedit", "sheetedit", "mediaplay", "subedit", "imagev
  */
 // mediabunny: mediaplay's fork, pinned by commit in mediaplay and subedit. A stale lockfile entry kept an
 // older fork commit without ALAC demuxing, and Apple Lossless files stopped playing.
-const NESTED = ["mlang", "vbalang", "localml", "mediabunny"];
+const NESTED = ["mlang", "vbalang", "localml", "mediabunny", "daxlang"];
 /**
  * Run a step, and say which one failed rather than printing a stack trace from inside this
  * script. execSync throws an Error whose message is the command line and whose stack is all
