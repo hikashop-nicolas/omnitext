@@ -515,7 +515,7 @@ export const PAGES = [
     shot: {
       name: "pbix",
       caption:
-        "A Power BI sample report open in Omnitext: its pages, charts and slicers, with every figure worked out from the report's own formulas.",
+        "A made-up bakery's sales report, a Power BI project, open in Omnitext: cards, charts, a table and a year slicer, with every figure worked out from the report's own DAX formulas.",
     },
     formats: ["pbix"],
     name: "Power BI report",

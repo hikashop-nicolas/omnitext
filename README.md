@@ -68,7 +68,7 @@ every figure is worked out from the data and the DAX formulas in the file:
 
 <picture>
   <source srcset="public/shots/pbix-light.webp" media="(prefers-color-scheme: light)" />
-  <img src="public/shots/pbix.webp" alt="A Power BI sample report open in Omnitext, with its charts, tables and map" width="1400" />
+  <img src="public/shots/pbix.webp" alt="A Power BI sales report open in Omnitext, with its cards, charts and table" width="1400" />
 </picture>
 
 Code and configuration files get highlighting, folding and live checking, in about seventy
