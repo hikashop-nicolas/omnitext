@@ -293,9 +293,9 @@ export const PAGES = [
   {
     id: "ass",
     shot: {
-      name: "subtitles",
+      name: "ass",
       caption:
-        "The subtitle editor, shown here with a simple SRT file; ASS files open the same way and keep their styles.",
+        "An ASS file with three styles over its video: a sign at the top and a narrator line in italics, with the style controls of the selected cue below.",
     },
     formats: ["ass"],
     name: "ASS/SSA subtitles",
@@ -510,6 +510,31 @@ export const PAGES = [
     note: "Apache Arrow and Feather files (.arrow, .feather) open as a table the same way.",
   },
   {
+    id: "power-bi",
+    viewOnly: true,
+    shot: {
+      name: "pbix",
+      caption:
+        "A Power BI sample report open in Omnitext: its pages, charts and slicers, with every figure worked out from the report's own formulas.",
+    },
+    formats: ["pbix"],
+    name: "Power BI report",
+    headline: "Open a Power BI report without Power BI",
+    summary:
+      "View a .pbix report's pages, data and DAX formulas in the browser, on a Mac, Linux or a phone. Nothing is uploaded.",
+    lead: "Power BI Desktop only runs on Windows, and the online service wants an account and an upload. Omnitext reads the .pbix file in the browser: it draws the report pages and works out every figure from the data and the DAX formulas stored in the file.",
+    can: [
+      "Browse the report pages, with charts, tables, matrices, cards, maps and gauges",
+      "Click slicers, bars and rows to filter the page, drill down and drill through, follow page and bookmark buttons",
+      "See the tables inside the file, sort them and save any of them as CSV",
+      "Read every measure and calculated column, and try a DAX formula of your own against the data",
+      "Ask a question in words, and use the key influencers and decomposition tree visuals",
+      "Read the Power Query steps behind each table",
+      "See the report as one of its security roles would",
+    ],
+    note: "Omnitext shows the data saved in the file and never connects to the report's sources, so it cannot refresh it. The figures are worked out here, not by Power BI, and a rare formula may come out differently. Templates (.pbit) have no data. A Power BI project (.pbip) opens when you drop its folder, or as a zip. Files protected with a sensitivity label cannot be opened. Pictures and map places from the web are fetched only after you allow it.",
+  },
+  {
     id: "psd",
     viewOnly: true,
     shot: {
@@ -714,9 +739,9 @@ export const PAGES = [
   {
     id: "mscz",
     shot: {
-      name: "score-page",
+      name: "score-play",
       caption:
-        "The score editor in its page view, here with a MusicXML song; MuseScore files open the same way.",
+        "The score editor playing a song in its line view, here a MusicXML song; MuseScore files open the same way.",
     },
     formats: ["mscz", "mscx"],
     name: "MuseScore",
@@ -1032,6 +1057,30 @@ export const PAGES = [
       "See the book's title, read from the file itself",
     ],
     note: "Only DRM-free files open: books bought from the Kindle store are locked to Amazon's apps.",
+  },
+  {
+    id: "keepass",
+    shot: {
+      name: "keepass",
+      caption:
+        "A KeePass password file, unlocked: the list of entries, and one entry open with its password hidden.",
+    },
+    formats: ["kdbx"],
+    name: "KeePass password file",
+    headline: "Open and edit a KeePass file in your browser",
+    summary:
+      "Unlock a .kdbx password file with its password or key file, find and edit entries, and save it back. Nothing leaves your device.",
+    lead: "A KeePass file keeps your passwords encrypted in one file that you can carry between apps and devices. Omnitext unlocks it in the browser, lets you find and change entries, and writes the file back in the same format, so KeePass and the apps that read it keep working with it.",
+    can: [
+      "Unlock with a password, a key file, or both",
+      "Search entries, browse groups, copy a user name or a password (the clipboard is cleared after a while)",
+      "Add, edit, move and delete entries and groups, with tags, expiry dates, custom fields and attached files",
+      "Generate strong passwords and show one-time codes (TOTP)",
+      "Restore an earlier version of an entry from its history",
+      "Merge the changes made in another copy of the file, as KeePass does",
+      "Create a new password file",
+    ],
+    note: "This is new and has not had an outside security review yet: keep another KeePass app too, and try it on a copy first. The file locks itself after five minutes. Nothing readable is kept in Omnitext's recovery or history, and before each save Omnitext checks the file on disk, merges what changed there and keeps an encrypted backup. KDBX 3.1 files stay KDBX 3.1 unless you choose to upgrade them to KDBX 4.",
   },
   {
     id: "wallet-passes",

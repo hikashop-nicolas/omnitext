@@ -2,8 +2,8 @@
 
 **One free app that opens and edits practically any file, entirely in your browser.**
 
-Documents, spreadsheets, PDFs, sheet music, code, images, maps, books, audio and video,
-archives: Omnitext
+Documents, spreadsheets, PDFs, Power BI reports, sheet music, code, images, maps, books,
+audio and video, password files, archives: Omnitext
 picks the right editing surface for each file, lets you edit it, and saves it back. Nothing is
 uploaded, there is no account, and no file ever fails to open.
 
@@ -59,8 +59,16 @@ Sheet music is engraved, played and edited, with tab for guitar and falling note
 practising at a keyboard:
 
 <picture>
-  <source srcset="public/shots/score-page-light.webp" media="(prefers-color-scheme: light)" />
-  <img src="public/shots/score-page.webp" alt="A song for voice and piano open in the score editor" width="1400" />
+  <source srcset="public/shots/score-play-light.webp" media="(prefers-color-scheme: light)" />
+  <img src="public/shots/score-play.webp" alt="A song for voice and piano playing in the score editor, with the lyrics under the notes" width="1400" />
+</picture>
+
+Power BI reports open without Power BI, on a Mac, Linux or a phone: the pages are drawn and
+every figure is worked out from the data and the DAX formulas in the file:
+
+<picture>
+  <source srcset="public/shots/pbix-light.webp" media="(prefers-color-scheme: light)" />
+  <img src="public/shots/pbix.webp" alt="A Power BI sample report open in Omnitext, with its charts, tables and map" width="1400" />
 </picture>
 
 Code and configuration files get highlighting, folding and live checking, in about seventy
@@ -79,11 +87,12 @@ a page for each one, generated from the app itself.
 | | |
 | --- | --- |
 | **Documents** | PDF (sounds and videos embedded in one play too), Word (DOCX and the older DOC), OpenDocument (ODT), Markdown, HTML, LaTeX, RTF, PowerPoint, EPUB and other ebooks, Apple Wallet passes (boarding passes, tickets), SMART Health Cards |
-| **Spreadsheets and data** | XLSX, ODS, XLS (opened and saved with all sheets and formatting), XLSM with working macros, Excel templates, Excel 2003 XML and web page exports (saved as a new XLSX), CSV, JSON, SQLite databases, Parquet, Power BI reports (read-only), Jupyter notebooks |
+| **Spreadsheets and data** | XLSX, ODS, XLS (opened and saved with all sheets and formatting), XLSM with working macros, Excel templates, Excel 2003 XML and web page exports (saved as a new XLSX), CSV, JSON, SQLite databases, Parquet, Power BI reports (.pbix, .pbit and .pbip: pages, slicers, data and DAX formulas, read-only), Jupyter notebooks |
 | **Code and config** | About seventy languages, from JSON, YAML and XML to C, Rust, Go, Python and SQL |
 | **Sheet music** | MusicXML and MXL, MuseScore (.mscz, .mscx), Guitar Pro 3 to 7, MIDI, ABC, and PDFs made by notation software, which open as editable scores |
 | **Pictures** | PNG, JPEG, GIF, WebP, AVIF, JPEG XL, HEIC from an iPhone, camera RAW, TIFF, PSD, BMP, ICO, SVG (with a full vector editor). Text recognition (OCR) on the device, which reads a photo or scan of printed music as a score. Any of them can be added to a PDF, a slide, a spreadsheet or a document: Omnitext converts it when that file cannot hold it as it is |
-| **Audio and video** | The usual web formats plus MKV, MOV, AVCHD and more, including Dolby and Apple Lossless audio that browsers normally refuse, with subtitles. Several files, a folder or a playlist (M3U, PLS, XSPF) play as one queue with next, previous, repeat and shuffle |
+| **Audio and video** | The usual web formats plus MKV, MOV, AVI, WMV, MPG, the VOB files of a DVD, AVCHD and more, including Dolby and Apple Lossless audio that browsers normally refuse, with subtitles. Several files, a folder or a playlist (M3U, PLS, XSPF) play as one queue with next, previous, repeat and shuffle; a CUE sheet shows the songs of an album file as chapters |
+| **Passwords** | KeePass files (.kdbx): unlock with a password or key file, search, edit and save back, with one-time codes, attached files and merging of another copy |
 | **Contacts and calendars** | VCF contact cards and ICS calendars, edited in a form: names, phones, photos, events, repeats, time zones and reminders |
 | **Maps** | GeoJSON, KML, KMZ and GPX in an interactive map editor, with measuring and drawing |
 | **Subtitles** | SRT, WebVTT, ASS and SSA, with a waveform timeline, transcription and translation |
@@ -196,8 +205,11 @@ can embed in your own projects, commercial ones included:
 [subedit](https://github.com/hikashop-nicolas/subedit),
 [imageview](https://github.com/hikashop-nicolas/imageview),
 [mediaplay](https://github.com/hikashop-nicolas/mediaplay),
-[scoredit](https://github.com/hikashop-nicolas/scoredit) and
-[walletview](https://github.com/hikashop-nicolas/walletview).
+[scoredit](https://github.com/hikashop-nicolas/scoredit),
+[walletview](https://github.com/hikashop-nicolas/walletview),
+[vaultkit](https://github.com/hikashop-nicolas/vaultkit) (KeePass files),
+[pbixview](https://github.com/hikashop-nicolas/pbixview) (Power BI reports) and
+[daxlang](https://github.com/hikashop-nicolas/daxlang) (its DAX engine).
 
 The score editor, scoredit, engraves with
 [OpenSheetMusicDisplay](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay)
