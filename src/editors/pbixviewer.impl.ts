@@ -1,4 +1,5 @@
 import { createPbixView, type PbixViewHandle } from "pbixview";
+import PbixWorker from "pbixview/worker?worker";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
 import { saveFile } from "../core/save-file";
 import { requestReportAccess } from "../remote-consent";
@@ -18,6 +19,7 @@ class PbixInstance implements EditorInstance {
       {
         language: document.documentElement.lang || undefined,
         allowOnline: (what, hosts) => requestReportAccess(what, hosts),
+        worker: () => new PbixWorker(),
         onExport: (name, data) => {
           void data.arrayBuffer().then((b) => saveFile(new Uint8Array(b), name, "text/csv")).catch(() => {});
         },
