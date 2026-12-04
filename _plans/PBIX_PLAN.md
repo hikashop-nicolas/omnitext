@@ -23,14 +23,16 @@ Opens .pbix, .pbit (templates, no data), .pbip projects (folder or zip). Protect
 - Forecast lines with a confidence band; relative date slicers applied; ambiguous relationship paths settled in Power BI's order.
 - Place lookups cached in the browser (localStorage `pbixview-places`), one at a time page-wide, up to 300 per map.
 - ImageUrl columns and measures show pictures; the Data tab follows "view as".
+- Q&A reads the model's own synonyms (linguistic schema), turns named values into filters, and understands top N, counts, "over time" and chart words.
+- Key influencers keep only significant groups (z-test for shares, Welch's t-test for column averages) and fit trends for number fields.
+- Two relationship paths of equal priority get a note above the report (Power BI refuses such a model; the first path is used).
 
 ## Known gaps
 
-- Key influencers compare each group with the rest (Power BI fits a statistical model; the page says its list may differ).
+- Key influencers: no "Top segments" tab; a measure target (no rows to test) keeps the plain group comparison. Power BI's model can rank differently.
 - Custom visuals run in a sandboxed srcdoc frame (allow-scripts only, no network unless pictures are allowed). R visuals and those needing an online service (Power Apps, Power Automate, Mapbox) fall back to their data.
-- Q&A matches question words to field names; smart narratives are a summary written here.
+- Q&A is word matching on names and synonyms, not Power BI's language model. Smart narratives are a summary written here (Copilot ones need Power BI's online service).
 - Forecasts use our own exponential smoothing: close to Power BI's, not identical.
-- Two paths of equal priority are settled by the first found (Power BI refuses such a model).
 
 ## Checks
 
