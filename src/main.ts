@@ -470,6 +470,8 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
     // A player or a viewer is plainly one: nobody opens a video expecting to edit it, and
     // the note only costs a row of the picture. Say it for the formats that do look
     // editable (slides, ebooks, RTF, raw photos), where the missing Save needs a reason.
+    // A viewer with its own bars (a Power BI report) is plainly one too.
+    : chosen.editor.manifest.readOnly && chosen.editor.manifest.quietStatus ? ""
     : state.session.readOnly ? (/^(audio|video|image)\//.test(state.session.mime ?? "") ? "" : t("status.readOnly"))
     : chosen.editor.manifest.quietStatus ? ""
     : t("status.ready", { where }),
