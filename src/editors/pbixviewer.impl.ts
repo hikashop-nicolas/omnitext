@@ -1,6 +1,7 @@
 import { createPbixView, type PbixViewHandle } from "pbixview";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
 import { saveFile } from "../core/save-file";
+import { requestReportAccess } from "../remote-consent";
 
 class PbixInstance implements EditorInstance {
   private handle: PbixViewHandle | null = null;
@@ -16,6 +17,7 @@ class PbixInstance implements EditorInstance {
       { bytes: ctx.bytes ?? new TextEncoder().encode(ctx.text), filename: ctx.filename },
       {
         language: document.documentElement.lang || undefined,
+        allowOnline: (what, hosts) => requestReportAccess(what, hosts),
         onExport: (name, data) => {
           void data.arrayBuffer().then((b) => saveFile(new Uint8Array(b), name, "text/csv")).catch(() => {});
         },

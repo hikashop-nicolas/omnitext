@@ -71,6 +71,13 @@ export async function requestRemoteMedia(hosts: string[]): Promise<boolean> {
   return answer === true;
 }
 
+/** A Power BI report reaching out: its web pictures, a place lookup for a map, a link. Asked for each
+ *  report: the sites differ from one file to the next. */
+export async function requestReportAccess(what: "images" | "places" | "link", hosts: string[]): Promise<boolean> {
+  const body = what === "images" ? "consent.reportImagesBody" : what === "places" ? "consent.reportPlacesBody" : "consent.reportLinkBody";
+  return (await ask(t(body, { hosts: hosts.join(", ") }), t("consent.reportNote"))) === true;
+}
+
 /** Show the dialog; true = allow, false = don't allow, null = closed without answering. */
 function ask(body: string, note: string): Promise<boolean | null> {
   return new Promise((resolve) => {
