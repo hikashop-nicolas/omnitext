@@ -18,7 +18,7 @@ Binaries:
 Builds:
   - versionName: '2.11'
     versionCode: 21100
-    commit: bbfdfdb0f427f027b7525fca2aea04c9ec3788f5
+    commit: 72f1c14d7404a71aec27db69949332e159795e5f
     subdir: android/app
     sudo:
       - apt-get update
