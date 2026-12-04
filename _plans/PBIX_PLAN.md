@@ -8,7 +8,8 @@ Opens .pbix, .pbit (templates, no data), .pbip projects (folder or zip). Protect
 ## Before publishing
 
 - Publish daxlang and pbixview, then replace the `file:` dependencies in both package.json.
-- Android intent filter, format page, translations other than French.
+- Translations other than French.
+- Ships in 2.11: merge `pbix` into main, then the F-Droid recipe and tag (docs and version bump are on the branch).
 - Have the custom visual sandbox reviewed.
 
 ## Done
@@ -26,6 +27,11 @@ Opens .pbix, .pbit (templates, no data), .pbip projects (folder or zip). Protect
 - Q&A reads the model's own synonyms (linguistic schema), turns named values into filters, and understands top N, counts, "over time" and chart words.
 - Key influencers keep only significant groups (z-test for shares, Welch's t-test for column averages) and fit trends for number fields.
 - Two relationship paths of equal priority get a note above the report (Power BI refuses such a model; the first path is used).
+
+- Theme colours (ColorId and Percent) resolved everywhere; page backgrounds from the theme.
+- Page navigator honours hidden pages, layout and colours; bookmark navigator marks the selected one. Hidden pages get no tab, as in Power BI.
+- Phone: pinch zoom without reflow, a "..." menu for tabs that do not fit, focus view of one visual, full screen; Android back closes the menu or focus view.
+- Format page (Power BI) and README section with a screenshot.
 
 ## Known gaps
 
