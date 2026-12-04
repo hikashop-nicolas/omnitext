@@ -3,6 +3,7 @@ package app.omnitext;
 import android.content.Intent;
 import android.os.Bundle;
 
+import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
 
 import com.getcapacitor.BridgeActivity;
@@ -19,6 +20,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(HandoffPlugin.class);
         registerPlugin(SecretPlugin.class);
         super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
         FileOpenerPlugin.handleIntent(this, getIntent());
         // Back steps out inside the app first (fullscreen, a popup, the document); only the start screen exits.
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
