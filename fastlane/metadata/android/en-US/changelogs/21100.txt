@@ -7,5 +7,6 @@ New in this update:
 • CUE sheets, chapters, lyrics and background music
 • Playlists resume where you left off and can be reordered
 • PDF: a held arrow moves faster
+• Now needs Android 8.0 or newer
 
 Still offline unless you choose to share or get fonts.
