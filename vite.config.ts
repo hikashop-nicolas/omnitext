@@ -193,7 +193,8 @@ export default defineConfig({
   },
   // the editors and the app both use pdf.js/pdf-lib; keep one copy each.
   // jsdom: notebookjs statically references it in a Node-only branch that never runs in
-  // the browser; alias it to a tiny stub so the ~3MB dep is not bundled.
+  // the browser; alias it to a tiny stub so the ~3MB dep is not bundled. @napi-rs/canvas: the same
+  // for emf-converter's Node-only canvas, a native module the bundler cannot load.
   resolve: {
     // three: the 3D model viewer and dxf-viewer both use it; keep a single instance so
     // cross-instance objects (e.g. a THREE.Color passed to dxf-viewer) work correctly.
@@ -202,6 +203,7 @@ export default defineConfig({
     dedupe: ["pdfjs-dist", "pdf-lib", "three", "onnxruntime-web"],
     alias: [
       { find: "jsdom", replacement: new URL("./src/vendor/jsdom-stub.ts", import.meta.url).pathname },
+      { find: /^@napi-rs\/canvas$/, replacement: new URL("./src/vendor/napi-canvas-stub.ts", import.meta.url).pathname },
       ...craftAliases,
       ...deckAliases,
       ...scanEngineAlias,
