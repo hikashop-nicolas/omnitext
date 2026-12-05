@@ -911,6 +911,8 @@ const pl: Dict = {
     odpLostObjects: "Typy wykresów, których ten typ pliku nie zna, modele 3D i obiekty osadzone (zapisane jako obrazy)",
     odpLostMissing: "Kształty z brakującym obrazem lub multimediami",
     odpLostTextHover: "Akcje po najechaniu myszą na tekst",
+    odfTransition: "LibreOffice: {name}",
+    pptxNearestTransitions: "Przejścia LibreOffice bez odpowiednika w PowerPoint są zapisywane jako najbliższe przejście PowerPoint",
   },
   pdfcraft: {
     password: "Ten plik PDF jest chroniony. Wprowadź hasło.",

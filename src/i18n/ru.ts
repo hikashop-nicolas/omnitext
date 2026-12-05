@@ -912,6 +912,8 @@ const ru: Dict = {
     odpLostObjects: "Типы диаграмм, которых нет в этом типе файлов, 3D-модели и внедрённые объекты (сохраняются как изображения)",
     odpLostMissing: "Фигуры без изображения или мультимедиа",
     odpLostTextHover: "Действия при наведении указателя на текст",
+    odfTransition: "LibreOffice: {name}",
+    pptxNearestTransitions: "Переходы LibreOffice без аналога в PowerPoint сохраняются как ближайший переход PowerPoint",
   },
   pdfcraft: {
     password: "Этот PDF защищён. Введите пароль.",

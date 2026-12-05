@@ -891,6 +891,8 @@ const en: Dict = {
     odpLostObjects: "Chart types this file type has no form for, 3-D models and embedded objects (saved as pictures)",
     odpLostMissing: "Shapes with missing pictures or media",
     odpLostTextHover: "Mouse-over actions on text",
+    odfTransition: "LibreOffice: {name}",
+    pptxNearestTransitions: "LibreOffice transitions with no PowerPoint twin are saved as the nearest PowerPoint transition",
   },
   pdfcraft: {
     password: "This PDF is protected. Enter its password.",

@@ -889,6 +889,8 @@ const pt: Dict = {
     odpLostObjects: "Tipos de gráfico que este tipo de arquivo não tem, modelos 3D e objetos incorporados (salvos como imagens)",
     odpLostMissing: "Formas com imagem ou mídia em falta",
     odpLostTextHover: "Ações ao passar o rato sobre o texto",
+    odfTransition: "LibreOffice: {name}",
+    pptxNearestTransitions: "As transições do LibreOffice sem equivalente no PowerPoint são guardadas como a transição do PowerPoint mais próxima",
   },
   pdfcraft: {
     password: "Este PDF está protegido. Introduza a palavra-passe.",

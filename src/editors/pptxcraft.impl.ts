@@ -222,6 +222,8 @@ export class PptxCraftInstance implements EditorInstance {
     this.side.classList.toggle("closed", window.innerWidth <= 720);
     this.wire();
     this.resizeObserver = new ResizeObserver(() => {
+      // Hidden while another document shows: the typing field lets go of the keyboard.
+      if (!this.stage.getClientRects().length && document.activeElement === this.input) this.input.blur();
       if (this.fitting) this.fit();
     });
     this.resizeObserver.observe(this.stage);
@@ -1226,6 +1228,8 @@ export class PptxCraftInstance implements EditorInstance {
   // ------------------------------------------------------------------ keyboard and text input
 
   focusInput(): void {
+    // A closed or hidden editor must not take the keyboard from the document now shown.
+    if (this.disposed || !this.root.isConnected || !this.root.getClientRects().length) return;
     const a = document.activeElement;
     const ours = !a || a === document.body || a === this.input || a === this.root || (a.tagName === "BUTTON" && this.root.contains(a));
     if (ours) this.input.focus({ preventScroll: true });
@@ -1490,7 +1494,12 @@ export class PptxCraftInstance implements EditorInstance {
   private async pptxBytes(): Promise<Uint8Array> {
     await this.opened;
     await this.chain;
-    return this.session ? this.session.save() : this.original;
+    if (!this.session) return this.original;
+    const r = await this.session.saveReport("pptx");
+    // Tells what the .pptx copy changes, such as a LibreOffice transition saved as its nearest one.
+    const known: Record<string, string> = { "LibreOffice transitions this format has no form for (saved as the nearest one)": t("pptxcraft.pptxNearestTransitions") };
+    if (r.lost.length && !this.disposed) this.host.notifications.warn(r.lost.map((l) => known[l] ?? l).join(" · "));
+    return r.bytes;
   }
 
   selection(): unknown {
@@ -1498,11 +1507,13 @@ export class PptxCraftInstance implements EditorInstance {
   }
 
   focus(): void {
-    this.input.focus({ preventScroll: true });
+    if (!this.disposed) this.input.focus({ preventScroll: true });
   }
 
   dispose(): void {
     this.disposed = true;
+    // Lets go of the soft keyboard before the next document opens.
+    this.input?.blur();
     this.endShow?.();
     this.endBusy();
     this.resizeObserver?.disconnect();

@@ -891,6 +891,8 @@ const ko: Dict = {
     odpLostObjects: "이 파일 형식에 없는 차트 종류, 3D 모델, 포함된 개체(그림으로 저장)",
     odpLostMissing: "그림이나 미디어가 없는 도형",
     odpLostTextHover: "텍스트 마우스오버 동작",
+    odfTransition: "LibreOffice: {name}",
+    pptxNearestTransitions: "PowerPoint에 같은 효과가 없는 LibreOffice 화면 전환은 가장 가까운 PowerPoint 화면 전환으로 저장됩니다",
   },
   pdfcraft: {
     password: "이 PDF는 보호되어 있습니다. 비밀번호를 입력하세요.",
