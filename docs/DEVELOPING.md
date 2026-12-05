@@ -134,7 +134,7 @@ src/editors/   editing surfaces (codemirror, table, tree, preview, quill, milkdo
                dicomviewer, traceviewer, profileviewer, recordsviewer, binary/hex)
 src/formats/   format modules (json/json5/yaml/xml/toml/ini/markdown/html/css/js/ts/python/
                sql/shell/dotenv/properties, latex, svg, geojson/kml/kmz/gpx/topojson/wkt/shp,
-               pdf, docx/odt/doc, xlsx/xlsm/ods/xls, pptx, epub and ebooks, rtf, psd, ai, font,
+               pdf, docx/odt/doc, xlsx/xlsm/ods/xls, pptx/odp, epub and ebooks, rtf, psd, ai, font,
                sqlite, parquet/arrow, ipynb, eml/msg, ics/vcf, pkpass/healthcard/bcbp, subtitles
                (srt/vtt/ass/ssa/lrc/sbv/sami/ttml/microdvd/mpl2/ttxt/YouTube), music
                (musicxml/mxl/mscz/mscx/abc/Guitar Pro/midi), tiff, heic, raw, torrent, model3d,
@@ -235,7 +235,8 @@ stylesheets `index.html` references.
 - **Power BI** (read-only, pbixview and daxlang): `.pbix` report pages, tables, formulas and queries.
 - **RTF** (read-only): [rtf.js](https://github.com/tbluemel/rtf.js).
 - **PPTX**: edited on DeckCraft's engine (pptxcraft: slide strip, format panel, insert and tools menus, slideshow with
-  transitions and animations, presenter view). Builds without the engine open them in the hex viewer. The plan is in
+  transitions and animations, presenter view). LibreOffice `.odp`, `.otp` and flat `.fodp` open in the same editor and
+  save back in their own format; File offers a `.pptx` export. Builds without the engine open them in the hex viewer. The plan is in
   `_plans/PPTX_EDITING_PLAN.md`.
 - **EPUB, MOBI, AZW3 and FB2** (read-only, DRM-free only): one reader on
   [foliate-js](https://github.com/johnfactotum/foliate-js), with contents and a position slider. Book pages get a

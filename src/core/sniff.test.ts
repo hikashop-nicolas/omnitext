@@ -59,6 +59,9 @@ describe("content sniffing (issue #53)", () => {
     }
     const pptx = zipSync({ "[Content_Types].xml": strToU8('<Override ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>') });
     expect(opened(pptx, "slides.bin")).toBe("pptx");
+    for (const mime of ["application/vnd.oasis.opendocument.presentation", "application/vnd.oasis.opendocument.presentation-template"]) {
+      expect(opened(zipSync({ mimetype: strToU8(mime), "content.xml": strToU8("<office:document-content/>") }), "slides.bin")).toBe("odp");
+    }
     const epub = zipSync({ mimetype: strToU8("application/epub+zip"), "META-INF/container.xml": strToU8("<container/>") });
     expect(opened(epub, "book")).toBe("epub");
     expect(opened(zipSync({ "a.txt": strToU8("hi") }), "bundle.bin")).toBe("zip");
@@ -117,7 +120,7 @@ describe("content sniffing (issue #53)", () => {
       expect(id, String.fromCharCode(...s.subarray(0, 8))).not.toBe(null);
       expect(formats.byId(id!)?.manifest.binary, id!).toBe(true);
     }
-    for (const id of ["docx", "xlsx", "pptx", "odt", "ods", "epub", "mxl", "pkpass", "pbix", "mscz", "kmz", "jar", "zip"]) {
+    for (const id of ["docx", "xlsx", "pptx", "odp", "odt", "ods", "epub", "mxl", "pkpass", "pbix", "mscz", "kmz", "jar", "zip"]) {
       expect(formats.byId(id)?.manifest.binary, id).toBe(true);
     }
     expect(sniffFormat(new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1, 2]))).toBe("zip"); // truncated zip

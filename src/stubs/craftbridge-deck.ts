@@ -115,7 +115,7 @@ export interface Rendered {
   rgba: Uint8Array;
 }
 
-export type SaveFormat = "pptx" | "ppt";
+export type SaveFormat = "pptx" | "ppt" | "odp" | "otp" | "fodp";
 export interface SaveReport {
   bytes: Uint8Array;
   lost: string[];

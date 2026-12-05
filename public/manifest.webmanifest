@@ -91,6 +91,15 @@
         "application/vnd.openxmlformats-officedocument.presentationml.presentation": [
           ".pptx"
         ],
+        "application/vnd.oasis.opendocument.presentation": [
+          ".odp"
+        ],
+        "application/vnd.oasis.opendocument.presentation-template": [
+          ".otp"
+        ],
+        "application/vnd.oasis.opendocument.presentation-flat-xml": [
+          ".fodp"
+        ],
         "application/epub+zip": [
           ".epub"
         ],
