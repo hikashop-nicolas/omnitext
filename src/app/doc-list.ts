@@ -85,6 +85,11 @@ export class DocList {
     return doc;
   }
 
+  /** A kept copy of this Android document with unsaved changes: reopening it brings that copy back. */
+  dirtyCopy(nativeUri: string | null | undefined): ParkedDoc | undefined {
+    return nativeUri ? this.items.find((d) => d.dirty && d.links.nativeUri === nativeUri) : undefined;
+  }
+
   /** Drop clean copies of a document that is being opened afresh (same Android document). */
   dropCleanCopies(nativeUri: string | null | undefined): ParkedDoc[] {
     if (!nativeUri) return [];

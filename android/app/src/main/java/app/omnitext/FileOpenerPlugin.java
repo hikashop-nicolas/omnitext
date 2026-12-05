@@ -488,12 +488,11 @@ public class FileOpenerPlugin extends Plugin {
                 // Writable for this run only, which is all Save needs.
             }
         }
-        if (writable) {
-            payload.put("uri", uri.toString());
-            payload.put("key", stableKey(ctx, uri, payload.getString("name")));
-            payload.put("writable", true);
-            payload.put("persisted", persisted);
-        }
+        // The URI goes even read-only: opening the same file again then finds the copy already open.
+        payload.put("uri", uri.toString());
+        payload.put("key", stableKey(ctx, uri, payload.getString("name")));
+        payload.put("writable", writable);
+        payload.put("persisted", persisted);
         pending = payload;
     }
 

@@ -74,4 +74,13 @@ describe("worthKeeping", () => {
     expect(worthKeeping({ filename: null, dirty: true })).toBe(true);
     expect(worthKeeping({ filename: "a.md", dirty: false })).toBe(true);
   });
+
+  it("finds a kept copy with unsaved changes by its Android document", () => {
+    const l = new DocList();
+    l.add(doc("clean", { links: { nativeUri: "content://x/1" } }));
+    expect(l.dirtyCopy("content://x/1")).toBeUndefined();
+    l.add(doc("edited", { dirty: true, links: { nativeUri: "content://x/1" } }));
+    expect(l.dirtyCopy("content://x/1")?.id).toBe("edited");
+    expect(l.dirtyCopy(null)).toBeUndefined();
+  });
 });

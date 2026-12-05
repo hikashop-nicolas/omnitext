@@ -759,6 +759,13 @@ const mediaFormatForFile = (name: string, mime?: string): string | null => media
 // without loading the whole file); everything else reads its bytes as before.
 // False when a later open superseded this one (see mountDoc).
 async function openLocalFile(file: File, scheme: string, handle: FsHandle | null, links?: SessionLinks): Promise<boolean> {
+  // The same Android document with unsaved edits: show that copy rather than a second one.
+  if (links?.nativeUri && state.session?.dirty && state.session.nativeUri === links.nativeUri) return true;
+  const kept = docList.dirtyCopy(links?.nativeUri);
+  if (kept) {
+    await switchToDoc(kept.id);
+    return true;
+  }
   const streamFormat = streamFormatFor(engine.formats, file.name, file.type);
   if (streamFormat) {
     return mountDoc({
@@ -2185,7 +2192,8 @@ async function maybeOpenPendingFile(): Promise<boolean> {
       const key = opened.key || opened.uri;
       await openPicked({ ...opened, uri: opened.uri, key, writable: true }, { source: "intent", remember: opened.persisted });
     } else {
-      await openLocalFile(opened.file, "intent", null);
+      // Read-only: the link cannot save, but it tells a second open of the same file.
+      await openLocalFile(opened.file, "intent", null, opened.uri ? { nativeUri: opened.uri, nativeWritable: false } : undefined);
     }
   });
   return true;
