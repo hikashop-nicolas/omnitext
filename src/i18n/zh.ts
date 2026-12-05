@@ -31,6 +31,7 @@ const zh: Dict = {
     closeNamed: "关闭 {name}",
     closeUnsavedConfirm: "{name} 有未保存的更改。关闭并放弃这些更改吗？",
     unsavedShort: "未保存",
+    currentDoc: "当前",
     lossySaveConfirm: "以此格式保存会丢失文档的一部分：\n\n{warnings}\n\n仍要保存吗？",
     convertSaveConfirm: "{notice}\n\n将另存为新文件 {name}，原文件保持不变。",
     saveAsPrompt: "文件名：",

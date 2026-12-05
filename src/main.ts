@@ -374,6 +374,7 @@ const docSwitcher = initDocSwitcher({
   docs: docList,
   pick: (id) => void switchToDoc(id),
   close: closeKeptDoc,
+  current: () => (state.session ? { name: state.session.filename ?? t("app.untitled"), dirty: !!state.session.dirty } : null),
 });
 
 function updateUI(): void {

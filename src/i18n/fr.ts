@@ -27,6 +27,7 @@ const fr: Dict = {
     closeNamed: "Fermer {name}",
     closeUnsavedConfirm: "{name} contient des modifications non enregistrées. Le fermer et les abandonner ?",
     unsavedShort: "non enregistré",
+    currentDoc: "actuel",
     lossySaveConfirm: "L'enregistrement dans ce format laisse de côté une partie du document :\n\n{warnings}\n\nEnregistrer quand même ?",
     convertSaveConfirm: "{notice}\n\nIl est enregistré dans un nouveau fichier, {name}. L'original reste tel quel.",
     saveAsPrompt: "Nom du fichier :",

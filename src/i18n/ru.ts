@@ -30,6 +30,7 @@ const ru: Dict = {
     closeNamed: "Закрыть {name}",
     closeUnsavedConfirm: "В {name} есть несохранённые изменения. Закрыть и отменить их?",
     unsavedShort: "не сохранено",
+    currentDoc: "текущий",
     lossySaveConfirm: "При сохранении в этом формате часть документа будет потеряна:\n\n{warnings}\n\nВсё равно сохранить?",
     convertSaveConfirm: "{notice}\n\nОн сохраняется как новый файл {name}. Исходный файл остаётся без изменений.",
     saveAsPrompt: "Имя файла:",

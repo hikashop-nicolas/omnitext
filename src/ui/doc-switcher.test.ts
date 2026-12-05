@@ -70,4 +70,17 @@ describe("Previous documents dropdown", () => {
     expect(document.querySelector(".doc-pop")).toBeNull();
     expect(button.getAttribute("aria-expanded")).toBe("false");
   });
+
+  it("names the open document above the kept ones", () => {
+    document.body.innerHTML = '<button id="btn-docs2" hidden><span class="doc-count"></span></button>';
+    const b = document.getElementById("btn-docs2") as HTMLButtonElement;
+    const list = new DocList();
+    initDocSwitcher({ button: b, docs: list, pick, close, current: () => ({ name: "now.txt", dirty: true }) });
+    list.add(doc("a"));
+    b.click();
+    const head = document.querySelector(".doc-current");
+    expect(head?.querySelector(".doc-name")?.textContent).toBe("now.txt");
+    expect(head?.querySelector(".doc-tag")?.textContent).toContain(",");
+    expect(document.querySelectorAll("button.doc-pick")).toHaveLength(1);
+  });
 });

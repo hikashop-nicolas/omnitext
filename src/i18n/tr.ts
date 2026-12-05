@@ -27,6 +27,7 @@ const tr: Dict = {
     closeNamed: "{name} kapat",
     closeUnsavedConfirm: "{name} kaydedilmemiş değişiklikler içeriyor. Kapatıp değişiklikler atılsın mı?",
     unsavedShort: "kaydedilmedi",
+    currentDoc: "geçerli",
     lossySaveConfirm: "Bu biçimde kaydetmek belgenin bir kısmını dışarıda bırakır:\n\n{warnings}\n\nYine de kaydedilsin mi?",
     convertSaveConfirm: "{notice}\n\nYeni bir dosya olarak kaydedilir: {name}. Özgün dosya olduğu gibi kalır.",
     saveAsPrompt: "Dosya adı:",

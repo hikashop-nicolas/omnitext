@@ -27,6 +27,7 @@ const es: Dict = {
     closeNamed: "Cerrar {name}",
     closeUnsavedConfirm: "{name} tiene cambios sin guardar. ¿Cerrarlo y descartarlos?",
     unsavedShort: "sin guardar",
+    currentDoc: "actual",
     lossySaveConfirm: "Al guardar en este formato se omite parte del documento:\n\n{warnings}\n\n¿Guardar de todos modos?",
     convertSaveConfirm: "{notice}\n\nSe guarda como un archivo nuevo, {name}. El original no cambia.",
     saveAsPrompt: "Nombre del archivo:",

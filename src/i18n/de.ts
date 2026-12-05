@@ -27,6 +27,7 @@ const de: Dict = {
     closeNamed: "{name} schließen",
     closeUnsavedConfirm: "{name} enthält ungespeicherte Änderungen. Schließen und verwerfen?",
     unsavedShort: "ungespeichert",
+    currentDoc: "aktuell",
     lossySaveConfirm: "Beim Speichern in diesem Format fehlt ein Teil des Dokuments:\n\n{warnings}\n\nTrotzdem speichern?",
     convertSaveConfirm: "{notice}\n\nEs wird als neue Datei gespeichert: {name}. Das Original bleibt unverändert.",
     saveAsPrompt: "Dateiname:",

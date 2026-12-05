@@ -27,6 +27,7 @@ const pl: Dict = {
     closeNamed: "Zamknij {name}",
     closeUnsavedConfirm: "{name} zawiera niezapisane zmiany. Zamknąć i je odrzucić?",
     unsavedShort: "niezapisany",
+    currentDoc: "bieżący",
     lossySaveConfirm: "Zapis w tym formacie pominie część dokumentu:\n\n{warnings}\n\nZapisać mimo to?",
     convertSaveConfirm: "{notice}\n\nZostanie zapisany jako nowy plik {name}. Oryginał pozostaje bez zmian.",
     saveAsPrompt: "Nazwa pliku:",

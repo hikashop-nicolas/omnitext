@@ -27,6 +27,7 @@ const ja: Dict = {
     closeNamed: "{name} を閉じる",
     closeUnsavedConfirm: "{name} には保存されていない変更があります。閉じて変更を破棄しますか？",
     unsavedShort: "未保存",
+    currentDoc: "現在",
     lossySaveConfirm: "この形式で保存すると、文書の一部が保存されません:\n\n{warnings}\n\nこのまま保存しますか？",
     convertSaveConfirm: "{notice}\n\n新しいファイル {name} として保存します。元のファイルはそのまま残ります。",
     saveAsPrompt: "ファイル名：",

@@ -15,6 +15,8 @@ export function initDocSwitcher(deps: {
   docs: DocList;
   pick(id: string): void;
   close(id: string): void;
+  /** The open document, named at the top: a narrow toolbar has no room for its name. */
+  current?(): { name: string; dirty: boolean } | null;
 }): DocSwitcher {
   const { button, docs } = deps;
   const badge = button.querySelector<HTMLElement>(".doc-count");
@@ -34,6 +36,19 @@ export function initDocSwitcher(deps: {
 
   function render(el: HTMLElement): void {
     el.textContent = "";
+    const cur = deps.current?.();
+    if (cur) {
+      const head = document.createElement("div");
+      head.className = "doc-current";
+      const label = document.createElement("span");
+      label.className = "doc-name";
+      label.textContent = cur.name;
+      const tag = document.createElement("span");
+      tag.className = "doc-tag";
+      tag.textContent = cur.dirty ? `${t("app.currentDoc")}, ${t("app.unsavedShort")}` : t("app.currentDoc");
+      head.append(label, tag);
+      el.appendChild(head);
+    }
     const list = document.createElement("ul");
     for (const d of docs.list()) {
       const name = d.filename ?? t("app.untitled");

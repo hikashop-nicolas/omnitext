@@ -27,6 +27,7 @@ const ko: Dict = {
     closeNamed: "{name} 닫기",
     closeUnsavedConfirm: "{name}에 저장하지 않은 변경 사항이 있습니다. 닫고 변경 사항을 버릴까요?",
     unsavedShort: "저장 안 됨",
+    currentDoc: "현재",
     lossySaveConfirm: "이 형식으로 저장하면 문서의 일부가 빠집니다:\n\n{warnings}\n\n그래도 저장할까요?",
     convertSaveConfirm: "{notice}\n\n새 파일 {name}(으)로 저장합니다. 원본은 그대로 남습니다.",
     saveAsPrompt: "파일 이름:",

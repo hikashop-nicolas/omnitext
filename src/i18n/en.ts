@@ -27,6 +27,7 @@ const en: Dict = {
     closeNamed: "Close {name}",
     closeUnsavedConfirm: "{name} has unsaved changes. Close it and discard them?",
     unsavedShort: "unsaved",
+    currentDoc: "current",
     lossySaveConfirm: "Saving in this format leaves part of the document out:\n\n{warnings}\n\nSave anyway?",
     convertSaveConfirm: "{notice}\n\nIt is saved as a new file, {name}. The original stays as it is.",
     saveAsPrompt: "File name:",

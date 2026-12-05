@@ -362,6 +362,9 @@ body.ot-own-bar #status { display: none; }
 .doc-pop .doc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .doc-pop .doc-unsaved { flex: none; font-size: 11px; color: var(--accent); }
 .doc-pop .btn.icon.doc-close { padding: 6px; }
+.doc-pop .doc-current { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+.doc-pop .doc-current .doc-name { font-weight: 600; min-width: 0; }
+.doc-pop .doc-tag { flex: none; font-size: 11px; color: var(--muted); }
 
 /* Side panel (tool UI: history, etc.) */
 .panel {
