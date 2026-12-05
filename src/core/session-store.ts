@@ -20,6 +20,8 @@ export interface DocSnapshot {
   /** Android: the picked document this work belongs to, so recovered work still saves back to it. */
   nativeUri?: string | null;
   nativeWritable?: boolean;
+  /** Kept in the Previous documents list, not on screen: listed again after a restart. */
+  parked?: boolean;
 }
 
 const DB_NAME = "omnitext";
@@ -60,7 +62,8 @@ export class SessionStore {
     return (this.dbPromise ??= openDb());
   }
 
-  async save(snap: DocSnapshot): Promise<void> {
+  /** A parked document is saved with asLatest false: crash recovery must not put it on screen. */
+  async save(snap: DocSnapshot, asLatest = true): Promise<void> {
     const db = await this.db();
     try {
       await tx(db, "readwrite", (s) => s.put(snap));
@@ -71,6 +74,7 @@ export class SessionStore {
       await this.prune(snap.id, 0); // age 0 = everything but the current session
       await tx(db, "readwrite", (s) => s.put(snap));
     }
+    if (!asLatest) return;
     try {
       localStorage.setItem(LAST_KEY, snap.id);
     } catch {
@@ -101,6 +105,12 @@ export class SessionStore {
   async get(id: string): Promise<DocSnapshot | undefined> {
     const db = await this.db();
     return tx<DocSnapshot | undefined>(db, "readonly", (s) => s.get(id));
+  }
+
+  /** The parked documents a previous run left unsaved. */
+  async parked(): Promise<DocSnapshot[]> {
+    const db = await this.db();
+    return (await tx<DocSnapshot[]>(db, "readonly", (s) => s.getAll())).filter((d) => d.parked);
   }
 
   async loadLatest(): Promise<DocSnapshot | undefined> {
