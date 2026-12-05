@@ -73,7 +73,7 @@ Editing and show
 Rendering
 - Date-axis labels on area charts show the serial numbers instead of dates.
 Formats and PowerPoint features we do not have
-- Only .pptx opens: .ppsx, .potx, .ppt and .odp do not.
+- .pptx and PowerPoint 97-2003 .ppt/.pps/.pot open (a .ppt saves as a new .pptx); .ppsx, .potx and .odp do not.
 - Designer and Copilot-like suggestions, co-authoring, export to video or GIF.
 Size and build
 - Video decoders in the deck engine (about 0.6 MB compressed) are only used for poster frames and probing; the browser could do both.

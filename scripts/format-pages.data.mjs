@@ -119,7 +119,7 @@ export const PAGES = [
       "Present full screen, with a presenter view showing your notes and the next slide",
       "Export to PDF as slides, notes pages or handouts, or one slide as an image",
     ],
-    note: "Only the current .pptx format opens. Save old .ppt files, or .odp from LibreOffice Impress, as .pptx first.",
+    note: "Old PowerPoint 97-2003 .ppt files open too and are saved as a new .pptx. A .odp from LibreOffice Impress needs saving as .pptx first.",
   },
   {
     id: "xlsx",

@@ -6,6 +6,7 @@ import { getLocale, t } from "../i18n";
 import { messageDialog } from "./ui/dialogs";
 import { SlideFonts } from "./pptxcraft-fonts";
 import { pictureFor } from "../formats/picture-convert";
+import { sniffOle } from "../core/sniff";
 import { Inspector, type InspectorHost } from "./pptxcraft-inspector";
 import { base64, colorMenu, el, icon, iconButton, overflowRow, popupMenu, unbase64, type IconName } from "./pptxcraft-ui";
 import { MIN_ZOOM, MAX_ZOOM, THUMB_W, ensureStyles, message, SHAPE_PRESETS, LAYOUTS, type Tool } from "./pptxcraft-shared";
@@ -105,6 +106,8 @@ export class PptxCraftInstance implements EditorInstance {
   hansLikely = false;
   opened: Promise<void> = Promise.resolve();
   original: Uint8Array = new Uint8Array();
+  /** A PowerPoint 97-2003 file (.ppt, .pps, .pot) was opened. */
+  legacy = false;
 
   constructor(readonly host: HostAPI) {}
 
@@ -217,6 +220,7 @@ export class PptxCraftInstance implements EditorInstance {
     this.barObserver = new ResizeObserver(() => this.barFit.layout());
     this.barObserver.observe(this.bar);
     this.original = ctx.bytes ?? new Uint8Array();
+    this.legacy = sniffOle(this.original) === "ppt";
     this.fileName = ctx.filename ?? this.fileName;
     this.opened = this.open(this.original, ctx.filename ?? "presentation.pptx");
   }
@@ -247,7 +251,8 @@ export class PptxCraftInstance implements EditorInstance {
         return;
       }
       const info = await this.session.load(name, bytes.slice());
-      await this.scanFonts(bytes);
+      // A .ppt has no XML to scan: the engine's .pptx copy has the same text.
+      await this.scanFonts(this.legacy ? await this.session.save() : bytes);
       await this.convertPictures();
       await this.refresh(true);
       this.fit();
@@ -1312,6 +1317,11 @@ export class PptxCraftInstance implements EditorInstance {
   async copyOut(cut: boolean): Promise<void> {
     const r = (await this.cmd(cut ? "edit.cut" : "edit.copy", {})) as { text?: string } | undefined;
     if (r?.text) await navigator.clipboard?.writeText(r.text).catch(() => undefined);
+  }
+
+  /** The engine writes no .ppt: Save writes the presentation as a new .pptx. */
+  saveConverts(): { ext: string; mime: string; notice: string | null } | null {
+    return this.legacy ? { ext: ".pptx", mime: "application/vnd.openxmlformats-officedocument.presentationml.presentation", notice: null } : null;
   }
 
   exports(): ExportTarget[] {

@@ -122,6 +122,7 @@ const OLE_STREAMS: [RegExp, string][] = [
   [/^WordDocument$/, "doc"],
   [/^(Workbook|Book)$/, "xls"],
   [/^__substg1\.0_/, "msg"],
+  [/^PowerPoint Document$/, "ppt"],
 ];
 
 /** Which Office binary an OLE compound file is, from its directory entry names (issue #76). */

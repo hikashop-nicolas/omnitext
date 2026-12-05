@@ -79,6 +79,7 @@
                 <data android:mimeType="application/vnd.google-earth.kml+xml" />
                 <data android:mimeType="application/vnd.google-earth.kmz" />
                 <data android:mimeType="application/vnd.ms-outlook" />
+                <data android:mimeType="application/vnd.ms-powerpoint" />
                 <data android:mimeType="application/vnd.musescore" />
                 <data android:mimeType="application/vnd.musescore+xml" />
                 <data android:mimeType="application/vnd.openxmlformats-officedocument.presentationml.presentation" />
@@ -169,6 +170,7 @@
                 <data android:mimeType="application/vnd.google-earth.kml+xml" />
                 <data android:mimeType="application/vnd.google-earth.kmz" />
                 <data android:mimeType="application/vnd.ms-outlook" />
+                <data android:mimeType="application/vnd.ms-powerpoint" />
                 <data android:mimeType="application/vnd.musescore" />
                 <data android:mimeType="application/vnd.musescore+xml" />
                 <data android:mimeType="application/vnd.openxmlformats-officedocument.presentationml.presentation" />

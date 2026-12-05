@@ -128,6 +128,7 @@ describe("content sniffing (issue #53)", () => {
     expect(opened(ole("Workbook"), "export.bin")).toBe("xls");
     expect(opened(ole("Book"), "old")).toBe("xls");
     expect(opened(ole("__substg1.0_0037001F"), "mail.bin")).toBe("msg");
+    expect(opened(ole("Current User", "PowerPoint Document"), "deck.bin")).toBe("ppt");
     // Password-protected OOXML and unknown OLE files keep the raw view.
     expect(sniffOle(ole("EncryptionInfo", "EncryptedPackage"))).toBe(null);
     expect(sniffOle(ole("Contents"))).toBe(null);

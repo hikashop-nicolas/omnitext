@@ -82,6 +82,7 @@ describe("routeOpen", () => {
     expect(binaryId(route(ole("\x01CompObj", "WordDocument", "1Table"), "Ta.bara 2019docx"))).toBe("doc");
     expect(binaryId(route(ole("Workbook"), "export.bin"))).toBe("xls");
     expect(binaryId(route(ole("__substg1.0_0037001F"), "mail"))).toBe("msg");
+    expect(binaryId(route(ole("Current User", "PowerPoint Document"), "slides"))).toBe("ppt");
   });
 
   it("routes an unknown name by the OS type's class", () => {
