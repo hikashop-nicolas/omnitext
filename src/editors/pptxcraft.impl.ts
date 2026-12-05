@@ -274,12 +274,16 @@ export class PptxCraftInstance implements EditorInstance {
   async convertPictures(): Promise<boolean> {
     const session = this.session;
     if (!session) return false;
-    const list = (await session.execute("media.undecodable", {}).catch(() => [])) as { media: number; name: string; data: string }[];
+    type Undecodable = { media: number; embedded?: number; name: string; contentType?: string; data: string };
+    const list = (await session.execute("media.undecodable", {}).catch(() => [])) as Undecodable[];
     if (!Array.isArray(list) || !list.length) return false;
     for (const p of list) {
       try {
-        const pic = await pictureFor(p.name, unbase64(p.data), ["png", "jpeg"]);
-        await session.execute("media.setDisplay", { media: p.media, data: base64(pic.bytes) });
+        // `embedded`: an image inside a WMF/EMF drawing, named by its own type
+        const inner = typeof p.embedded === "number";
+        const name = inner ? `image${p.embedded}.${p.contentType === "image/webp" ? "webp" : "tif"}` : p.name;
+        const pic = await pictureFor(name, unbase64(p.data), ["png", "jpeg"]);
+        await session.execute("media.setDisplay", { media: p.media, ...(inner ? { embedded: p.embedded } : {}), data: base64(pic.bytes) });
       } catch {
         // stays an empty frame, as any picture the engine can't read
       }
@@ -1319,14 +1323,13 @@ export class PptxCraftInstance implements EditorInstance {
     if (r?.text) await navigator.clipboard?.writeText(r.text).catch(() => undefined);
   }
 
-  /** The engine writes no .ppt: Save writes the presentation as a new .pptx. */
-  saveConverts(): { ext: string; mime: string; notice: string | null } | null {
-    return this.legacy ? { ext: ".pptx", mime: "application/vnd.openxmlformats-officedocument.presentationml.presentation", notice: null } : null;
-  }
-
   exports(): ExportTarget[] {
     const index = this.ov.slide ?? 0;
+    const pptx: ExportTarget[] = this.legacy
+      ? [{ label: "PowerPoint (.pptx)", ext: ".pptx", mime: "application/vnd.openxmlformats-officedocument.presentationml.presentation", build: () => this.pptxBytes() }]
+      : [];
     return [
+      ...pptx,
       { label: "PDF", ext: ".pdf", mime: "application/pdf", build: () => this.pdfBytes() },
       { label: t("pptxcraft.exportPng"), ext: ".png", mime: "image/png", suffix: `-${index + 1}`, build: () => this.pngBytes(index) },
     ];
@@ -1411,7 +1414,14 @@ export class PptxCraftInstance implements EditorInstance {
     const session = this.session;
     if (!session) return this.original;
     await this.chain;
-    return session.save();
+    return this.legacy ? session.save("ppt") : session.save();
+  }
+
+  /** A .ppt opened here exports as .pptx too. */
+  private async pptxBytes(): Promise<Uint8Array> {
+    await this.opened;
+    await this.chain;
+    return this.session ? this.session.save() : this.original;
   }
 
   selection(): unknown {

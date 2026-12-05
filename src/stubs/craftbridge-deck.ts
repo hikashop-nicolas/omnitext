@@ -115,6 +115,7 @@ export interface Rendered {
   rgba: Uint8Array;
 }
 
+export type SaveFormat = "pptx" | "ppt";
 export type EmbedFile = Uint8Array | { bytes: Uint8Array; index: number };
 export interface EmbedFaces {
   regular?: EmbedFile;
@@ -213,7 +214,7 @@ export class DeckSession {
   render(_index: number, _scale: number, _edit?: boolean): Promise<Rendered> {
     return Promise.reject(new EngineError("failed", "the presentation engine is not part of this build"));
   }
-  save(): Promise<Uint8Array> {
+  save(_format?: SaveFormat): Promise<Uint8Array> {
     return Promise.reject(new EngineError("failed", "the presentation engine is not part of this build"));
   }
   addFont(_bytes: Uint8Array): Promise<unknown> {
