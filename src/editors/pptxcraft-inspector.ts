@@ -43,7 +43,7 @@ interface SlideInfo {
   hidden?: boolean;
   layout?: string;
   background?: string;
-  transition?: { kind?: string; option?: string; durationMs?: number | null; advanceOnClick?: boolean; advanceAfterMs?: number | null } | null;
+  transition?: { kind?: string; option?: string; durationMs?: number | null; advanceOnClick?: boolean; advanceAfterMs?: number | null; odf?: { type?: string; subtype?: string } } | null;
   shapes?: { id: number; name: string; rotation?: number; kind?: string; chart?: { type?: string; title?: string; categories?: string[]; series?: { name: string; values: number[] }[] }; table?: { rows: number; cols: number } }[];
 }
 interface FormatState {
@@ -92,6 +92,7 @@ const hex = (c?: Rgb): string | null => {
   return v ? `#${[v.r, v.g, v.b].map((n) => n.toString(16).padStart(2, "0")).join("")}` : null;
 };
 
+const ODF_TRANSITION = "odf:";
 const ANIM_CLASS: Record<string, string> = { entr: "entrance", emph: "emphasis", exit: "exit", path: "path" };
 
 export class Inspector {
@@ -535,10 +536,14 @@ export class Inspector {
     const tr = slide?.transition;
     const offered = keptTransitions(this.transitions ?? [], this.h.caps());
     const kinds = offered.map((x) => [x.id, x.label] as [string, string]);
+    // A LibreOffice transition with no preset of its own is its own entry while it is kept.
+    const odf = tr?.odf && ["odp", "otp", "fodp"].includes(this.h.caps()?.format ?? "") ? tr.odf : undefined;
+    if (odf) kinds.unshift([ODF_TRANSITION, t("pptxcraft.odfTransition", { name: [odf.type, odf.subtype].filter(Boolean).join(" ") })]);
+    const kind = odf ? ODF_TRANSITION : tr?.kind ?? "none";
     // A kind's default option may be one the format can't keep: start on the first it keeps.
     const first = (v: string) => offered.find((x) => x.id === v)?.options?.[0];
-    this.row(d, t("pptxcraft.transition"), this.select(kinds, tr?.kind ?? "none", t("pptxcraft.transition"), (v) => this.do("transition.set", { kind: v, index, ...(first(v) ? { option: first(v) } : {}) })));
-    const cur = offered.find((x) => x.id === (tr?.kind ?? "none"));
+    this.row(d, t("pptxcraft.transition"), this.select(kinds, kind, t("pptxcraft.transition"), (v) => v !== ODF_TRANSITION && this.do("transition.set", { kind: v, index, ...(first(v) ? { option: first(v) } : {}) })));
+    const cur = offered.find((x) => x.id === kind);
     if (cur?.options?.length) this.row(d, t("pptxcraft.effectOption"), this.select(cur.options.map((o) => [o, o] as [string, string]), tr?.option, t("pptxcraft.effectOption"), (v) => this.do("transition.options", { option: v, index })));
     if (tr && tr.kind !== "none") {
       this.row(d, t("pptxcraft.duration"), this.num((tr.durationMs ?? 0) / 1000, t("pptxcraft.duration"), (v) => this.do("transition.timing", { duration: Math.round(v * 1000), index }), { min: 0, step: 0.1 }));

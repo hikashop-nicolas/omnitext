@@ -891,6 +891,8 @@ const tr: Dict = {
     odpLostObjects: "Bu dosya türünde karşılığı olmayan grafik türleri, 3B modeller ve gömülü nesneler (resim olarak kaydedilir)",
     odpLostMissing: "Resmi veya medyası eksik şekiller",
     odpLostTextHover: "Metin üzerine gelindiğinde çalışan eylemler",
+    odfTransition: "LibreOffice: {name}",
+    pptxNearestTransitions: "PowerPoint karşılığı olmayan LibreOffice geçişleri en yakın PowerPoint geçişi olarak kaydedilir",
   },
   pdfcraft: {
     password: "Bu PDF korumalı. Parolasını girin.",

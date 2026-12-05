@@ -893,6 +893,8 @@ const zh: Dict = {
     odpLostObjects: "此文件类型没有的图表类型、3D 模型和嵌入对象（另存为图片）",
     odpLostMissing: "缺少图片或媒体的形状",
     odpLostTextHover: "文本的鼠标悬停动作",
+    odfTransition: "LibreOffice：{name}",
+    pptxNearestTransitions: "PowerPoint 中没有对应项的 LibreOffice 切换效果将保存为最接近的 PowerPoint 切换效果",
   },
   pdfcraft: {
     password: "此 PDF 受密码保护，请输入密码。",

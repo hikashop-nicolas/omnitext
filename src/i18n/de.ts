@@ -889,6 +889,8 @@ const de: Dict = {
     odpLostObjects: "Diagrammtypen, die dieser Dateityp nicht kennt, 3D-Modelle und eingebettete Objekte (als Bilder gespeichert)",
     odpLostMissing: "Formen mit fehlendem Bild oder Medium",
     odpLostTextHover: "Mouseover-Aktionen auf Text",
+    odfTransition: "LibreOffice: {name}",
+    pptxNearestTransitions: "LibreOffice-Übergänge ohne PowerPoint-Gegenstück werden als nächstliegender PowerPoint-Übergang gespeichert",
   },
   pdfcraft: {
     password: "Dieses PDF ist geschützt. Geben Sie das Kennwort ein.",

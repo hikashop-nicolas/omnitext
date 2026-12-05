@@ -1494,7 +1494,12 @@ export class PptxCraftInstance implements EditorInstance {
   private async pptxBytes(): Promise<Uint8Array> {
     await this.opened;
     await this.chain;
-    return this.session ? this.session.save() : this.original;
+    if (!this.session) return this.original;
+    const r = await this.session.saveReport("pptx");
+    // Tells what the .pptx copy changes, such as a LibreOffice transition saved as its nearest one.
+    const known: Record<string, string> = { "LibreOffice transitions this format has no form for (saved as the nearest one)": t("pptxcraft.pptxNearestTransitions") };
+    if (r.lost.length && !this.disposed) this.host.notifications.warn(r.lost.map((l) => known[l] ?? l).join(" · "));
+    return r.bytes;
   }
 
   selection(): unknown {

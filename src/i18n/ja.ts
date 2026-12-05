@@ -891,6 +891,8 @@ const ja: Dict = {
     odpLostObjects: "このファイル形式にないグラフの種類、3D モデル、埋め込みオブジェクト（画像として保存）",
     odpLostMissing: "画像やメディアが見つからない図形",
     odpLostTextHover: "テキストのマウスオーバー時の動作",
+    odfTransition: "LibreOffice: {name}",
+    pptxNearestTransitions: "PowerPoint に同じものがない LibreOffice の画面切り替えは、最も近い PowerPoint の画面切り替えとして保存されます",
   },
   pdfcraft: {
     password: "この PDF は保護されています。パスワードを入力してください。",
