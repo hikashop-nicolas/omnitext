@@ -1,5 +1,5 @@
 import { unzipSync, strFromU8 } from "fflate";
-import { EngineError, deckFontUrls, openDeck, type DeckSession, type Overlay, type SelectedShape } from "craftbridge/deck";
+import { EngineError, deckFontUrls, openDeck, type DeckSession, type Overlay, type SaveFormat, type SelectedShape } from "craftbridge/deck";
 import DeckWorker from "craftbridge/deck/worker?worker";
 import type { EditorInstance, EditorMountContext, EditorModule, ExportTarget, HostAPI } from "../core/types";
 import { getLocale, t } from "../i18n";
@@ -108,11 +108,13 @@ export class PptxCraftInstance implements EditorInstance {
   original: Uint8Array = new Uint8Array();
   /** A PowerPoint 97-2003 file (.ppt, .pps, .pot) was opened. */
   legacy = false;
-  /** What saving the open .ppt leaves out, as the engine last reported it. */
-  pptLost: string[] = [];
+  /** What saving the open .ppt or OpenDocument file leaves out, as the engine last reported it. */
+  saveLost: string[] = [];
   /** What the save format keeps (null: no limit), from the engine; menus and the inspector offer only that. */
   caps: FormatCaps | null = null;
   lostTimer = 0;
+  /** The OpenDocument kind the file was opened as (saved back the same way), or null for PowerPoint. */
+  odf: OdfKind | null = null;
 
   constructor(readonly host: HostAPI) {}
 
@@ -227,6 +229,7 @@ export class PptxCraftInstance implements EditorInstance {
     this.barObserver.observe(this.bar);
     this.original = ctx.bytes ?? new Uint8Array();
     this.legacy = sniffOle(this.original) === "ppt";
+    this.odf = odfKind(this.original, ctx.filename ?? "");
     this.fileName = ctx.filename ?? this.fileName;
     this.opened = this.open(this.original, ctx.filename ?? "presentation.pptx");
   }
@@ -257,12 +260,13 @@ export class PptxCraftInstance implements EditorInstance {
         return;
       }
       const info = await this.session.load(name, bytes.slice());
-      // A .ppt has no XML to scan: the engine's .pptx copy has the same text.
-      await this.scanFonts(this.legacy ? await this.session.save() : bytes);
+      // A .ppt or OpenDocument file has no PresentationML to scan: the engine's .pptx copy has the same text.
+      await this.scanFonts(this.legacy || this.odf ? await this.session.save() : bytes);
       await this.convertPictures();
-      if (this.legacy) this.caps = (await this.session.execute<FormatCaps>("file.formatCaps", { format: "ppt" }).catch(() => undefined)) ?? null;
+      const format = this.saveFormat();
+      if (format) this.caps = (await this.session.execute<FormatCaps>("file.formatCaps", { format }).catch(() => undefined)) ?? null;
       await this.refresh(true);
-      if (this.legacy) this.checkLost();
+      if (format) this.checkLost();
       this.fit();
       this.syncSlides();
       void this.fonts.opened(info.missingFonts ?? []);
@@ -584,7 +588,7 @@ export class PptxCraftInstance implements EditorInstance {
       this.onChange();
       window.clearTimeout(this.fontsTimer);
       this.fontsTimer = window.setTimeout(() => void this.fonts.edited(), 800);
-      if (this.legacy) {
+      if (this.saveFormat()) {
         window.clearTimeout(this.lostTimer);
         this.lostTimer = window.setTimeout(() => this.checkLost(), 1500);
       }
@@ -1337,7 +1341,7 @@ export class PptxCraftInstance implements EditorInstance {
 
   exports(): ExportTarget[] {
     const index = this.ov.slide ?? 0;
-    const pptx: ExportTarget[] = this.legacy
+    const pptx: ExportTarget[] = this.saveFormat()
       ? [{ label: "PowerPoint (.pptx)", ext: ".pptx", mime: "application/vnd.openxmlformats-officedocument.presentationml.presentation", build: () => this.pptxBytes() }]
       : [];
     return [
@@ -1426,27 +1430,34 @@ export class PptxCraftInstance implements EditorInstance {
     const session = this.session;
     if (!session) return this.original;
     await this.chain;
-    if (!this.legacy) return session.save();
-    const r = await session.saveReport("ppt");
-    this.pptLost = r.lost;
+    const format = this.saveFormat();
+    if (!format) return session.save();
+    const r = await session.saveReport(format);
+    this.saveLost = r.lost;
     return r.bytes;
   }
 
-  /** Asks the engine what a .ppt save would leave out, for saveWarnings(). */
+  /** The format the open file saves back in when it isn't .pptx: .ppt or an OpenDocument kind. */
+  saveFormat(): SaveFormat | null {
+    return this.legacy ? "ppt" : this.odf;
+  }
+
+  /** Asks the engine what saving would leave out, for saveWarnings(). */
   checkLost(): void {
     const session = this.session;
-    if (!session || this.disposed) return;
+    const format = this.saveFormat();
+    if (!session || this.disposed || !format) return;
     this.chain = this.chain
-      .then(() => session.saveReport("ppt"))
+      .then(() => session.saveReport(format))
       .then((r) => {
-        this.pptLost = r.lost;
+        this.saveLost = r.lost;
       })
       .catch(() => undefined);
   }
 
   /** The engine's loss lines, translated where known. */
   saveWarnings(): string[] {
-    if (!this.legacy) return [];
+    if (!this.saveFormat()) return [];
     const known: Record<string, string> = {
       "shapes on slide layouts": t("pptxcraft.pptLostLayoutShapes"),
       "transitions a .ppt file has no effect for": t("pptxcraft.pptLostTransitions"),
@@ -1463,11 +1474,19 @@ export class PptxCraftInstance implements EditorInstance {
       "pictures in a format a .ppt file can't hold (GIF, WebP, SVG)": t("pptxcraft.pptLostPictureFormats"),
       "pattern fills (written as their foreground colour)": t("pptxcraft.pptLostPatterns"),
       "gradients with more than three colours (written with their end colours)": t("pptxcraft.pptLostGradients"),
+      "slide transitions this format has no form for": t("pptxcraft.odpLostTransitions"),
+      "some transition directions and variants": t("pptxcraft.odpLostTransitionOptions"),
+      "click actions that run a custom show or play media": t("pptxcraft.odpLostShowActions"),
+      "animation effects this format has no form for": t("pptxcraft.odpLostEffects"),
+      "text links that are not web links or slide jumps": t("pptxcraft.odpLostTextLinks"),
+      "chart types this format has no form for, 3D models and embedded objects (saved as pictures)": t("pptxcraft.odpLostObjects"),
+      "shapes with missing pictures or media": t("pptxcraft.odpLostMissing"),
+      "mouse-over actions on text": t("pptxcraft.odpLostTextHover"),
     };
-    return this.pptLost.map((l) => known[l] ?? l);
+    return this.saveLost.map((l) => known[l] ?? l);
   }
 
-  /** A .ppt opened here exports as .pptx too. */
+  /** A .ppt or OpenDocument file opened here exports as .pptx too. */
   private async pptxBytes(): Promise<Uint8Array> {
     await this.opened;
     await this.chain;
@@ -1511,3 +1530,21 @@ export const pptxCraftEditor: EditorModule = {
 // the engine's own error type, for the notification text of a failed open
 void EngineError;
 void icon;
+
+/** How an OpenDocument presentation is saved: a package (.odp), a template package (.otp) or one flat XML file (.fodp). */
+export type OdfKind = "odp" | "otp" | "fodp";
+
+/** The OpenDocument kind of a presentation's bytes (the zip's mimetype, or a flat document's root), else null. */
+export function odfKind(bytes: Uint8Array, name: string): OdfKind | null {
+  const head = new TextDecoder().decode(bytes.subarray(0, 120));
+  if (head.startsWith("PK") && head.includes("mimetypeapplication/vnd.oasis.opendocument.presentation")) {
+    return head.includes("presentation-template") ? "otp" : "odp";
+  }
+  const zip = bytes[0] === 0x50 && bytes[1] === 0x4b;
+  const xml = zip ? "" : new TextDecoder().decode(bytes.subarray(0, 16384));
+  if (/<office:document\s[^>]*office:mimetype="application\/vnd\.oasis\.opendocument\.presentation(-template)?"/.test(xml)) return "fodp";
+  // Old packages without a mimetype entry: go by the name.
+  const ext = /\.(odp|otp|fodp)$/i.exec(name)?.[1].toLowerCase();
+  if (!ext || (zip && ext === "fodp") || (!zip && ext !== "fodp")) return null;
+  return ext as OdfKind;
+}

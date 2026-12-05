@@ -73,7 +73,11 @@ Editing and show
 Rendering
 - Date-axis labels on area charts show the serial numbers instead of dates.
 Formats and PowerPoint features we do not have
-- .pptx and PowerPoint 97-2003 .ppt/.pps/.pot open (a .ppt saves as a new .pptx); .ppsx, .potx and .odp do not.
+- .pptx and PowerPoint 97-2003 .ppt/.pps/.pot open (a .ppt saves as a new .pptx); .ppsx and .potx do not. LibreOffice
+  .odp, .otp and .fodp open and save back in their own format, masters, charts and animations included. The editor
+  offers only the transitions and effects ODF keeps (file.formatCaps) and no zoom; click actions, triggers, word and
+  letter builds and sounds are kept, while a few chart types and custom-show or play-media actions are not, and the save
+  names them.
 - Designer and Copilot-like suggestions, co-authoring, export to video or GIF.
 Size and build
 - Video decoders in the deck engine (about 0.6 MB compressed) are only used for poster frames and probing; the browser could do both.

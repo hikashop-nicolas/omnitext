@@ -82,6 +82,8 @@ function ftyp(brand: string): string | null {
 const ZIP_MIMETYPES: Record<string, string> = {
   "application/vnd.oasis.opendocument.text": "odt",
   "application/vnd.oasis.opendocument.spreadsheet": "ods",
+  "application/vnd.oasis.opendocument.presentation": "odp",
+  "application/vnd.oasis.opendocument.presentation-template": "odp",
   "application/epub+zip": "epub",
   "application/vnd.recordare.musicxml": "mxl",
 };

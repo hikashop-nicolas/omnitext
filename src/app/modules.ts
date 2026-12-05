@@ -77,6 +77,7 @@ import { rawViewer } from "../editors/rawviewer";
 import { pptxCraftEditor } from "../editors/pptxcraft";
 import { pptxFormat } from "../formats/pptx";
 import { pptFormat } from "../formats/ppt";
+import { odpFormat } from "../formats/odp";
 import { epubFormat } from "../formats/epub";
 import { latexFormat } from "../formats/latex";
 import { svgFormat } from "../formats/svg";
@@ -196,7 +197,7 @@ export const NEW_FORMATS: readonly FormatDescriptor[] = [
 /** The engine with every editor and format registered; tools come later, after i18n. */
 export function createEngine(): OmnitextEngine {
   // The PDF and deck editors run on the engines (see vite.config.ts); a build without them opens PDF and PPTX in the hex viewer.
-  const engine = new OmnitextEngine({ fallbackEditorId: "codemirror", binaryFallbackEditorId: "binary", preferredByFormat: { ...(__CRAFT_PDF__ ? { pdf: "pdfcraft" } : {}), ...(__CRAFT_DECK__ ? { pptx: "pptxcraft", ppt: "pptxcraft" } : {}) } });
+  const engine = new OmnitextEngine({ fallbackEditorId: "codemirror", binaryFallbackEditorId: "binary", preferredByFormat: { ...(__CRAFT_PDF__ ? { pdf: "pdfcraft" } : {}), ...(__CRAFT_DECK__ ? { pptx: "pptxcraft", ppt: "pptxcraft", odp: "pptxcraft" } : {}) } });
   engine.registerEditor(codemirrorEditor);
   engine.registerEditor(tableEditor);
   engine.registerEditor(previewEditor);
@@ -254,6 +255,7 @@ export function createEngine(): OmnitextEngine {
   // Office/book viewers (read-only, open-only: not offered in the New dialog).
   engine.registerFormat(pptxFormat);
   engine.registerFormat(pptFormat);
+  engine.registerFormat(odpFormat);
   engine.registerFormat(epubFormat);
   // After xlsFormat, so a real .xls stays the default for its extension.
   engine.registerFormat(xlsTextFormat);
