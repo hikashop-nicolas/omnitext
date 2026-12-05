@@ -6,7 +6,7 @@ import { saveFile } from "../core/save-file";
 import { OFFICE_PICTURES, pictureFor } from "../formats/picture-convert";
 import { videoPosterPng } from "./video-poster";
 import { base64, el, popupMenu } from "./pptxcraft-ui";
-import { message } from "./pptxcraft-shared";
+import { keeps, message } from "./pptxcraft-shared";
 
 // The insert and tools menus, and the commands behind them.
 export const commandMethods = {
@@ -16,25 +16,27 @@ export const commandMethods = {
       this.fileInput.accept = `${kind}/*`;
       this.fileInput.click();
     };
-    popupMenu(this.root, this.buttons.insert, [
+    // Each entry names the engine command it ends in, so the save format can leave it out.
+    const items: { label: string; run: () => void; cmd?: string }[] = [
       { label: t("pptxcraft.picture"), run: () => pick("image") },
-      { label: t("pptxcraft.video"), run: () => pick("video") },
-      { label: t("pptxcraft.audio"), run: () => pick("audio") },
+      { label: t("pptxcraft.video"), run: () => pick("video"), cmd: "insert.video" },
+      { label: t("pptxcraft.audio"), run: () => pick("audio"), cmd: "insert.audio" },
       { label: t("pptxcraft.table"), run: () => void this.insertTable() },
-      { label: t("pptxcraft.chart"), run: () => void this.insertChart() },
+      { label: t("pptxcraft.chart"), run: () => void this.insertChart(), cmd: "insert.chart" },
       { label: t("pptxcraft.smartArt"), run: () => void this.insertSmartArt() },
       { label: t("pptxcraft.wordArt"), run: () => void this.insertWordArt() },
-      { label: t("pptxcraft.icon"), run: () => void this.insertIcon() },
+      { label: t("pptxcraft.icon"), run: () => void this.insertIcon(), cmd: "insert.icon" },
       { label: t("pptxcraft.photoAlbum"), run: () => void this.insertPhotoAlbum() },
-      { label: t("pptxcraft.actionButton"), run: () => void this.insertActionButton() },
-      { label: t("pptxcraft.zoom"), run: () => void this.insertZoom() },
+      { label: t("pptxcraft.actionButton"), run: () => void this.insertActionButton(), cmd: "insert.actionButton" },
+      { label: t("pptxcraft.zoom"), run: () => void this.insertZoom(), cmd: "insert.zoom" },
       { label: t("pptxcraft.fromOutline"), run: () => void this.fromOutline() },
       { label: t("pptxcraft.reuseSlides"), run: () => this.reuseInput.click() },
       { label: t("pptxcraft.symbol"), run: () => void this.insertSymbol() },
-      { label: t("pptxcraft.link"), run: () => void this.insertLink() },
+      { label: t("pptxcraft.link"), run: () => void this.insertLink(), cmd: "insert.hyperlink" },
       { label: t("pptxcraft.slideNumber"), run: () => void this.cmd("insert.slideNumber") },
       { label: t("pptxcraft.date"), run: () => void this.cmd("insert.dateTime", { format: "datetime1" }) },
-    ]);
+    ];
+    popupMenu(this.root, this.buttons.insert, items.filter((i) => !i.cmd || keeps(this.caps, i.cmd)));
   },
 
   dialog(this: PptxCraftInstance, title: string, fields: Parameters<typeof formDialog>[1]["fields"], note?: string): ReturnType<typeof formDialog> {

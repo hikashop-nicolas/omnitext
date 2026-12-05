@@ -167,3 +167,29 @@ export interface MediaShape {
   loop: boolean;
   file?: { name?: string; contentType?: string; bytes?: number };
 }
+
+/** What the format a document saves to can keep (the engine's file.formatCaps); a null list is no limit. */
+export interface FormatCaps {
+  format: string;
+  transitions: { id: string; options: string[] }[] | null;
+  animations: string[] | null;
+  presets: string[] | null;
+  commands: string[];
+}
+
+/** Whether the save format keeps what command `id` makes. */
+export function keeps(caps: FormatCaps | null, id: string): boolean {
+  return !caps?.commands.includes(id);
+}
+
+/** `list` narrowed to the transitions (and their options) the save format keeps. */
+export function keptTransitions<T extends { id: string; options?: string[] }>(list: T[], caps: FormatCaps | null): T[] {
+  if (!caps?.transitions) return list;
+  const kept = new Map(caps.transitions.map((x) => [x.id, x.options]));
+  return list.filter((x) => kept.has(x.id)).map((x) => ({ ...x, options: kept.get(x.id) }));
+}
+
+/** `list` narrowed to the animation effects the save format keeps. */
+export function keptAnimations<T extends { id: string }>(list: T[], caps: FormatCaps | null): T[] {
+  return caps?.animations ? list.filter((x) => caps.animations!.includes(x.id)) : list;
+}

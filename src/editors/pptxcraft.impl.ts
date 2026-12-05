@@ -9,7 +9,7 @@ import { pictureFor } from "../formats/picture-convert";
 import { sniffOle } from "../core/sniff";
 import { Inspector, type InspectorHost } from "./pptxcraft-inspector";
 import { base64, colorMenu, el, icon, iconButton, overflowRow, popupMenu, unbase64, type IconName } from "./pptxcraft-ui";
-import { MIN_ZOOM, MAX_ZOOM, THUMB_W, ensureStyles, message, SHAPE_PRESETS, LAYOUTS, type Tool } from "./pptxcraft-shared";
+import { MIN_ZOOM, MAX_ZOOM, THUMB_W, ensureStyles, message, SHAPE_PRESETS, LAYOUTS, type FormatCaps, type Tool } from "./pptxcraft-shared";
 import { commandMethods } from "./pptxcraft-commands";
 import { presentMethods } from "./pptxcraft-present";
 
@@ -108,6 +108,11 @@ export class PptxCraftInstance implements EditorInstance {
   original: Uint8Array = new Uint8Array();
   /** A PowerPoint 97-2003 file (.ppt, .pps, .pot) was opened. */
   legacy = false;
+  /** What saving the open .ppt leaves out, as the engine last reported it. */
+  pptLost: string[] = [];
+  /** What the save format keeps (null: no limit), from the engine; menus and the inspector offer only that. */
+  caps: FormatCaps | null = null;
+  lostTimer = 0;
 
   constructor(readonly host: HostAPI) {}
 
@@ -184,6 +189,7 @@ export class PptxCraftInstance implements EditorInstance {
       pointsEditing: () => this.pointsMode,
       vertex: () => this.vertex,
       setEditingPoints: (on) => this.setEditingPoints(on),
+      caps: () => this.caps,
     };
     this.inspector = new Inspector(inspectorHost);
     this.inspector.el.hidden = true;
@@ -254,7 +260,9 @@ export class PptxCraftInstance implements EditorInstance {
       // A .ppt has no XML to scan: the engine's .pptx copy has the same text.
       await this.scanFonts(this.legacy ? await this.session.save() : bytes);
       await this.convertPictures();
+      if (this.legacy) this.caps = (await this.session.execute<FormatCaps>("file.formatCaps", { format: "ppt" }).catch(() => undefined)) ?? null;
       await this.refresh(true);
+      if (this.legacy) this.checkLost();
       this.fit();
       this.syncSlides();
       void this.fonts.opened(info.missingFonts ?? []);
@@ -470,7 +478,7 @@ export class PptxCraftInstance implements EditorInstance {
     popupMenu(
       this.root,
       this.buttons.shapes,
-      SHAPE_PRESETS.map(([preset, key]) => ({ label: t(`pptxcraft.${key}`), run: () => this.setTool({ shape: preset }) })),
+      SHAPE_PRESETS.filter(([preset]) => !this.caps?.presets || this.caps.presets.includes(preset)).map(([preset, key]) => ({ label: t(`pptxcraft.${key}`), run: () => this.setTool({ shape: preset }) })),
     );
   }
 
@@ -576,6 +584,10 @@ export class PptxCraftInstance implements EditorInstance {
       this.onChange();
       window.clearTimeout(this.fontsTimer);
       this.fontsTimer = window.setTimeout(() => void this.fonts.edited(), 800);
+      if (this.legacy) {
+        window.clearTimeout(this.lostTimer);
+        this.lostTimer = window.setTimeout(() => this.checkLost(), 1500);
+      }
     }
     if (ov.revision !== undefined) this.lastRevision = ov.revision;
     if (ov.slides !== undefined && ov.slides !== this.thumbSlides) this.syncSlides(true);
@@ -1414,7 +1426,45 @@ export class PptxCraftInstance implements EditorInstance {
     const session = this.session;
     if (!session) return this.original;
     await this.chain;
-    return this.legacy ? session.save("ppt") : session.save();
+    if (!this.legacy) return session.save();
+    const r = await session.saveReport("ppt");
+    this.pptLost = r.lost;
+    return r.bytes;
+  }
+
+  /** Asks the engine what a .ppt save would leave out, for saveWarnings(). */
+  checkLost(): void {
+    const session = this.session;
+    if (!session || this.disposed) return;
+    this.chain = this.chain
+      .then(() => session.saveReport("ppt"))
+      .then((r) => {
+        this.pptLost = r.lost;
+      })
+      .catch(() => undefined);
+  }
+
+  /** The engine's loss lines, translated where known. */
+  saveWarnings(): string[] {
+    if (!this.legacy) return [];
+    const known: Record<string, string> = {
+      "shapes on slide layouts": t("pptxcraft.pptLostLayoutShapes"),
+      "transitions a .ppt file has no effect for": t("pptxcraft.pptLostTransitions"),
+      "transition sounds": t("pptxcraft.pptLostTransitionSounds"),
+      animations: t("pptxcraft.pptLostAnimations"),
+      "turned or flipped tables (written upright)": t("pptxcraft.pptLostTurnedTables"),
+      "table styles (cells keep their own fill and borders)": t("pptxcraft.pptLostTableStyles"),
+      "embedded objects without a picture": t("pptxcraft.pptLostEmbeds"),
+      "3-D models": t("pptxcraft.pptLost3d"),
+      charts: t("pptxcraft.pptLostCharts"),
+      "audio and video": t("pptxcraft.pptLostMedia"),
+      "ink drawings": t("pptxcraft.pptLostInk"),
+      "freeform shapes (written as their bounding box)": t("pptxcraft.pptLostFreeforms"),
+      "pictures in a format a .ppt file can't hold (GIF, WebP, SVG)": t("pptxcraft.pptLostPictureFormats"),
+      "pattern fills (written as their foreground colour)": t("pptxcraft.pptLostPatterns"),
+      "gradients with more than three colours (written with their end colours)": t("pptxcraft.pptLostGradients"),
+    };
+    return this.pptLost.map((l) => known[l] ?? l);
   }
 
   /** A .ppt opened here exports as .pptx too. */
@@ -1443,6 +1493,7 @@ export class PptxCraftInstance implements EditorInstance {
     this.editMedia?.();
     this.inspector.dispose();
     window.clearTimeout(this.fontsTimer);
+    window.clearTimeout(this.lostTimer);
     this.fonts?.dispose();
     this.session?.close();
     this.session = null;

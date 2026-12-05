@@ -116,6 +116,10 @@ export interface Rendered {
 }
 
 export type SaveFormat = "pptx" | "ppt";
+export interface SaveReport {
+  bytes: Uint8Array;
+  lost: string[];
+}
 export type EmbedFile = Uint8Array | { bytes: Uint8Array; index: number };
 export interface EmbedFaces {
   regular?: EmbedFile;
@@ -215,6 +219,9 @@ export class DeckSession {
     return Promise.reject(new EngineError("failed", "the presentation engine is not part of this build"));
   }
   save(_format?: SaveFormat): Promise<Uint8Array> {
+    return Promise.reject(new EngineError("failed", "the presentation engine is not part of this build"));
+  }
+  saveReport(_format: SaveFormat): Promise<SaveReport> {
     return Promise.reject(new EngineError("failed", "the presentation engine is not part of this build"));
   }
   addFont(_bytes: Uint8Array): Promise<unknown> {

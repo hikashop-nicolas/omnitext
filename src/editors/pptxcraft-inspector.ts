@@ -4,6 +4,7 @@ import { t } from "../i18n";
 import type { SlideFonts } from "./pptxcraft-fonts";
 import { formDialog } from "./ui/dialogs";
 import { base64, colorMenu, el } from "./pptxcraft-ui";
+import { keptAnimations, keptTransitions, type FormatCaps } from "./pptxcraft-shared";
 
 // The side panel of the presentation editor: everything the floating bar has no room for, for the slide and for the selection.
 // It reads the engine's own state (inspect commands) and sends the engine's own commands; nothing is kept here.
@@ -19,6 +20,8 @@ export interface InspectorHost {
   pointsEditing(): number | null;
   vertex(): { path: number; index: number } | null;
   setEditingPoints(on: boolean): Promise<void>;
+  /** What the save format keeps, to offer only that. */
+  caps(): FormatCaps | null;
 }
 
 interface Rgb {
@@ -530,9 +533,12 @@ export class Inspector {
     this.row(d, "", this.check(t("pptxcraft.hideBackgroundGraphics"), false, (v) => this.do("design.hideBackgroundGraphics", { hide: v })));
     this.row(d, "", this.check(t("pptxcraft.hideSlide"), slide?.hidden, (v) => this.do("slide.hide", { hidden: v, index }, true)), this.button(t("pptxcraft.resetSlide"), () => this.do("slide.reset", { index })));
     const tr = slide?.transition;
-    const kinds = (this.transitions ?? []).map((x) => [x.id, x.label] as [string, string]);
-    this.row(d, t("pptxcraft.transition"), this.select(kinds, tr?.kind ?? "none", t("pptxcraft.transition"), (v) => this.do("transition.set", { kind: v, index })));
-    const cur = (this.transitions ?? []).find((x) => x.id === (tr?.kind ?? "none"));
+    const offered = keptTransitions(this.transitions ?? [], this.h.caps());
+    const kinds = offered.map((x) => [x.id, x.label] as [string, string]);
+    // A kind's default option may be one the format can't keep: start on the first it keeps.
+    const first = (v: string) => offered.find((x) => x.id === v)?.options?.[0];
+    this.row(d, t("pptxcraft.transition"), this.select(kinds, tr?.kind ?? "none", t("pptxcraft.transition"), (v) => this.do("transition.set", { kind: v, index, ...(first(v) ? { option: first(v) } : {}) })));
+    const cur = offered.find((x) => x.id === (tr?.kind ?? "none"));
     if (cur?.options?.length) this.row(d, t("pptxcraft.effectOption"), this.select(cur.options.map((o) => [o, o] as [string, string]), tr?.option, t("pptxcraft.effectOption"), (v) => this.do("transition.options", { option: v, index })));
     if (tr && tr.kind !== "none") {
       this.row(d, t("pptxcraft.duration"), this.num((tr.durationMs ?? 0) / 1000, t("pptxcraft.duration"), (v) => this.do("transition.timing", { duration: Math.round(v * 1000), index }), { min: 0, step: 0.1 }));
@@ -557,7 +563,11 @@ export class Inspector {
       d.appendChild(el("p", "ot-px-hint", t("pptxcraft.animHint")));
       return;
     }
-    const list = this.animations ?? [];
+    const list = keptAnimations(this.animations ?? [], this.h.caps());
+    if (!list.length) {
+      d.appendChild(el("p", "ot-px-hint", t("pptxcraft.animNotKept")));
+      return;
+    }
     const pick = this.select(list.map((x) => [`${x.class}:${x.id}`, `${x.label}`] as [string, string]), list[0] ? `${list[0].class}:${list[0].id}` : undefined, t("pptxcraft.effect"), () => undefined);
     const start = this.select([["onClick", t("pptxcraft.startClick")], ["withPrevious", t("pptxcraft.startWith")], ["afterPrevious", t("pptxcraft.startAfter")]], "onClick", t("pptxcraft.start"), () => undefined);
     this.row(d, t("pptxcraft.effect"), pick);
