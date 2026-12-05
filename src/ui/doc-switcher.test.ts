@@ -55,7 +55,7 @@ describe("Previous documents dropdown", () => {
     expect(button.getAttribute("aria-expanded")).toBe("true");
     const rows = [...document.querySelectorAll(".doc-pop li")];
     expect(rows.map((r) => r.querySelector(".doc-name")?.textContent)).toEqual(["b.md", "a.md"]);
-    expect(rows[1]!.querySelector(".doc-unsaved")).not.toBeNull();
+    expect(rows[1]!.querySelector(".doc-dot.is-modified")).not.toBeNull();
     (rows[1]!.querySelector(".doc-close") as HTMLButtonElement).click();
     expect(close).toHaveBeenCalledWith("a");
     (rows[0]!.querySelector(".doc-pick") as HTMLButtonElement).click();
@@ -80,7 +80,7 @@ describe("Previous documents dropdown", () => {
     b.click();
     const head = document.querySelector(".doc-current");
     expect(head?.querySelector(".doc-name")?.textContent).toBe("now.txt");
-    expect(head?.querySelector(".doc-tag")?.textContent).toContain(",");
+    expect(head?.querySelector(".doc-dot.is-modified")).not.toBeNull();
     expect(document.querySelectorAll("button.doc-pick")).toHaveLength(1);
   });
 });

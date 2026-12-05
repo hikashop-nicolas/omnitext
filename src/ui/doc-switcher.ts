@@ -34,6 +34,15 @@ export function initDocSwitcher(deps: {
     if (pop && !pop.contains(target) && !button.contains(target)) close();
   }
 
+  // Same dots as the toolbar's save state: green saved, amber unsaved; the words go to the label.
+  function dot(dirty: boolean): HTMLElement {
+    const el = document.createElement("span");
+    el.className = dirty ? "doc-dot is-modified" : "doc-dot";
+    el.setAttribute("aria-hidden", "true");
+    return el;
+  }
+  const stateLabel = (name: string, dirty: boolean): string => `${name}, ${dirty ? t("app.unsavedShort") : t("app.allSaved")}`;
+
   function render(el: HTMLElement): void {
     el.textContent = "";
     const cur = deps.current?.();
@@ -43,10 +52,9 @@ export function initDocSwitcher(deps: {
       const label = document.createElement("span");
       label.className = "doc-name";
       label.textContent = cur.name;
-      const tag = document.createElement("span");
-      tag.className = "doc-tag";
-      tag.textContent = cur.dirty ? `${t("app.currentDoc")}, ${t("app.unsavedShort")}` : t("app.currentDoc");
-      head.append(label, tag);
+      head.append(dot(cur.dirty), label);
+      head.setAttribute("aria-label", stateLabel(`${cur.name}, ${t("app.currentDoc")}`, cur.dirty));
+      head.title = head.getAttribute("aria-label")!;
       el.appendChild(head);
     }
     const list = document.createElement("ul");
@@ -59,14 +67,9 @@ export function initDocSwitcher(deps: {
       const label = document.createElement("span");
       label.className = "doc-name";
       label.textContent = name;
-      open.appendChild(label);
-      if (d.dirty) {
-        const dot = document.createElement("span");
-        dot.className = "doc-unsaved";
-        dot.textContent = t("app.unsavedShort");
-        open.appendChild(dot);
-      }
-      open.setAttribute("aria-label", d.dirty ? `${name}, ${t("app.unsavedChanges")}` : name);
+      open.append(dot(d.dirty), label);
+      open.setAttribute("aria-label", stateLabel(name, d.dirty));
+      open.title = open.getAttribute("aria-label")!;
       open.addEventListener("click", () => {
         close();
         deps.pick(d.id);

@@ -360,11 +360,11 @@ body.ot-own-bar #status { display: none; }
 .doc-pop li { display: flex; align-items: center; gap: 2px; }
 .doc-pop button.doc-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
 .doc-pop .doc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.doc-pop .doc-unsaved { flex: none; font-size: 11px; color: var(--accent); }
+.doc-pop .doc-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--ok); }
+.doc-pop .doc-dot.is-modified { background: var(--amber); }
 .doc-pop .btn.icon.doc-close { padding: 6px; }
 .doc-pop .doc-current { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--border); }
 .doc-pop .doc-current .doc-name { font-weight: 600; min-width: 0; }
-.doc-pop .doc-tag { flex: none; font-size: 11px; color: var(--muted); }
 
 /* Side panel (tool UI: history, etc.) */
 .panel {
