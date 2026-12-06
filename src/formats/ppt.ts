@@ -1,6 +1,6 @@
 import type { FormatDescriptor } from "../core/types";
 
-// Legacy PowerPoint 97-2003 binaries (.ppt, .pps, .pot), opened by pptxcraft (DeckCraft reads them) and saved as .pptx.
+// Legacy PowerPoint 97-2003 binaries (.ppt, .pps, .pot), opened by pptxcraft and saved back as .ppt (DeckCraft reads and writes them).
 // Detected by extension or by the OLE stream "PowerPoint Document" (see sniffOle).
 export const pptFormat: FormatDescriptor = {
   manifest: {

@@ -105,12 +105,13 @@ export const PAGES = [
       caption:
         "A PowerPoint presentation open in Omnitext, with its slides down the side and a slide holding a table open for editing.",
     },
-    formats: ["pptx"],
+    formats: ["pptx", "ppt", "odp"],
+    card: [".pptx", ".ppt", ".odp"],
     name: "PowerPoint presentation",
     headline: "Open, edit and present a .pptx in your browser",
     summary:
       "Edit PowerPoint slides, run the slideshow with a presenter view, and export to PDF. No account, no upload: the file stays on your device.",
-    lead: "Opening a presentation someone sent you usually means installing PowerPoint or uploading the file to an online office suite. Omnitext opens the .pptx in the browser, lets you change it and present it, and saves it back as a .pptx, without the file ever leaving your device.",
+    lead: "Opening a presentation someone sent you usually means installing PowerPoint or uploading the file to an online office suite. Omnitext opens the .pptx in the browser, lets you change it and present it, and saves it back as a .pptx, without the file ever leaving your device. Old .ppt files and LibreOffice .odp slides open in the same editor.",
     can: [
       "Edit text, with bold, italic, size, colour, bullets and alignment",
       "Add text boxes, shapes, pictures, tables, video and audio",
@@ -119,7 +120,7 @@ export const PAGES = [
       "Present full screen, with a presenter view showing your notes and the next slide",
       "Export to PDF as slides, notes pages or handouts, or one slide as an image",
     ],
-    note: "Old PowerPoint 97-2003 .ppt files open too and are saved as a new .pptx. A .odp from LibreOffice Impress needs saving as .pptx first.",
+    note: "PowerPoint 97-2003 .ppt files and LibreOffice Impress .odp files save back in their own format. Before saving, Omnitext lists anything that format cannot hold, and File can export a .pptx copy instead.",
   },
   {
     id: "xlsx",
