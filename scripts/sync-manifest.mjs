@@ -20,18 +20,49 @@ if (skipped.length) {
   process.exit(1);
 }
 
+// Chrome reads at most 300 extensions from file_handlers and silently drops the rest, and a
+// file whose extension it dropped launches the app without the file.
+const MAX_EXTENSIONS = 300;
 const accept = new Map();
-// Opened outside the registry: the session unwraps any .gz and opens what is inside.
-accept.set("application/gzip", new Set([".gz"]));
-for (const m of [...byId.values()].sort((a, b) => a.id.localeCompare(b.id))) {
-  const exts = (m.extensions ?? []).filter(usable);
-  if (!exts.length) continue;
-  // A format without a registered type goes under the generic one for its kind.
-  const mime = (m.mimeTypes ?? []).find(mimeOk)?.toLowerCase() ?? (m.binary ? "application/octet-stream" : "text/plain");
+const seen = new Set();
+const add = (mime, ext) => {
+  if (seen.has(ext)) return;
+  seen.add(ext);
   const list = accept.get(mime) ?? new Set();
-  for (const e of exts) list.add(e.toLowerCase());
+  list.add(ext);
   accept.set(mime, list);
+};
+// Opened outside the registry: the session unwraps any .gz and opens what is inside.
+add("application/gzip", ".gz");
+const entries = [...byId.values()]
+  .sort((a, b) => a.id.localeCompare(b.id))
+  .map((m) => ({
+    // A format without a registered type goes under the generic one for its kind.
+    mime: (m.mimeTypes ?? []).find(mimeOk)?.toLowerCase() ?? (m.binary ? "application/octet-stream" : "text/plain"),
+    exts: [...new Set((m.extensions ?? []).filter(usable).map((e) => e.toLowerCase()))],
+  }))
+  .filter((e) => e.exts.length);
+// Every format's main extension first, then these common aliases, then the rest round by round.
+const PREFERRED = [".jsx", ".zsh", ".db", ".glb", ".gltf", ".dng", ".nef", ".cue", ".pls", ".xspf", ".xltx", ".hpp", ".fb2", ".gp5"];
+for (const e of entries) if (e.exts[0]) add(e.mime, e.exts[0]);
+for (const ext of PREFERRED) {
+  const e = entries.find((x) => x.exts.includes(ext));
+  if (e && seen.size < MAX_EXTENSIONS) add(e.mime, ext);
 }
+// Rare aliases (camera raws, version-suffixed scripts, TeX internals) go last, so they are the ones left out.
+const RARE = /^\.(3fr|arw|erf|mrw|nrw|orf|pef|raf|rw2|rwl|sr2|srf|srw|php\d|phps|f0\d|f9\d|dtx|ins|ltx|cls|sty|hh|hxx|ino|1st|readme|me|nfo|gemspec|psd1|edn|db3|cts|xltm|fbz|pjpeg|perfetto|pbip|out|ifb|hif|json3|srv3|ctrace|fxt|pftrace|collapsed|folded|perfscript|ninja_log|nut|sc|ss|sml|cl|pkpasses|tbz|tbz2|txz|psb|lhs|fsi|mli|hrl|pyw|rake|rest|mpl|asf|ttxt|sami|ipc|pq|phtml|mxl|kts|cljc|for|err)$/;
+const dropped = [];
+for (const rare of [false, true]) {
+  for (let round = 1; entries.some((e) => e.exts.length > round); round++) {
+    for (const e of entries) {
+      const ext = e.exts[round];
+      if (!ext || seen.has(ext) || RARE.test(ext) !== rare) continue;
+      if (seen.size < MAX_EXTENSIONS) add(e.mime, ext);
+      else if (!dropped.includes(ext)) dropped.push(ext);
+    }
+  }
+}
+if (entries.some((e) => !seen.has(e.exts[0]))) throw new Error(`more than ${MAX_EXTENSIONS} main extensions: raise the cap only if Chrome does`);
 
 const manifest = JSON.parse(readFileSync(path, "utf8"));
 const handler = manifest.file_handlers?.[0];
@@ -72,4 +103,5 @@ if (check) {
   for (const [p, , nxt] of stale) writeFileSync(p, nxt);
   const count = [...accept.values()].reduce((n, s) => n + s.size, 0);
   console.log(`manifest.webmanifest: ${count} extensions under ${accept.size} types; AndroidManifest.xml: ${types.length} types`);
+  if (dropped.length) console.log(`left out over Chrome's ${MAX_EXTENSIONS}-extension cap (aliases only): ${dropped.join(" ")}`);
 }
