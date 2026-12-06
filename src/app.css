@@ -347,6 +347,25 @@ body.ot-own-bar #status { display: none; }
 .view-pop button:hover { background: var(--surface); }
 .view-pop button.is-current { color: var(--accent); font-weight: 600; }
 
+/* Previous documents: a toolbar button with a count, and its dropdown. */
+#btn-docs { position: relative; }
+#btn-docs[hidden] { display: none; }
+#btn-docs .doc-count {
+  position: absolute; top: -4px; right: -4px; min-width: 15px; height: 15px; padding: 0 3px;
+  border-radius: 8px; background: var(--accent); color: var(--accent-fg); font-size: 10px; line-height: 15px;
+  text-align: center; pointer-events: none;
+}
+.doc-pop { max-width: min(360px, calc(100vw - 16px)); max-height: 60vh; overflow-y: auto; }
+.doc-pop ul { list-style: none; margin: 0; padding: 0; }
+.doc-pop li { display: flex; align-items: center; gap: 2px; }
+.doc-pop button.doc-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.doc-pop .doc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.doc-pop .doc-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--ok); }
+.doc-pop .doc-dot.is-modified { background: var(--amber); }
+.doc-pop .btn.icon.doc-close { padding: 6px; }
+.doc-pop .doc-current { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+.doc-pop .doc-current .doc-name { font-weight: 600; min-width: 0; }
+
 /* Side panel (tool UI: history, etc.) */
 .panel {
   position: absolute;
@@ -596,7 +615,7 @@ body.ot-own-bar #status { display: none; }
 
 /* Visible keyboard focus for form controls and the remaining custom buttons. */
 input:focus-visible, select:focus-visible, textarea:focus-visible,
-.status-view:focus-visible, #panel-close:focus-visible, .view-pop button:focus-visible {
+.status-view:focus-visible, #panel-close:focus-visible, .view-pop button:focus-visible, .doc-pop button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
@@ -829,6 +848,9 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
 #app.ot-starting #reason,
 #app.ot-starting #status { display: none !important; }
 #app.ot-starting #toolbar { min-height: 48px; } /* same height as with its buttons, so opening a file does not shift the page */
+/* The start screen still offers the kept documents: their button alone stays. */
+#app.ot-starting #toolbar .group:has(> #btn-docs:not([hidden])) { display: flex !important; }
+#app.ot-starting #toolbar .group > .btn:not(#btn-docs) { display: none !important; }
 
 /* Opening indicator: over the editor area while a document is being read. */
 .ot-loading {

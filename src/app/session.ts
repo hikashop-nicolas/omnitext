@@ -49,6 +49,10 @@ export interface Session {
   archive?: ArchiveContext;
   /** The user agreed to save although the format drops part of the document (editor saveWarnings). */
   lossAccepted?: boolean;
+  /** Binary documents: the bytes the editor was mounted with, reused when it is parked unedited. */
+  srcBinary?: Uint8Array | null;
+  /** The editor reported a change since mount (saved or not): parking must export its bytes. */
+  touched?: boolean;
 }
 
 /** Where an opened document saves back to, known before it mounts. */
@@ -126,6 +130,8 @@ export interface MountOpts {
   sessionId?: string;
   /** Opens as unsaved work. */
   startDirty?: boolean;
+  /** Text documents: the on-disk baseline, when it differs from the text shown (a parked document). */
+  savedText?: string;
   /** Per-document editor options chosen at creation (e.g. richdoc pagination). */
   docOptions?: { paginated?: boolean };
   /** Remount even when a cached editor of the same id could be reused (theme change). */

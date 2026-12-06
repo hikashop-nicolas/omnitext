@@ -25,6 +25,9 @@
       "purpose": "maskable"
     }
   ],
+  "launch_handler": {
+    "client_mode": ["focus-existing", "auto"]
+  },
   "share_target": {
     "action": "./share-target",
     "method": "POST",

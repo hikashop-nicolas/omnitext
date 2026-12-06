@@ -47,7 +47,9 @@ public class MainActivity extends BridgeActivity {
     public void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        // App brought to front for a new file: stash it; the WebView pulls on resume.
+        // App brought to front for a new file: stash it; the WebView pulls on resume,
+        // or now when it stays visible (split screen): the open document is kept, not replaced.
         FileOpenerPlugin.handleIntent(this, intent);
+        if (getBridge() != null) getBridge().triggerWindowJSEvent("omnitextNewIntent");
     }
 }

@@ -39,6 +39,8 @@ import { encodingPillLabel, initEncodingPill } from "./ui/encoding-pill";
 import { editorLabel, initViewSwitcher } from "./ui/view-switcher";
 import { trapModalTab } from "./ui/modal";
 import { initNewDialog, type NewChoice } from "./ui/new-dialog";
+import { initDocSwitcher } from "./ui/doc-switcher";
+import { DocList, worthKeeping, type ParkedDoc } from "./app/doc-list";
 import { isQuotaError } from "./core/retention";
 import { SessionStore, type DocSnapshot } from "./core/session-store";
 import { openingExternal } from "./core/external";
@@ -127,6 +129,210 @@ function disposeLiveEditors(): void {
   liveEditors.clear();
 }
 
+// --- previous documents ------------------------------------------------------
+
+const docList = new DocList();
+// Above 0 while an open the user asked for runs: the document it replaces is kept, not dropped.
+let keepDepth = 0;
+let keepNav: NavSnapshot[] = [];
+// An edited binary editor waits here, hidden, while its bytes are exported.
+const parkHolder = document.createElement("div");
+parkHolder.hidden = true;
+document.body.appendChild(parkHolder);
+
+/** Run an open that keeps the current document in Previous documents instead of discarding it. */
+async function keepingCurrent<T>(fn: () => Promise<T>): Promise<T | undefined> {
+  const s = state.session;
+  // Edits held only inside the editor (a sheet read from an export) have no text to keep.
+  if (s?.dirty && s.editor?.saveConverts?.()) {
+    if (!confirmDiscard()) return undefined;
+    return fn();
+  }
+  keepDepth++;
+  keepNav = navStack.slice();
+  try {
+    return await fn();
+  } finally {
+    keepDepth--;
+  }
+}
+
+/** Serialise the outgoing document into the list and let its editor go; false when there is nothing to keep. */
+function park(prev: Session): boolean {
+  const live = prev.editorId ? liveEditors.get(prev.editorId) : undefined;
+  const instance = prev.editor;
+  if (!live || !instance || !worthKeeping(prev)) return false;
+  liveEditors.delete(prev.editorId!);
+  disposeLiveEditors(); // its other views
+  const doc: ParkedDoc = {
+    id: prev.id,
+    filename: prev.filename,
+    formatId: prev.formatId,
+    editorId: prev.editorId,
+    encoding: prev.encoding,
+    uri: prev.uri,
+    fileHandle: prev.fileHandle,
+    mime: prev.mime,
+    gzipName: prev.gzipName,
+    srcBytes: prev.srcBytes,
+    links: { archive: prev.archive, nativeUri: prev.nativeUri ?? null, nativeWritable: !!prev.nativeWritable },
+    lossAccepted: prev.lossAccepted,
+    binary: prev.binary,
+    dirty: prev.dirty,
+    nav: keepNav,
+    ready: Promise.resolve(),
+    parkedAt: Date.now(),
+  };
+  const finish = (): void => {
+    try {
+      instance.dispose();
+    } catch {
+      /* ignore */
+    }
+    live.el.remove();
+  };
+  // An editor may have handed its buffer to a worker (detached, length 0): then export instead.
+  const original = (): Blob | null => (prev.srcBinary?.byteLength ? new Blob([prev.srcBinary as BlobPart]) : null);
+  if (!prev.binary) {
+    doc.text = instance.getText();
+    doc.savedText = prev.lastSavedText;
+    finish();
+  } else if (!prev.touched && (prev.blob || prev.srcBinary?.byteLength)) {
+    if (prev.blob) doc.stream = prev.blob;
+    else doc.content = original();
+    finish();
+  } else {
+    // Edited (saved or not): export before the editor goes, kept hidden meanwhile.
+    live.el.style.display = "none";
+    parkHolder.appendChild(live.el);
+    doc.ready = (async () => {
+      try {
+        const bytes = await instance.getBytes?.();
+        doc.content = bytes ? new Blob([bytes as BlobPart]) : original();
+        if (!bytes) doc.stream = prev.blob;
+      } catch (e) {
+        console.error("keeping the document failed", e);
+        doc.content = original();
+        doc.stream = prev.blob;
+        if (doc.dirty) engine.notificationSink.error(t("notify.keepEditsFailed", { name: doc.filename ?? t("app.untitled") }));
+        doc.dirty = false;
+        docList.changed();
+      } finally {
+        finish();
+      }
+    })();
+  }
+  docList.add(doc);
+  if (doc.dirty) void doc.ready.then(() => saveParked(doc));
+  return true;
+}
+
+/** Unsaved work in a kept document survives the app being killed (Android does that to background apps). */
+async function saveParked(doc: ParkedDoc): Promise<void> {
+  if (!doc.dirty || !docList.has(doc.id)) return;
+  const base: DocSnapshot = {
+    id: doc.id,
+    uri: doc.uri,
+    filename: doc.filename,
+    formatId: doc.formatId,
+    encoding: doc.encoding,
+    updatedAt: Date.now(),
+    nativeUri: doc.links.nativeUri ?? null,
+    nativeWritable: !!doc.links.nativeWritable,
+    text: doc.text ?? "",
+    parked: true,
+  };
+  try {
+    if (doc.binary) {
+      if (!doc.content) return;
+      await store.save({ ...base, text: "", binary: true, mime: doc.mime, bytes: new Uint8Array(await doc.content.arrayBuffer()) }, false);
+    } else {
+      await store.save(base, false);
+    }
+  } catch (e) {
+    console.error("saving a kept document failed", e);
+  }
+}
+
+/** Bring a kept document back on screen; the current one takes its place in the list. */
+async function switchToDoc(id: string): Promise<void> {
+  const doc = docList.get(id);
+  if (!doc) return;
+  await doc.ready;
+  if (!docList.take(id)) return; // closed meanwhile
+  const common = {
+    filename: doc.filename,
+    encoding: doc.encoding,
+    uri: doc.uri,
+    fileHandle: doc.fileHandle,
+    formatId: doc.formatId,
+    editorId: doc.editorId,
+    mime: doc.mime,
+    gzipName: doc.gzipName,
+    links: doc.links,
+    sessionId: doc.id,
+    startDirty: doc.dirty,
+  };
+  let opts: MountOpts;
+  if (doc.binary) {
+    const bytes = doc.content ? new Uint8Array(await doc.content.arrayBuffer()) : null;
+    if (!bytes && !doc.stream) {
+      engine.notificationSink.error(t("notify.readFailed", { what: doc.filename ?? t("notify.documentWord") }));
+      return;
+    }
+    opts = { ...common, binary: true, bytes, blob: bytes ? null : (doc.stream ?? null) };
+  } else {
+    opts = { ...common, text: doc.text ?? "", savedText: doc.savedText, srcBytes: doc.srcBytes };
+  }
+  const mounted = await keepingCurrent(() => mountDoc(opts));
+  if (!mounted) {
+    docList.add(doc, Infinity);
+    return;
+  }
+  navStack.splice(0, navStack.length, ...doc.nav);
+  updateBackBtn();
+  if (state.session) state.session.lossAccepted = doc.lossAccepted;
+  scheduleAutosave(); // its recovery copy is the current document's again
+}
+
+/** Close a kept document, asking first when it has unsaved changes. */
+function closeKeptDoc(id: string): void {
+  const doc = docList.get(id);
+  if (!doc) return;
+  if (doc.dirty && !window.confirm(t("app.closeUnsavedConfirm", { name: doc.filename ?? t("app.untitled") }))) return;
+  docList.take(id);
+  void store.remove(id).catch(() => undefined);
+}
+
+/** List again what a previous run kept unsaved. */
+async function relistKeptDocs(): Promise<void> {
+  const snaps = await store.parked().catch(() => [] as DocSnapshot[]);
+  for (const s of snaps.sort((a, b) => a.updatedAt - b.updatedAt)) {
+    if (s.id === state.session?.id || docList.has(s.id)) continue;
+    if (s.binary ? !s.bytes?.length : !s.text) continue;
+    docList.add({
+      id: s.id,
+      filename: s.filename,
+      formatId: s.formatId,
+      editorId: null,
+      encoding: s.encoding,
+      uri: s.uri,
+      fileHandle: null,
+      mime: s.mime ?? null,
+      gzipName: null,
+      srcBytes: null,
+      links: s.nativeUri ? { nativeUri: s.nativeUri, nativeWritable: !!s.nativeWritable } : {},
+      binary: !!s.binary,
+      text: s.binary ? undefined : s.text,
+      content: s.binary && s.bytes ? new Blob([s.bytes as BlobPart]) : null,
+      dirty: true,
+      nav: [],
+      ready: Promise.resolve(),
+      parkedAt: s.updatedAt,
+    }, Infinity);
+  }
+}
+
 // --- DOM ---------------------------------------------------------------------
 
 const $ = <T extends HTMLElement>(id: string): T => {
@@ -163,6 +369,13 @@ function setFormatLabel(current: string | null): void {
 }
 
 const viewSwitcher = initViewSwitcher({ editors: engine.editors, changeEditor: (id) => void changeEditor(id), refreshStatusBar });
+const docSwitcher = initDocSwitcher({
+  button: $<HTMLButtonElement>("btn-docs"),
+  docs: docList,
+  pick: (id) => void switchToDoc(id),
+  close: closeKeptDoc,
+  current: () => (state.session ? { name: state.session.filename ?? t("app.untitled"), dirty: !!state.session.dirty } : null),
+});
 
 function updateUI(): void {
   filenameEl.textContent = state.session?.filename ?? t("app.untitled");
@@ -304,10 +517,14 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
   const targetId = chosen.editor.manifest.id;
   // Before the outgoing editor is hidden or disposed: the button must not go with it.
   viewSwitcher.release();
+  const previous = state.session;
+  // An open the user asked for keeps the outgoing document in Previous documents.
+  const kept = !isSwitch && keepDepth > 0 && !opts.fallbackMount && !!previous && park(previous);
   if (!isSwitch) {
     // New document (open / create / restore): drop every cached editor and start clean.
-    disposeLiveEditors();
+    if (!kept) disposeLiveEditors();
     editorEl.innerHTML = "";
+    docList.dropCleanCopies(opts.links?.nativeUri);
   } else if (state.session?.editorId) {
     // View switch: record what the outgoing editor now holds, then hide (keep alive).
     const cur = liveEditors.get(state.session.editorId);
@@ -354,8 +571,7 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
   // its copy is dropped with it: they either saved it or agreed to discard it. At launch there is
   // no such document, and unsaved work waiting to be recovered is left alone.
   const freshDoc = !isSwitch && !opts.recovered;
-  const previous = state.session;
-  if (freshDoc && previous?.editor && previous.id) void store.remove(previous.id).catch(() => undefined);
+  if (freshDoc && !kept && previous?.editor && previous.id) void store.remove(previous.id).catch(() => undefined);
   state.session = {
     id: opts.sessionId ?? carry?.id ?? (freshDoc ? crypto.randomUUID() : (previous?.id ?? crypto.randomUUID())),
     uri: opts.uri ?? null,
@@ -379,6 +595,8 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
     nativeWritable: opts.links?.nativeWritable ?? carry?.nativeWritable ?? false,
     archive: opts.links?.archive ?? carry?.archive,
     lossAccepted: carry?.lossAccepted,
+    srcBinary: isSwitch ? (previous?.srcBinary ?? null) : binary ? bytes : null,
+    touched: isSwitch ? !!previous?.touched : false,
   };
   // The opened file's line ending, for the status-bar indicator (text documents only).
   if (!binary) {
@@ -404,6 +622,7 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
       created: !!opts.created,
       onChange: () => {
         if (!state.session) return;
+        state.session.touched = true;
         // A spreadsheet read from an export keeps its source text as is, so its edits count by themselves.
         state.session.dirty = state.session.binary || state.session.editor!.saveConverts?.()
           ? true
@@ -444,6 +663,7 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
     if (!binary) state.session.lastSavedText = carry.lastSavedText;
     state.session.dirty = dirtyAfterSwitch(carry, binary, binary ? "" : instance.getText());
   }
+  if (opts.savedText !== undefined && !binary) state.session.lastSavedText = opts.savedText;
   if (opts.startDirty) state.session.dirty = true;
   endLoading();
   const starting =
@@ -539,6 +759,13 @@ const mediaFormatForFile = (name: string, mime?: string): string | null => media
 // without loading the whole file); everything else reads its bytes as before.
 // False when a later open superseded this one (see mountDoc).
 async function openLocalFile(file: File, scheme: string, handle: FsHandle | null, links?: SessionLinks): Promise<boolean> {
+  // The same Android document with unsaved edits: show that copy rather than a second one.
+  if (links?.nativeUri && state.session?.dirty && state.session.nativeUri === links.nativeUri) return true;
+  const kept = docList.dirtyCopy(links?.nativeUri);
+  if (kept) {
+    await switchToDoc(kept.id);
+    return true;
+  }
   const streamFormat = streamFormatFor(engine.formats, file.name, file.type);
   if (streamFormat) {
     return mountDoc({
@@ -764,7 +991,9 @@ async function openNativeSelection(docs: NativeDoc[]): Promise<void> {
 
 /** Pick a folder and play what is in it. */
 async function openFolderAsPlaylist(): Promise<void> {
-  if (!confirmDiscard()) return;
+  await keepingCurrent(pickFolderAndPlay);
+}
+async function pickFolderAndPlay(): Promise<void> {
   if (isNative()) {
     const docs = await pickFolderNative();
     if (!docs.some((d) => mediaFormatForFile(d.name, d.mime) !== null)) {
@@ -811,8 +1040,11 @@ async function savePlaylist(): Promise<void> {
   }
 }
 
+/** Open: the document on screen is kept in Previous documents, not discarded. */
 async function openFile(): Promise<void> {
-  if (!confirmDiscard()) return;
+  await keepingCurrent(pickAndOpen);
+}
+async function pickAndOpen(): Promise<void> {
   if (isNative()) {
     // Android's document picker rather than the WebView's: its grant can be kept, so Save
     // writes back to the same document and it can be reopened from the recent list.
@@ -843,7 +1075,7 @@ fileInput.addEventListener("change", async () => {
   const files = [...(fileInput.files ?? [])];
   fileInput.value = "";
   if (!files.length) return;
-  await openSelection(files.map((file) => ({ file, handle: null })), "upload");
+  await keepingCurrent(() => openSelection(files.map((file) => ({ file, handle: null })), "upload"));
 });
 
 // Drag-and-drop: dropping a file anywhere on the window opens it (the Open button remains the
@@ -878,15 +1110,16 @@ window.addEventListener("drop", async (e) => {
   const handlesRead = dropHandles<FsHandle & { kind: string }>(e.dataTransfer);
   const files = await readDropped(e.dataTransfer);
   if (!files.length) return;
-  if (!confirmDiscard()) return;
   // Plain files with handles open like the picker's: saved in place and listed as recent.
   const handles = await handlesRead;
-  if (handles.length === files.length && handles.every((h) => h?.kind === "file")) {
-    const opened = await openSelection(files.map((file, i) => ({ file, handle: handles[i] })), "fs");
-    if (opened?.handle) void rememberRecent({ kind: "handle", name: opened.file.name, handle: opened.handle });
-    return;
-  }
-  await openSelection(files.map((file) => ({ file, handle: null })), "upload");
+  await keepingCurrent(async () => {
+    if (handles.length === files.length && handles.every((h) => h?.kind === "file")) {
+      const opened = await openSelection(files.map((file, i) => ({ file, handle: handles[i] })), "fs");
+      if (opened?.handle) void rememberRecent({ kind: "handle", name: opened.file.name, handle: opened.handle });
+      return;
+    }
+    await openSelection(files.map((file) => ({ file, handle: null })), "upload");
+  });
 });
 
 // Installed-PWA "Open with" (desktop Chromium): the OS hands files declared in the
@@ -916,14 +1149,12 @@ const i18nReady = initI18n();
   const handles = params.files ?? [];
   const handle = handles[0];
   if (!handle) return; // a plain launch of the installed app: no file to open
-  // Already running: the same discard guard a dropped file gets. At boot there is
-  // nothing to discard, and asking before the app has drawn would be its own bug.
-  if (startupDone && !confirmDiscard()) return;
+  // Already running (launch_handler focus-existing): the document on screen is kept, not discarded.
   launchOpen = (async () => {
     try {
       await i18nReady; // before the read, so a failure is reported in the user's language
       const picked = await Promise.all(handles.map(async (h) => ({ file: await h.getFile(), handle: h })));
-      const opened = await openSelection(picked, "fs");
+      const opened = await keepingCurrent(() => openSelection(picked, "fs"));
       if (opened?.handle) void rememberRecent({ kind: "handle", name: opened.file.name, handle: opened.handle });
       return true;
     } catch (e) {
@@ -1295,6 +1526,10 @@ function androidBack(): boolean {
     viewSwitcher.closePopover();
     return true;
   }
+  if (docSwitcher.isOpen()) {
+    docSwitcher.close(true);
+    return true;
+  }
   if (palette.isOpen()) {
     closePalette();
     return true;
@@ -1334,7 +1569,7 @@ async function createFromDialog(c: NewChoice): Promise<void> {
   if (c.score) {
     navStack.length = 0;
     updateBackBtn();
-    void mountDoc({ binary: true, bytes: c.score, filename: null, encoding: { label: "utf-8", bom: false }, formatId: "mscz", editorId: "score", docOptions: {}, created: true });
+    await mountDoc({ binary: true, bytes: c.score, filename: null, encoding: { label: "utf-8", bom: false }, formatId: "mscz", editorId: "score", docOptions: {}, created: true });
     return;
   }
   await createNew(c.formatId, c);
@@ -1357,7 +1592,7 @@ async function createNew(
       engine.notificationSink.error(t("notify.formatLoadFailed", { format: formatId }));
       return;
     }
-    void mountDoc({
+    await mountDoc({
       binary: true,
       bytes,
       filename: null,
@@ -1377,7 +1612,7 @@ async function createNew(
     descriptor?.manifest.blankInDefaultEditor && descriptor.manifest.defaultEditor
       ? descriptor.manifest.defaultEditor
       : engine.fallbackEditorId;
-  void mountDoc({
+  await mountDoc({
     text: "",
     filename: null,
     encoding: { label: "utf-8", bom: false },
@@ -1447,7 +1682,7 @@ function showWelcome(recent?: RecentView[]): void {
       forgetRecent: (id) => void forgetRecentFile(id),
       open: () => void openFile(),
       newDialog: () => openNewDialog(),
-      create: (id) => void createNew(id, { paper: s.pageSize as Paper, orient: "portrait", paginated: s.paginated, direction: "ltr" }),
+      create: (id) => void keepingCurrent(() => createNew(id, { paper: s.pageSize as Paper, orient: "portrait", paginated: s.paginated, direction: "ltr" })),
       palette: () => openPalette(),
       dismiss: () => { hideWelcome(); state.session?.editor?.focus(); },
     },
@@ -1501,8 +1736,11 @@ async function openPicked(picked: PickedDocument, opts: { source?: string; remem
 }
 
 async function openRecent(id: string): Promise<void> {
+  await keepingCurrent(() => reopenRecent(id));
+}
+async function reopenRecent(id: string): Promise<void> {
   const entry = await getRecent(id);
-  if (!entry || !confirmDiscard()) return;
+  if (!entry) return;
   const gone = async (): Promise<void> => {
     await forgetRecentFile(id);
     engine.notificationSink.warn(t("welcome.recentGone", { name: entry.name }));
@@ -1775,7 +2013,8 @@ filenameEl.addEventListener("keydown", (e) => {
     renameDoc();
   }
 });
-const newDialog = initNewDialog({ formats: NEW_FORMATS, confirmDiscard, create: createFromDialog });
+// New keeps the current document in Previous documents (keepingCurrent asks only when it cannot).
+const newDialog = initNewDialog({ formats: NEW_FORMATS, confirmDiscard: () => true, create: (c) => keepingCurrent(() => createFromDialog(c)).then(() => undefined) });
 
 // --- install dialog (…/#install) --------------------------------------------
 initInstall({ trapModalTab, ready: i18nReady });
@@ -1816,6 +2055,7 @@ function paletteEntries(): PaletteEntry[] {
     { label: t("app.openFolder"), hint: shortcutLabel("Ctrl+Alt+F"), run: () => void openFolderAsPlaylist() },
   ];
   if (activeQueue()) out.push({ label: t("app.savePlaylist"), run: () => void savePlaylist() });
+  for (const d of docList.list()) out.push({ label: `${t("app.previousDocs")} : ${d.filename ?? t("app.untitled")}`, run: () => void switchToDoc(d.id) });
   out.push(...exportTargets().map(exportEntry));
   for (const cmd of engine.commands.list()) out.push({ label: cmd.title, hint: cmd.keybinding ? shortcutLabel(cmd.keybinding) : undefined, run: () => void cmd.run() });
   for (const c of state.viewChoices) {
@@ -1855,7 +2095,7 @@ dirtyEl.addEventListener("focus", showDirtyTip);
 dirtyEl.addEventListener("blur", hideDirtyTip);
 
 window.addEventListener("beforeunload", (e) => {
-  if (state.session?.dirty && !openingExternal()) {
+  if ((state.session?.dirty || docList.hasDirty()) && !openingExternal()) {
     e.preventDefault();
     e.returnValue = "";
   }
@@ -1936,26 +2176,26 @@ async function maybeOpenPendingFile(): Promise<boolean> {
   if (!opened) {
     const shared = takeSharedSelection();
     if (!shared) return false;
-    if (startupDone && !confirmDiscard()) return true; // declined: the shared files are dropped
     try {
-      await openNativeSelection(shared);
+      await keepingCurrent(() => openNativeSelection(shared));
     } catch (e) {
       console.error("shared files open failed", e);
       engine.notificationSink.error(t("notify.readFailed", { what: t("notify.documentWord") }));
     }
     return true;
   }
-  // Already running: the launch queue's discard guard. Declined, the file is dropped and the
-  // current document (and its recovery copy) stays.
-  if (startupDone && !confirmDiscard()) return true;
+  // Already running: the document on screen is kept in Previous documents, not discarded.
   // Opened from the file explorer with write access: the same link a picked document gets,
   // so Save writes back to the file rather than offering a copy to share.
-  if (opened.uri && opened.writable) {
-    const key = opened.key || opened.uri;
-    await openPicked({ ...opened, uri: opened.uri, key, writable: true }, { source: "intent", remember: opened.persisted });
-  } else {
-    await openLocalFile(opened.file, "intent", null);
-  }
+  await keepingCurrent(async () => {
+    if (opened.uri && opened.writable) {
+      const key = opened.key || opened.uri;
+      await openPicked({ ...opened, uri: opened.uri, key, writable: true }, { source: "intent", remember: opened.persisted });
+    } else {
+      // Read-only: the link cannot save, but it tells a second open of the same file.
+      await openLocalFile(opened.file, "intent", null, opened.uri ? { nativeUri: opened.uri, nativeWritable: false } : undefined);
+    }
+  });
   return true;
 }
 
@@ -1982,6 +2222,10 @@ async function start(): Promise<void> {
   document.addEventListener("visibilitychange", () => {
     if (startupDone && document.visibilityState === "visible") void maybeOpenPendingFile();
   });
+  // Android also says so directly, for a file opened while the app stays visible (split screen).
+  window.addEventListener("omnitextNewIntent", () => {
+    if (startupDone) void maybeOpenPendingFile();
+  });
 
   // A file shared to the app, or one it was launched with via "Open with", wins over
   // crash recovery, whichever of them finishes first.
@@ -2000,6 +2244,8 @@ async function start(): Promise<void> {
     mountBlank: async () => void (await mountDoc({ text: "", filename: null, encoding: { label: "utf-8", bom: false } })),
   });
   startupDone = true;
+  docSwitcher.refresh(); // its title, now translated
+  void relistKeptDocs();
 }
 
 /** Put the crash-recovery snapshot back on screen; false if there was nothing to restore. */
