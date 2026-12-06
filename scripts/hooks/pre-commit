@@ -1,6 +1,6 @@
 #!/bin/sh
-# Keeps the web manifest's file handlers in step with src/formats. Install: npm run hooks:install
-if git diff --cached --name-only | grep -qE '^(src/formats/|public/manifest\.webmanifest|scripts/(sync-manifest|format-registry)\.mjs)'; then
+# Keeps the web and Android manifests in step with src/formats. Install: npm run hooks:install
+if git diff --cached --name-only | grep -qE '^(src/formats/|public/manifest\.webmanifest|android/app/src/main/AndroidManifest\.xml|scripts/(sync-manifest|format-registry)\.mjs)'; then
   node scripts/sync-manifest.mjs --check || exit 1
 fi
 exit 0

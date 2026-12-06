@@ -1,11 +1,13 @@
-// Rebuilds the web manifest's file_handlers accept list from the format registry, so the
-// installed PWA opens every extension the app does. `--check` only reports a difference
-// (pre-commit hook, CI). Usage: node scripts/sync-manifest.mjs [--check]
+// Rebuilds, from the format registry, the web manifest's file_handlers (by extension) and the
+// generated part of the Android "Open with" and "Share" filters (by MIME type), so both apps
+// open every format the app does. `--check` only reports a difference (pre-commit hook, CI).
+// Usage: node scripts/sync-manifest.mjs [--check]
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { loadManifests } from "./format-registry.mjs";
 
 const path = fileURLToPath(new URL("../public/manifest.webmanifest", import.meta.url));
+const androidPath = fileURLToPath(new URL("../android/app/src/main/AndroidManifest.xml", import.meta.url));
 const check = process.argv.includes("--check");
 
 // Chrome drops extensions longer than 16 code points (manifest-incubations).
@@ -40,13 +42,34 @@ handler.accept = Object.fromEntries(
 const next = JSON.stringify(manifest, null, 2) + "\n";
 const current = readFileSync(path, "utf8");
 
+// Android matches MIME types case-sensitively and lowercases what apps report.
+const types = [...new Set([...byId.values()].flatMap((m) => m.mimeTypes ?? []).filter(mimeOk).map((t) => t.toLowerCase()))].sort();
+const BEGIN = "<!-- Generated from src/formats by npm run sync:manifest: edit the types above, not these. -->";
+const END = "<!-- End of the generated types. -->";
+const androidCurrent = readFileSync(androidPath, "utf8");
+const androidNext = androidCurrent.replace(/<intent-filter[\s\S]*?<\/intent-filter>/g, (filter) => {
+  const a = filter.indexOf(BEGIN);
+  if (a < 0) return filter;
+  const b = filter.indexOf(END, a);
+  if (b < 0) throw new Error("AndroidManifest.xml: generated block has no end marker");
+  const head = filter.slice(0, a);
+  const indent = /\n([ \t]*)$/.exec(head)?.[1] ?? "";
+  // Written by hand above the block, or already matched by a wildcard there.
+  const listed = new Set([...head.matchAll(/android:mimeType="([^"]+)"/g)].map((m) => m[1]));
+  const lines = types.filter((t) => !listed.has(t) && !listed.has(`${t.split("/")[0]}/*`)).map((t) => `${indent}<data android:mimeType="${t}" />`);
+  return `${head}${BEGIN}\n${lines.join("\n")}${lines.length ? "\n" : ""}${indent}${filter.slice(b)}`;
+});
+if (!androidNext.includes(BEGIN)) throw new Error("AndroidManifest.xml has no generated block");
+
+const files = [[path, current, next], [androidPath, androidCurrent, androidNext]];
+const stale = files.filter(([, cur, nxt]) => cur !== nxt);
 if (check) {
-  if (next !== current) {
-    console.error("public/manifest.webmanifest is out of sync with src/formats. Run: npm run sync:manifest");
+  if (stale.length) {
+    console.error(`${stale.map(([p]) => p.slice(p.indexOf("/", p.indexOf("omnitext")) + 1)).join(", ")} out of sync with src/formats. Run: npm run sync:manifest`);
     process.exit(1);
   }
-} else if (next !== current) {
-  writeFileSync(path, next);
+} else {
+  for (const [p, , nxt] of stale) writeFileSync(p, nxt);
   const count = [...accept.values()].reduce((n, s) => n + s.size, 0);
-  console.log(`manifest.webmanifest: ${count} extensions under ${accept.size} types`);
+  console.log(`manifest.webmanifest: ${count} extensions under ${accept.size} types; AndroidManifest.xml: ${types.length} types`);
 }

@@ -107,7 +107,7 @@ npm run preview    # serve the production build
 npm run bump-libs  # reinstall the in-house libraries at their latest commits, then test
 npm run cap:sync   # build, then sync the Android (Capacitor) project
 npm run android:open  # open the Android project in Android Studio
-npm run sync:manifest  # rebuild the PWA file handlers in public/manifest.webmanifest from src/formats
+npm run sync:manifest  # rebuild the PWA file handlers and the Android intent filter types from src/formats
 npm run hooks:install  # pre-commit hook: refuses a commit that leaves the manifest out of sync (CI checks too)
 ```
 
@@ -165,9 +165,9 @@ stylesheets `index.html` references.
    heavy library statically: that keeps it out of the boot chunk.
 2. **Registration.** Import the descriptor in `src/app/modules.ts` and register it in
    `createEngine()`; add a format to `NEW_FORMATS` only if the New dialog should offer it.
-3. **Desktop file handlers.** Run `npm run sync:manifest` so the installed PWA opens the new
-   extensions; the pre-commit hook and CI fail while the manifest is out of sync. The Android
-   intent filters in `android/app/src/main/AndroidManifest.xml` are still by hand.
+3. **Open with.** Run `npm run sync:manifest` so the installed PWA (by extension) and the
+   Android app (by MIME type, the generated block in `AndroidManifest.xml`) offer the new format;
+   the pre-commit hook and CI fail while either is out of sync.
 4. **Sniffing (optional).** If the format has a magic number or a zip `mimetype`, teach
    `src/core/sniff.ts` (or give the descriptor `sniffBytes`) so a file with a useless name
    still opens in it.
