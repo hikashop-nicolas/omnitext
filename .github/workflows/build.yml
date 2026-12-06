@@ -39,6 +39,7 @@ jobs:
           exit 1
       - uses: ./.github/actions/pdf-engine # the PDF and deck editors need the engines built first
       - run: npm run typecheck:craftbridge # src against the real engine API, not the stubs
+      - run: npm run check:manifest # the PWA opens every format the app does
       - run: npm run test # gate the deploy and the APK on the suite
       - run: npm run build # typechecks too (npm run typecheck), then vite build
 

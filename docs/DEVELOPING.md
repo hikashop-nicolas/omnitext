@@ -107,6 +107,8 @@ npm run preview    # serve the production build
 npm run bump-libs  # reinstall the in-house libraries at their latest commits, then test
 npm run cap:sync   # build, then sync the Android (Capacitor) project
 npm run android:open  # open the Android project in Android Studio
+npm run sync:manifest  # rebuild the PWA file handlers in public/manifest.webmanifest from src/formats
+npm run hooks:install  # pre-commit hook: refuses a commit that leaves the manifest out of sync (CI checks too)
 ```
 
 The PDF editor runs on a Rust engine compiled to wasm. Build it once with `scripts/build-craftbridge.sh`
@@ -163,13 +165,16 @@ stylesheets `index.html` references.
    heavy library statically: that keeps it out of the boot chunk.
 2. **Registration.** Import the descriptor in `src/app/modules.ts` and register it in
    `createEngine()`; add a format to `NEW_FORMATS` only if the New dialog should offer it.
-3. **Sniffing (optional).** If the format has a magic number or a zip `mimetype`, teach
+3. **Desktop file handlers.** Run `npm run sync:manifest` so the installed PWA opens the new
+   extensions; the pre-commit hook and CI fail while the manifest is out of sync. The Android
+   intent filters in `android/app/src/main/AndroidManifest.xml` are still by hand.
+4. **Sniffing (optional).** If the format has a magic number or a zip `mimetype`, teach
    `src/core/sniff.ts` (or give the descriptor `sniffBytes`) so a file with a useless name
    still opens in it.
-4. **Labels.** Add the editor's label under `app.editors.<id>` and any UI strings in all 12
+5. **Labels.** Add the editor's label under `app.editors.<id>` and any UI strings in all 12
    locales in `src/i18n/`, appended at the end of their section, never reordered. The i18n tests
    check key, plural and placeholder parity, and that every literal `t("...")` key exists in en.
-5. **Tests.** A `<id>.test.ts` next to the impl for parse and serialize round trips (untouched
+6. **Tests.** A `<id>.test.ts` next to the impl for parse and serialize round trips (untouched
    bytes stay identical), plus the shared suites: `src/formats/detect-all.test.ts` for
    detection, and the editor lifecycle test, which mounts and disposes every registered editor
    and fails on leaked listeners or timers.

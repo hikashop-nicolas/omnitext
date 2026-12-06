@@ -26,7 +26,10 @@
     }
   ],
   "launch_handler": {
-    "client_mode": ["focus-existing", "auto"]
+    "client_mode": [
+      "focus-existing",
+      "auto"
+    ]
   },
   "share_target": {
     "action": "./share-target",
@@ -39,7 +42,13 @@
       "files": [
         {
           "name": "files",
-          "accept": ["image/*", "video/*", "audio/*", "text/*", "application/*"]
+          "accept": [
+            "image/*",
+            "video/*",
+            "audio/*",
+            "text/*",
+            "application/*"
+          ]
         }
       ]
     }
@@ -48,114 +57,614 @@
     {
       "action": "./",
       "accept": {
-        "text/plain": [
-          ".txt",
-          ".text",
-          ".log",
-          ".md",
-          ".markdown",
-          ".csv",
-          ".tsv",
-          ".json",
-          ".json5",
-          ".yaml",
-          ".yml",
-          ".xml",
-          ".toml",
-          ".ini",
-          ".tex",
-          ".srt",
-          ".vtt"
-        ],
-        "application/pdf": [
-          ".pdf"
-        ],
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [
-          ".docx"
-        ],
-        "application/msword": [
-          ".doc"
-        ],
-        "application/vnd.oasis.opendocument.text": [
-          ".odt"
-        ],
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [
-          ".xlsx"
-        ],
-        "application/vnd.ms-excel": [
-          ".xls"
-        ],
-        "application/vnd.ms-excel.sheet.macroEnabled.12": [
-          ".xlsm"
-        ],
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.template": [
-          ".xltx"
-        ],
-        "application/vnd.ms-excel.template.macroEnabled.12": [
-          ".xltm"
-        ],
-        "application/vnd.oasis.opendocument.spreadsheet": [
-          ".ods"
-        ],
-        "application/vnd.openxmlformats-officedocument.presentationml.presentation": [
-          ".pptx"
-        ],
-        "application/vnd.ms-powerpoint": [
-          ".ppt",
-          ".pps",
-          ".pot"
-        ],
-        "application/vnd.ms-powerbi.pbix": [
-          ".pbix",
-          ".pbit",
-          ".pbip"
-        ],
-        "application/vnd.oasis.opendocument.presentation": [
-          ".odp"
-        ],
-        "application/vnd.oasis.opendocument.presentation-template": [
-          ".otp"
-        ],
-        "application/vnd.oasis.opendocument.presentation-flat-xml": [
-          ".fodp"
+        "application/dicom": [
+          ".dcm",
+          ".dicom"
         ],
         "application/epub+zip": [
           ".epub"
         ],
+        "application/geo+json": [
+          ".geojson"
+        ],
+        "application/gpx+xml": [
+          ".gpx"
+        ],
+        "application/gzip": [
+          ".gz"
+        ],
+        "application/illustrator": [
+          ".ai"
+        ],
+        "application/java-archive": [
+          ".jar"
+        ],
+        "application/json": [
+          ".json",
+          ".json3",
+          ".srv3",
+          ".topojson"
+        ],
+        "application/json5": [
+          ".json5"
+        ],
+        "application/msword": [
+          ".doc"
+        ],
+        "application/octet-stream": [
+          ".ctrace",
+          ".fxt",
+          ".perfetto",
+          ".perfetto-trace",
+          ".pftrace",
+          ".pprof",
+          ".xls"
+        ],
+        "application/pdf": [
+          ".pdf"
+        ],
         "application/rtf": [
           ".rtf"
         ],
-        "application/zip": [
-          ".zip",
-          ".jar",
+        "application/smil+xml": [
+          ".sami",
+          ".smi"
+        ],
+        "application/sql": [
+          ".sql"
+        ],
+        "application/toml": [
+          ".toml"
+        ],
+        "application/ttml+xml": [
+          ".dfxp",
+          ".ttml"
+        ],
+        "application/ttxt+xml": [
+          ".ttxt"
+        ],
+        "application/vnd.apache.arrow.file": [
+          ".arrow",
+          ".feather",
+          ".ipc"
+        ],
+        "application/vnd.apache.parquet": [
+          ".parquet",
+          ".pq"
+        ],
+        "application/vnd.apple.pkpass": [
+          ".pkpass",
+          ".pkpasses"
+        ],
+        "application/vnd.comicbook+zip": [
           ".cbz"
+        ],
+        "application/vnd.google-earth.kml+xml": [
+          ".kml"
+        ],
+        "application/vnd.google-earth.kmz": [
+          ".kmz"
+        ],
+        "application/vnd.ms-excel": [
+          ".xls"
+        ],
+        "application/vnd.ms-outlook": [
+          ".msg"
+        ],
+        "application/vnd.ms-powerbi.pbix": [
+          ".pbip",
+          ".pbit",
+          ".pbix"
+        ],
+        "application/vnd.ms-powerpoint": [
+          ".pot",
+          ".pps",
+          ".ppt"
+        ],
+        "application/vnd.musescore": [
+          ".mscz"
+        ],
+        "application/vnd.musescore+xml": [
+          ".mscx"
+        ],
+        "application/vnd.oasis.opendocument.presentation": [
+          ".fodp",
+          ".odp",
+          ".otp"
+        ],
+        "application/vnd.oasis.opendocument.spreadsheet": [
+          ".ods"
+        ],
+        "application/vnd.oasis.opendocument.text": [
+          ".odt"
+        ],
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation": [
+          ".pptx"
+        ],
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [
+          ".xlsm",
+          ".xlsx",
+          ".xltm",
+          ".xltx"
+        ],
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [
+          ".docx"
+        ],
+        "application/vnd.rar": [
+          ".cbr",
+          ".rar"
+        ],
+        "application/vnd.recordare.musicxml": [
+          ".mxl"
+        ],
+        "application/vnd.recordare.musicxml+xml": [
+          ".musicxml"
+        ],
+        "application/vnd.shp": [
+          ".shp"
+        ],
+        "application/vnd.sqlite3": [
+          ".db",
+          ".db3",
+          ".sqlite",
+          ".sqlite3"
+        ],
+        "application/x-7z-compressed": [
+          ".7z"
+        ],
+        "application/x-bittorrent": [
+          ".torrent"
+        ],
+        "application/x-bzip2": [
+          ".bz2",
+          ".tbz",
+          ".tbz2"
+        ],
+        "application/x-guitar-pro": [
+          ".gp",
+          ".gp3",
+          ".gp4",
+          ".gp5",
+          ".gpx"
+        ],
+        "application/x-httpd-php": [
+          ".php",
+          ".php5",
+          ".php7",
+          ".php8",
+          ".phps",
+          ".phtml"
+        ],
+        "application/x-ipynb+json": [
+          ".ipynb"
+        ],
+        "application/x-keepass2": [
+          ".kdbx"
+        ],
+        "application/x-lrc": [
+          ".lrc"
+        ],
+        "application/x-mobipocket-ebook": [
+          ".azw",
+          ".azw3",
+          ".fb2",
+          ".fbz",
+          ".mobi"
+        ],
+        "application/x-sh": [
+          ".bash",
+          ".sh",
+          ".zsh"
+        ],
+        "application/x-subrip": [
+          ".srt"
         ],
         "application/x-tar": [
           ".tar",
           ".tgz"
         ],
-        "application/gzip": [
-          ".gz"
+        "application/x-xz": [
+          ".txz",
+          ".xz"
         ],
-        "image/svg+xml": [
-          ".svg"
+        "application/xml": [
+          ".xml",
+          ".xsd",
+          ".xsl"
         ],
-        "image/png": [
-          ".png"
+        "application/yaml": [
+          ".yaml",
+          ".yml"
         ],
-        "image/jpeg": [
-          ".jpg",
-          ".jpeg"
+        "application/zip": [
+          ".zip"
+        ],
+        "audio/aac": [
+          ".aac"
+        ],
+        "audio/flac": [
+          ".flac"
+        ],
+        "audio/midi": [
+          ".mid",
+          ".midi"
+        ],
+        "audio/mp4": [
+          ".m4a",
+          ".m4b"
+        ],
+        "audio/mpeg": [
+          ".mp3"
+        ],
+        "audio/ogg": [
+          ".oga",
+          ".ogg",
+          ".opus"
+        ],
+        "audio/wav": [
+          ".wav"
+        ],
+        "audio/webm": [
+          ".weba"
+        ],
+        "audio/x-matroska": [
+          ".mka"
+        ],
+        "audio/x-mpegurl": [
+          ".cue",
+          ".m3u",
+          ".m3u8",
+          ".pls",
+          ".xspf"
+        ],
+        "audio/x-ms-wma": [
+          ".wma"
+        ],
+        "font/ttf": [
+          ".otf",
+          ".ttf",
+          ".woff"
+        ],
+        "image/avif": [
+          ".avif"
+        ],
+        "image/bmp": [
+          ".bmp"
         ],
         "image/gif": [
           ".gif"
         ],
+        "image/heic": [
+          ".heic",
+          ".heif",
+          ".hif"
+        ],
+        "image/jpeg": [
+          ".jfif",
+          ".jpeg",
+          ".jpg",
+          ".pjpeg"
+        ],
+        "image/jxl": [
+          ".jxl"
+        ],
+        "image/png": [
+          ".apng",
+          ".png"
+        ],
+        "image/svg+xml": [
+          ".svg"
+        ],
+        "image/tiff": [
+          ".tif",
+          ".tiff"
+        ],
+        "image/vnd.adobe.photoshop": [
+          ".psb",
+          ".psd"
+        ],
+        "image/vnd.dwg": [
+          ".dwg"
+        ],
+        "image/vnd.dxf": [
+          ".dxf"
+        ],
         "image/webp": [
           ".webp"
         ],
+        "image/x-dcraw": [
+          ".3fr",
+          ".arw",
+          ".cr2",
+          ".cr3",
+          ".dng",
+          ".erf",
+          ".mrw",
+          ".nef",
+          ".nrw",
+          ".orf",
+          ".pef",
+          ".raf",
+          ".rw2",
+          ".rwl",
+          ".sr2",
+          ".srf",
+          ".srw"
+        ],
+        "image/x-icon": [
+          ".ico"
+        ],
+        "message/rfc822": [
+          ".eml"
+        ],
+        "model/gltf-binary": [
+          ".glb",
+          ".gltf",
+          ".obj",
+          ".ply",
+          ".stl"
+        ],
+        "text/calendar": [
+          ".ical",
+          ".ics",
+          ".ifb"
+        ],
+        "text/css": [
+          ".css"
+        ],
+        "text/csv": [
+          ".csv"
+        ],
+        "text/html": [
+          ".htm",
+          ".html"
+        ],
+        "text/javascript": [
+          ".cjs",
+          ".js",
+          ".jsx",
+          ".mjs"
+        ],
+        "text/markdown": [
+          ".markdown",
+          ".md"
+        ],
+        "text/plain": [
+          ".1st",
+          ".adoc",
+          ".asc",
+          ".asciidoc",
+          ".asm",
+          ".astro",
+          ".atrace",
+          ".bcbp",
+          ".cbl",
+          ".cfg",
+          ".cl",
+          ".clj",
+          ".cljc",
+          ".cljs",
+          ".cmake",
+          ".cob",
+          ".coffee",
+          ".collapsed",
+          ".conf",
+          ".cpuprofile",
+          ".dart",
+          ".desktop",
+          ".editorconfig",
+          ".edn",
+          ".el",
+          ".env",
+          ".erl",
+          ".err",
+          ".f",
+          ".f03",
+          ".f90",
+          ".f95",
+          ".folded",
+          ".for",
+          ".frag",
+          ".fs",
+          ".fsi",
+          ".fsx",
+          ".glsl",
+          ".gql",
+          ".gradle",
+          ".graphql",
+          ".groovy",
+          ".hcl",
+          ".hrl",
+          ".hs",
+          ".ini",
+          ".jl",
+          ".jsonc",
+          ".jsonl",
+          ".kt",
+          ".kts",
+          ".lhs",
+          ".lisp",
+          ".log",
+          ".logcat",
+          ".m",
+          ".me",
+          ".ml",
+          ".mli",
+          ".mm",
+          ".ndjson",
+          ".nfo",
+          ".nginx",
+          ".ninja_log",
+          ".nut",
+          ".org",
+          ".out",
+          ".pas",
+          ".perf",
+          ".perfscript",
+          ".po",
+          ".pot",
+          ".pp",
+          ".proto",
+          ".ps1",
+          ".psd1",
+          ".psm1",
+          ".r",
+          ".readme",
+          ".reg",
+          ".rmd",
+          ".s",
+          ".sc",
+          ".scala",
+          ".scm",
+          ".shader",
+          ".sml",
+          ".ss",
+          ".strace",
+          ".svelte",
+          ".swift",
+          ".systrace",
+          ".tcl",
+          ".text",
+          ".textile",
+          ".tf",
+          ".tfvars",
+          ".txt",
+          ".vert",
+          ".vue",
+          ".wkt"
+        ],
+        "text/tab-separated-values": [
+          ".tab",
+          ".tsv"
+        ],
+        "text/typescript": [
+          ".cts",
+          ".mts",
+          ".ts",
+          ".tsx"
+        ],
+        "text/vcard": [
+          ".vcard",
+          ".vcf"
+        ],
+        "text/vnd.abc": [
+          ".abc"
+        ],
+        "text/vtt": [
+          ".vtt"
+        ],
+        "text/x-ass": [
+          ".ass"
+        ],
+        "text/x-bibtex": [
+          ".bib"
+        ],
+        "text/x-c++src": [
+          ".cc",
+          ".cpp",
+          ".cxx",
+          ".hh",
+          ".hpp",
+          ".hxx",
+          ".ino"
+        ],
+        "text/x-csharp": [
+          ".cs"
+        ],
+        "text/x-csrc": [
+          ".c",
+          ".h"
+        ],
+        "text/x-diff": [
+          ".diff",
+          ".patch"
+        ],
+        "text/x-go": [
+          ".go"
+        ],
+        "text/x-java": [
+          ".java"
+        ],
+        "text/x-java-properties": [
+          ".properties"
+        ],
+        "text/x-less": [
+          ".less"
+        ],
+        "text/x-lua": [
+          ".lua"
+        ],
+        "text/x-microdvd": [
+          ".sub"
+        ],
+        "text/x-mpl2": [
+          ".mpl"
+        ],
+        "text/x-perl": [
+          ".pl",
+          ".pm"
+        ],
+        "text/x-python": [
+          ".py",
+          ".pyw"
+        ],
+        "text/x-rst": [
+          ".rest",
+          ".rst"
+        ],
+        "text/x-ruby": [
+          ".gemspec",
+          ".rake",
+          ".rb"
+        ],
+        "text/x-rustsrc": [
+          ".rs"
+        ],
+        "text/x-scss": [
+          ".scss"
+        ],
+        "text/x-spruce": [
+          ".stl"
+        ],
+        "text/x-ssa": [
+          ".ssa"
+        ],
+        "text/x-subviewer": [
+          ".sbv"
+        ],
+        "text/x-tex": [
+          ".cls",
+          ".dtx",
+          ".ins",
+          ".latex",
+          ".ltx",
+          ".sty",
+          ".tex"
+        ],
+        "video/3gpp": [
+          ".3g2",
+          ".3gp"
+        ],
+        "video/mp2t": [
+          ".m2ts",
+          ".mts"
+        ],
         "video/mp4": [
-          ".mp4",
-          ".m4v"
+          ".m4v",
+          ".mp4"
+        ],
+        "video/mpeg": [
+          ".m2v",
+          ".mpe",
+          ".mpeg",
+          ".mpg",
+          ".vob"
+        ],
+        "video/ogg": [
+          ".ogv"
+        ],
+        "video/quicktime": [
+          ".mov"
         ],
         "video/webm": [
           ".webm"
@@ -163,37 +672,12 @@
         "video/x-matroska": [
           ".mkv"
         ],
-        "video/quicktime": [
-          ".mov"
-        ],
-        "video/mp2t": [
-          ".mts",
-          ".m2ts"
-        ],
-        "video/mpeg": [
-          ".mpg",
-          ".mpeg",
-          ".vob"
+        "video/x-ms-wmv": [
+          ".asf",
+          ".wmv"
         ],
         "video/x-msvideo": [
           ".avi"
-        ],
-        "audio/mpeg": [
-          ".mp3"
-        ],
-        "audio/wav": [
-          ".wav"
-        ],
-        "audio/ogg": [
-          ".ogg",
-          ".oga",
-          ".opus"
-        ],
-        "audio/mp4": [
-          ".m4a"
-        ],
-        "audio/flac": [
-          ".flac"
         ]
       }
     }
