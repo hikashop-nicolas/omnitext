@@ -196,6 +196,7 @@ const en: Dict = {
     editorLoadFailed: "Could not load the {editor} editor (try reloading). Using Text.",
     cannotSave: "This document can't be saved.",
     saveFailed: "Could not save the file.",
+    saveWrongType: "Omnitext cannot convert this document to {ext}: it saves documents in the format they were opened in. Save it with the {own} extension instead.",
     documentWord: "document",
     updateReady: "A new version of Omnitext is ready. It loads the next time you open the app.",
     updateApplied: "Another window updated Omnitext. Reload this one to catch up.",

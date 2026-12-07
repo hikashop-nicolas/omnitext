@@ -76,7 +76,7 @@ export const PAGES = [
       "Track what changed against the version you opened",
       "Print or save as PDF",
     ],
-    note: "Files in the old binary .doc format open and save back as .doc, rebuilt from the text and its formatting. To keep anything richer, save them as .docx.",
+    note: "Files in the old binary .doc format open and save back as .doc, rebuilt from the text and its formatting; Omnitext warns before a save that would leave out macros or other content it cannot rebuild. Each file is saved in the format it was opened in: Omnitext does not convert between .doc, .docx and .odt.",
   },
   {
     id: "odt",
@@ -95,7 +95,7 @@ export const PAGES = [
       "Edit text with headings, bold, italic, lists, tables and links",
       "Insert images",
       "Print or save as PDF",
-      "Move between .odt and .docx by saving under the other name",
+      "Open flat .fodt files and save them back flat, or export an .odt as .fodt and back",
     ],
   },
   {

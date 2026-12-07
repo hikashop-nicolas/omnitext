@@ -196,6 +196,7 @@ const tr: Dict = {
     editorLoadFailed: "{editor} düzenleyicisi yüklenemedi (yeniden yüklemeyi deneyin). Metin kullanılıyor.",
     cannotSave: "Bu belge kaydedilemez.",
     saveFailed: "Dosya kaydedilemedi.",
+    saveWrongType: "Omnitext bu belgeyi {ext} biçimine dönüştüremez: belgeler açıldıkları biçimde kaydedilir. Bunun yerine {own} uzantısıyla kaydedin.",
     documentWord: "belge",
     updateReady: "Omnitext'in yeni bir sürümü hazır. Uygulamayı bir sonraki açışınızda yüklenir.",
     updateApplied: "Başka bir pencere Omnitext'i güncelledi. Güncel kalmak için bu pencereyi yeniden yükleyin.",

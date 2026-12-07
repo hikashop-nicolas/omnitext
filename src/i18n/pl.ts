@@ -196,6 +196,7 @@ const pl: Dict = {
     editorLoadFailed: "Nie można załadować edytora {editor} (spróbuj załadować ponownie). Używany jest edytor Tekst.",
     cannotSave: "Tego dokumentu nie można zapisać.",
     saveFailed: "Nie można zapisać pliku.",
+    saveWrongType: "Omnitext nie może przekonwertować tego dokumentu do {ext}: dokumenty są zapisywane w formacie, w którym zostały otwarte. Zapisz go z rozszerzeniem {own}.",
     documentWord: "dokument",
     updateReady: "Nowa wersja Omnitext jest gotowa. Zostanie załadowana przy następnym otwarciu aplikacji.",
     updateApplied: "Inne okno zaktualizowało Omnitext. Załaduj to okno ponownie, aby je zaktualizować.",

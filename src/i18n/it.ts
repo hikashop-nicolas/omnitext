@@ -194,6 +194,7 @@ const it: Dict = {
     editorLoadFailed: "Impossibile caricare l'editor {editor} (provare a ricaricare). Viene usato Testo.",
     cannotSave: "Questo documento non può essere salvato.",
     saveFailed: "Impossibile salvare il file.",
+    saveWrongType: "Omnitext non può convertire questo documento in {ext}: salva i documenti nel formato in cui sono stati aperti. Salvalo con l'estensione {own}.",
     documentWord: "documento",
     updateReady: "È pronta una nuova versione di Omnitext. Verrà caricata alla prossima apertura dell'app.",
     updateApplied: "Un'altra finestra ha aggiornato Omnitext. Ricaricare questa per allinearla.",

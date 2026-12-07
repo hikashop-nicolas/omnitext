@@ -194,6 +194,7 @@ const fr: Dict = {
     editorLoadFailed: "Impossible de charger l'éditeur {editor} (réessayez de recharger). Utilisation de Texte.",
     cannotSave: "Ce document ne peut pas être enregistré.",
     saveFailed: "Impossible d'enregistrer le fichier.",
+    saveWrongType: "Omnitext ne peut pas convertir ce document en {ext} : il enregistre les documents dans le format dans lequel ils ont été ouverts. Enregistrez-le plutôt avec l'extension {own}.",
     documentWord: "document",
     updateReady: "Une nouvelle version d'Omnitext est prête. Elle sera chargée à la prochaine ouverture de l'application.",
     updateApplied: "Une autre fenêtre a mis à jour Omnitext. Rechargez celle-ci pour vous aligner.",
