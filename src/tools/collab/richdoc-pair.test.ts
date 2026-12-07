@@ -103,6 +103,11 @@ class StubRich {
   setAuthor(name: string): void {
     this.author = name;
   }
+  /** Local edits refused: what a view-only session asks of the editor. */
+  readOnly = false;
+  setReadOnly(on: boolean): void {
+    this.readOnly = on;
+  }
   setUndoHandler(handler: UndoHandler | null): void {
     this.undoHandler = handler;
   }
@@ -468,6 +473,8 @@ describe("two peers on a rich document", () => {
 
   it("mirrors edits into a view-only peer and publishes none back", async () => {
     const { a, b } = await connected(true);
+    expect(b.editor.readOnly, "a watcher's own copy is not editable").toBe(true);
+    expect(a.editor.readOnly).toBe(false);
 
     a.editor.type("b1", "Ada can write.");
     await settle(200);
