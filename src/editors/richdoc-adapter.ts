@@ -1,17 +1,12 @@
-import { createEditorAsync, fodtToOdt, initLocale, inspectDocument, odtToFodt, type EditorOptions, type RichEditor } from "richdoc";
+import { createEditorAsync, fodtToOdt, inspectDocument, odtToFodt, setLocale, type EditorOptions, type RichEditor } from "richdoc";
 import { richdocFonts } from "./richdoc-fonts";
 import type { CollabBinding, EditorInstance, EditorModule, EditorMountContext, ExportTarget, HostAPI } from "../core/types";
 import { ReadingFullscreen } from "./reading-fullscreen";
 import { richdocBinding } from "./richdoc-binding";
-import { t } from "../i18n";
+import { getLocale, t } from "../i18n";
 import { richdocPrintable, takeOverPrinting } from "./richdoc-print";
 import { getSettings, saveSettings, userName } from "../settings";
 import { pictureFromFile, type PictureKind } from "../formats/picture-convert";
-
-// Load the browser language once (a dynamic import of the matching richdoc locale chunk; only
-// English is bundled). Started when this lazy editor chunk loads, awaited before the editor is
-// built so the UI is localised on first paint.
-const localeReady = initLocale();
 
 export interface RichdocKind {
   /** richdoc's async factory for this file type (inflates off the main thread where it can). */
@@ -46,7 +41,8 @@ class RichdocInstance implements EditorInstance {
     } catch {
       /* the editor reports what it cannot read */
     }
-    this.ready = localeReady
+    // Omnitext's active language, loaded per mount so a language change reaches richdoc.
+    this.ready = setLocale(getLocale())
       .then(() => {
         if (this.disposed) return null;
         return create(container, this.bytes, {

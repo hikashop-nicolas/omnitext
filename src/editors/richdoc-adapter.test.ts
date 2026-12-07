@@ -39,7 +39,7 @@ const factory = (via: string) => async (_c: unknown, _b: Uint8Array, opts: Opts)
 };
 
 vi.mock("richdoc", () => ({
-  initLocale: () => Promise.resolve(),
+  setLocale: () => Promise.resolve(),
   inspectDocument: () => info,
   createEditorAsync: factory("sniffed"),
   createDocxEditorAsync: factory("docx"),

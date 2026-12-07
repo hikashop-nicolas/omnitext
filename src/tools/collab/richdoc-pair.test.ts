@@ -156,7 +156,7 @@ const built: StubRich[] = [];
 let inflateMs = 30;
 
 vi.mock("richdoc", () => ({
-  initLocale: () => Promise.resolve(),
+  setLocale: () => Promise.resolve(),
   createDocxEditorAsync: async () => {
     await new Promise((r) => setTimeout(r, inflateMs));
     const editor = new StubRich();
