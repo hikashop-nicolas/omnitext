@@ -1,11 +1,11 @@
-import { initLocale, type EditorOptions, type RichEditor } from "richdoc";
+import { createEditorAsync, fodtToOdt, initLocale, inspectDocument, odtToFodt, type EditorOptions, type RichEditor } from "richdoc";
 import { richdocFonts } from "./richdoc-fonts";
-import type { CollabBinding, EditorInstance, EditorModule, EditorMountContext, HostAPI } from "../core/types";
+import type { CollabBinding, EditorInstance, EditorModule, EditorMountContext, ExportTarget, HostAPI } from "../core/types";
 import { ReadingFullscreen } from "./reading-fullscreen";
 import { richdocBinding } from "./richdoc-binding";
 import { t } from "../i18n";
 import { richdocPrintable, takeOverPrinting } from "./richdoc-print";
-import { getSettings, userName } from "../settings";
+import { getSettings, saveSettings, userName } from "../settings";
 import { pictureFromFile, type PictureKind } from "../formats/picture-convert";
 
 // Load the browser language once (a dynamic import of the matching richdoc locale chunk; only
@@ -16,7 +16,7 @@ const localeReady = initLocale();
 export interface RichdocKind {
   /** richdoc's async factory for this file type (inflates off the main thread where it can). */
   create: (container: HTMLElement, bytes: Uint8Array, options: EditorOptions) => Promise<RichEditor>;
-  /** Format name in the read-failure notice. */
+  /** Format name in the read-failure notice: "docx", "odt" or "doc". */
   what: string;
   /** Picture types an inserted image is converted to. */
   pictures: readonly PictureKind[];
@@ -37,17 +37,29 @@ class RichdocInstance implements EditorInstance {
   mount(container: HTMLElement, ctx: EditorMountContext): void {
     this.bytes = ctx.bytes ?? new Uint8Array();
     const s = getSettings();
+    // A document under the wrong name (a .docx called .doc) opens as what it is. Files that
+    // are none of the three keep their editor, which says why it cannot open them.
+    let create = this.kind.create;
+    try {
+      const info = this.bytes.length ? inspectDocument(this.bytes) : null;
+      if (info?.format && !info.problem && info.format !== this.kind.what) create = createEditorAsync;
+    } catch {
+      /* the editor reports what it cannot read */
+    }
     this.ready = localeReady
       .then(() => {
         if (this.disposed) return null;
-        return this.kind.create(container, this.bytes, {
+        return create(container, this.bytes, {
           onChange: ctx.onChange,
+          fileName: ctx.filename,
           convertPicture: (file: File) => pictureFromFile(file, this.kind.pictures),
           ...(this.fullscreen = new ReadingFullscreen(container)).options(),
           author: userName(),
           fonts: richdocFonts(),
           defaultPageSize: s.pageSize,
           paginated: ctx.docOptions?.paginated ?? s.paginated, // per-doc choice (New dialog) wins
+          spellcheck: s.spellcheck, // the user's last choice, kept across documents
+          onSpellcheckChange: (on: boolean) => saveSettings({ spellcheck: on }),
         });
       })
       .then((editor) => {
@@ -67,7 +79,34 @@ class RichdocInstance implements EditorInstance {
   }
 
   getText(): string {
-    return "";
+    return this.editor?.getText() ?? "";
+  }
+
+  /** What saving drops from the source (macros, signatures, data the writer cannot carry). */
+  saveWarnings(): string[] {
+    return this.editor?.saveLosses().map((l) => l.message) ?? [];
+  }
+
+  /** Android Back: close richdoc's own dialog or popover first. */
+  back(): boolean {
+    return this.editor?.closeTopmost() ?? false;
+  }
+
+  /** An OpenDocument text converts between its zipped and flat forms; nothing else converts. */
+  exports(): ExportTarget[] {
+    if (this.kind.what !== "odt" || !this.editor) return [];
+    let flat = false;
+    try {
+      flat = !!inspectDocument(this.bytes).flat;
+    } catch {
+      return [];
+    }
+    const editor = this.editor;
+    return [
+      flat
+        ? { label: "OpenDocument (.odt)", ext: ".odt", mime: "application/vnd.oasis.opendocument.text", build: async () => fodtToOdt(await editor.getBytes()) }
+        : { label: "Flat OpenDocument (.fodt)", ext: ".fodt", mime: "application/vnd.oasis.opendocument.text-flat-xml", build: async () => odtToFodt(await editor.getBytes()) },
+    ];
   }
 
   /** The pages themselves, so printing does not print the editor around them. */
@@ -88,7 +127,9 @@ class RichdocInstance implements EditorInstance {
     return (this.binding ??= richdocBinding({ handle: () => this.editor, ready: () => this.ready }));
   }
 
-  focus(): void {}
+  focus(): void {
+    this.editor?.focus();
+  }
 
   dispose(): void {
     this.disposed = true;

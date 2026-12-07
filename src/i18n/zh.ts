@@ -198,6 +198,7 @@ const zh: Dict = {
     editorLoadFailed: "无法加载 {editor} 编辑器（请尝试重新加载），改用文本。",
     cannotSave: "此文档无法保存。",
     saveFailed: "无法保存文件。",
+    saveWrongType: "Omnitext 无法将此文档转换为 {ext}：文档会以打开时的格式保存。请改用扩展名 {own} 保存。",
     documentWord: "文档",
     updateReady: "Omnitext 的新版本已就绪，下次打开应用时会加载。",
     updateApplied: "另一个窗口已更新 Omnitext。请重新加载此窗口以保持一致。",

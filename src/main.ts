@@ -1167,6 +1167,22 @@ const i18nReady = initI18n();
   })();
 });
 
+// Word-processing files by container. Saving under a name from another group would write one
+// format's bytes under another's extension (an .odt zip named .docx), which no program opens.
+const DOC_FAMILY: Record<string, string> = { ".docx": ".docx", ".docm": ".docx", ".dotx": ".docx", ".dotm": ".docx", ".odt": ".odt", ".ott": ".odt", ".fodt": ".fodt", ".doc": ".doc" };
+const DOC_FORMAT_EXT: Record<string, string> = { docx: ".docx", odt: ".odt", doc: ".doc" };
+const extOf = (name: string): string => /\.[^./\\]+$/.exec(name.toLowerCase())?.[0] ?? "";
+
+/** True (and says why) when `name` would give this document the extension of another format. */
+function refuseWrongType(s: Session, name: string): boolean {
+  const want = DOC_FAMILY[extOf(name)];
+  if (!want) return false;
+  const own = DOC_FAMILY[extOf(s.filename ?? "")] ?? (s.formatId ? DOC_FORMAT_EXT[s.formatId] : undefined);
+  if (!own || own === want) return false;
+  engine.notificationSink.error(t("notify.saveWrongType", { ext: extOf(name), own }));
+  return true;
+}
+
 /**
  * Save to a destination the user picks, then write in place on every later save. False when
  * they cancelled, so the document stays dirty instead of being called saved.
@@ -1189,6 +1205,10 @@ async function saveAsNative(s: Session, bytes: Uint8Array, name: string): Promis
     askingWhereToSave = false;
   }
   if (!picked) return false; // cancelled
+  if (refuseWrongType(s, picked.name)) {
+    void deleteDocumentNative(picked.uri); // created empty by the sheet
+    return false;
+  }
   try {
     await writeDocumentNative(picked.uri, bytes);
   } catch (e) {
@@ -1229,6 +1249,10 @@ async function saveFile(): Promise<void> {
     } catch (e) {
       if ((e as DOMException)?.name === "AbortError") return; // dismissed: not a save
       console.error("save-as picker failed, falling back to a download", e);
+    }
+    if (chosen && refuseWrongType(s, chosen.name)) {
+      void (chosen as unknown as { remove?: () => Promise<void> }).remove?.().catch(() => undefined); // the picker made it empty
+      return;
     }
   }
 
@@ -1275,6 +1299,7 @@ async function saveFile(): Promise<void> {
       } else {
         const input = window.prompt(t("app.saveAsPrompt"), suggestedName());
         if (input === null) return; // cancelled: don't save
+        if (refuseWrongType(s, input.trim())) return;
         s.filename = input.trim() || suggestedName();
       }
       updateUI();

@@ -196,6 +196,7 @@ const ko: Dict = {
     editorLoadFailed: "{editor} 편집기를 로드할 수 없습니다(다시 로드해 보세요). 텍스트 편집기를 사용합니다.",
     cannotSave: "이 문서는 저장할 수 없습니다.",
     saveFailed: "파일을 저장할 수 없습니다.",
+    saveWrongType: "Omnitext는 이 문서를 {ext}(으)로 변환할 수 없습니다. 문서는 연 형식 그대로 저장됩니다. 대신 {own} 확장자로 저장하세요.",
     documentWord: "문서",
     updateReady: "Omnitext의 새 버전이 준비되었습니다. 다음에 앱을 열 때 로드됩니다.",
     updateApplied: "다른 창에서 Omnitext를 업데이트했습니다. 이 창도 다시 로드하여 최신 상태로 맞추세요.",

@@ -36,6 +36,8 @@ export interface RichHandle {
   setPeerCarets(carets: readonly PeerCaretState[]): void;
   setAuthor(name: string): void;
   setUndoHandler(handler: { undo(): void; redo(): void; canUndo(): boolean; canRedo(): boolean } | null): void;
+  /** Refuse local edits (a view-only session); remote edits still apply. */
+  setReadOnly?(on: boolean): void;
 }
 
 /** Where a caret is, as richdoc describes it. */
@@ -167,6 +169,7 @@ export function richdocBinding(host: RichBindingHost): CollabBinding {
       shared = doc;
       blobs = ctx.blobs;
       viewOnly = ctx.readOnly;
+      if (viewOnly) handle.setReadOnly?.(true); // not just unpublished: not editable here at all
 
       // Subscribe before seeding, so nothing this peer does from here on is missed.
       // Suggestions and comments are signed. Without this both peers write under the name
@@ -263,6 +266,7 @@ export function richdocBinding(host: RichBindingHost): CollabBinding {
       handle?.setSelectionReporter(null);
       handle?.setPeerCarets([]); // nobody is here any more, so nobody is drawn
       handle?.setUndoHandler(null);
+      if (viewOnly) handle?.setReadOnly?.(false);
       shared = null;
       viewOnly = false;
     },

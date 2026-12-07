@@ -196,6 +196,7 @@ const ja: Dict = {
     editorLoadFailed: "{editor} エディターを読み込めませんでした（再読み込みしてください）。テキストを使用します。",
     cannotSave: "この文書は保存できません。",
     saveFailed: "ファイルを保存できませんでした。",
+    saveWrongType: "Omnitext はこの文書を {ext} に変換できません。文書は開いたときの形式で保存されます。拡張子 {own} で保存してください。",
     documentWord: "文書",
     updateReady: "Omnitext の新しいバージョンが準備できました。次回アプリを開いたときに読み込まれます。",
     updateApplied: "別のウィンドウで Omnitext が更新されました。このウィンドウも再読み込みしてください。",

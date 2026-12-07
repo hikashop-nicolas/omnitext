@@ -14,6 +14,8 @@ export interface Settings {
   pageSize: PageSize;
   /** Paginated (page cards) vs a single continuous page in the rich-document editor. */
   paginated: boolean;
+  /** Spell check in the rich-document editor, as last turned on or off from its Review menu. */
+  spellcheck: boolean;
   /** Spreadsheet formulas and numbers: the app language's way ("=SOMME(A1;0,5)" in French) or English. */
   sheetFormulas: "app" | "en";
   /** Color theme: follow the OS, or force light/dark. */
@@ -47,6 +49,7 @@ const DEFAULTS: Settings = {
   name: "",
   pageSize: "a4",
   paginated: true,
+  spellcheck: false,
   sheetFormulas: "app",
   theme: "system",
   darkDocuments: false,

@@ -194,6 +194,7 @@ const pt: Dict = {
     editorLoadFailed: "Não foi possível carregar o editor {editor} (tente recarregar). A usar Texto.",
     cannotSave: "Este documento não pode ser guardado.",
     saveFailed: "Não foi possível guardar o ficheiro.",
+    saveWrongType: "O Omnitext não consegue converter este documento para {ext}: guarda os documentos no formato em que foram abertos. Guarde-o com a extensão {own}.",
     documentWord: "documento",
     updateReady: "Está pronta uma nova versão do Omnitext. Será carregada da próxima vez que abrir a aplicação.",
     updateApplied: "Outra janela atualizou o Omnitext. Recarregue esta para ficar igual.",

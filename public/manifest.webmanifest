@@ -128,8 +128,7 @@
           ".pq"
         ],
         "application/vnd.apple.pkpass": [
-          ".pkpass",
-          ".pkpasses"
+          ".pkpass"
         ],
         "application/vnd.comicbook+zip": [
           ".cbz"
@@ -169,7 +168,9 @@
           ".ods"
         ],
         "application/vnd.oasis.opendocument.text": [
-          ".odt"
+          ".fodt",
+          ".odt",
+          ".ott"
         ],
         "application/vnd.openxmlformats-officedocument.presentationml.presentation": [
           ".pptx"
@@ -180,7 +181,10 @@
           ".xltx"
         ],
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [
-          ".docx"
+          ".docm",
+          ".docx",
+          ".dotm",
+          ".dotx"
         ],
         "application/vnd.rar": [
           ".cbr",
@@ -217,8 +221,7 @@
           ".gp5"
         ],
         "application/x-httpd-php": [
-          ".php",
-          ".phtml"
+          ".php"
         ],
         "application/x-ipynb+json": [
           ".ipynb"
@@ -341,7 +344,6 @@
           ".tiff"
         ],
         "image/vnd.adobe.photoshop": [
-          ".psb",
           ".psd"
         ],
         "image/vnd.dwg": [
@@ -554,11 +556,9 @@
           ".pm"
         ],
         "text/x-python": [
-          ".py",
-          ".pyw"
+          ".py"
         ],
         "text/x-rst": [
-          ".rest",
           ".rst"
         ],
         "text/x-ruby": [
