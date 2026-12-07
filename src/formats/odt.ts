@@ -4,8 +4,9 @@ export const odtFormat: FormatDescriptor = {
   manifest: {
     kind: "format",
     id: "odt",
-    extensions: [".odt"],
-    mimeTypes: ["application/vnd.oasis.opendocument.text"],
+    // .ott is a template package; .fodt is the flat (one XML file) form, saved back flat.
+    extensions: [".odt", ".ott", ".fodt"],
+    mimeTypes: ["application/vnd.oasis.opendocument.text", "application/vnd.oasis.opendocument.text-template", "application/vnd.oasis.opendocument.text-flat-xml"],
     binary: true,
     viewAdapters: ["odt"],
     defaultEditor: "odt",
