@@ -1,0 +1,10 @@
+New in this update:
+
+• Word files saved here open cleanly in Microsoft Word, Word for the web included
+• Documents: Insert menu, text boxes, shapes, equations, charts and form fields
+• Documents: review panel, find, footnotes, sections and tables of contents
+• Opens .docm, .dotx, .dotm, .ott and .fodt, and old Word 1, 2 and 6 files
+• Faster page layout with more accurate page breaks
+• Updated PDF engine for complex forms
+
+Still offline unless you choose to share or get fonts.
