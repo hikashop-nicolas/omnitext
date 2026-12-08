@@ -18,7 +18,7 @@ Binaries:
 Builds:
   - versionName: '2.12'
     versionCode: 21200
-    commit: 2dd44ee08c4daa8cedb65117f9ebe2cb0f47df70
+    commit: 55cbdf4d55a9c71cc1bf1da122ac4ecbac5c5ed8
     subdir: android/app
     sudo:
       - apt-get update
