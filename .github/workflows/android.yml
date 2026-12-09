@@ -63,6 +63,21 @@ jobs:
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
           sdkmanager "platforms;android-36" "build-tools;36.0.0" > /dev/null
 
+      # Maven Central answers 429 to GitHub's shared runners: cache Gradle's downloads and
+      # fetch Central through Google's mirror first. CI only, so F-Droid sees the plain repos.
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Prefer Google's Maven Central mirror
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/central-mirror.gradle <<'EOF'
+          def mirror = new URI('https://maven-central.storage-download.googleapis.com/maven2/')
+          beforeSettings { s -> s.pluginManagement.repositories { maven { url = mirror } } }
+          allprojects {
+            buildscript.repositories { maven { url = mirror } }
+            repositories { maven { url = mirror } }
+          }
+          EOF
+
       # Build a signed release APK when the keystore secrets are set; otherwise fall
       # back to a debug APK so the download link keeps working before signing is set up.
       - name: Build APK (sideload) and, when signed, the AAB (Play)
