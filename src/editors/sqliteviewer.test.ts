@@ -32,3 +32,18 @@ describe("the SQLite viewer", () => {
     expect(opened).toBe(0);
   });
 });
+
+// Saving a copy (of a database decrypted from a WhatsApp backup, say) is an explicit export of the bytes as opened.
+describe("the SQLite viewer's export", () => {
+  it("offers the database as opened, and nothing once disposed", async () => {
+    const { sqliteViewer } = await import("./sqliteviewer.impl");
+    const inst = sqliteViewer.create({} as never);
+    const bytes = new Uint8Array([1, 2, 3, 4]);
+    inst.mount(document.createElement("div"), { text: "", bytes } as never);
+    const [target] = inst.exports!();
+    expect(target!.ext).toBe(".db");
+    expect(await target!.build()).toBe(bytes);
+    inst.dispose();
+    expect(inst.exports!()).toEqual([]);
+  });
+});
