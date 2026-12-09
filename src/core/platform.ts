@@ -159,12 +159,7 @@ export async function printFileNative(bytes: Uint8Array, filename: string): Prom
   try {
     const { Filesystem, Directory } = await import("@capacitor/filesystem");
     const path = `print/${filename || "document.pdf"}`;
-    await Filesystem.writeFile({
-      path,
-      data: bytesToBase64(bytes),
-      directory: Directory.Cache,
-      recursive: true,
-    });
+    await writeCacheFile(path, bytes, true);
     const { uri } = await Filesystem.getUri({ path, directory: Directory.Cache });
     await Printer.printFile({ path: uri.replace(/^file:\/\//, ""), name: filename || "document" });
     return true;
@@ -288,9 +283,18 @@ export interface PickedDocument extends OpenedFile {
   writable: boolean;
 }
 
+/** Thrown when the phone has no app to create documents with; callers offer the share sheet. */
+export class NoDocumentCreatorError extends Error {}
+
 /** The system "create document" sheet, for Save As (native only). Null when cancelled. */
 export async function createDocumentNative(name: string, mime: string): Promise<PickedDocument | null> {
-  const p = await FileOpener.createDocument({ name, mime });
+  let p: OpenedPayload;
+  try {
+    p = await FileOpener.createDocument({ name, mime });
+  } catch (e) {
+    if ((e as { code?: string })?.code === "unavailable") throw new NoDocumentCreatorError(String(e));
+    throw e;
+  }
   if (!p?.name || !p.uri) return null;
   return { ...(await fetchStaged(p)), uri: p.uri, key: p.key || p.uri, writable: !!p.writable };
 }
@@ -318,7 +322,7 @@ export async function reopenDocumentNative(uri: string): Promise<PickedDocument 
 export async function writeDocumentNative(uri: string, bytes: Uint8Array): Promise<void> {
   const { Filesystem, Directory } = await import("@capacitor/filesystem");
   const path = `writeback-${Date.now()}`;
-  await Filesystem.writeFile({ path, data: bytesToBase64(bytes), directory: Directory.Cache });
+  await writeCacheFile(path, bytes);
   const { uri: fileUri } = await Filesystem.getUri({ path, directory: Directory.Cache });
   await FileOpener.writeDocument({ uri, path: decodeURIComponent(fileUri.replace(/^file:\/\//, "")) });
 }
@@ -338,6 +342,23 @@ export async function forgetDocumentNative(uri: string): Promise<void> {
     await FileOpener.forgetDocument({ uri });
   } catch {
     /* nothing to give back */
+  }
+}
+
+// A multiple of 3, so every piece encodes to base64 without padding and the pieces join cleanly.
+export const CACHE_WRITE_CHUNK = 3 * 256 * 1024;
+
+/**
+ * Write bytes to the app cache in pieces. One message holding a whole file as base64 costs the
+ * native side 6 to 8 times its size and crashed low-memory phones with OutOfMemoryError.
+ */
+export async function writeCacheFile(path: string, bytes: Uint8Array, recursive = false): Promise<void> {
+  const { Filesystem, Directory } = await import("@capacitor/filesystem");
+  const first = bytes.subarray(0, CACHE_WRITE_CHUNK);
+  await Filesystem.writeFile({ path, data: bytesToBase64(first), directory: Directory.Cache, recursive });
+  for (let i = CACHE_WRITE_CHUNK; i < bytes.length; i += CACHE_WRITE_CHUNK) {
+    const data = bytesToBase64(bytes.subarray(i, i + CACHE_WRITE_CHUNK));
+    await Filesystem.appendFile({ path, data, directory: Directory.Cache });
   }
 }
 
@@ -362,7 +383,7 @@ export async function saveBytesNative(bytes: Uint8Array, filename: string): Prom
   const { Filesystem, Directory } = await import("@capacitor/filesystem");
   const { Share } = await import("@capacitor/share");
   const path = filename || "untitled";
-  await Filesystem.writeFile({ path, data: bytesToBase64(bytes), directory: Directory.Cache });
+  await writeCacheFile(path, bytes);
   const { uri } = await Filesystem.getUri({ path, directory: Directory.Cache });
   try {
     await Share.share({ title: path, url: uri });

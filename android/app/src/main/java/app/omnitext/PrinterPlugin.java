@@ -8,6 +8,8 @@ import android.print.PageRange;
 import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
 import android.print.PrintDocumentInfo;
+import android.print.PrintJob;
+import android.print.PrintJobInfo;
 import android.print.PrintManager;
 import android.webkit.WebView;
 
@@ -32,6 +34,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 // two that drift apart.
 @CapacitorPlugin(name = "Printer")
 public class PrinterPlugin extends Plugin {
+    private PrintJob lastPagePrint;
 
     // Print a file that is already a printable document, streamed to the printer as it is.
     // A PDF goes this way rather than through the WebView: on screen its pages are canvases
@@ -127,8 +130,14 @@ public class PrinterPlugin extends Plugin {
                     call.reject("no print service");
                     return;
                 }
+                // A second WebView print while the first dialog is open crashes in the WebView.
+                if (lastPagePrint != null && lastPagePrint.getInfo() != null
+                        && lastPagePrint.getInfo().getState() == PrintJobInfo.STATE_CREATED) {
+                    call.resolve();
+                    return;
+                }
                 PrintDocumentAdapter adapter = web.createPrintDocumentAdapter(name);
-                manager.print(name, adapter, new PrintAttributes.Builder().build());
+                lastPagePrint = manager.print(name, adapter, new PrintAttributes.Builder().build());
                 call.resolve();
             } catch (Exception e) {
                 call.reject("print failed: " + e.getMessage(), e);

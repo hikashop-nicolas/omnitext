@@ -1,6 +1,7 @@
 package app.omnitext;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
@@ -59,6 +60,20 @@ public class FileOpenerPlugin extends Plugin {
         call.resolve(withUrl(ret));
     }
 
+    /**
+     * Starts a system sheet, rejecting instead of crashing when the phone has no app for it
+     * ("unavailable", seen on a Galaxy A20s) or the activity is being torn down ("busy").
+     */
+    private void launch(PluginCall call, Intent intent, String callback) {
+        try {
+            startActivityForResult(call, intent, callback);
+        } catch (ActivityNotFoundException e) {
+            call.reject("no app can handle this", "unavailable", e);
+        } catch (IllegalStateException e) {
+            call.reject("the app is not ready", "busy", e);
+        }
+    }
+
     /** Open the system document picker; resolves with the staged file, or {} when cancelled. */
     @PluginMethod
     public void pickDocument(PluginCall call) {
@@ -68,7 +83,7 @@ public class FileOpenerPlugin extends Plugin {
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
             | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
             | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-        startActivityForResult(call, intent, "pickResult");
+        launch(call, intent, "pickResult");
     }
 
     /**
@@ -85,7 +100,7 @@ public class FileOpenerPlugin extends Plugin {
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
             | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
             | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-        startActivityForResult(call, intent, "pickManyResult");
+        launch(call, intent, "pickManyResult");
     }
 
     @ActivityCallback
@@ -131,7 +146,7 @@ public class FileOpenerPlugin extends Plugin {
     public void pickFolder(PluginCall call) {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-        startActivityForResult(call, intent, "pickFolderResult");
+        launch(call, intent, "pickFolderResult");
     }
 
     @ActivityCallback
@@ -231,7 +246,7 @@ public class FileOpenerPlugin extends Plugin {
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
             | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
             | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-        startActivityForResult(call, intent, "pickResult");
+        launch(call, intent, "pickResult");
     }
 
     /** Reopen a document picked earlier; rejects with "gone" when its permission was lost. */

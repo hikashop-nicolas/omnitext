@@ -10,6 +10,7 @@ import { applyDocumentCanvas, initSettingsDialog } from "./settings-dialog";
 import { decodeBytes, detectLineEnding, encodeText } from "./core/encoding";
 import {
   createDocumentNative,
+  NoDocumentCreatorError,
   deleteDocumentNative,
   forgetDocumentNative,
   getOpenedFile,
@@ -1022,7 +1023,10 @@ async function savePlaylist(): Promise<void> {
   const name = queue.suggestedName();
   try {
     if (isNative()) {
-      const picked = await createDocumentNative(name, "audio/x-mpegurl");
+      const picked = await createDocumentNative(name, "audio/x-mpegurl").catch((e) => {
+        if (e instanceof NoDocumentCreatorError) return saveBytesNative(bytes, name).then(() => null);
+        throw e;
+      });
       if (picked) await writeDocumentNative(picked.uri, bytes);
     } else if (window.showSaveFilePicker) {
       const handle = await window.showSaveFilePicker({ suggestedName: name });
@@ -1390,7 +1394,13 @@ async function saveConverted(target: { ext: string; mime: string; notice: string
       return;
     }
     if (isNative()) {
-      picked = await createDocumentNative(name, target.mime);
+      try {
+        picked = await createDocumentNative(name, target.mime);
+      } catch (e) {
+        if (!(e instanceof NoDocumentCreatorError)) throw e;
+        await saveBytesNative(bytes, name);
+        return;
+      }
       if (!picked) return;
       await writeDocumentNative(picked.uri, bytes);
     } else if (chosen) {
@@ -1923,7 +1933,12 @@ function backFromPrintUi(): Promise<void> {
   });
 }
 
+// A quick second tap started a second WebView print, which Android's WebView answers with a
+// crash ("printing is already pending"). Not held until printing ends: that can take 2 minutes.
+let lastPrintTap = 0;
 function printDoc(): void {
+  if (Date.now() - lastPrintTap < 3000) return;
+  lastPrintTap = Date.now();
   void (async () => {
     // A document that is already printable (a PDF) goes to the printer as itself. How it
     // gets there is the host's business, because it differs: a frame of its own in the

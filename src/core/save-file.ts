@@ -1,9 +1,15 @@
-import { createDocumentNative, isNative, writeDocumentNative } from "./platform";
+import { createDocumentNative, isNative, NoDocumentCreatorError, saveBytesNative, writeDocumentNative } from "./platform";
 
 /** Saves a file the person asked for: through the system picker in the app, as a download in a browser. */
 export async function saveFile(bytes: Uint8Array, name: string, mime: string): Promise<boolean> {
   if (isNative()) {
-    const picked = await createDocumentNative(name, mime);
+    let picked;
+    try {
+      picked = await createDocumentNative(name, mime);
+    } catch (e) {
+      if (e instanceof NoDocumentCreatorError) return saveBytesNative(bytes, name);
+      throw e;
+    }
     if (!picked) return false;
     await writeDocumentNative(picked.uri, bytes);
     return true;
