@@ -34,7 +34,11 @@ const add = (mime, ext) => {
 };
 // Opened outside the registry: the session unwraps any .gz and opens what is inside.
 add("application/gzip", ".gz");
+// Opened when handed over but not claimed: an info card is no reason to take the type over,
+// and the 300 slots are full.
+const NOT_HANDLED = new Set(["whatsapp-backup"]);
 const entries = [...byId.values()]
+  .filter((m) => !NOT_HANDLED.has(m.id))
   .sort((a, b) => a.id.localeCompare(b.id))
   .map((m) => ({
     // A format without a registered type goes under the generic one for its kind.
