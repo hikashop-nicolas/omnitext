@@ -14,7 +14,8 @@ export interface WhatsAppBackupInfo {
 }
 
 const KINDS: [RegExp, WhatsAppBackupKind][] = [
-  [/^msgstore(-\d{4}-\d{2}-\d{2}(\.\d+)?)?\.db\./, "messages"],
+  // Daily incremental backups (msgstore-increment-1-2026-12-02.1.db) hold messages too.
+  [/^msgstore(-increment-\d+)?(-\d{4}-\d{2}-\d{2}(\.\d+)?)?\.db\./, "messages"],
   [/^wa\.db\./, "contacts"],
   [/^backup_settings\b/, "backupSettings"],
   [/^stickers?\b/, "stickers"],

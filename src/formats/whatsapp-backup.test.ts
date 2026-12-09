@@ -16,6 +16,7 @@ describe("WhatsApp encrypted backups", () => {
   it("names what the backup holds from its usual file names", () => {
     expect(whatsappBackup("msgstore-2024-03-01.1.db.crypt14")?.kind).toBe("messages");
     expect(whatsappBackup("Databases/msgstore-2024-03-01.db.crypt12")?.kind).toBe("messages");
+    expect(whatsappBackup("msgstore-increment-1-2026-12-02.1.db.crypt14")?.kind).toBe("messages");
     expect(whatsappBackup("wa.db.crypt14")?.kind).toBe("contacts");
     expect(whatsappBackup("backup_settings.json.crypt15")?.kind).toBe("backupSettings");
     expect(whatsappBackup("stickers.db.crypt15")?.kind).toBe("stickers");
