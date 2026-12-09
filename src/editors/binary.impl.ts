@@ -2,6 +2,7 @@ import type { EditorInstance, EditorModule, EditorMountContext, HostAPI } from "
 import { extensionOf, formatRequestUrl, readFailureUrl } from "../core/links";
 import { t } from "../i18n";
 import { injectStyle } from "./ui/dom";
+import { whatsappBackup, type WhatsAppBackupInfo } from "../formats/whatsapp-backup";
 
 // Read-only fallback for files Omnitext can't open as text or a known binary type: shows
 // size + MIME, a hex dump of the first chunk, and a Download/Share button (so nothing ever
@@ -47,6 +48,15 @@ function ensureStyles(): void {
     .ot-bin-primary { background:var(--accent); border-color:var(--accent); color:#fff; }
     .ot-bin-hint { margin:12px 16px 0; padding:8px 12px; border-left:3px solid var(--accent);
       background:var(--surface); color:var(--text); font-size:12px; }
+    .ot-bin-card { margin:12px 16px 0; padding:12px 14px; border:1px solid var(--border);
+      border-left:3px solid var(--accent); border-radius:8px; background:var(--surface); color:var(--text); }
+    .ot-bin-card h2 { margin:0 0 6px; font-size:15px; }
+    .ot-bin-card p { margin:0 0 6px; }
+    .ot-bin-card dl { display:grid; grid-template-columns:max-content 1fr; gap:2px 12px; margin:8px 0; }
+    .ot-bin-card dt { color:var(--muted); }
+    .ot-bin-card dd { margin:0; overflow-wrap:anywhere; }
+    .ot-bin-card code { font:12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .ot-bin-card .ot-bin-card-note { margin:0; color:var(--muted); font-size:12px; }
     .ot-bin-hex { margin:0; padding:12px 16px; white-space:pre; overflow:auto;
       font:12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color:var(--text); }
     .ot-bin-note { padding:0 16px 16px; color:var(--muted); font-size:12px; }
@@ -102,6 +112,54 @@ function hexDump(bytes: Uint8Array, limit: number): string {
   return lines.join("\n");
 }
 
+const PEEK = 16; // bytes in the card's hex peek
+
+const KIND_TEXT: Record<NonNullable<WhatsAppBackupInfo["kind"]>, () => string> = {
+  messages: () => t("binary.wa.messages"),
+  contacts: () => t("binary.wa.contacts"),
+  backupSettings: () => t("binary.wa.backupSettings"),
+  stickers: () => t("binary.wa.stickers"),
+  chatSettings: () => t("binary.wa.chatSettings"),
+};
+
+/** The card above the hex view of a WhatsApp encrypted backup: what it is, why it stays shut. */
+export function buildWhatsAppCard(info: WhatsAppBackupInfo, name: string, bytes: Uint8Array): HTMLElement {
+  const card = document.createElement("section");
+  card.className = "ot-bin-card";
+  const title = document.createElement("h2");
+  title.textContent = t("binary.wa.title", { version: info.version });
+  card.append(title);
+  const para = (text: string, cls?: string) => {
+    const p = document.createElement("p");
+    if (cls) p.className = cls;
+    p.textContent = text;
+    card.append(p);
+  };
+  if (info.kind) para(KIND_TEXT[info.kind]());
+  para(t("binary.wa.why"));
+  const dl = document.createElement("dl");
+  const row = (label: string, value: string, code = false) => {
+    const dt = document.createElement("dt");
+    dt.textContent = label;
+    const dd = document.createElement("dd");
+    if (code) {
+      const c = document.createElement("code");
+      c.textContent = value;
+      dd.append(c);
+    } else dd.textContent = value;
+    dl.append(dt, dd);
+  };
+  row(t("binary.wa.name"), name);
+  row(t("binary.wa.size"), fmtSize(bytes.length));
+  if (bytes.length) {
+    const peek = [...bytes.subarray(0, PEEK)].map((b) => b.toString(16).padStart(2, "0")).join(" ");
+    row(t("binary.wa.firstBytes"), bytes.length > PEEK ? `${peek} …` : peek, true);
+  }
+  card.append(dl);
+  para(t("binary.wa.unchanged"), "ot-bin-card-note");
+  return card;
+}
+
 class BinaryInstance implements EditorInstance {
   private wrap: HTMLElement | null = null;
   private bytes: Uint8Array | null = null;
@@ -122,13 +180,15 @@ class BinaryInstance implements EditorInstance {
     dl.type = "button";
     dl.className = "ot-bin-btn";
     dl.textContent = t("binary.download");
-    const name = this.host.workspace.getActiveDocument()?.filename ?? "file";
+    const name = ctx.filename ?? this.host.workspace.getActiveDocument()?.filename ?? "file";
+    // Known by name, encrypted: a card says what it is, and nothing offers to read it as text.
+    const wa = ctx.readFailure ? null : whatsappBackup(name);
     dl.addEventListener("click", () => this.host.workspace.exportFile?.(name, bytes));
     head.append(info, dl);
     // The sniff can be wrong in one direction only: a file that is really text (a kernel
     // log in a zero-padded buffer, a record file) shown as hex. This reopens it as text.
-    const textLike = mostlyText(bytes);
-    if (this.host.workspace.openActiveAsText) {
+    const textLike = !wa && mostlyText(bytes);
+    if (!wa && this.host.workspace.openActiveAsText) {
       const asText = document.createElement("button");
       asText.type = "button";
       asText.className = textLike ? "ot-bin-btn ot-bin-primary" : "ot-bin-btn";
@@ -137,6 +197,7 @@ class BinaryInstance implements EditorInstance {
       head.append(asText);
     }
     wrap.append(head);
+    if (wa) wrap.append(buildWhatsAppCard(wa, name, bytes));
     // Say so when the dump is visibly text, or a reader takes the hex for a broken file.
     if (textLike && this.host.workspace.openActiveAsText) {
       const hint = document.createElement("div");
@@ -161,7 +222,7 @@ class BinaryInstance implements EditorInstance {
 
     const ask = ctx.readFailure
       ? this.buildFailure(extensionOf(name), ctx.readFailure, ctx.mime)
-      : this.buildAsk(extensionOf(name), ctx.mime);
+      : wa ? null : this.buildAsk(extensionOf(name), ctx.mime);
     if (ask) wrap.append(ask);
 
     container.appendChild(wrap);
