@@ -234,6 +234,11 @@ test files, BSD-3; 3 guitar scores from musescore.com), and oemer's symbol class
 trained by oemer's author on [DeepScoresV2](https://zenodo.org/record/4012193) (Tuggener et al.,
 CC BY 4.0).
 
+WhatsApp .crypt15 backups are unlocked by Omnitext's own code, written from the format notes of
+[Off-Zap](https://github.com/FriendlyWizard23/Off-Zap), the whatsapp-backup crate of
+[datalib](https://github.com/imbue-ai/datalib) and the WhatsApp importer of
+[timeline](https://github.com/incognitojam/timeline) (all MIT).
+
 Architecture, the module system, the build and how to add a format or an editor:
 **[docs/DEVELOPING.md](docs/DEVELOPING.md)**.
 

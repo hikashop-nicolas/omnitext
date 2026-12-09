@@ -1,6 +1,6 @@
 import initSqlJs, { type Database, type QueryExecResult } from "sql.js";
 import wasmUrl from "sql.js/dist/sql-wasm.wasm?url";
-import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
+import type { EditorInstance, EditorModule, EditorMountContext, ExportTarget } from "../core/types";
 import { injectStyle } from "./ui/dom";
 import { t } from "../i18n";
 
@@ -58,6 +58,7 @@ class SqliteInstance implements EditorInstance {
   private note: HTMLElement | null = null;
   private activeBtn: HTMLElement | null = null;
   private disposed = false;
+  private bytes: Uint8Array | null = null;
 
   mount(container: HTMLElement, ctx: EditorMountContext): void {
     ensureStyles();
@@ -69,6 +70,7 @@ class SqliteInstance implements EditorInstance {
     msg.className = "ot-sqlite-msg";
     msg.textContent = t("viewers.loading");
     root.appendChild(msg);
+    this.bytes = ctx.bytes ?? null;
     void this.render(root, ctx.bytes ?? new Uint8Array());
   }
 
@@ -205,6 +207,12 @@ class SqliteInstance implements EditorInstance {
   getText(): string {
     return "";
   }
+  /** Save a copy of the database as opened (e.g. one decrypted from a WhatsApp backup); only on request. */
+  exports(): ExportTarget[] {
+    const bytes = this.bytes;
+    if (!bytes?.length) return [];
+    return [{ label: "SQLite", ext: ".db", mime: "application/vnd.sqlite3", build: async () => bytes }];
+  }
   selection(): unknown {
     return null;
   }
@@ -215,6 +223,7 @@ class SqliteInstance implements EditorInstance {
     this.db = null;
     this.root?.remove();
     this.root = null;
+    this.bytes = null;
   }
 }
 
