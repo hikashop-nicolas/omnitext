@@ -3,6 +3,7 @@ import { extensionOf, formatRequestUrl, readFailureUrl } from "../core/links";
 import { t } from "../i18n";
 import { injectStyle } from "./ui/dom";
 import { whatsappBackup, type WhatsAppBackupInfo } from "../formats/whatsapp-backup";
+import { Crypt15Error, decryptCrypt15, needsServerKey, parseCrypt15Headers, parseRootKey, type Crypt15Stage } from "../formats/whatsapp-crypt15";
 
 // Read-only fallback for files Omnitext can't open as text or a known binary type: shows
 // size + MIME, a hex dump of the first chunk, and a Download/Share button (so nothing ever
@@ -57,6 +58,15 @@ function ensureStyles(): void {
     .ot-bin-card dd { margin:0; overflow-wrap:anywhere; }
     .ot-bin-card code { font:12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
     .ot-bin-card .ot-bin-card-note { margin:0; color:var(--muted); font-size:12px; }
+    .ot-bin-unlock { margin:10px 0; display:flex; flex-direction:column; gap:6px; }
+    .ot-bin-unlock label { font-weight:600; }
+    .ot-bin-unlock-row { display:flex; gap:8px; flex-wrap:wrap; }
+    .ot-bin-unlock input { flex:1 1 22em; min-width:0; font:12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      padding:5px 8px; border:1px solid var(--border); border-radius:6px; background:var(--canvas); color:var(--text); }
+    .ot-bin-unlock input[aria-invalid="true"] { border-color:#e5534b; }
+    .ot-bin-card .ot-bin-unlock-hint { margin:0; color:var(--muted); font-size:12px; }
+    .ot-bin-card .ot-bin-unlock-status { margin:0; min-height:1.5em; font-size:12px; }
+    .ot-bin-unlock-status.is-error { color:#e5534b; }
     .ot-bin-hex { margin:0; padding:12px 16px; white-space:pre; overflow:auto;
       font:12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color:var(--text); }
     .ot-bin-note { padding:0 16px 16px; color:var(--muted); font-size:12px; }
@@ -122,8 +132,121 @@ const KIND_TEXT: Record<NonNullable<WhatsAppBackupInfo["kind"]>, () => string> =
   chatSettings: () => t("binary.wa.chatSettings"),
 };
 
+const LARGE = 100 * 1048576; // past this, warn about memory before unlocking
+
+const ERROR_TEXT: Record<Crypt15Error["code"], () => string> = {
+  badKey: () => t("binary.wa.badKey"),
+  header: () => t("binary.wa.badHeader"),
+  serverKey: () => t("binary.wa.serverKey"),
+  wrongKey: () => t("binary.wa.wrongKey"),
+  payload: () => t("binary.wa.badPayload"),
+  memory: () => t("binary.wa.memory"),
+};
+
+const STAGE_TEXT: Record<Crypt15Stage, () => string> = {
+  derive: () => t("binary.wa.deriving"),
+  decrypt: () => t("binary.wa.decrypting"),
+  inflate: () => t("binary.wa.inflating"),
+};
+
+let unlockIds = 0;
+
+/** What the card does with a decrypted payload: open it as a new read-only document. */
+export type OpenDecrypted = (name: string, bytes: Uint8Array, mime: string) => void;
+
+/**
+ * The .crypt15 key form. The key is never stored: the input is cleared and the parsed bytes
+ * zeroed after each attempt, and only the derived non-extractable CryptoKey reaches WebCrypto.
+ */
+function buildUnlock(name: string, bytes: Uint8Array, open: OpenDecrypted): HTMLElement {
+  const form = document.createElement("form");
+  form.className = "ot-bin-unlock";
+  form.noValidate = true;
+  const id = `ot-wa-key-${++unlockIds}`;
+  const label = document.createElement("label");
+  label.htmlFor = id;
+  label.textContent = t("binary.wa.keyLabel");
+  const row = document.createElement("div");
+  row.className = "ot-bin-unlock-row";
+  const input = document.createElement("input");
+  input.id = id;
+  input.type = "text";
+  input.name = "wa-backup-key";
+  input.autocomplete = "off";
+  input.spellcheck = false;
+  input.setAttribute("autocapitalize", "off");
+  input.setAttribute("autocorrect", "off");
+  input.setAttribute("data-lpignore", "true");
+  input.setAttribute("data-1p-ignore", "");
+  const hint = document.createElement("p");
+  hint.className = "ot-bin-unlock-hint";
+  hint.id = `${id}-hint`;
+  hint.textContent = t("binary.wa.keyHint");
+  const status = document.createElement("p");
+  status.className = "ot-bin-unlock-status";
+  status.id = `${id}-status`;
+  status.setAttribute("role", "status");
+  status.setAttribute("aria-live", "polite");
+  input.setAttribute("aria-describedby", `${hint.id} ${status.id}`);
+  const btn = document.createElement("button");
+  btn.type = "submit";
+  btn.className = "ot-bin-btn ot-bin-primary";
+  btn.textContent = t("binary.wa.unlock");
+  row.append(input, btn);
+  form.append(label, row, hint);
+  if (bytes.length > LARGE) {
+    const big = document.createElement("p");
+    big.className = "ot-bin-unlock-hint";
+    big.textContent = t("binary.wa.large", { size: fmtSize(bytes.length) });
+    form.append(big);
+  }
+  form.append(status);
+
+  const say = (text: string, error = false) => {
+    status.textContent = text;
+    status.classList.toggle("is-error", error);
+    if (error) input.setAttribute("aria-invalid", "true");
+    else input.removeAttribute("aria-invalid");
+  };
+  let busy = false;
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (busy) return;
+    const root = parseRootKey(input.value);
+    if (!root) {
+      say(t("binary.wa.badKey"), true);
+      input.focus();
+      return;
+    }
+    input.value = "";
+    busy = true;
+    input.disabled = btn.disabled = true;
+    form.setAttribute("aria-busy", "true");
+    void (async () => {
+      try {
+        const out = await decryptCrypt15(bytes, root, (s) => say(STAGE_TEXT[s]()));
+        say("");
+        const base = name.replace(/\.crypt\d+$/i, "");
+        if (out.kind === "zip") open(`${t("binary.wa.decryptedName", { name: base.replace(/\.db$/i, "") })}.zip`, out.bytes, "application/zip");
+        else open(t("binary.wa.decryptedName", { name: base }), out.bytes, "application/vnd.sqlite3");
+      } catch (err) {
+        console.error("crypt15 unlock failed", err instanceof Crypt15Error ? err.code : err);
+        say(err instanceof Crypt15Error ? ERROR_TEXT[err.code]()
+          : err instanceof RangeError ? t("binary.wa.memory")
+          : t("binary.wa.failed", { message: String((err as Error)?.message ?? err) }), true);
+      } finally {
+        root.fill(0);
+        busy = false;
+        input.disabled = btn.disabled = false;
+        form.removeAttribute("aria-busy");
+      }
+    })();
+  });
+  return form;
+}
+
 /** The card above the hex view of a WhatsApp encrypted backup: what it is, why it stays shut. */
-export function buildWhatsAppCard(info: WhatsAppBackupInfo, name: string, bytes: Uint8Array): HTMLElement {
+export function buildWhatsAppCard(info: WhatsAppBackupInfo, name: string, bytes: Uint8Array, open?: OpenDecrypted): HTMLElement {
   const card = document.createElement("section");
   card.className = "ot-bin-card";
   const title = document.createElement("h2");
@@ -136,7 +259,21 @@ export function buildWhatsAppCard(info: WhatsAppBackupInfo, name: string, bytes:
     card.append(p);
   };
   if (info.kind) para(KIND_TEXT[info.kind]());
-  para(t("binary.wa.why"));
+  // Only .crypt15 (end-to-end) backups can be opened with a key the user holds.
+  let serverKey = false;
+  if (info.version === 15) {
+    try {
+      serverKey = parseCrypt15Headers(bytes).some(needsServerKey);
+    } catch {
+      /* malformed: the form says so on unlock */
+    }
+  }
+  if (info.version !== 15 || !open) para(t("binary.wa.why"));
+  else if (serverKey) para(t("binary.wa.serverKey"));
+  else {
+    para(t("binary.wa.why15"));
+    card.append(buildUnlock(name, bytes, open));
+  }
   const dl = document.createElement("dl");
   const row = (label: string, value: string, code = false) => {
     const dt = document.createElement("dt");
@@ -197,7 +334,10 @@ class BinaryInstance implements EditorInstance {
       head.append(asText);
     }
     wrap.append(head);
-    if (wa) wrap.append(buildWhatsAppCard(wa, name, bytes));
+    if (wa) {
+      const derived = this.host.workspace.openDerived;
+      wrap.append(buildWhatsAppCard(wa, name, bytes, derived ? (n, b, m) => derived(n, b, m) : undefined));
+    }
     // Say so when the dump is visibly text, or a reader takes the hex for a broken file.
     if (textLike && this.host.workspace.openActiveAsText) {
       const hint = document.createElement("div");
