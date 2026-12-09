@@ -59,6 +59,7 @@ import { ipynbViewer } from "../editors/ipynbviewer";
 import { emailViewer } from "../editors/emailviewer";
 import { vaultEditor } from "../editors/vault";
 import { kdbxFormat } from "../formats/kdbx";
+import { whatsappBackupFormat } from "../formats/whatsapp-backup";
 import { pimViewer } from "../editors/pimviewer";
 import { pbixViewer } from "../editors/pbixviewer";
 import { walletViewer } from "../editors/walletviewer";
@@ -157,6 +158,7 @@ export const NEW_FORMATS: readonly FormatDescriptor[] = [
   icsFormat,
   vcfFormat,
   kdbxFormat,
+  whatsappBackupFormat,
   musicxmlFormat,
   mxlFormat,
   msczFormat,
