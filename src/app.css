@@ -260,6 +260,8 @@ body.ot-own-bar #status { display: none; }
 #status:has(.status-items) #enc-btn { display: none; }
 .cm-wrap { height: 100%; display: flex; flex-direction: column; background: var(--canvas); }
 .cm-wrap > .cm-editor { flex: 1 1 auto; min-height: 0; height: auto; }
+/* The same for the rich Markdown editor and the preview (text-zoom.ts). */
+.ot-zoom-wrap { height: 100%; display: flex; flex-direction: column; background: var(--canvas); }
 .cm-statusbar { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
 .cm-statusbar-grow { flex: 1; }
 .cm-statusbar.is-fs {

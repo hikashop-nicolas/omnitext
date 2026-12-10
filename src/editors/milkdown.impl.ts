@@ -10,6 +10,7 @@ import type {
   EditorModule,
   EditorMountContext,
 } from "../core/types";
+import { DomTextZoom } from "./text-zoom";
 
 // The frame theme ships separate light/dark stylesheets; load the one matching the OS
 // scheme so the editor doesn't render white-on-dark. Dynamic imports keep both lazy.
@@ -38,7 +39,7 @@ function ensureStyles(): void {
   // Re-map Crepe's color tokens to the app palette (which already adapts to light/dark),
   // so the editor has crisp contrast and matches the rest of the UI in both themes.
   s.textContent = `
-    .ot-milkdown { height: 100%; overflow: auto; background: var(--canvas); }
+    .ot-milkdown { flex: 1 1 auto; min-height: 0; overflow: auto; background: var(--canvas); }
     .ot-milkdown .milkdown {
       height: 100%;
       --crepe-color-background: var(--canvas);
@@ -58,15 +59,20 @@ function ensureStyles(): void {
       --crepe-color-inline-code: var(--text);
       --crepe-color-inline-area: var(--surface);
     }
-    .ot-milkdown .milkdown .ProseMirror { color: var(--text); }
+    .ot-milkdown .milkdown .ProseMirror {
+      color: var(--text);
+      /* the text size from the status bar slider; headings and code follow, being relative */
+      --crepe-base-font-size: calc(16px * var(--ot-zoom, 1));
+      font-size: var(--crepe-base-font-size);
+    }
     /* The theme pads the page 60px 120px, sized for a desktop window. On a phone that left about
        190px of a 432px screen for text, under 42px headings. Keep room on the left for the block
        handle, and bring the headings down to phone size. */
     @media (max-width: 600px) {
       .ot-milkdown .milkdown .ProseMirror { padding: 20px 16px 48px 40px; }
-      .ot-milkdown .milkdown .ProseMirror h1 { font-size: 30px; }
-      .ot-milkdown .milkdown .ProseMirror h2 { font-size: 24px; }
-      .ot-milkdown .milkdown .ProseMirror h3 { font-size: 20px; }
+      .ot-milkdown .milkdown .ProseMirror h1 { font-size: 1.875em; }
+      .ot-milkdown .milkdown .ProseMirror h2 { font-size: 1.5em; }
+      .ot-milkdown .milkdown .ProseMirror h3 { font-size: 1.25em; }
     }
   `;
   document.head.appendChild(s);
@@ -83,15 +89,23 @@ class MilkdownInstance implements EditorInstance {
   /** The markdown as the editor itself writes the loaded document, once it is ready. */
   private baseline: string | null = null;
   private root: HTMLElement | null = null;
+  private wrap: HTMLElement | null = null;
+  private zoom: DomTextZoom | null = null;
 
   mount(container: HTMLElement, ctx: EditorMountContext): void {
     ensureStyles();
     loadTheme();
     this.originalText = ctx.text;
+    // A wrapper of our own, so fullscreen takes the bar along with the text.
+    const wrap = document.createElement("div");
+    wrap.className = "ot-zoom-wrap";
     const root = document.createElement("div");
     root.className = "ot-milkdown";
-    container.appendChild(root);
+    wrap.appendChild(root);
+    container.appendChild(wrap);
+    this.wrap = wrap;
     this.root = root;
+    this.zoom = new DomTextZoom(wrap, root);
 
     const crepe = new Crepe({ root, defaultValue: ctx.text });
     crepe.on((listener) => {
@@ -144,6 +158,10 @@ class MilkdownInstance implements EditorInstance {
     };
   }
 
+  statusItems(): HTMLElement | null {
+    return this.zoom?.bar.el ?? null;
+  }
+
   getText(): string {
     return this.edited && this.crepe ? this.crepe.getMarkdown() : this.originalText;
   }
@@ -161,7 +179,10 @@ class MilkdownInstance implements EditorInstance {
     this.collabService = null;
     this.crepe?.destroy().catch(() => {});
     this.crepe = null;
-    this.root?.remove();
+    this.zoom?.dispose();
+    this.zoom = null;
+    this.wrap?.remove();
+    this.wrap = null;
     this.root = null;
   }
 }

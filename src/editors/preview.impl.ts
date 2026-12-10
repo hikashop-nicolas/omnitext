@@ -5,6 +5,7 @@ import type {
   PreviewView,
 } from "../core/types";
 import { injectStyle } from "./ui/dom";
+import { DomTextZoom } from "./text-zoom";
 import { t } from "../i18n";
 
 // Read-only preview editor. It asks the format for a "preview" view (ready-to-display
@@ -16,9 +17,11 @@ const STYLE_ID = "omnitext-preview-style";
 function ensureStyles(): void {
   injectStyle(STYLE_ID, `
     .ot-preview { height: 100%; overflow: auto; background: var(--canvas); }
+    .ot-zoom-wrap > .ot-preview { flex: 1 1 auto; min-height: 0; height: auto; }
+    /* sized by the status bar's text size; the width in em keeps the line length as it grows */
     .ot-preview-doc {
-      max-width: 800px; margin: 0 auto; padding: 28px 34px;
-      font: 15px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      max-width: 53em; margin: 0 auto; padding: 28px 34px;
+      font: calc(15px * var(--ot-zoom, 1))/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       color: var(--text);
     }
     .ot-preview-doc h1, .ot-preview-doc h2 {
@@ -42,6 +45,8 @@ function ensureStyles(): void {
 class PreviewInstance implements EditorInstance {
   private text = "";
   private wrap: HTMLElement | null = null;
+  private outer: HTMLElement | null = null;
+  private zoom: DomTextZoom | null = null;
 
   mount(container: HTMLElement, ctx: EditorMountContext): void {
     ensureStyles();
@@ -68,8 +73,22 @@ class PreviewInstance implements EditorInstance {
       }
     }
 
-    container.appendChild(wrap);
     this.wrap = wrap;
+    if (wrap.querySelector(".ot-preview-doc")) {
+      // Text we lay out ourselves gets a text size and fullscreen; a sandboxed page keeps its own.
+      const outer = document.createElement("div");
+      outer.className = "ot-zoom-wrap";
+      outer.appendChild(wrap);
+      container.appendChild(outer);
+      this.outer = outer;
+      this.zoom = new DomTextZoom(outer, wrap);
+    } else {
+      container.appendChild(wrap);
+    }
+  }
+
+  statusItems(): HTMLElement | null {
+    return this.zoom?.bar.el ?? null;
   }
 
   getText(): string {
@@ -85,6 +104,10 @@ class PreviewInstance implements EditorInstance {
   }
 
   dispose(): void {
+    this.zoom?.dispose();
+    this.zoom = null;
+    this.outer?.remove();
+    this.outer = null;
     this.wrap?.remove();
     this.wrap = null;
   }

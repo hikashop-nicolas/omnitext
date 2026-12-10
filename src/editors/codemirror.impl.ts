@@ -13,7 +13,7 @@ import type {
   EditorModule,
   EditorMountContext,
 } from "../core/types";
-import { isNative } from "../core/platform";
+import { clampZoom, followZoom, iconButton, listenZoomGestures, savedZoom, storeZoom, ZoomBar } from "./text-zoom";
 import { t } from "../i18n";
 
 // The universal text editor (lazy-loaded). It consumes the "text" view, so it is the
@@ -36,30 +36,13 @@ const baseTheme = EditorView.theme({
   ".cm-lineNumbers .cm-gutterElement": { padding: "0 12px 0 14px" },
 });
 
-// Text size: the font size at 100 %, the slider's range, and where the choice is remembered.
+// Text size: the font size at 100 %.
 const BASE_FONT = 13.5;
-const MIN_ZOOM = 50;
-const MAX_ZOOM = 300;
-const ZOOM_KEY = "omnitext:codeZoom";
-const clampZoom = (z: number): number => Math.round(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z)));
 // On the scroller (text and gutters) only: the find bar and tooltips keep their size.
 const fontTheme = (zoom: number): Extension => EditorView.theme({ ".cm-scroller": { fontSize: `${(BASE_FONT * zoom) / 100}px` } });
 
-function savedZoom(): number {
-  try {
-    const z = Number(localStorage.getItem(ZOOM_KEY));
-    return z ? clampZoom(z) : 100;
-  } catch {
-    return 100;
-  }
-}
-
 // Lucide-style outline icons, as on the app's toolbar.
 const SEARCH_ICON = '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>';
-const FS_ICON = '<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/>';
-const FS_EXIT_ICON = '<polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" x2="21" y1="10" y2="3"/><line x1="3" x2="10" y1="21" y2="14"/>';
-const svgIcon = (body: string): string =>
-  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 
 // CodeMirror's own words (the search panel, Go to line), in the app's language.
 const CM_PHRASES: [string, string][] = [
@@ -95,15 +78,11 @@ class CodeMirrorInstance implements EditorInstance {
   private readonly collabSlot = new Compartment();
   private readonly zoomSlot = new Compartment();
   private zoom = savedZoom();
-  private bar: HTMLElement | null = null;
+  private follow = (z: number): void => this.setZoom(z);
+  private unfollow = followZoom(this.follow);
+  private bar: ZoomBar | null = null;
   private pos: HTMLButtonElement | null = null;
-  private range: HTMLInputElement | null = null;
-  private pct: HTMLElement | null = null;
-  private pinch: { dist: number; zoom: number; at: number; off: number } | null = null;
   private wrap: HTMLElement | null = null;
-  private fsButton: HTMLButtonElement | null = null;
-  /** Where the bar sat in the status bar, to put it back when fullscreen ends. */
-  private barHome: { parent: Node; next: Node | null } | null = null;
 
   mount(container: HTMLElement, ctx: EditorMountContext): void {
     const extensions: Extension[] = [
@@ -152,100 +131,43 @@ class CodeMirrorInstance implements EditorInstance {
       parent: wrap,
       state: EditorState.create({ doc: ctx.text, extensions }),
     });
-    this.buildBar();
-    this.listenZoomGestures(this.view.scrollDOM);
-    document.addEventListener("fullscreenchange", this.onFullscreen);
+    this.buildBar(wrap);
+    listenZoomGestures(this.view.scrollDOM, {
+      zoom: () => this.zoom,
+      anchor: (x, y) => this.anchorAt(x, y),
+      apply: (z, a, from, y) => this.setZoom(z, a ? { ...a, from, y } : undefined),
+      commit: () => storeZoom(this.zoom, this.follow),
+    });
   }
 
   /** Search, cursor position (a tap opens Go to line), text size and fullscreen, for the status bar. */
-  private buildBar(): void {
-    const bar = document.createElement("div");
-    bar.className = "cm-statusbar";
+  private buildBar(wrap: HTMLElement): void {
     const pos = document.createElement("button");
     pos.type = "button";
     pos.className = "cm-statusbar-pos";
     pos.addEventListener("click", () => {
       if (this.view) gotoLine(this.view);
     });
-    const range = document.createElement("input");
-    range.type = "range";
-    range.min = String(MIN_ZOOM);
-    range.max = String(MAX_ZOOM);
-    range.step = "10";
-    range.title = t("code.zoom");
-    range.setAttribute("aria-label", t("code.zoom"));
-    range.addEventListener("input", () => this.setZoom(Number(range.value)));
-    range.addEventListener("change", () => this.saveZoom());
-    const pct = document.createElement("span");
-    pct.className = "cm-statusbar-pct";
-    pct.setAttribute("aria-label", t("code.zoomPercent"));
-    const search = this.iconButton(SEARCH_ICON, t("code.search"), () => {
+    const search = iconButton(SEARCH_ICON, t("code.search"), () => {
       const v = this.view;
       if (!v) return;
       if (searchPanelOpen(v.state)) closeSearchPanel(v);
       else openSearchPanel(v);
     });
-    const grow = document.createElement("span");
-    grow.className = "cm-statusbar-grow";
-    bar.append(search, pos, grow, range, pct);
-    // Fullscreen exists where it works, the app, as in the other editors.
-    if (isNative() && document.fullscreenEnabled) {
-      this.fsButton = this.iconButton(FS_ICON, t("code.fullscreen"), () => void this.toggleFullscreen());
-      bar.append(this.fsButton);
-    }
-    this.bar = bar;
+    this.bar = new ZoomBar({
+      wrap,
+      lead: [search, pos],
+      zoom: this.zoom,
+      onInput: (z) => this.setZoom(z),
+      onCommit: () => storeZoom(this.zoom, this.follow),
+      onFullscreen: () => this.view?.requestMeasure(),
+    });
     this.pos = pos;
-    this.range = range;
-    this.pct = pct;
     this.showPosition();
-    this.showZoom();
   }
-
-  private iconButton(svg: string, label: string, run: () => void): HTMLButtonElement {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "cm-statusbar-btn";
-    b.title = label;
-    b.setAttribute("aria-label", label);
-    b.innerHTML = svgIcon(svg);
-    b.addEventListener("click", run);
-    return b;
-  }
-
-  private toggleFullscreen(): Promise<void> {
-    const wrap = this.wrap;
-    if (!wrap) return Promise.resolve();
-    if (document.fullscreenElement === wrap) return document.exitFullscreen().catch(() => undefined);
-    return wrap.requestFullscreen?.().catch(() => undefined) ?? Promise.resolve();
-  }
-
-  /** In fullscreen the bar moves under the text, and goes back to the status bar after. */
-  private onFullscreen = (): void => {
-    const bar = this.bar;
-    const wrap = this.wrap;
-    if (!bar || !wrap) return;
-    const on = document.fullscreenElement === wrap;
-    if (on && bar.parentNode !== wrap) {
-      if (bar.parentNode) this.barHome = { parent: bar.parentNode, next: bar.nextSibling };
-      wrap.appendChild(bar);
-    } else if (!on && bar.parentNode === wrap) {
-      const home = this.barHome;
-      if (home) home.parent.insertBefore(bar, home.next && home.next.parentNode === home.parent ? home.next : null);
-      else bar.remove();
-    }
-    bar.classList.toggle("is-fs", on);
-    const b = this.fsButton;
-    if (b) {
-      const label = t(on ? "code.exitFullscreen" : "code.fullscreen");
-      b.title = label;
-      b.setAttribute("aria-label", label);
-      b.innerHTML = svgIcon(on ? FS_EXIT_ICON : FS_ICON);
-    }
-    this.view?.requestMeasure();
-  };
 
   statusItems(): HTMLElement | null {
-    return this.bar;
+    return this.bar?.el ?? null;
   }
 
   private showPosition(): void {
@@ -256,11 +178,6 @@ class CodeMirrorInstance implements EditorInstance {
     const vars = { line: line.number, col: head - line.from + 1 };
     this.pos.textContent = t("code.positionShort", vars);
     this.pos.title = t("code.position", vars);
-  }
-
-  private showZoom(): void {
-    if (this.range) this.range.value = String(this.zoom);
-    if (this.pct) this.pct.textContent = `${this.zoom}%`;
   }
 
   /**
@@ -276,7 +193,7 @@ class CodeMirrorInstance implements EditorInstance {
     const effects: StateEffect<unknown>[] = [];
     if (z !== this.zoom) {
       this.zoom = z;
-      this.showZoom();
+      this.bar?.show(z);
       effects.push(this.zoomSlot.reconfigure(fontTheme(z)));
     }
     // CodeMirror places the character itself once the new size is laid out; a scroll set from
@@ -296,70 +213,6 @@ class CodeMirrorInstance implements EditorInstance {
     const at = view.posAtCoords({ x, y }, false);
     const c = view.coordsAtPos(at);
     return c ? { at, off: y - c.top } : null;
-  }
-
-  private saveZoom(): void {
-    try {
-      localStorage.setItem(ZOOM_KEY, String(this.zoom));
-    } catch {
-      // private mode or storage off: the size lasts until the editor closes
-    }
-  }
-
-  /** Two-finger pinch on touch screens, and Ctrl+wheel (a trackpad pinch) elsewhere. */
-  private listenZoomGestures(el: HTMLElement): void {
-    // Pointer events, captured by the scroller: a resize redraws the lines, and touch events
-    // keep going to the line a finger first landed on, which by then is out of the page.
-    const fingers = new Map<number, { x: number; y: number }>();
-    const two = (): [{ x: number; y: number }, { x: number; y: number }] => {
-      const [a, b] = [...fingers.values()];
-      return [a!, b!];
-    };
-    el.addEventListener("pointerdown", (e) => {
-      if (e.pointerType !== "touch") return;
-      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (fingers.size !== 2) return;
-      for (const id of fingers.keys()) {
-        try {
-          el.setPointerCapture(id);
-        } catch {
-          // a finger already lifted
-        }
-      }
-      const [a, b] = two();
-      const at = this.anchorAt((a.x + b.x) / 2, (a.y + b.y) / 2);
-      this.pinch = at ? { dist: Math.hypot(a.x - b.x, a.y - b.y) || 1, zoom: this.zoom, ...at } : null;
-    });
-    el.addEventListener("pointermove", (e) => {
-      if (!fingers.has(e.pointerId)) return;
-      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      const p = this.pinch;
-      if (!p || fingers.size !== 2) return;
-      const [a, b] = two();
-      const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1;
-      this.setZoom(p.zoom * (dist / p.dist), { at: p.at, off: p.off, from: p.zoom, y: (a.y + b.y) / 2 });
-    });
-    const lift = (e: PointerEvent): void => {
-      if (!fingers.delete(e.pointerId) || !this.pinch || fingers.size >= 2) return;
-      this.pinch = null;
-      this.saveZoom();
-    };
-    el.addEventListener("pointerup", lift);
-    el.addEventListener("pointercancel", lift);
-    // The browser must not scroll or zoom the page under a pinch: claimed from the second finger on.
-    el.addEventListener("touchstart", (e) => {
-      if (e.touches.length >= 2) e.preventDefault();
-    }, { passive: false });
-    el.addEventListener("touchmove", (e) => {
-      if (this.pinch || e.touches.length >= 2) e.preventDefault();
-    }, { passive: false });
-    el.addEventListener("wheel", (e) => {
-      if (!e.ctrlKey) return;
-      e.preventDefault();
-      const a = this.anchorAt(e.clientX, e.clientY);
-      this.setZoom(this.zoom * Math.exp(-e.deltaY / 100), a ? { ...a, from: this.zoom, y: e.clientY } : undefined);
-      this.saveZoom();
-    }, { passive: false });
   }
 
   getText(): string {
@@ -422,12 +275,11 @@ class CodeMirrorInstance implements EditorInstance {
   }
 
   dispose(): void {
-    document.removeEventListener("fullscreenchange", this.onFullscreen);
-    if (this.wrap && document.fullscreenElement === this.wrap) void document.exitFullscreen().catch(() => undefined);
+    this.unfollow();
+    this.bar?.dispose();
+    this.bar = null;
     this.wrap?.remove();
     this.wrap = null;
-    this.bar?.remove();
-    this.bar = null;
     this.view?.destroy();
     this.view = null;
   }
