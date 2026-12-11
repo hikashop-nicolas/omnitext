@@ -59,8 +59,17 @@ describe("renderTolerant", () => {
     expect(r.html).toContain('<span class="ot-latex-skipped">NOT SHOWN</span>');
   });
 
+  it("drops a brace that never closes", () => {
+    expect(show(doc("", "Before {unclosed group\n\nAfter")).text).toContain("After");
+  });
+
+  it("drops a macro whose expansion fails", () => {
+    const r = show(doc("\\newcommand{\\mystrut}{\\nosuchthing x}", "A \\mystrut{} B"));
+    expect(r.text).toContain("B");
+  });
+
   it("gives up with the error when nothing can be repaired", () => {
-    expect(() => renderTolerant("\\documentclass{article}\n\\begin{document}\n{unclosed", render)).toThrow();
+    expect(() => renderTolerant("\\documentclass{article}\n\\begin{document}\n", () => { throw new Error("no location"); })).toThrow("no location");
   });
 });
 
@@ -97,5 +106,20 @@ describe("repairs that keep the rest intact", () => {
   it("drops a \\begin that never ends", () => {
     const r = show(doc("", "\\begin{center}\nCentred\n\nMore"));
     expect(r.text).toContain("More");
+  });
+});
+
+describe("last resort", () => {
+  it("keeps the paragraphs before an error it cannot place", () => {
+    const fail = (src: string) => {
+      if (src.includes("BROKEN")) throw Object.assign(new Error("groups need to be balanced!"), { location: { start: { offset: src.length } } });
+      return render(src);
+    };
+    const r = renderTolerant(doc("", "First.\n\nSecond.\n\nBROKEN here.\n\nFourth."), fail, { notShown: "NOT SHOWN" });
+    const div = document.createElement("div");
+    div.append(r.fragment);
+    expect(div.textContent).toContain("Second.");
+    expect(div.textContent).not.toContain("Fourth.");
+    expect(div.innerHTML).toContain('<span class="ot-latex-skipped">NOT SHOWN</span>');
   });
 });

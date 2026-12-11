@@ -34,6 +34,7 @@ export function renderTolerant(
   const skipped = new Set<string>();
   const marks: string[] = [];
   let text = knownClass(source);
+  let truncated = false;
   for (let i = 0; ; i++) {
     try {
       const fragment = render(text);
@@ -41,11 +42,39 @@ export function renderTolerant(
       return { fragment, skipped: [...skipped] };
     } catch (e) {
       if (i >= maxRepairs || performance.now() > deadline) throw e;
-      const next = repair(text, e as LatexError, skipped, marks, opts.notShown ?? "…");
+      let next = repair(text, e as LatexError, skipped, marks, opts.notShown ?? "…");
+      if ((next === null || next === text) && !truncated) {
+        truncated = true;
+        next = longestPrefix(text, render, marks, opts.notShown ?? "…");
+      }
       if (next === null || next === text) throw e;
       text = next;
     }
   }
+}
+
+// Last resort: keep the longest run of opening paragraphs that renders, and mark the rest.
+function longestPrefix(text: string, render: (src: string) => DocumentFragment, marks: string[], notShown: string): string | null {
+  const begin = /\\begin\s*\{document\}/.exec(text);
+  const from = begin ? begin.index + begin[0].length : 0;
+  const endDoc = text.search(/\\end\s*\{document\}/);
+  const limit = endDoc < 0 ? text.length : endDoc;
+  const cuts = [...text.slice(from, limit).matchAll(/\n[ \t]*\n/g)].map((m) => from + m.index);
+  marks.push(notShown);
+  const rest = `\n ZZOTSKIP${marks.length - 1}ZZ\n`;
+  const close = begin ? "\\end{document}\n" : "";
+  const at = (k: number) => text.slice(0, cuts[k]) + rest + close;
+  let lo = -1, hi = cuts.length - 1;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    try {
+      render(at(mid));
+      lo = mid;
+    } catch {
+      hi = mid - 1;
+    }
+  }
+  return lo < 0 ? null : at(lo);
 }
 
 /** Exported for tests: one repair step, or null when there is nothing left to try. */
@@ -86,6 +115,19 @@ export function repair(text: string, e: LatexError, skipped: Set<string>, marks:
       }
       return out;
     }
+  }
+
+  // An error inside a macro's expansion is reported where the outermost macro is used: drop that one.
+  const outer = [...msg.matchAll(/\(in the expansion of (\\[A-Za-z@]+|\\.)\)/g)].pop()?.[1];
+  if (outer && findName(text, outer, off) >= bodyStart) {
+    skipped.add(outer);
+    return dropNames(text, outer, bodyStart);
+  }
+
+  // Unbalanced braces: drop the brace that never closes.
+  if (/ended by the end of the document|groups need to be balanced|levels of balancing/.test(msg) || /^\{ ended/.test(msg)) {
+    const b = unclosedBrace(text, bodyStart);
+    if (b !== null) return cut(text, b, b + 1);
   }
 
   m = /^unknown macro: (\\[A-Za-z@]+|\\.)/.exec(msg);
@@ -181,6 +223,23 @@ export function knownClass(text: string): string {
     if (/^(article|report|book)$/.test(cls)) return all;
     return `${head}${/book/i.test(cls) ? "book" : /repr|report|thesis/i.test(cls) ? "report" : "article"}}`;
   });
+}
+
+// The last "{" in the body that is never closed (a stray "}" is skipped), or null.
+function unclosedBrace(text: string, from: number): number | null {
+  const end = text.search(/\\end\s*\{document\}/);
+  const open: number[] = [];
+  for (let i = from; i < (end < 0 ? text.length : end); i++) {
+    const c = text[i];
+    if (c === "\\") i++;
+    else if (c === "%") {
+      const nl = text.indexOf("\n", i);
+      if (nl < 0) break;
+      i = nl;
+    } else if (c === "{") open.push(i);
+    else if (c === "}") open.pop();
+  }
+  return open.pop() ?? null;
 }
 
 function cut(text: string, a: number, b: number): string {

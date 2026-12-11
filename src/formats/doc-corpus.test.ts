@@ -193,7 +193,7 @@ describe.skipIf(!ENABLED)("document corpus", () => {
     const docs = files(path.join(ROOT, "tex"), /\.(tex|latex)$/);
     expect(docs.length).toBeGreaterThan(700);
     const stex_ = StreamLanguage.define(stex);
-    let rendered = 0, shown = 0, clean = 0, paragraphsSkipped = 0, slowest = 0;
+    let rendered = 0, shown = 0, clean = 0, paragraphsSkipped = 0, slowest = 0, textShown = 0;
     const reasons: Record<string, number> = {}, stillStopped: Record<string, number> = {};
     const skippedBy: Record<string, number> = {}, stalls: string[] = [];
     const why = (e: unknown) => String((e as Error)?.message ?? e).replace(/ at line[\s\S]*$/, "").replace(/\s+/g, " ").slice(0, 80);
@@ -209,6 +209,7 @@ describe.skipIf(!ENABLED)("document corpus", () => {
         const div = document.createElement("div");
         div.append(r.fragment);
         paragraphsSkipped += div.innerHTML.split(">OT-NOT-SHOWN<").length - 1;
+        textShown += (div.textContent ?? "").replace(/\s+/g, "").length;
         for (const k of r.skipped) skippedBy[k] = (skippedBy[k] ?? 0) + 1;
       } catch (e) { stillStopped[why(e)] = (stillStopped[why(e)] ?? 0) + 1; }
       slowest = Math.max(slowest, performance.now() - t0);
@@ -218,7 +219,7 @@ describe.skipIf(!ENABLED)("document corpus", () => {
     report.latex = {
       fixtures: { passed: fixturesPassed, total: fixtures, failed: fixtureFailures },
       documents: { files: docs.length, rendered, stoppedBy: ranked(reasons) },
-      preview: { shown, clean, paragraphsSkipped, slowestMs: Math.round(slowest), stillStopped: ranked(stillStopped), skipped: ranked(skippedBy) },
+      preview: { shown, clean, paragraphsSkipped, textShown, slowestMs: Math.round(slowest), stillStopped: ranked(stillStopped), skipped: ranked(skippedBy) },
       highlighterErrors: stalls,
     };
     expect(stalls).toEqual([]);
@@ -232,4 +233,4 @@ describe.skipIf(!ENABLED)("document corpus", () => {
   });
 });
 
-const BASELINE = { commonmark: 647, gfm: 654, gfmExtensions: 24, latexFixtures: 97, latexDocuments: 11, latexShown: 699 };
+const BASELINE = { commonmark: 647, gfm: 654, gfmExtensions: 24, latexFixtures: 97, latexDocuments: 11, latexShown: 778 };
