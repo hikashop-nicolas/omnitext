@@ -1,5 +1,5 @@
 {
-  "_about": "Public documents for checking the AsciiDoc and Markdown previews and highlighters. scripts/doc-corpus.mjs fetches them, at these commits, into corpus/docs (gitignored); they are never committed. npm run test:doc-corpus runs the checks.",
+  "_about": "Public documents for checking the AsciiDoc, Markdown and LaTeX previews and highlighters. scripts/doc-corpus.mjs fetches them, at these commits, into corpus/docs (gitignored); they are never committed. npm run test:doc-corpus runs the checks.",
   "sources": [
     {
       "name": "adoc/asciidoctor",
@@ -268,6 +268,65 @@
       "paths": [
         "/*.md",
         "/docs/*.md"
+      ]
+    },
+    {
+      "name": "tex-spec/latexjs",
+      "repo": "https://github.com/michael-brade/LaTeX.js.git",
+      "commit": "8db7c3df557145d93bd93b0baf9cc0c2a68fccd3",
+      "paths": [
+        "/test/fixtures/**"
+      ]
+    },
+    {
+      "name": "tex/latex-examples",
+      "repo": "https://github.com/MartinThoma/LaTeX-examples.git",
+      "commit": "f9236c5fe5d47f19822fcb11097df27355562314",
+      "paths": [
+        "/documents/**/*.tex",
+        "/tikz/**/*.tex"
+      ]
+    },
+    {
+      "name": "tex/awesome-cv",
+      "repo": "https://github.com/posquit0/Awesome-CV.git",
+      "commit": "dfe863541ccc6ea624c48338a7ce550494530b31",
+      "paths": [
+        "/examples/**/*.tex"
+      ]
+    },
+    {
+      "name": "tex/latexcv",
+      "repo": "https://github.com/jankapunkt/latexcv.git",
+      "commit": "c4284b2ac9d20ba751e272fc805bb00accc6f1a8",
+      "paths": [
+        "/**/*.tex"
+      ]
+    },
+    {
+      "name": "tex/phd-thesis",
+      "repo": "https://github.com/kks32/phd-thesis-template.git",
+      "commit": "8d6c2d59790d93ef58e50f908d98d49e00b4fb1d",
+      "paths": [
+        "/**/*.tex"
+      ]
+    },
+    {
+      "name": "tex/latex2e",
+      "repo": "https://github.com/latex3/latex2e.git",
+      "commit": "127d4f0f692a5237b980d03da1b89c1e3a9b56a2",
+      "paths": [
+        "/base/doc/*.tex",
+        "/required/**/*.tex"
+      ]
+    },
+    {
+      "name": "tex/pandoc",
+      "repo": "https://github.com/jgm/pandoc.git",
+      "commit": "3b1632f544a5c6d7d5b6d367d45efd6c2c2a450a",
+      "paths": [
+        "/test/*.latex",
+        "/test/**/*.tex"
       ]
     }
   ]

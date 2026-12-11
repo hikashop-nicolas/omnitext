@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Checks the AsciiDoc and Markdown previews and highlighters against real documents. Opt-in:
+// Checks the AsciiDoc, Markdown and LaTeX previews and highlighters against real documents. Opt-in:
 // node scripts/doc-corpus.mjs fetches the corpus, npm run test:doc-corpus runs this. Writes
 // corpus/docs/report.json with every difference found.
 import { describe, expect, it } from "vitest";
@@ -10,18 +10,22 @@ import { convert, LoggerManager, NullLogger } from "@asciidoctor/core";
 import { cleanPreviewHtml } from "./preview-html";
 import { asciidocMode } from "./asciidoc-mode";
 import { markdownImpl, renderMarkdown } from "./markdown.impl";
+import { StreamLanguage } from "@codemirror/language";
+import { stex } from "@codemirror/legacy-modes/mode/stex";
+import * as latexjs from "latex.js";
 
 const ROOT = path.resolve(__dirname, "../../corpus/docs");
 const ENABLED = !!process.env.OT_DOC_CORPUS;
 const report: Record<string, unknown> = {};
 
-function files(dir: string, ext: string): string[] {
+function files(dir: string, ext: string | RegExp): string[] {
   if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => {
     const p = path.join(dir, d.name);
     if (d.name === ".git") return [];
     if (d.isDirectory()) return files(p, ext);
-    return d.name.endsWith(ext) && fs.existsSync(p) ? [p] : []; // a link out of the checkout dangles
+    const named = typeof ext === "string" ? d.name.endsWith(ext) : ext.test(d.name);
+    return named && fs.existsSync(p) ? [p] : []; // a link out of the checkout dangles
   });
 }
 
@@ -157,9 +161,60 @@ describe.skipIf(!ENABLED)("document corpus", () => {
     expect(textLost).toEqual([]);
   }, 1_800_000);
 
+  it("LaTeX passes LaTeX.js's own fixtures and renders real documents as often as before", () => {
+    const { parse, HtmlGenerator, resetSvgIds } = latexjs as unknown as {
+      parse: typeof latexjs.parse; HtmlGenerator: typeof latexjs.HtmlGenerator; resetSvgIds: () => void };
+    const render = (src: string) => {
+      const div = document.createElement("div");
+      div.append(parse(src, { generator: new HtmlGenerator({ hyphenate: false }) }).domFragment());
+      return div.innerHTML;
+    };
+    const flat = (h: string) => normHtml(h.replace(/\r\n|\n|\r/g, ""));
+
+    // LaTeX.js fixtures: a header, then ".", the source, ".", the expected HTML, "."
+    let fixtures = 0, fixturesPassed = 0;
+    const fixtureFailures: string[] = [];
+    for (const f of files(path.join(ROOT, "tex-spec/latexjs/test/fixtures"), ".tex")) {
+      const parts = fs.readFileSync(f, "utf8").split(/(?:^|\r?\n)(?:\.(?:$|\r?\n)(?!\.)|\.(?=$|\r?\n))/);
+      for (let i = 0; i + 2 < parts.length; i += 3) {
+        const head = parts[i].trim().split(/\r?\n/);
+        if (head.length > 1 && head[0].includes("!")) continue; // skipped by LaTeX.js too
+        fixtures++;
+        resetSvgIds();
+        let got = "";
+        try { got = render(parts[i + 1]); } catch { /* counts as a failure */ }
+        if (flat(got) === flat(parts[i + 2])) fixturesPassed++;
+        else fixtureFailures.push(`${path.basename(f)}: ${head[head.length - 1]}`);
+      }
+    }
+
+    // Real documents: what renders, and what stops the rest
+    const docs = files(path.join(ROOT, "tex"), /\.(tex|latex)$/);
+    expect(docs.length).toBeGreaterThan(700);
+    const stex_ = StreamLanguage.define(stex);
+    let rendered = 0;
+    const reasons: Record<string, number> = {}, stalls: string[] = [];
+    for (const f of docs) {
+      const src = fs.readFileSync(f, "utf8");
+      try { render(src); rendered++; } catch (e) {
+        const why = String((e as Error)?.message ?? e).replace(/ at line[\s\S]*$/, "").replace(/\s+/g, " ").slice(0, 80);
+        reasons[why] = (reasons[why] ?? 0) + 1;
+      }
+      try { stex_.parser.parse(src); } catch (e) { stalls.push(`${path.relative(ROOT, f)}: ${(e as Error).message}`); }
+    }
+    report.latex = {
+      fixtures: { passed: fixturesPassed, total: fixtures, failed: fixtureFailures },
+      documents: { files: docs.length, rendered, stoppedBy: Object.fromEntries(Object.entries(reasons).sort((a, b) => b[1] - a[1])) },
+      highlighterErrors: stalls,
+    };
+    expect(stalls).toEqual([]);
+    expect(fixturesPassed).toBeGreaterThanOrEqual(BASELINE.latexFixtures);
+    expect(rendered).toBeGreaterThanOrEqual(BASELINE.latexDocuments);
+  }, 1_800_000);
+
   it.runIf(ENABLED)("writes the report", () => {
     fs.writeFileSync(path.join(ROOT, "report.json"), JSON.stringify(report, null, 1));
   });
 });
 
-const BASELINE = { commonmark: 647, gfm: 654, gfmExtensions: 24 };
+const BASELINE = { commonmark: 647, gfm: 654, gfmExtensions: 24, latexFixtures: 97, latexDocuments: 11 };
