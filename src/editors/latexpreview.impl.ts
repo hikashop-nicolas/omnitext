@@ -1,4 +1,5 @@
 import { parse, HtmlGenerator } from "latex.js";
+import { ensureKatexFonts } from "./preview-math";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
 
 // Read-only LaTeX preview: renders the .tex source to HTML with latex.js (a faithful
@@ -22,6 +23,7 @@ class LatexPreviewInstance implements EditorInstance {
       ".latex-body{max-width:760px;margin:0 auto;padding:32px 28px;color:#111;}" +
       ".latex-err{color:#b00;font:13px/1.5 ui-monospace,Menlo,monospace;padding:20px;white-space:pre-wrap;}";
     root.append(style, link("latexjs/css/article.css"), link("latexjs/css/katex.css"));
+    ensureKatexFonts();
 
     const body = document.createElement("div");
     body.className = "latex-body";
