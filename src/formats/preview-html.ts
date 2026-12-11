@@ -14,7 +14,7 @@ export function mediaKind(src: string | null): "video" | "audio" | null {
 
 /** GitHub's heading anchor: lower case, punctuation dropped, spaces to dashes, repeats numbered. */
 export function headingSlug(text: string, seen: Map<string, number>): string {
-  const base = text.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, "").replace(/\s/g, "-");
+  const base = text.toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, "").replace(/\s/g, "-");
   const n = seen.get(base) ?? 0;
   seen.set(base, n + 1);
   return n ? `${base}-${n}` : base;
@@ -50,6 +50,14 @@ export function cleanPreviewHtml(html: string, opts: { headingIds?: boolean } = 
     // the serialized markup puts preload first, so the parser never sees a src without it
     const src = media.getAttribute("src");
     if (src !== null) { media.removeAttribute("src"); media.setAttribute("src", src); }
+  }
+  for (const table of Array.from(frag.querySelectorAll("table"))) {
+    // nested tables scroll with their parent; AsciiDoc lays admonitions and some lists out in tables
+    if (table.parentElement?.closest("table") || table.closest(".admonitionblock, .colist, .hdlist")) continue;
+    const box = frag.ownerDocument!.createElement("div"); // a wide table scrolls, not the whole page
+    box.className = "ot-table-scroll";
+    table.replaceWith(box);
+    box.appendChild(table);
   }
   if (opts.headingIds) {
     // [x](#a-heading) links work as on GitHub; the link handler adds the prefix back

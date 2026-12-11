@@ -69,6 +69,7 @@ const PREVIEW_CSS = `
     .ot-preview-doc .imageblock, .ot-preview-doc .videoblock { margin: 1em 0; }
     .ot-preview-doc #footnotes { border-top: 1px solid var(--border); margin-top: 2em; font-size: .9em; }
     .ot-preview-doc table { border-collapse: collapse; }
+    .ot-preview-doc .ot-table-scroll { overflow-x: auto; }
     .ot-preview-doc th, .ot-preview-doc td { border: 1px solid var(--border); padding: 5px 9px; }
     .ot-preview-doc .halign-center { text-align: center; } .ot-preview-doc .halign-right { text-align: right; }
     .ot-preview-doc .valign-middle { vertical-align: middle; } .ot-preview-doc .valign-bottom { vertical-align: bottom; }
@@ -94,6 +95,24 @@ const PREVIEW_CSS = `
       border-left: 3px solid var(--border); font-family: inherit; white-space: pre-wrap; }
     .ot-preview-doc .verseblock + .attribution, .ot-preview-doc .verseblock .attribution { color: var(--muted); }
     .ot-preview-doc ul.checklist { list-style: none; padding-left: 1.2em; }
+    /* Markdown (GitHub-flavoured): alerts, task lists, front matter */
+    .ot-preview-doc .markdown-alert { margin: 1em 0; padding: 1px 14px; border-left: 3px solid var(--accent); }
+    .ot-preview-doc .markdown-alert-title { margin: .5em 0 .3em; font-weight: 600; color: var(--accent); }
+    .ot-preview-doc .markdown-alert-tip { border-left-color: #30a46c; }
+    .ot-preview-doc .markdown-alert-tip > .markdown-alert-title { color: #30a46c; }
+    .ot-preview-doc .markdown-alert-important { border-left-color: #9254de; }
+    .ot-preview-doc .markdown-alert-important > .markdown-alert-title { color: #9254de; }
+    .ot-preview-doc .markdown-alert-warning { border-left-color: #d9822b; }
+    .ot-preview-doc .markdown-alert-warning > .markdown-alert-title { color: #d9822b; }
+    .ot-preview-doc .markdown-alert-caution { border-left-color: #e5484d; }
+    .ot-preview-doc .markdown-alert-caution > .markdown-alert-title { color: #e5484d; }
+    .ot-preview-doc li:has(> input[type="checkbox"]:first-child) { list-style: none; }
+    .ot-preview-doc li > input[type="checkbox"]:first-child { margin: 0 .45em 0 -1.4em; vertical-align: middle; }
+    .ot-preview-doc .ot-front-matter { font-size: .85em; color: var(--muted); }
+    .ot-preview-doc details { margin: 1em 0; } .ot-preview-doc summary { cursor: pointer; font-weight: 600; }
+    .ot-preview-doc mark { background: rgba(245, 217, 10, .35); color: inherit; padding: 0 2px; }
+    .ot-preview-doc hr { border: 0; border-top: 1px solid var(--border); margin: 1.5em 0; }
+    .ot-preview-doc dt { font-weight: 600; }
     .ot-preview-doc .conum { display: inline-block; min-width: 1.3em; border-radius: 1em; padding: 0 .3em;
       background: var(--accent); color: var(--canvas); font: bold .8em/1.3em system-ui, sans-serif;
       text-align: center; }
