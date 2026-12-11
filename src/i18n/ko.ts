@@ -1588,6 +1588,10 @@ const ko: Dict = {
     ipynb: {
       failed: "이 노트북을 표시할 수 없습니다:\n{message}",
     },
+    previewDoc: {
+      footnotes: "각주",
+      backToReference: "참조 {n}(으)로 돌아가기",
+    },
   },
 };
 

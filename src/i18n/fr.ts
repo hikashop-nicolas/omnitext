@@ -1589,6 +1589,10 @@ const fr: Dict = {
     ipynb: {
       failed: "Impossible d'afficher ce notebook :\n{message}",
     },
+    previewDoc: {
+      footnotes: "Notes de bas de page",
+      backToReference: "Revenir à la référence {n}",
+    },
   },
 };
 

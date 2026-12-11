@@ -12,6 +12,7 @@ import { HEADING_ID_PREFIX } from "../formats/preview-html";
 import { showWithWebPictures, webPictureHosts } from "./web-pictures";
 import { requestWebPictures } from "../remote-consent";
 import { colourCodeBlocks } from "./code-colours";
+import { typesetMath } from "./preview-math";
 
 // Read-only preview editor. It asks the format for a "preview" view (ready-to-display
 // HTML) and renders it: inline in a shadow root when the format already sanitized it
@@ -68,6 +69,11 @@ const PREVIEW_CSS = `
     .ot-preview-doc .tableblock p { margin: 0; }
     .ot-preview-doc .dlist dt { font-weight: 600; }
     .ot-preview-doc .imageblock, .ot-preview-doc .videoblock { margin: 1em 0; }
+    .ot-preview-doc .footnotes { border-top: 1px solid var(--border); margin-top: 2em; font-size: .9em; }
+    .ot-preview-doc .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden;
+      clip: rect(0 0 0 0); white-space: nowrap; }
+    .ot-preview-doc .ot-math-block { margin: 1em 0; overflow-x: auto; overflow-y: hidden; }
+    .ot-preview-doc .ot-math:not(.ot-math-done) { font-family: ui-monospace, Menlo, Consolas, monospace; }
     .ot-preview-doc #footnotes { border-top: 1px solid var(--border); margin-top: 2em; font-size: .9em; }
     .ot-preview-doc table { border-collapse: collapse; }
     .ot-preview-doc .ot-table-scroll { overflow-x: auto; }
@@ -251,6 +257,7 @@ class PreviewInstance implements EditorInstance {
           tpl.innerHTML = html;
           showWithWebPictures(tpl.content, doc, ctx.filename ?? "");
           void colourCodeBlocks(doc, shadow);
+          void typesetMath(doc, shadow);
         }, (e) => { doc.textContent = String((e as Error)?.message ?? e); });
         doc.addEventListener("click", followLink);
         wrap.appendChild(clip);

@@ -1588,6 +1588,10 @@ const ja: Dict = {
     ipynb: {
       failed: "このノートブックを表示できませんでした:\n{message}",
     },
+    previewDoc: {
+      footnotes: "脚注",
+      backToReference: "参照 {n} に戻る",
+    },
   },
 };
 

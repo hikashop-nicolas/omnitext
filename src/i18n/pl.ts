@@ -1608,6 +1608,10 @@ const pl: Dict = {
     ipynb: {
       failed: "Nie udało się wyświetlić tego notatnika:\n{message}",
     },
+    previewDoc: {
+      footnotes: "Przypisy",
+      backToReference: "Wróć do odwołania {n}",
+    },
   },
 };
 

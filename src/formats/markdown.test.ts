@@ -30,3 +30,14 @@ describe("Markdown tables", () => {
     expect(show("| a | b |\n|---|---|\n| 1 | 2 |\n")).toMatch(/^<div class="ot-table-scroll"><table>/);
   });
 });
+
+describe("Markdown footnotes", () => {
+  it("numbers footnotes and links them both ways", () => {
+    const html = show("Text[^a] and more[^b].\n\n[^a]: First note.\n[^b]: Second note.\n");
+    expect(html).toMatch(/<sup><a id="footnote-ref-a" href="#footnote-a" data-footnote-ref="" aria-describedby="footnote-label">1<\/a><\/sup>/);
+    expect(html).toContain('<section class="footnotes" data-footnotes="">');
+    expect(html).toContain("First note.");
+    expect(html).toContain('href="#footnote-ref-a"');
+    expect(html).toContain(">Footnotes</h2>");
+  });
+});

@@ -1609,6 +1609,10 @@ const ru: Dict = {
     ipynb: {
       failed: "Не удалось показать этот блокнот:\n{message}",
     },
+    previewDoc: {
+      footnotes: "Сноски",
+      backToReference: "Вернуться к ссылке {n}",
+    },
   },
 };
 

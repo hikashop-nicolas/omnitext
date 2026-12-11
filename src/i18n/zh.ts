@@ -1590,6 +1590,10 @@ const zh: Dict = {
     ipynb: {
       failed: "无法显示此笔记本：\n{message}",
     },
+    previewDoc: {
+      footnotes: "脚注",
+      backToReference: "返回引用 {n}",
+    },
   },
 };
 

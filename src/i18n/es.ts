@@ -1586,6 +1586,10 @@ const es: Dict = {
     ipynb: {
       failed: "No se pudo mostrar este cuaderno:\n{message}",
     },
+    previewDoc: {
+      footnotes: "Notas al pie",
+      backToReference: "Volver a la referencia {n}",
+    },
   },
 };
 

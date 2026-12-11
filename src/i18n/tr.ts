@@ -1588,6 +1588,10 @@ const tr: Dict = {
     ipynb: {
       failed: "Bu not defteri görüntülenemedi:\n{message}",
     },
+    previewDoc: {
+      footnotes: "Dipnotlar",
+      backToReference: "{n} numaralı başvuruya dön",
+    },
   },
 };
 
