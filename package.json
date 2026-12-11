@@ -92,7 +92,7 @@
     "js-yaml": "^5.5.1",
     "json5": "^2.2.3",
     "katex": "^0.19.1",
-    "latex.js": "^0.13.1",
+    "latex.js": "github:hikashop-nicolas/LaTeX.js#omnitext",
     "lib0": "^0.2.120",
     "libarchive-wasm": "^1.2.0",
     "libheif-js": "^1.23.7",

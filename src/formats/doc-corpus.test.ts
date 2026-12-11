@@ -233,4 +233,4 @@ describe.skipIf(!ENABLED)("document corpus", () => {
   });
 });
 
-const BASELINE = { commonmark: 647, gfm: 654, gfmExtensions: 24, latexFixtures: 97, latexDocuments: 11, latexShown: 778 };
+const BASELINE = { commonmark: 647, gfm: 654, gfmExtensions: 24, latexFixtures: 146, latexDocuments: 25, latexShown: 773 };

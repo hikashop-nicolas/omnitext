@@ -21,6 +21,8 @@ for (const f of readdirSync(`${SRC}/fonts`)) {
     n++;
   }
 }
+// katex.css imports the @font-face rules from fonts/katex.css (woff2 only).
+copyFileSync(`${SRC}/fonts/katex.css`, `${OUT}/fonts/katex.css`);
 // Stub for base.css's `@import url("../fonts/cmu.css")` (we do not ship Computer Modern).
 writeFileSync(`${OUT}/fonts/cmu.css`, "/* Computer Modern body fonts omitted (woff-only, ~7MB); body falls back to a system serif. */\n");
 console.log(`latex assets: 4 css + ${n} woff2 fonts -> ${OUT}`);

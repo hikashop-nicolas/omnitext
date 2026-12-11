@@ -114,8 +114,12 @@ npm run hooks:install  # pre-commit hook: refuses a commit that leaves the manif
 `npm run test:doc-corpus` checks the AsciiDoc, Markdown and LaTeX previews and highlighters against about
 2,800 real documents: the docs of Asciidoctor, Asciidoctor PDF, git and Spring, GitHub's and MDN's docs,
 popular READMEs, LaTeX examples, CVs, a thesis template and LaTeX's own documentation, plus the CommonMark and
-GFM spec examples and LaTeX.js's fixtures (pinned at a newer LaTeX.js than the release we use, so they also
-show what the next release adds). `node scripts/doc-corpus.mjs` fetches them first, each
+GFM spec examples and LaTeX.js's fixtures.
+
+LaTeX.js comes from the `omnitext` branch of our fork (hikashop-nicolas/LaTeX.js): upstream master plus
+our open PRs, with its build committed. After changing that branch, run `npm install
+latex.js@github:hikashop-nicolas/LaTeX.js#omnitext` and `node scripts/copy-latex-assets.mjs`. Go back to the
+npm release once upstream has released our changes. `node scripts/doc-corpus.mjs` fetches them first, each
 repository at the commit pinned in `scripts/doc-corpus.sources.json`, into `corpus/docs/` (gitignored: the
 documents belong to their authors and are never committed). With the Ruby `asciidoctor` gem installed it
 also writes Ruby Asciidoctor's HTML, which the AsciiDoc output is compared with. The run writes every
