@@ -26,6 +26,8 @@ class LatexPreviewInstance implements EditorInstance {
       ".latex-err{color:#b00;font:13px/1.5 ui-monospace,Menlo,monospace;padding:20px;white-space:pre-wrap;}" +
       ".latex-skipped-note{max-width:760px;margin:12px auto 0;padding:8px 12px;border-radius:6px;background:#f4f4f5;" +
       "color:#555;font:13px/1.45 system-ui,sans-serif;}" +
+      ".ot-latex-table{border-collapse:collapse;margin:1em auto;text-indent:0;}" +
+      ".ot-latex-table td{padding:2px 8px;vertical-align:top;}" +
       ".ot-latex-skipped{display:inline-block;margin:2px 0;padding:2px 8px;border:1px dashed #999;border-radius:4px;" +
       "color:#666;font:12px/1.4 ui-monospace,Menlo,monospace;text-indent:0;}";
     root.append(style, link("latexjs/css/article.css"), link("latexjs/css/katex.css"));

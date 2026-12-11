@@ -1,3 +1,5 @@
+import { TABLE_ENVS, buildTable, parseTabular, type TableModel } from "./latex-tables";
+
 // LaTeX.js stops at the first thing it does not know. This renders anyway: on each error it
 // repairs the source at the reported spot (drops the command, unwraps or boxes the environment,
 // or skips the paragraph) and tries again, collecting what it skipped.
@@ -7,6 +9,8 @@ export interface TolerantLatex {
   /** Commands and environments that were skipped or unwrapped, in first-seen order. */
   skipped: string[];
 }
+
+type Mark = string | TableModel;
 
 export interface TolerantOptions {
   /** Label of a skipped paragraph's marker. */
@@ -32,13 +36,13 @@ export function renderTolerant(
   const maxRepairs = opts.maxRepairs ?? 300;
   const deadline = performance.now() + (opts.budgetMs ?? 5000);
   const skipped = new Set<string>();
-  const marks: string[] = [];
-  let text = knownClass(source);
+  const marks: Mark[] = [];
+  let text = prepare(source);
   let truncated = false;
   for (let i = 0; ; i++) {
     try {
       const fragment = render(text);
-      showMarks(fragment, marks);
+      showMarks(fragment, marks, (src) => renderCell(text, src, render));
       return { fragment, skipped: [...skipped] };
     } catch (e) {
       if (i >= maxRepairs || performance.now() > deadline) throw e;
@@ -54,7 +58,7 @@ export function renderTolerant(
 }
 
 // Last resort: keep the longest run of opening paragraphs that renders, and mark the rest.
-function longestPrefix(text: string, render: (src: string) => DocumentFragment, marks: string[], notShown: string): string | null {
+function longestPrefix(text: string, render: (src: string) => DocumentFragment, marks: Mark[], notShown: string): string | null {
   const begin = /\\begin\s*\{document\}/.exec(text);
   const from = begin ? begin.index + begin[0].length : 0;
   const endDoc = text.search(/\\end\s*\{document\}/);
@@ -78,14 +82,14 @@ function longestPrefix(text: string, render: (src: string) => DocumentFragment, 
 }
 
 /** Exported for tests: one repair step, or null when there is nothing left to try. */
-export function repair(text: string, e: LatexError, skipped: Set<string>, marks: string[], notShown = "…"): string | null {
+export function repair(text: string, e: LatexError, skipped: Set<string>, marks: Mark[], notShown = "…"): string | null {
   const msg = String(e?.message ?? "");
   const off = e?.location?.start?.offset;
   if (typeof off !== "number") return null;
   const begin = /\\begin\s*\{document\}/.exec(text);
   const bodyStart = begin ? begin.index + begin[0].length : 0;
   const inPreamble = /\\documentclass/.test(text) && (!begin || off < begin.index);
-  const mark = (label: string) => {
+  const mark = (label: Mark) => {
     marks.push(label);
     return ` ${MARK(marks.length - 1)} `;
   };
@@ -94,6 +98,10 @@ export function repair(text: string, e: LatexError, skipped: Set<string>, marks:
   if (m) {
     const name = m[1];
     const tag = `\\begin{${name}}`;
+    if (!inPreamble && TABLE_ENVS.test(name) && text.lastIndexOf(tag, off) >= 0) {
+      const tables = replaceTables(text, name, bodyStart, mark);
+      if (tables !== text) return tables;
+    }
     if (text.lastIndexOf(tag, off) >= 0) {
       // Every instance at once: one parse per unknown environment, not per use.
       skipped.add(name);
@@ -214,6 +222,23 @@ function dropStatements(text: string, name: string, from: number, to: number): s
     if (p === 0) break;
   }
   return out;
+}
+
+// What LaTeX.js would misread before any error: the class, chapter fragments, the preview package.
+export function prepare(source: string): string {
+  let text = knownClass(source);
+  // A fragment (an \include'd chapter, say) with \chapter needs a class that has chapters.
+  if (!/\\documentclass/.test(text) && /\\chapter\b/.test(text) && !/\\begin\s*\{document\}/.test(text)) {
+    text = `\\documentclass{book}\n\\begin{document}\n${text}\n\\end{document}\n`;
+  }
+  // The preview package only crops the PDF: its border setting and environment are not content.
+  if (/\\usepackage\s*(\[[^\]]*\])?\s*\{[^}]*\bpreview\b/.test(text)) {
+    text = text
+      .replace(/\\setlength\s*\{?\\PreviewBorder\}?\s*\{[^}]*\}/g, "")
+      .replace(/\\PreviewEnvironment\s*\{[^}]*\}/g, "")
+      .replace(/\\(begin|end)\s*\{preview\}/g, "");
+  }
+  return text;
 }
 
 // LaTeX.js knows article, report and book; any other class leaves it without \section and the
@@ -351,8 +376,8 @@ function commandCovering(text: string, off: number): number | null {
   return found;
 }
 
-function showMarks(fragment: DocumentFragment, labels: string[]): void {
-  if (!labels.length) return;
+function showMarks(fragment: DocumentFragment, marks: Mark[], renderCell: (src: string) => Node): void {
+  if (!marks.length) return;
   const doc = fragment.ownerDocument;
   const walker = doc.createTreeWalker(fragment, NodeFilter.SHOW_TEXT);
   const hits: Text[] = [];
@@ -360,16 +385,61 @@ function showMarks(fragment: DocumentFragment, labels: string[]): void {
   for (const node of hits) {
     const parts = (node.nodeValue ?? "").split(MARK_RE);
     const out = doc.createDocumentFragment();
+    let blocks = 0;
     parts.forEach((part, i) => {
       if (i % 2 === 0) {
         if (part) out.append(part);
-      } else {
-        const box = doc.createElement("span");
-        box.className = "ot-latex-skipped";
-        box.textContent = labels[Number(part)] ?? "…";
-        out.append(box);
+        return;
       }
+      const m = marks[Number(part)];
+      if (m !== undefined && typeof m !== "string") {
+        out.append(buildTable(doc, m, renderCell));
+        blocks++;
+        return;
+      }
+      const box = doc.createElement("span");
+      box.className = "ot-latex-skipped";
+      box.textContent = m ?? "…";
+      out.append(box);
     });
-    node.replaceWith(out);
+    // A table alone in its paragraph replaces the paragraph.
+    const p = node.parentElement;
+    if (blocks && p && p.childNodes.length === 1 && /^(P|P-LATEX)$/i.test(p.tagName) && !(node.nodeValue ?? "").replace(MARK_RE, "").trim()) p.replaceWith(out);
+    else node.replaceWith(out);
+  }
+}
+
+// Replaces each table environment, in document order, with a mark holding its parsed model.
+function replaceTables(text: string, name: string, from: number, mark: (m: Mark) => string): string {
+  const tag = `\\begin{${name}}`;
+  let out = text;
+  for (let b = out.indexOf(tag, from); b >= 0; b = out.indexOf(tag, b + 1)) {
+    const end = matchEnd(out, b, name);
+    if (end === null) break;
+    const close = out.lastIndexOf("\\end", end - 1);
+    const model = parseTabular(name, out.slice(b + tag.length, close));
+    if (!model) continue;
+    const m = mark(model);
+    out = out.slice(0, b) + m + out.slice(end);
+    b += m.length - 1;
+  }
+  return out;
+}
+
+// A table cell, rendered with the document's preamble so its macros are known.
+function renderCell(text: string, cell: string, render: (src: string) => DocumentFragment): Node {
+  const begin = /\\begin\s*\{document\}/.exec(text);
+  const preamble = begin ? text.slice(0, begin.index) : "";
+  const src = begin ? `${preamble}\\begin{document}\n${cell}\n\\end{document}\n` : cell;
+  try {
+    const frag = renderTolerant(src, render, { budgetMs: 300, maxRepairs: 20 }).fragment;
+    const body = (frag.firstElementChild?.classList.contains("body") ? frag.firstElementChild : null) ?? frag;
+    const kids = [...body.childNodes].filter((n) => n.nodeType !== 3 || n.nodeValue?.trim());
+    const only = kids.length === 1 && kids[0].nodeType === 1 && /^(P|P-LATEX)$/i.test((kids[0] as Element).tagName) ? kids[0] : null;
+    const out = body.ownerDocument!.createDocumentFragment();
+    out.append(...(only ? [...only.childNodes] : kids));
+    return out;
+  } catch {
+    return document.createTextNode(cell);
   }
 }

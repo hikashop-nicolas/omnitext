@@ -193,7 +193,7 @@ describe.skipIf(!ENABLED)("document corpus", () => {
     const docs = files(path.join(ROOT, "tex"), /\.(tex|latex)$/);
     expect(docs.length).toBeGreaterThan(700);
     const stex_ = StreamLanguage.define(stex);
-    let rendered = 0, shown = 0, clean = 0, paragraphsSkipped = 0, slowest = 0, textShown = 0;
+    let rendered = 0, shown = 0, clean = 0, complete = 0, paragraphsSkipped = 0, slowest = 0, textShown = 0;
     const reasons: Record<string, number> = {}, stillStopped: Record<string, number> = {};
     const skippedBy: Record<string, number> = {}, stalls: string[] = [];
     const why = (e: unknown) => String((e as Error)?.message ?? e).replace(/ at line[\s\S]*$/, "").replace(/\s+/g, " ").slice(0, 80);
@@ -208,7 +208,10 @@ describe.skipIf(!ENABLED)("document corpus", () => {
         if (!r.skipped.length) clean++;
         const div = document.createElement("div");
         div.append(r.fragment);
-        paragraphsSkipped += div.innerHTML.split(">OT-NOT-SHOWN<").length - 1;
+        const notShown = div.innerHTML.split(">OT-NOT-SHOWN<").length - 1;
+        paragraphsSkipped += notShown;
+        // Complete: all shown but drawings, which need a TikZ renderer
+        if (!notShown && r.skipped.every((k) => DRAWINGS.test(k))) complete++;
         textShown += (div.textContent ?? "").replace(/\s+/g, "").length;
         for (const k of r.skipped) skippedBy[k] = (skippedBy[k] ?? 0) + 1;
       } catch (e) { stillStopped[why(e)] = (stillStopped[why(e)] ?? 0) + 1; }
@@ -219,13 +222,14 @@ describe.skipIf(!ENABLED)("document corpus", () => {
     report.latex = {
       fixtures: { passed: fixturesPassed, total: fixtures, failed: fixtureFailures },
       documents: { files: docs.length, rendered, stoppedBy: ranked(reasons) },
-      preview: { shown, clean, paragraphsSkipped, textShown, slowestMs: Math.round(slowest), stillStopped: ranked(stillStopped), skipped: ranked(skippedBy) },
+      preview: { shown, clean, complete, paragraphsSkipped, textShown, slowestMs: Math.round(slowest), stillStopped: ranked(stillStopped), skipped: ranked(skippedBy) },
       highlighterErrors: stalls,
     };
     expect(stalls).toEqual([]);
     expect(fixturesPassed).toBeGreaterThanOrEqual(BASELINE.latexFixtures);
     expect(rendered).toBeGreaterThanOrEqual(BASELINE.latexDocuments);
     expect(shown).toBeGreaterThanOrEqual(BASELINE.latexShown);
+    expect(complete).toBeGreaterThanOrEqual(BASELINE.latexComplete);
   }, 1_800_000);
 
   it.runIf(ENABLED)("writes the report", () => {
@@ -233,4 +237,6 @@ describe.skipIf(!ENABLED)("document corpus", () => {
   });
 });
 
-const BASELINE = { commonmark: 647, gfm: 654, gfmExtensions: 24, latexFixtures: 146, latexDocuments: 25, latexShown: 773 };
+const DRAWINGS = /picture|tikz|pgf|^axis$|^forest$|^circuitikz$|^\\(usetikzlibrary|tikz\w*|pgf\w*|usetkzobj|tkz\w*|usepgfplotslibrary)$/;
+
+const BASELINE = { commonmark: 647, gfm: 654, gfmExtensions: 24, latexFixtures: 146, latexDocuments: 25, latexShown: 772, latexComplete: 404 };

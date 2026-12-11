@@ -123,3 +123,17 @@ describe("last resort", () => {
     expect(div.innerHTML).toContain('<span class="ot-latex-skipped">NOT SHOWN</span>');
   });
 });
+
+describe("prepare", () => {
+  it("renders a chapter fragment as a book", () => {
+    const r = show("\\chapter{One}\nText of the chapter.");
+    expect(r.html).toMatch(/<h1[^>]*>.*One/);
+    expect(r.skipped).toEqual([]);
+  });
+
+  it("drops what the preview package only uses for cropping", () => {
+    const r = show(doc("\\usepackage[active,tightpage]{preview}\n\\setlength\\PreviewBorder{2mm}", "\\begin{preview}Kept\\end{preview}"));
+    expect(r.text).toContain("Kept");
+    expect(r.skipped).toEqual([]);
+  });
+});
