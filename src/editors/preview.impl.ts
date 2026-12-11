@@ -8,17 +8,18 @@ import { injectStyle } from "./ui/dom";
 import { DomTextZoom } from "./text-zoom";
 import { t } from "../i18n";
 import { openExternal } from "../core/external";
+import { HEADING_ID_PREFIX } from "../formats/preview-html";
 import { showWithWebPictures, webPictureHosts } from "./web-pictures";
 import { requestWebPictures } from "../remote-consent";
 
 // Read-only preview editor. It asks the format for a "preview" view (ready-to-display
-// HTML) and renders it: inline when the format already sanitized it (Markdown), or in
-// a sandboxed iframe for untrusted markup (HTML). getText returns the source unchanged.
+// HTML) and renders it: inline in a shadow root when the format already sanitized it
+// (Markdown, AsciiDoc), so the document's own styles apply to it alone, or in a sandboxed
+// iframe for untrusted markup (HTML). getText returns the source unchanged.
 
 const STYLE_ID = "omnitext-preview-style";
 
-function ensureStyles(): void {
-  injectStyle(STYLE_ID, `
+const PREVIEW_CSS = `
     .ot-preview { height: 100%; overflow: auto; background: var(--canvas); }
     .ot-zoom-wrap > .ot-preview { flex: 1 1 auto; min-height: 0; height: auto; }
     /* sized by the status bar's text size; the width in em keeps the line length as it grows */
@@ -72,16 +73,24 @@ function ensureStyles(): void {
     .ot-preview-doc .ot-held-picture { display: inline-block; min-width: 3em; min-height: 1.4em;
       padding: 2px 8px; border: 1px dashed var(--border); border-radius: 4px; color: var(--muted);
       font-size: .9em; }
+    /* a document's own styles stay inside its shadow root, and nothing paints outside this box */
+    .ot-preview-clip { contain: paint; }
     .ot-preview-frame { width: 100%; height: 100%; border: 0; background: #fff; }
-  `);
+  `;
+
+function ensureStyles(): void {
+  injectStyle(STYLE_ID, PREVIEW_CSS);
 }
 
 // A page for the sandboxed frame, behind a CSP: web pictures, styles and fonts load only once
 // allowed, players stay open (they wait for play), and the document's own scripts never run.
 // One script of ours, let in by a nonce, hands link clicks to the app to open in the browser.
 const LINK_SCRIPT =
-  'document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href]");' +
-  'if(!a||a.getAttribute("href").charAt(0)==="#")return;e.preventDefault();parent.postMessage({otOpen:a.href},"*")},true)';
+  'document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href]");if(!a)return;' +
+  // a #fragment would reload a srcdoc frame blank, so the script scrolls to it instead
+  'var h=a.getAttribute("href");e.preventDefault();if(h.charAt(0)==="#"){var id=decodeURIComponent(h.slice(1));' +
+  'var t=document.getElementById(id)||document.getElementsByName(id)[0];if(t)t.scrollIntoView();return}' +
+  'parent.postMessage({otOpen:a.href},"*")},true)';
 
 export function lockedPage(page: Document, web: boolean): string {
   const copy = page.cloneNode(true) as Document;
@@ -106,9 +115,10 @@ function followLink(e: MouseEvent): void {
   e.preventDefault();
   const href = a.getAttribute("href") ?? "";
   if (href.startsWith("#")) {
-    const id = decodeURIComponent(href.slice(1));
+    const id = CSS.escape(decodeURIComponent(href.slice(1)));
     const root = e.currentTarget as HTMLElement;
-    root.querySelector(`[id="${CSS.escape(id)}"], [name="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "start" });
+    const target = root.querySelector(`[id="${id}"], [name="${id}"], [id="${HEADING_ID_PREFIX}${id}"]`);
+    target?.scrollIntoView({ block: "start" });
   } else {
     openExternal(href);
   }
@@ -133,6 +143,7 @@ class PreviewInstance implements EditorInstance {
     const wrap = document.createElement("div");
     wrap.className = "ot-preview";
 
+    let inline = false;
     const fmt = ctx.format;
     if (!fmt?.toView) {
       wrap.textContent = t("viewers.noPreview");
@@ -157,8 +168,16 @@ class PreviewInstance implements EditorInstance {
         }, () => {});
         wrap.appendChild(frame);
       } else {
+        const clip = document.createElement("div");
+        clip.className = "ot-preview-clip";
+        const host = clip.appendChild(document.createElement("div"));
+        const shadow = host.attachShadow({ mode: "open" });
+        const sheet = document.createElement("style");
+        sheet.textContent = PREVIEW_CSS;
         const doc = document.createElement("div");
         doc.className = "ot-preview-doc";
+        shadow.append(sheet, doc);
+        inline = true;
         // format guarantees this is sanitized; an async converter fills it in when done
         whenReady(view.html, (html) => {
           const tpl = document.createElement("template"); // inert until its web pictures are allowed
@@ -166,12 +185,12 @@ class PreviewInstance implements EditorInstance {
           showWithWebPictures(tpl.content, doc, ctx.filename ?? "");
         }, (e) => { doc.textContent = String((e as Error)?.message ?? e); });
         doc.addEventListener("click", followLink);
-        wrap.appendChild(doc);
+        wrap.appendChild(clip);
       }
     }
 
     this.wrap = wrap;
-    if (wrap.querySelector(".ot-preview-doc")) {
+    if (inline) {
       // Text we lay out ourselves gets a text size and fullscreen; a sandboxed page keeps its own.
       const outer = document.createElement("div");
       outer.className = "ot-zoom-wrap";

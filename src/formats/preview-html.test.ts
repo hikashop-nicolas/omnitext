@@ -38,3 +38,23 @@ describe("cleanPreviewHtml", () => {
     expect(view.html).toMatch(/<video preload="none"[^>]*src="https:\/\/x\.test\/a\.webm"/);
   });
 });
+
+describe("heading anchors", () => {
+  it("gives Markdown headings GitHub's slugs, prefixed, numbering repeats", () => {
+    const view = markdownImpl.toView!("# The End!\n\n## Café & Co\n\n# The End", "preview") as PreviewView;
+    const box = document.createElement("div");
+    box.innerHTML = view.html as string;
+    expect([...box.querySelectorAll("h1, h2")].map((h) => h.id)).toEqual(["ot-the-end", "ot-café--co", "ot-the-end-1"]);
+  });
+
+  it("keeps ids a converter already set", () => {
+    expect(cleanPreviewHtml('<h2 id="_section">S</h2>', { headingIds: true })).toContain('id="_section"');
+  });
+});
+
+describe("document styles", () => {
+  it("keeps a document's <style>, even first in the file", () => {
+    const html = cleanPreviewHtml("<style>h1 { color: red }</style><h1>Red</h1>");
+    expect(html).toContain("<style>h1 { color: red }</style>");
+  });
+});

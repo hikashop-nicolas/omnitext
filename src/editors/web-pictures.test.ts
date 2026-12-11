@@ -120,4 +120,18 @@ describe("web pictures", () => {
     expect(restoreHeldAddresses(html)).toContain('src="https://a.test/p.png?x=1&amp;y=2"');
     expect(holdHtmlPictures("<p>no pictures</p>")).toEqual({ html: "<p>no pictures</p>", hosts: [] });
   });
+
+  it("holds web addresses in a <style> and gives them back", () => {
+    const css = '@import url("https://f.test/a.css"); h1 { background: url(https://g.test/b.png) } p { color: red }';
+    const f = frag(`<style>${css}</style><style>em { color: blue }</style>`);
+    expect(holdWebPictures(f)).toEqual(["f.test", "g.test"]);
+    const box = document.createElement("div");
+    box.append(f);
+    const [held, plain] = Array.from(box.querySelectorAll("style"));
+    expect(held.textContent).not.toMatch(/f\.test|g\.test/);
+    expect(held.textContent).toContain("p { color: red }");
+    expect(plain.textContent).toBe("em { color: blue }");
+    releaseWebPictures(box);
+    expect(held.textContent).toBe(css);
+  });
 });

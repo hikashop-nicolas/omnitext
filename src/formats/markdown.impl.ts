@@ -15,7 +15,7 @@ export const markdownImpl: FormatModule = {
   toView(model, view: ViewKind): unknown {
     if (view !== "preview") throw new Error(`markdown cannot project to view "${view}"`);
     const rendered = marked.parse(String(model), { async: false });
-    const out: PreviewView = { html: cleanPreviewHtml(rendered), sandbox: false };
+    const out: PreviewView = { html: cleanPreviewHtml(rendered, { headingIds: true }), sandbox: false };
     return out;
   },
   language() {

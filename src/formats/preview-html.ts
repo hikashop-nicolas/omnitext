@@ -12,12 +12,23 @@ export function mediaKind(src: string | null): "video" | "audio" | null {
   return VIDEO.test(path) ? "video" : AUDIO.test(path) ? "audio" : null;
 }
 
-export function cleanPreviewHtml(html: string): string {
+/** GitHub's heading anchor: lower case, punctuation dropped, spaces to dashes, repeats numbered. */
+export function headingSlug(text: string, seen: Map<string, number>): string {
+  const base = text.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, "").replace(/\s/g, "-");
+  const n = seen.get(base) ?? 0;
+  seen.set(base, n + 1);
+  return n ? `${base}-${n}` : base;
+}
+
+/** Prefix of the heading ids we add, so a heading can never take an id the app itself uses. */
+export const HEADING_ID_PREFIX = "ot-";
+
+export function cleanPreviewHtml(html: string, opts: { headingIds?: boolean } = {}): string {
   const tpl = document.createElement("template"); // inert: nothing loads while we rewrite it
   tpl.innerHTML = DOMPurify.sanitize(html, {
     ADD_TAGS: ["video", "audio", "source", "track"],
     ADD_ATTR: ["controls", "poster", "loop", "muted"],
-    FORBID_TAGS: ["style"], // a document's stylesheet would restyle the whole app
+    FORCE_BODY: true, // keeps a leading <style>; the preview scopes it to the document
   });
   const frag = tpl.content;
   for (const img of Array.from(frag.querySelectorAll("img"))) {
@@ -38,6 +49,13 @@ export function cleanPreviewHtml(html: string): string {
     // the serialized markup puts preload first, so the parser never sees a src without it
     const src = media.getAttribute("src");
     if (src !== null) { media.removeAttribute("src"); media.setAttribute("src", src); }
+  }
+  if (opts.headingIds) {
+    // [x](#a-heading) links work as on GitHub; the link handler adds the prefix back
+    const seen = new Map<string, number>();
+    for (const h of Array.from(frag.querySelectorAll("h1, h2, h3, h4, h5, h6"))) {
+      if (!h.id) h.id = HEADING_ID_PREFIX + headingSlug(h.textContent ?? "", seen);
+    }
   }
   return tpl.innerHTML;
 }

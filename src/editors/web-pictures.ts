@@ -7,6 +7,8 @@ import { requestWebPictures } from "../remote-consent";
 const REMOTE = /^\s*(?:https?:)?\/\//i;
 const CSS_URL = /url\(\s*['"]?\s*((?:https?:)?\/\/[^'")\s]+)/gi;
 const CSS_IMPORT = /@import\s+['"]((?:https?:)?\/\/[^'"]+)/gi;
+const CSS_URL_TOKEN = /url\(\s*(['"]?)\s*(?:https?:)?\/\/[^)]*\)/gi;
+const CSS_IMPORT_RULE = /@import\s+(?:url\()?\s*['"]?\s*(?:https?:)?\/\/[^;]*;?/gi;
 const HAS_CSS_URL = /url\(\s*['"]?\s*(?:https?:)?\/\//i;
 
 /** Attributes that fetch as soon as the element is shown, by element. */
@@ -159,6 +161,13 @@ export function holdWebPictures(root: ParentNode): string[] {
       }
     }
   }
+  for (const el of Array.from(root.querySelectorAll("style"))) {
+    const css = el.textContent ?? "";
+    const held = css.replace(CSS_IMPORT_RULE, "").replace(CSS_URL_TOKEN, "url(data:,)");
+    if (held === css) continue;
+    el.setAttribute(HELD + "text", css);
+    el.textContent = held;
+  }
   for (const el of Array.from(root.querySelectorAll("[style]"))) {
     const css = el.getAttribute("style") ?? "";
     if (!HAS_CSS_URL.test(css)) continue;
@@ -170,9 +179,14 @@ export function holdWebPictures(root: ParentNode): string[] {
 
 /** Puts back what holdWebPictures took off. */
 export function releaseWebPictures(root: ParentNode): void {
-  for (const el of Array.from(root.querySelectorAll(".ot-held-picture, [" + HELD + "style]"))) {
+  for (const el of Array.from(root.querySelectorAll(`.ot-held-picture, [${HELD}style], [${HELD}text]`))) {
     for (const attr of Array.from(el.attributes)) {
       if (!attr.name.startsWith(HELD)) continue;
+      if (attr.name === HELD + "text") {
+        el.removeAttribute(attr.name);
+        el.textContent = attr.value;
+        continue;
+      }
       const name = attr.name.slice(HELD.length).replace(/^xlink-/, "xlink:");
       el.removeAttribute(attr.name);
       el.setAttribute(name, attr.value);
