@@ -1,0 +1,9 @@
+New in this update:
+
+• WhatsApp backups: recognised, and .crypt15 backups unlock with their 64-digit key
+• SQLite viewer: save the shown database as a SQLite file
+• Markdown: text size slider, pinch zoom and fullscreen in Rich and Preview too
+• Word documents: nested bulleted lists keep their indents
+• Fewer crashes when saving large files, printing or picking files
+
+Still offline unless you choose to share or get fonts.
