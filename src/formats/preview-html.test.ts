@@ -58,3 +58,9 @@ describe("document styles", () => {
     expect(html).toContain("<style>h1 { color: red }</style>");
   });
 });
+
+describe("anchor ids", () => {
+  it("keeps ids that name DOM properties, so links to them still work", () => {
+    expect(cleanPreviewHtml('<h2 id="name">Name</h2><a href="#name">x</a>')).toContain('id="name"');
+  });
+});

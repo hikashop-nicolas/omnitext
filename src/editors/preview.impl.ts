@@ -70,6 +70,53 @@ const PREVIEW_CSS = `
     .ot-preview-doc #footnotes { border-top: 1px solid var(--border); margin-top: 2em; font-size: .9em; }
     .ot-preview-doc table { border-collapse: collapse; }
     .ot-preview-doc th, .ot-preview-doc td { border: 1px solid var(--border); padding: 5px 9px; }
+    .ot-preview-doc .halign-center { text-align: center; } .ot-preview-doc .halign-right { text-align: right; }
+    .ot-preview-doc .valign-middle { vertical-align: middle; } .ot-preview-doc .valign-bottom { vertical-align: bottom; }
+    .ot-preview-doc .valign-top { vertical-align: top; }
+    .ot-preview-doc table.frame-none, .ot-preview-doc table.frame-sides, .ot-preview-doc table.frame-ends { border: 0; }
+    .ot-preview-doc table.frame-sides { border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
+    .ot-preview-doc table.frame-ends { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    .ot-preview-doc table.grid-none > * > tr > * { border-width: 0; }
+    .ot-preview-doc table.grid-rows > * > tr > * { border-left-width: 0; border-right-width: 0; }
+    .ot-preview-doc table.grid-cols > * > tr > * { border-top-width: 0; border-bottom-width: 0; }
+    .ot-preview-doc table.frame-none > * > tr > :first-child,
+    .ot-preview-doc table.frame-ends > * > tr > :first-child { border-left-width: 0; }
+    .ot-preview-doc table.frame-none > * > tr > :last-child,
+    .ot-preview-doc table.frame-ends > * > tr > :last-child { border-right-width: 0; }
+    .ot-preview-doc table:is(.frame-none, .frame-sides) > thead > tr:first-child > *,
+    .ot-preview-doc table:is(.frame-none, .frame-sides):not(:has(> thead)) > tbody:first-of-type > tr:first-child > * {
+      border-top-width: 0; }
+    .ot-preview-doc table.frame-none > :last-child > tr:last-child > *,
+    .ot-preview-doc table.frame-sides > :last-child > tr:last-child > * { border-bottom-width: 0; }
+    .ot-preview-doc .hdlist td { border: 0; padding: 4px 16px 4px 0; vertical-align: top; }
+    .ot-preview-doc .hdlist1 { font-weight: 600; }
+    .ot-preview-doc .verseblock pre { background: none; padding: 0 0 0 14px; border-radius: 0;
+      border-left: 3px solid var(--border); font-family: inherit; white-space: pre-wrap; }
+    .ot-preview-doc .verseblock + .attribution, .ot-preview-doc .verseblock .attribution { color: var(--muted); }
+    .ot-preview-doc ul.checklist { list-style: none; padding-left: 1.2em; }
+    .ot-preview-doc .conum { display: inline-block; min-width: 1.3em; border-radius: 1em; padding: 0 .3em;
+      background: var(--accent); color: var(--canvas); font: bold .8em/1.3em system-ui, sans-serif;
+      text-align: center; }
+    .ot-preview-doc .colist td { border: 0; padding: 2px 8px 2px 0; vertical-align: top; }
+    .ot-preview-doc kbd, .ot-preview-doc b.button { font: .85em ui-monospace, Menlo, Consolas, monospace;
+      padding: 1px 5px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px;
+      background: var(--surface); }
+    .ot-preview-doc .menuseq, .ot-preview-doc .menuref { font-weight: 600; }
+    .ot-preview-doc .lead { font-size: 1.15em; }
+    .ot-preview-doc .big { font-size: 1.2em; } .ot-preview-doc .small { font-size: .85em; }
+    .ot-preview-doc .underline { text-decoration: underline; }
+    .ot-preview-doc .overline { text-decoration: overline; }
+    .ot-preview-doc .line-through { text-decoration: line-through; }
+    .ot-preview-doc .text-left { text-align: left; } .ot-preview-doc .text-right { text-align: right; }
+    .ot-preview-doc .text-center { text-align: center; } .ot-preview-doc .text-justify { text-align: justify; }
+    .ot-preview-doc .nowrap pre { white-space: pre; } .ot-preview-doc .pre-wrap pre { white-space: pre-wrap; }
+    .ot-preview-doc .red { color: #e5484d; } .ot-preview-doc .green { color: #30a46c; }
+    .ot-preview-doc .blue { color: #3e8ef7; } .ot-preview-doc .yellow { color: #d6a91e; }
+    .ot-preview-doc .aqua { color: #12a5b5; } .ot-preview-doc .fuchsia { color: #d23cc8; }
+    .ot-preview-doc .lime { color: #7cc33a; } .ot-preview-doc .maroon { color: #a63a3a; }
+    .ot-preview-doc .navy { color: #4a5fc1; } .ot-preview-doc .olive { color: #8f8f2b; }
+    .ot-preview-doc .purple { color: #9254de; } .ot-preview-doc .teal { color: #1f9e8f; }
+    .ot-preview-doc .gray, .ot-preview-doc .silver { color: var(--muted); }
     .ot-preview-doc .ot-held-picture { display: inline-block; min-width: 3em; min-height: 1.4em;
       padding: 2px 8px; border: 1px dashed var(--border); border-radius: 4px; color: var(--muted);
       font-size: .9em; }

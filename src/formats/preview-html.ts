@@ -29,6 +29,7 @@ export function cleanPreviewHtml(html: string, opts: { headingIds?: boolean } = 
     ADD_TAGS: ["video", "audio", "source", "track"],
     ADD_ATTR: ["controls", "poster", "loop", "muted"],
     FORCE_BODY: true, // keeps a leading <style>; the preview scopes it to the document
+    SANITIZE_DOM: false, // keeps ids such as "name": a shadow root cannot clobber the app's globals
   });
   const frag = tpl.content;
   for (const img of Array.from(frag.querySelectorAll("img"))) {

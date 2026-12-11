@@ -90,4 +90,16 @@ describe("AsciiDoc highlighting", () => {
       ["*bold*", "strong"],
     ]);
   });
+  it("marks anchors, table cells, callouts, breaks and conditionals", () => {
+    const t = tokens("[[top]]\n|a |b\n<1> First\n+\n'''\nifdef::env-github[]\nx #hi# ^2^ +lit+");
+    expect(t).toContainEqual(["[[top]]", "meta"]);
+    expect(t).toContainEqual(["|", "processingInstruction"]);
+    expect(t).toContainEqual(["<1>", "atom"]);
+    expect(t).toContainEqual(["+", "processingInstruction"]);
+    expect(t).toContainEqual(["'''", "processingInstruction"]);
+    expect(t).toContainEqual(["ifdef::env-github[]", "keyword"]);
+    expect(t).toContainEqual(["#hi#", "emphasis"]);
+    expect(t).toContainEqual(["^2^", "atom"]);
+    expect(t).toContainEqual(["+lit+", "string"]);
+  });
 });

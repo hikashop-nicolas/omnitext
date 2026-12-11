@@ -16,13 +16,19 @@ function inline(stream: StringStream): string | null {
   if (stream.match(/^https?:\/\/[^\s[\]]+/) || stream.match(/^(?:link|mailto|xref|image|kbd|btn|menu|footnote|pass|stem|latexmath|asciimath):[^\s[]*(?=\[)/)) return "link";
   if (stream.match(/^<<[^>]*>>/)) return "link";
   if (stream.match(/^\{[\w-]+\}/)) return "variableName";
+  if (stream.match(/^\[\[[^\]\n]*\]\]/)) return "meta"; // inline anchor
+  if (stream.match(/^<\d+>(?=\s*$)/)) return "atom"; // callout at the end of a code line
+  if (stream.match(/^\+\+[^+]+\+\+/) || stream.match(/^\+[^+\s](?:[^+]*[^+\s])?\+(?!\w)/)) return "string";
   if (stream.match(/^`[^`]+`/)) return "string";
   if (stream.match(/^\*\*[^*]+\*\*/) || stream.match(/^\*[^*\s](?:[^*]*[^*\s])?\*(?!\w)/)) return "strong";
   if (stream.match(/^__[^_]+__/) || stream.match(/^_[^_\s](?:[^_]*[^_\s])?_(?!\w)/)) return "emphasis";
+  if (stream.match(/^#[^#\s](?:[^#]*[^#\s])?#(?!\w)/)) return "emphasis"; // highlight
+  if (stream.match(/^\^[^^\s]+\^/) || stream.match(/^~[^~\s]+~/)) return "atom"; // super/subscript
   if (stream.match(/^\[[^\]\n]*\]/)) return "meta";
+  if (stream.match(/^[a-z]?\|/)) return "processingInstruction"; // table cell
   if (stream.eatSpace()) return null;
   stream.next();
-  stream.eatWhile(/[^\s`*_{[<]/);
+  stream.eatWhile(/[^\s`*_{[<+#^~|]/);
   return null;
 }
 
@@ -54,7 +60,10 @@ export const asciidocMode: StreamParser<State> = {
       if (stream.match(DELIMITER)) return "processingInstruction";
       if (stream.match(/^={1,6}\s.*$/) || stream.match(/^#{1,6}\s.*$/)) return "heading";
       if (stream.match(/^:!?[\w-]+!?:/)) return "attributeName";
-      if (stream.match(/^\[[^\]]*\]\s*$/)) return "meta";
+      if (stream.match(/^\[\[[^\]]*\]\]\s*$/) || stream.match(/^\[[^\]]*\]\s*$/)) return "meta";
+      if (stream.match(/^(?:'{3,}|<{3})\s*$/) || stream.match(/^\+\s*$/)) return "processingInstruction"; // breaks, list continuation
+      if (stream.match(/^(?:ifn?def|ifeval|endif)::[^[]*\[.*\]\s*$/)) return "keyword"; // preprocessor conditional
+      if (stream.match(/^<\d+>(?=\s)/)) return "atom"; // callout list
       if (stream.match(/^\.(?=[^.\s])/)) { stream.skipToEnd(); return "heading"; } // block title
       if (stream.match(/^[\w-]+::\S*\[.*\]\s*$/)) return "link"; // block macro
       if (stream.match(ADMONITION)) return "keyword";
