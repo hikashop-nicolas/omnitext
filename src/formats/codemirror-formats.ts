@@ -127,13 +127,12 @@ const TEXT_FORMATS: TextFormat[] = [
   { id: "less", exts: [".less"], mimes: ["text/x-less"], mode: "less" },
   // JSON-ish (reuse the JSON language)
   { id: "jsonl", exts: [".jsonl", ".ndjson", ".jsonc"], mode: "json" },
-  // Markup / docs (highlighted). LaTeX has its own format (latex.ts) with a preview view.
+  // Markup / docs (highlighted). LaTeX and AsciiDoc have their own formats with a preview view.
   { id: "textile", exts: [".textile"], mode: "textile" },
   { id: "diff", exts: [".diff", ".patch"], mimes: ["text/x-diff"], mode: "diff" },
   // Markup / docs (plain, no dedicated mode)
   { id: "restructuredtext", exts: [".rst", ".rest"], mimes: ["text/x-rst"] },
   { id: "org", exts: [".org"] },
-  { id: "asciidoc", exts: [".adoc", ".asciidoc", ".asc"] },
   { id: "bibtex", exts: [".bib"], mimes: ["text/x-bibtex"] },
   { id: "graphql", exts: [".graphql", ".gql"] },
   // Config / data (plain)

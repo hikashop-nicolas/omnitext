@@ -53,8 +53,8 @@ export type ViewEdit =
 
 /** The view a read-only preview editor consumes. */
 export interface PreviewView {
-  /** Ready-to-display HTML. If sandbox is false, the format must have sanitized it. */
-  html: string;
+  /** Ready-to-display HTML, or a promise of it. If sandbox is false, the format must have sanitized it. */
+  html: string | Promise<string>;
   /** Render in a sandboxed iframe (untrusted HTML) instead of inline. */
   sandbox: boolean;
 }

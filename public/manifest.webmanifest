@@ -374,6 +374,11 @@
           ".ply",
           ".stl"
         ],
+        "text/asciidoc": [
+          ".adoc",
+          ".asc",
+          ".asciidoc"
+        ],
         "text/calendar": [
           ".ical",
           ".ics"
@@ -399,9 +404,6 @@
           ".md"
         ],
         "text/plain": [
-          ".adoc",
-          ".asc",
-          ".asciidoc",
           ".asm",
           ".astro",
           ".atrace",

@@ -35,11 +35,13 @@
     "@types/three": "^0.187.0",
     "fake-indexeddb": "^6.2.9",
     "happy-dom": "^21.0.4",
+    "jsdom": "^29.1.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "@asciidoctor/core": "^4.4.0",
     "@capacitor/core": "^9.1.1",
     "@capacitor/filesystem": "^9.0.0",
     "@capacitor/share": "^9.0.2",

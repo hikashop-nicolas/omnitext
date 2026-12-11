@@ -81,6 +81,7 @@ import { pptFormat } from "../formats/ppt";
 import { odpFormat } from "../formats/odp";
 import { epubFormat } from "../formats/epub";
 import { latexFormat } from "../formats/latex";
+import { asciidocFormat } from "../formats/asciidoc";
 import { svgFormat } from "../formats/svg";
 import { geojsonFormat } from "../formats/geojson";
 import { kmlFormat } from "../formats/kml";
@@ -150,6 +151,7 @@ export const NEW_FORMATS: readonly FormatDescriptor[] = [
   docFormat,
   odsFormat,
   latexFormat,
+  asciidocFormat,
   svgFormat,
   geojsonFormat,
   kmlFormat,

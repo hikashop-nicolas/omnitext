@@ -931,6 +931,22 @@ export const PAGES = [
     note: "The preview covers common document structure and maths, not every package a full distribution offers.",
   },
   {
+    id: "asciidoc",
+    formats: ["asciidoc"],
+    name: "AsciiDoc",
+    headline: "Edit and preview AsciiDoc in the browser",
+    summary:
+      "Write AsciiDoc with highlighting and a rendered preview, offline, with nothing to install and no account.",
+    lead: "Omnitext edits .adoc as text with its markup highlighted, and a preview renders it the way Asciidoctor does: titles, notes, tables, code blocks and a table of contents.",
+    can: [
+      "Edit the source with highlighting for titles, attributes, blocks and inline markup",
+      "Read the rendered document, with the text size you like",
+      "Play audio and video linked by web address",
+      "Print or save as PDF",
+    ],
+    note: "The preview never reads other files: include:: lines show as a link, and pictures stored beside the document don't appear.",
+  },
+  {
     id: "json",
     shot: {
       name: "json",

@@ -35,11 +35,45 @@ function ensureStyles(): void {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
     .ot-preview-doc pre code { background: none; padding: 0; }
-    .ot-preview-doc img { max-width: 100%; }
+    .ot-preview-doc img, .ot-preview-doc video { max-width: 100%; }
+    .ot-preview-doc audio { width: min(100%, 28em); }
+    /* AsciiDoc (Asciidoctor) blocks */
+    .ot-preview-doc .title, .ot-preview-doc #toctitle { font-weight: 600; margin: 1em 0 .35em; }
+    .ot-preview-doc .toc { border: 1px solid var(--border); border-radius: 7px; padding: 2px 18px 8px;
+      margin-bottom: 1.5em; background: var(--surface); }
+    .ot-preview-doc .toc ul { list-style: none; padding-left: 1.1em; margin: .2em 0; }
+    .ot-preview-doc .toc > ul { padding-left: 0; }
+    .ot-preview-doc .admonitionblock > table { border: 0; margin: 1em 0; width: 100%; }
+    .ot-preview-doc .admonitionblock td { border: 0; vertical-align: top; }
+    .ot-preview-doc .admonitionblock td.icon { width: 1%; white-space: nowrap; padding-right: 14px;
+      border-right: 3px solid var(--accent); }
+    .ot-preview-doc .admonitionblock td.icon .title { margin: 0; text-transform: uppercase;
+      font-size: .78em; letter-spacing: .06em; color: var(--accent); }
+    .ot-preview-doc .admonitionblock.warning td.icon, .ot-preview-doc .admonitionblock.caution td.icon {
+      border-right-color: #d9822b; }
+    .ot-preview-doc .admonitionblock.warning .title, .ot-preview-doc .admonitionblock.caution .title {
+      color: #d9822b; }
+    .ot-preview-doc .exampleblock > .content, .ot-preview-doc .sidebarblock > .content {
+      border: 1px solid var(--border); border-radius: 7px; padding: 4px 16px; }
+    .ot-preview-doc .sidebarblock > .content { background: var(--surface); }
+    .ot-preview-doc .quoteblock blockquote, .ot-preview-doc blockquote {
+      margin: 1em 0; padding-left: 14px; border-left: 3px solid var(--border); color: var(--muted); }
+    .ot-preview-doc .quoteblock .attribution { color: var(--muted); font-size: .9em; }
+    .ot-preview-doc table.stretch { width: 100%; }
+    .ot-preview-doc .tableblock p { margin: 0; }
+    .ot-preview-doc .dlist dt { font-weight: 600; }
+    .ot-preview-doc .imageblock, .ot-preview-doc .videoblock { margin: 1em 0; }
+    .ot-preview-doc #footnotes { border-top: 1px solid var(--border); margin-top: 2em; font-size: .9em; }
     .ot-preview-doc table { border-collapse: collapse; }
     .ot-preview-doc th, .ot-preview-doc td { border: 1px solid var(--border); padding: 5px 9px; }
     .ot-preview-frame { width: 100%; height: 100%; border: 0; background: #fff; }
   `);
+}
+
+// Sets a string at once (no flash), a promise when it settles.
+function whenReady(html: string | Promise<string>, set: (h: string) => void, fail: (e: unknown) => void): void {
+  if (typeof html === "string") set(html);
+  else html.then(set, fail);
 }
 
 class PreviewInstance implements EditorInstance {
@@ -63,12 +97,14 @@ class PreviewInstance implements EditorInstance {
         const frame = document.createElement("iframe");
         frame.className = "ot-preview-frame";
         frame.setAttribute("sandbox", ""); // no scripts, no same-origin
-        frame.srcdoc = view.html;
+        whenReady(view.html, (html) => { frame.srcdoc = html; }, () => {});
         wrap.appendChild(frame);
       } else {
         const doc = document.createElement("div");
         doc.className = "ot-preview-doc";
-        doc.innerHTML = view.html; // format guarantees this is sanitized
+        // format guarantees this is sanitized; an async converter fills it in when done
+        whenReady(view.html, (html) => { doc.innerHTML = html; },
+          (e) => { doc.textContent = String((e as Error)?.message ?? e); });
         wrap.appendChild(doc);
       }
     }
