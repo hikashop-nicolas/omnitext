@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit && tsc -p tsconfig.node.json",
     "typecheck:craftbridge": "node scripts/typecheck-craftbridge.mjs",
     "test": "vitest run",
+    "test:doc-corpus": "OT_DOC_CORPUS=1 vitest run src/formats/doc-corpus.test.ts",
     "sync:manifest": "node scripts/sync-manifest.mjs",
     "check:manifest": "node scripts/sync-manifest.mjs --check",
     "hooks:install": "ln -sf ../../scripts/hooks/pre-commit .git/hooks/pre-commit",

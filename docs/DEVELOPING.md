@@ -111,6 +111,15 @@ npm run sync:manifest  # rebuild the PWA file handlers and the Android intent fi
 npm run hooks:install  # pre-commit hook: refuses a commit that leaves the manifest out of sync (CI checks too)
 ```
 
+`npm run test:doc-corpus` checks the AsciiDoc and Markdown previews and highlighters against about 2,000
+real documents: the docs of Asciidoctor, Asciidoctor PDF, git and Spring, GitHub's and MDN's docs, popular
+READMEs, and the CommonMark and GFM spec examples. `node scripts/doc-corpus.mjs` fetches them first, each
+repository at the commit pinned in `scripts/doc-corpus.sources.json`, into `corpus/docs/` (gitignored: the
+documents belong to their authors and are never committed). With the Ruby `asciidoctor` gem installed it
+also writes Ruby Asciidoctor's HTML, which the AsciiDoc output is compared with. The run writes every
+difference it finds to `corpus/docs/report.json`. Change a pinned commit, then run the script with
+`--refresh`, to check against newer documents.
+
 The PDF editor runs on a Rust engine compiled to wasm. Build it once with `scripts/build-craftbridge.sh`
 (a Rust toolchain with the wasm32-unknown-unknown target, and git; add binaryen 133 or newer for a smaller
 module), then build the app with `CRAFTBRIDGE_DIR=$PWD/vendor/craftbridge npm run build`. The dev server and

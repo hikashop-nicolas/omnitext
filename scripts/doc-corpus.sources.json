@@ -1,0 +1,274 @@
+{
+  "_about": "Public documents for checking the AsciiDoc and Markdown previews and highlighters. scripts/doc-corpus.mjs fetches them, at these commits, into corpus/docs (gitignored); they are never committed. npm run test:doc-corpus runs the checks.",
+  "sources": [
+    {
+      "name": "adoc/asciidoctor",
+      "repo": "https://github.com/asciidoctor/asciidoctor.git",
+      "commit": "92e76254a7be2bb31fb52152f458527e76fc7603",
+      "paths": [
+        "/docs/**/*.adoc"
+      ]
+    },
+    {
+      "name": "adoc/asciidoctor-pdf",
+      "repo": "https://github.com/asciidoctor/asciidoctor-pdf.git",
+      "commit": "02968a953c1364d28f289983c5d7b80b503ce754",
+      "paths": [
+        "/docs/**/*.adoc"
+      ]
+    },
+    {
+      "name": "adoc/git",
+      "repo": "https://github.com/git/git.git",
+      "commit": "effcdde351a5f37d13f21ce6d2af9c61f156cfe6",
+      "paths": [
+        "/Documentation/*.adoc"
+      ]
+    },
+    {
+      "name": "adoc/spring",
+      "repo": "https://github.com/spring-projects/spring-framework.git",
+      "commit": "c4ba29fd168efee91a5640c32604ee53363c071f",
+      "paths": [
+        "/framework-docs/modules/ROOT/pages/core/**/*.adoc"
+      ]
+    },
+    {
+      "name": "md-spec/commonmark",
+      "repo": "https://github.com/commonmark/commonmark-spec.git",
+      "commit": "8a5f7646e9f67c3004f023d262b3e6b596afc2ed",
+      "paths": [
+        "/spec.txt"
+      ]
+    },
+    {
+      "name": "md-spec/gfm",
+      "repo": "https://github.com/github/cmark-gfm.git",
+      "commit": "7fe8904ee31fa24b772ae565c4908b1394850de6",
+      "paths": [
+        "/test/spec.txt",
+        "/test/extensions.txt"
+      ]
+    },
+    {
+      "name": "md/github-docs",
+      "repo": "https://github.com/github/docs.git",
+      "commit": "670f79d1998c3d8f0ad13a6c890e88ad0a85e68b",
+      "paths": [
+        "/content/get-started/**",
+        "/content/actions/**",
+        "/content/repositories/**",
+        "/content/copilot/**"
+      ]
+    },
+    {
+      "name": "md/mdn",
+      "repo": "https://github.com/mdn/content.git",
+      "commit": "b23dc77929b3fee78f23fe5193096add228948c7",
+      "paths": [
+        "/files/en-us/web/javascript/guide/**",
+        "/files/en-us/web/css/guides/**",
+        "/files/en-us/web/api/fetch_api/**",
+        "/files/en-us/web/html/reference/elements/[a-c]*/**"
+      ]
+    },
+    {
+      "name": "md/astral-sh_uv",
+      "repo": "https://github.com/astral-sh/uv.git",
+      "commit": "c9f50bbab8dda4151c0dbcb314f0b82d29e56142",
+      "paths": [
+        "/*.md",
+        "/docs/*.md"
+      ]
+    },
+    {
+      "name": "md/denoland_deno",
+      "repo": "https://github.com/denoland/deno.git",
+      "commit": "cce553420133a4c6369cf56a3105df85cf0746a8",
+      "paths": [
+        "/*.md",
+        "/docs/*.md"
+      ]
+    },
+    {
+      "name": "md/excalidraw_excalidraw",
+      "repo": "https://github.com/excalidraw/excalidraw.git",
+      "commit": "fc0468688ea26a03a07a5931c2c93015a11635d1",
+      "paths": [
+        "/*.md",
+        "/docs/*.md"
+      ]
+    },
+    {
+      "name": "md/facebook_react",
+      "repo": "https://github.com/facebook/react.git",
+      "commit": "d1a08db8453db70462bb43f156b2b34203d45ca3",
+      "paths": [
+        "/*.md",
+        "/docs/*.md"
+      ]
+    },
+    {
+      "name": "md/ggerganov_llama.cpp",
+      "repo": "https://github.com/ggerganov/llama.cpp.git",
+      "commit": "305f2a129372a0cdaccfb932b28c28e0b84d3376",
+      "paths": [
+        "/*.md",
+        "/docs/*.md"
+      ]
+    },
+    {
+      "name": "md/github_markup",
+      "repo": "https://github.com/github/markup.git",
+      "commit": "2e4281d179754b57ec7d1c80551c584a77a0a857",
+      "paths": [
+        "/*.md",
+        "/docs/*.md"
+      ]
+    },
+    {
+      "name": "md/golang_go",
+      "repo": "https://github.com/golang/go.git",
+      "commit": "05d55327cf567832f614c8091288613ac3db1893",
+      "paths": [
+        "/*.md",
+        "/docs/*.md"
+      ]
+    },
+    {
+      "name": "md/jwasham_coding-interview-university",
+      "repo": "https://github.com/jwasham/coding-interview-university.git",
+      "commit": "2399df2f688ba9fafe11c399cc067d7270921bb1",
+      "paths": [
+        "/*.md",
+        "/docs/*.md"
+      ]
+    },
+    {
+      "name": "md/kamranahmedse_developer-roadmap",
+      "repo": "https://github.com/kamranahmedse/developer-roadmap.git",
+      "commit": "7fe3c2333dece3f3cd2448f090187bf287ba0738",
+      "paths": [
+        "/*.md",
+        "/docs/*.md"
+      ]
+    },
+    {
+      "name": "md/markedjs_marked",
+      "repo": "https://github.com/markedjs/marked.git",
+      "commit": "660170ef55fc1e5b4567d3f5369cbca0c3412ba9",
+      "paths": [
+        "/*.md",
+        "/docs/*.md"
+      ]
+    },
+    {
+      "name": "md/mermaid-js_mermaid",
+      "repo": "https://github.com/mermaid-js/mermaid.git",
+      "commit": "716dc6c584befbb29e6267e2239edc8ae6c77fc8",
+      "paths": [
+        "/*.md",
+        "/docs/*.md"
+      ]
+    },
+    {
+      "name": "md/microsoft_TypeScript",
+      "repo": "https://github.com/microsoft/TypeScript.git",
+      "commit": "ce2c30e3a59c4eb22621a3d3dddff250a78d0438",
+      "paths": [
+        "/*.md",
+        "/docs/*.md"
+      ]
+    },
+    {
+      "name": "md/microsoft_vscode",
+      "repo": "https://github.com/microsoft/vscode.git",
+      "commit": "4d32d33a5373ce31e4f279930db69345203d5d56",
+      "paths": [
+        "/*.md",
+        "/docs/*.md"
+      ]
+    },
+    {
+      "name": "md/nodejs_node",
+      "repo": "https://github.com/nodejs/node.git",
+      "commit": "4ff6e3fafbbba8684f61be8f51d4a9445f9d321b",
+      "paths": [
+        "/*.md",
+        "/docs/*.md"
+      ]
+    },
+    {
+      "name": "md/ohmyzsh_ohmyzsh",
+      "repo": "https://github.com/ohmyzsh/ohmyzsh.git",
+      "commit": "8e3f188f0163b652e8c899bc47aae5ba66cfce45",
+      "paths": [
+        "/*.md",
+        "/docs/*.md"
+      ]
+    },
+    {
+      "name": "md/ollama_ollama",
+      "repo": "https://github.com/ollama/ollama.git",
+      "commit": "41f5fe100f885aee7cf57b4b88292525d1e1739a",
+      "paths": [
+        "/*.md",
+        "/docs/*.md"
+      ]
+    },
+    {
+      "name": "md/public-apis_public-apis",
+      "repo": "https://github.com/public-apis/public-apis.git",
+      "commit": "56ee422da0666d47cd20c48d9601939e24993f1a",
+      "paths": [
+        "/*.md",
+        "/docs/*.md"
+      ]
+    },
+    {
+      "name": "md/rust-lang_rust",
+      "repo": "https://github.com/rust-lang/rust.git",
+      "commit": "2b6cb933956dc8f4dc23477ccff2246d0b11faf7",
+      "paths": [
+        "/*.md",
+        "/docs/*.md"
+      ]
+    },
+    {
+      "name": "md/sindresorhus_awesome",
+      "repo": "https://github.com/sindresorhus/awesome.git",
+      "commit": "bc98e517ddca672f55f9857d714fc3ea3c3540b2",
+      "paths": [
+        "/*.md",
+        "/docs/*.md"
+      ]
+    },
+    {
+      "name": "md/tensorflow_tensorflow",
+      "repo": "https://github.com/tensorflow/tensorflow.git",
+      "commit": "2d9ea691914f155e2e3fdf806e830a8bc0796988",
+      "paths": [
+        "/*.md",
+        "/docs/*.md"
+      ]
+    },
+    {
+      "name": "md/vercel_next.js",
+      "repo": "https://github.com/vercel/next.js.git",
+      "commit": "3191584193d9637b298d6f3b3078e5b1bd7bec3a",
+      "paths": [
+        "/*.md",
+        "/docs/*.md"
+      ]
+    },
+    {
+      "name": "md/vuejs_core",
+      "repo": "https://github.com/vuejs/core.git",
+      "commit": "c38f697f17840716c2ce6cdaba26ed7853b1c1e3",
+      "paths": [
+        "/*.md",
+        "/docs/*.md"
+      ]
+    }
+  ]
+}

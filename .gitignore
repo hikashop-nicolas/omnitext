@@ -55,3 +55,6 @@ scripts/fdroid/work/
 
 # The PDF engine build (scripts/build-craftbridge.sh)
 vendor/
+
+# Document corpus (scripts/doc-corpus.mjs fetches it; never committed)
+/corpus/
