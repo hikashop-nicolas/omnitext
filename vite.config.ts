@@ -126,6 +126,24 @@ const bundleTesseractEngine: Plugin = {
  * with their licences too, under third-party/fonts/.
  */
 const THIRD_PARTY_NOTICES = { "third-party/richdoc-wordcraft.LICENSE.md": "richdoc/dist/adapters/docx/wordcraft.LICENSE.md" };
+// Milkdown's image views start from the document's own address and only then ask proxyDomURL,
+// so a web picture is fetched before Omnitext can hold it (src/editors/web-pictures.ts). With a
+// proxy configured they now start empty; our proxy answers at once. Dev's prebundle skips this.
+const MILKDOWN_IMAGE_VIEWS: [RegExp, string][] = [
+  [/@milkdown\/components\/lib\/image-block\/index\.js$/, "imageBlockConfig"],
+  [/@milkdown\/components\/lib\/image-inline\/index\.js$/, "inlineImageConfig"],
+];
+const holdMilkdownImages: Plugin = {
+  name: "omnitext-hold-milkdown-images",
+  transform(code, id) {
+    const hit = MILKDOWN_IMAGE_VIEWS.find(([re]) => re.test(id.split("?")[0]));
+    if (!hit) return null;
+    const from = "const src = ref(initialNode.attrs.src);";
+    if (!code.includes(from)) throw new Error(`${hit[1]}: Milkdown changed its image view; recheck web picture holding`);
+    return code.replace(from, `const src = ref(ctx.get(${hit[1]}.key).proxyDomURL ? "" : initialNode.attrs.src);`);
+  },
+};
+
 const emitThirdPartyNotices: Plugin = {
   name: "omnitext-third-party-notices",
   generateBundle() {
@@ -180,7 +198,7 @@ if (!craftReady && process.argv.includes("build") && !process.env.OMNITEXT_NO_PD
 
 export default defineConfig({
   base: "./",
-  plugins: [dropUnusedOrtWasm, bundleTesseractEngine, emitThirdPartyNotices, pointOnnxruntimeAtPackage, bundleOnnxruntimeEngine],
+  plugins: [holdMilkdownImages, dropUnusedOrtWasm, bundleTesseractEngine, emitThirdPartyNotices, pointOnnxruntimeAtPackage, bundleOnnxruntimeEngine],
   worker: { plugins: () => [pointOnnxruntimeAtPackage] },
   define: {
     __BUILD_ID__: JSON.stringify(buildId()),

@@ -7,6 +7,9 @@ import type {
 import { injectStyle } from "./ui/dom";
 import { DomTextZoom } from "./text-zoom";
 import { t } from "../i18n";
+import { openExternal } from "../core/external";
+import { showWithWebPictures, webPictureHosts } from "./web-pictures";
+import { requestWebPictures } from "../remote-consent";
 
 // Read-only preview editor. It asks the format for a "preview" view (ready-to-display
 // HTML) and renders it: inline when the format already sanitized it (Markdown), or in
@@ -66,8 +69,49 @@ function ensureStyles(): void {
     .ot-preview-doc #footnotes { border-top: 1px solid var(--border); margin-top: 2em; font-size: .9em; }
     .ot-preview-doc table { border-collapse: collapse; }
     .ot-preview-doc th, .ot-preview-doc td { border: 1px solid var(--border); padding: 5px 9px; }
+    .ot-preview-doc .ot-held-picture { display: inline-block; min-width: 3em; min-height: 1.4em;
+      padding: 2px 8px; border: 1px dashed var(--border); border-radius: 4px; color: var(--muted);
+      font-size: .9em; }
     .ot-preview-frame { width: 100%; height: 100%; border: 0; background: #fff; }
   `);
+}
+
+// A page for the sandboxed frame, behind a CSP: web pictures, styles and fonts load only once
+// allowed, players stay open (they wait for play), and the document's own scripts never run.
+// One script of ours, let in by a nonce, hands link clicks to the app to open in the browser.
+const LINK_SCRIPT =
+  'document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href]");' +
+  'if(!a||a.getAttribute("href").charAt(0)==="#")return;e.preventDefault();parent.postMessage({otOpen:a.href},"*")},true)';
+
+export function lockedPage(page: Document, web: boolean): string {
+  const copy = page.cloneNode(true) as Document;
+  const nonce = crypto.randomUUID().replace(/-/g, "");
+  const meta = copy.createElement("meta");
+  meta.httpEquiv = "Content-Security-Policy";
+  const src = web ? "* data: blob:" : "data: blob:";
+  meta.content = `default-src 'none'; script-src 'nonce-${nonce}'; img-src ${src}; ` +
+    `style-src 'unsafe-inline' ${web ? "*" : ""}; font-src ${src}; media-src * data: blob:`;
+  const script = copy.createElement("script");
+  script.setAttribute("nonce", nonce); // the property alone is not serialized
+  script.textContent = LINK_SCRIPT;
+  copy.head.prepend(meta, script);
+  return (page.doctype ? "<!DOCTYPE html>" : "") + copy.documentElement.outerHTML;
+}
+
+// Links in a preview: web and mail addresses open in the browser, #anchors scroll the preview,
+// anything else (a relative file) does nothing rather than navigate the app away.
+function followLink(e: MouseEvent): void {
+  const a = (e.target as Element | null)?.closest?.("a[href]");
+  if (!a) return;
+  e.preventDefault();
+  const href = a.getAttribute("href") ?? "";
+  if (href.startsWith("#")) {
+    const id = decodeURIComponent(href.slice(1));
+    const root = e.currentTarget as HTMLElement;
+    root.querySelector(`[id="${CSS.escape(id)}"], [name="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "start" });
+  } else {
+    openExternal(href);
+  }
 }
 
 // Sets a string at once (no flash), a promise when it settles.
@@ -81,6 +125,7 @@ class PreviewInstance implements EditorInstance {
   private wrap: HTMLElement | null = null;
   private outer: HTMLElement | null = null;
   private zoom: DomTextZoom | null = null;
+  private onMessage: ((e: MessageEvent) => void) | null = null;
 
   mount(container: HTMLElement, ctx: EditorMountContext): void {
     ensureStyles();
@@ -96,15 +141,31 @@ class PreviewInstance implements EditorInstance {
       if (view.sandbox) {
         const frame = document.createElement("iframe");
         frame.className = "ot-preview-frame";
-        frame.setAttribute("sandbox", ""); // no scripts, no same-origin
-        whenReady(view.html, (html) => { frame.srcdoc = html; }, () => {});
+        // no same-origin: the page cannot reach the app; its CSP lets only our link script run
+        frame.setAttribute("sandbox", "allow-scripts");
+        this.onMessage = (e: MessageEvent) => {
+          const href = (e.data as { otOpen?: unknown } | null)?.otOpen;
+          if (e.source === frame.contentWindow && typeof href === "string") openExternal(href);
+        };
+        window.addEventListener("message", this.onMessage);
+        const name = ctx.filename ?? "";
+        whenReady(view.html, (html) => {
+          const page = new DOMParser().parseFromString(html, "text/html");
+          frame.srcdoc = lockedPage(page, false);
+          const hosts = webPictureHosts(page);
+          if (hosts.length) void requestWebPictures(hosts, name).then((ok) => { if (ok) frame.srcdoc = lockedPage(page, true); });
+        }, () => {});
         wrap.appendChild(frame);
       } else {
         const doc = document.createElement("div");
         doc.className = "ot-preview-doc";
         // format guarantees this is sanitized; an async converter fills it in when done
-        whenReady(view.html, (html) => { doc.innerHTML = html; },
-          (e) => { doc.textContent = String((e as Error)?.message ?? e); });
+        whenReady(view.html, (html) => {
+          const tpl = document.createElement("template"); // inert until its web pictures are allowed
+          tpl.innerHTML = html;
+          showWithWebPictures(tpl.content, doc, ctx.filename ?? "");
+        }, (e) => { doc.textContent = String((e as Error)?.message ?? e); });
+        doc.addEventListener("click", followLink);
         wrap.appendChild(doc);
       }
     }
@@ -140,6 +201,8 @@ class PreviewInstance implements EditorInstance {
   }
 
   dispose(): void {
+    if (this.onMessage) window.removeEventListener("message", this.onMessage);
+    this.onMessage = null;
     this.zoom?.dispose();
     this.zoom = null;
     this.outer?.remove();

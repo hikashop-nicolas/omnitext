@@ -78,6 +78,28 @@ export async function requestReportAccess(what: "images" | "places" | "link", ho
   return (await ask(t(body, { hosts: hosts.join(", ") }), t("consent.reportNote"))) === true;
 }
 
+/** Answers per document and site, until the app closes: switching views must not ask again.
+ *  A question still open is shared, so two views of one document never stack two dialogs. */
+const pictureAnswers = new Map<string, Promise<boolean | null>>();
+
+/** Web pictures in a document (Markdown, AsciiDoc, HTML). Setting first; on "ask", one question
+ *  for the sites not answered yet for this document. Closing the dialog leaves them unloaded. */
+export async function requestWebPictures(hosts: string[], doc: string): Promise<boolean> {
+  const choice = getSettings().webPictures;
+  if (choice === "allow") return true;
+  if (choice === "deny") return false;
+  const key = (h: string) => `${doc}\n${h}`;
+  const open = hosts.filter((h) => !pictureAnswers.has(key(h)));
+  if (open.length) {
+    const asked = ask(t("consent.picturesBody", { hosts: open.join(", ") }), t("consent.picturesNote"));
+    for (const h of open) pictureAnswers.set(key(h), asked);
+    // Closed without an answer: forget it, so the next view asks again.
+    void asked.then((a) => { if (a === null) for (const h of open) pictureAnswers.delete(key(h)); });
+  }
+  const answers = await Promise.all(hosts.map((h) => pictureAnswers.get(key(h))));
+  return answers.every((a) => a === true);
+}
+
 /** Show the dialog; true = allow, false = don't allow, null = closed without answering. */
 function ask(body: string, note: string): Promise<boolean | null> {
   return new Promise((resolve) => {

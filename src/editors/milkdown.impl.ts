@@ -1,4 +1,5 @@
 import { Crepe } from "@milkdown/crepe";
+import { heldPictureProxy } from "./web-pictures";
 import "@milkdown/crepe/theme/common/style.css";
 import type { CollabService } from "@milkdown/plugin-collab";
 import type { Awareness } from "y-protocols/awareness";
@@ -107,7 +108,13 @@ class MilkdownInstance implements EditorInstance {
     this.root = root;
     this.zoom = new DomTextZoom(wrap, root);
 
-    const crepe = new Crepe({ root, defaultValue: ctx.text });
+    // Web pictures show a placeholder until the user allows their site.
+    const proxyDomURL = heldPictureProxy(ctx.text, ctx.filename ?? "", () => this.root);
+    const crepe = new Crepe({
+      root,
+      defaultValue: ctx.text,
+      featureConfigs: { [Crepe.Feature.ImageBlock]: { proxyDomURL } },
+    });
     crepe.on((listener) => {
       listener.markdownUpdated((_ctx, markdown) => {
         if (!this.ready) return; // ignore changes emitted during creation

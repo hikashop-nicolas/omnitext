@@ -10,6 +10,8 @@ import type {
   EditorMountContext,
 } from "../core/types";
 import { injectStyle } from "./ui/dom";
+import { holdHtmlPictures, realAddress, restoreHeldAddresses } from "./web-pictures";
+import { requestWebPictures } from "../remote-consent";
 
 /** Where the shared rich text lives. One name per editor: a session pins the editor. */
 const SHARED_TEXT = "quill";
@@ -62,7 +64,12 @@ class QuillInstance implements EditorInstance {
     this.wrap = wrap;
 
     const quill = new Quill(editorEl, { theme: "snow", modules: { toolbar: TOOLBAR, cursors: true } });
-    if (ctx.text) quill.clipboard.dangerouslyPasteHTML(ctx.text);
+    // Web pictures go in as placeholders; allowed, each is swapped silently (not an edit).
+    const held = holdHtmlPictures(ctx.text);
+    if (ctx.text) quill.clipboard.dangerouslyPasteHTML(held.html);
+    if (held.hosts.length) {
+      void requestWebPictures(held.hosts, ctx.filename ?? "").then((ok) => { if (ok) this.releasePictures(); });
+    }
     quill.on("text-change", (_delta, _old, source) => {
       // A remote edit arrives as an api change. It is still an edit of this document, so
       // it marks it dirty and drives autosave exactly as typing does.
@@ -95,7 +102,20 @@ class QuillInstance implements EditorInstance {
   }
 
   getText(): string {
-    return this.edited && this.quill ? this.quill.getSemanticHTML() : this.originalText;
+    return this.edited && this.quill ? restoreHeldAddresses(this.quill.getSemanticHTML()) : this.originalText;
+  }
+
+  private releasePictures(): void {
+    const quill = this.quill;
+    if (!quill) return;
+    const Delta = Quill.import("delta") as typeof import("quill-delta").default;
+    let index = 0;
+    for (const op of quill.getContents().ops) {
+      const image = typeof op.insert === "object" ? (op.insert as { image?: unknown }).image : undefined;
+      const real = typeof image === "string" ? realAddress(image) : null;
+      if (real) quill.updateContents(new Delta().retain(index).delete(1).insert({ image: real }, op.attributes), "silent");
+      index += typeof op.insert === "string" ? op.insert.length : 1;
+    }
   }
 
   selection(): unknown {

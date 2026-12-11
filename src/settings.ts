@@ -37,6 +37,8 @@ export interface Settings {
   mapBasemap: AiDownloads;
   /** The score player's recorded instruments, downloaded per instrument when a score uses them. */
   instrumentSounds: AiDownloads;
+  /** Pictures a Markdown, AsciiDoc or HTML document loads from the web. */
+  webPictures: AiDownloads;
   /** The instrument family a multi-instrument score opens on ("" shows every part). */
   scoreInstrument: string;
   /** Delay of the MIDI keyboard and speakers for in-time practice, ms (scoredit's practice.latencyMs). */
@@ -57,6 +59,7 @@ const DEFAULTS: Settings = {
   aiDownloads: "ask",
   mapBasemap: "ask",
   instrumentSounds: "ask",
+  webPictures: "ask",
   scoreInstrument: "",
   midiDelayMs: 0,
   soundDelayMs: 0,

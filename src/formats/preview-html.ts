@@ -17,6 +17,7 @@ export function cleanPreviewHtml(html: string): string {
   tpl.innerHTML = DOMPurify.sanitize(html, {
     ADD_TAGS: ["video", "audio", "source", "track"],
     ADD_ATTR: ["controls", "poster", "loop", "muted"],
+    FORBID_TAGS: ["style"], // a document's stylesheet would restyle the whole app
   });
   const frag = tpl.content;
   for (const img of Array.from(frag.querySelectorAll("img"))) {

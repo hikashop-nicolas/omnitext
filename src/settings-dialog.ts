@@ -64,6 +64,7 @@ export function initSettingsDialog(host: SettingsDialogHost): SettingsDialog {
   const aiEl = $("setting-ai") as HTMLSelectElement;
   const mapEl = $("setting-map") as HTMLSelectElement;
   const soundsEl = $("setting-sounds") as HTMLSelectElement;
+  const picturesEl = $("setting-pictures") as HTMLSelectElement;
   const instrumentEl = $("setting-instrument") as HTMLSelectElement;
   const midiDelayEl = $("setting-midi-delay") as HTMLInputElement;
   const soundDelayEl = $("setting-sound-delay") as HTMLInputElement;
@@ -227,6 +228,7 @@ export function initSettingsDialog(host: SettingsDialogHost): SettingsDialog {
     aiEl.value = s.aiDownloads;
     mapEl.value = s.mapBasemap;
     soundsEl.value = s.instrumentSounds;
+    picturesEl.value = s.webPictures;
     instrumentEl.value = s.scoreInstrument;
     midiDelayEl.value = String(s.midiDelayMs);
     soundDelayEl.value = String(s.soundDelayMs);
@@ -275,6 +277,7 @@ export function initSettingsDialog(host: SettingsDialogHost): SettingsDialog {
       aiDownloads: aiEl.value === "allow" ? "allow" : aiEl.value === "deny" ? "deny" : "ask",
       mapBasemap: mapEl.value === "allow" ? "allow" : mapEl.value === "deny" ? "deny" : "ask",
       instrumentSounds: soundsEl.value === "allow" ? "allow" : soundsEl.value === "deny" ? "deny" : "ask",
+      webPictures: picturesEl.value === "allow" ? "allow" : picturesEl.value === "deny" ? "deny" : "ask",
       scoreInstrument: instrumentEl.value,
       midiDelayMs: Math.max(-300, Math.min(300, Math.round(Number(midiDelayEl.value) || 0))),
       soundDelayMs: Math.max(0, Math.min(500, Math.round(Number(soundDelayEl.value) || 0))),
