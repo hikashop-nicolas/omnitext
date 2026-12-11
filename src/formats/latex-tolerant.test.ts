@@ -42,7 +42,8 @@ describe("renderTolerant", () => {
     const r = show(doc("", "\\begin{satz}[Name]Inside\\end{satz}\n\n\\begin{tikzpicture}\\draw (0,0) -- (1,1);\\end{tikzpicture}"));
     expect(r.text).toContain("Inside");
     expect(r.text).not.toContain("draw");
-    expect(r.html).toContain('<span class="ot-latex-skipped">tikzpicture</span>');
+    // the box keeps the picture's source for the drawing step
+    expect(r.html).toContain('<span class="ot-latex-skipped" data-tikz="\\begin{tikzpicture}\\draw (0,0) -- (1,1);\\end{tikzpicture}">tikzpicture</span>');
     expect(r.skipped).toEqual(["satz", "tikzpicture"]);
   });
 

@@ -153,3 +153,15 @@ declare module "*/sw-lib.mjs" {
 declare module "*/gen-sw.mjs" {
   export function generateSw(dist: string): { files: string[]; lazy: string[]; hashes: Record<string, string>; version: string; core: string[] };
 }
+
+// tikzkit ships plain JS; only the call Omnitext makes is typed.
+declare module "@gezhi-io/tikzkit" {
+  export interface TikzDiagnostic {
+    severity: "error" | "warning" | "info";
+    message: string;
+  }
+  export function tikzToSvgAsync(
+    source: string,
+    options?: { fontUrlPrefix?: string; idPrefix?: string },
+  ): Promise<{ svg: string; diagnostics: TikzDiagnostic[] }>;
+}

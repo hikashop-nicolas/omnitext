@@ -16,6 +16,8 @@ describe("precache filter", () => {
       "assets/BIZUDPGothic-Regular-Cb4pYHWU.ttf",
       "assets/NanumGothic-Regular-xHXjSUfO.ttf",
       "assets/OmnitextHans-Regular-CwUUVu26.otf",
+      "tikzkit/fonts/TikZKitCMR10-Regular.woff",
+      "assets/tikz.worker-Bx3k9Qa1.js",
     ]) expect(classify(p), p).toBe("lazy");
   });
   it("precaches everything else the app needs", () => {

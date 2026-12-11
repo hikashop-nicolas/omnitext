@@ -34,7 +34,8 @@ inverts the lightness of document and PDF pages (pictures turned back), and shee
 dark grid.
 
 Third-party editors load on demand: [svgedit](https://github.com/SVG-Edit/svgedit) for SVG,
-[latex.js](https://github.com/michael-brade/LaTeX.js) for the LaTeX preview,
+[latex.js](https://github.com/michael-brade/LaTeX.js) for the LaTeX preview (its TikZ pictures drawn by
+[tikzkit](https://github.com/gezhi-io/tikzkit) in a worker),
 [rtf.js](https://github.com/tbluemel/rtf.js) for RTF, and
 [Filerobot](https://github.com/scaleflex/filerobot-image-editor) for image editing. Archives
 use [fflate](https://github.com/101arrowz/fflate) plus a small built-in tar codec.
@@ -114,17 +115,17 @@ npm run hooks:install  # pre-commit hook: refuses a commit that leaves the manif
 `npm run test:doc-corpus` checks the AsciiDoc, Markdown and LaTeX previews and highlighters against about
 2,800 real documents: the docs of Asciidoctor, Asciidoctor PDF, git and Spring, GitHub's and MDN's docs,
 popular READMEs, LaTeX examples, CVs, a thesis template and LaTeX's own documentation, plus the CommonMark and
-GFM spec examples and LaTeX.js's fixtures.
+GFM spec examples and LaTeX.js's fixtures. `node scripts/doc-corpus.mjs` fetches them first, each repository at the commit pinned in `scripts/doc-corpus.sources.json`, into `corpus/docs/` (gitignored: the documents belong to their authors and are never committed). With the Ruby `asciidoctor` gem installed it also writes Ruby Asciidoctor's HTML, which the AsciiDoc output is compared with. The run writes every difference it finds to `corpus/docs/report.json`. Change a pinned commit, then run the script with `--refresh`, to check against newer documents.
 
 LaTeX.js comes from the `omnitext` branch of our fork (hikashop-nicolas/LaTeX.js): upstream master plus
 our open PRs, with its build committed. After changing that branch, run `npm install
 latex.js@github:hikashop-nicolas/LaTeX.js#omnitext` and `node scripts/copy-latex-assets.mjs`. Go back to the
-npm release once upstream has released our changes. `node scripts/doc-corpus.mjs` fetches them first, each
-repository at the commit pinned in `scripts/doc-corpus.sources.json`, into `corpus/docs/` (gitignored: the
-documents belong to their authors and are never committed). With the Ruby `asciidoctor` gem installed it
-also writes Ruby Asciidoctor's HTML, which the AsciiDoc output is compared with. The run writes every
-difference it finds to `corpus/docs/report.json`. Change a pinned commit, then run the script with
-`--refresh`, to check against newer documents.
+npm release once upstream has released our changes.
+
+tikzkit embeds 4 MB of fonts in every SVG; the build swaps that data for an empty stub (vite.config.ts)
+and `scripts/copy-tikzkit-fonts.mjs` copies its Computer Modern faces to `public/tikzkit/fonts/`, loaded
+on use. Its math faces come from KaTeX's fonts and Heros from the system's Helvetica or Arial
+(src/editors/latex-drawings.ts). The worker and the fonts are cached on first use, not precached.
 
 The PDF editor runs on a Rust engine compiled to wasm. Build it once with `scripts/build-craftbridge.sh`
 (a Rust toolchain with the wasm32-unknown-unknown target, and git; add binaryen 133 or newer for a smaller

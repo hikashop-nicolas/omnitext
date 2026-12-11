@@ -42,6 +42,7 @@ public/svgedit/
 public/octopus/
 public/libav/
 public/alac/
+public/tikzkit/
 
 # F-Droid source builds: upstream checkouts and intermediates
 scripts/fdroid/work/

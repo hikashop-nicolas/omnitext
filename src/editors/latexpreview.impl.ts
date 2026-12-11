@@ -1,6 +1,7 @@
 import { parse, HtmlGenerator } from "latex.js";
 import { ensureKatexFonts } from "./preview-math";
 import { renderTolerant } from "../formats/latex-tolerant";
+import { drawPictures, stillSkipped } from "./latex-drawings";
 import { t } from "../i18n";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
 
@@ -19,6 +20,7 @@ class LatexPreviewInstance implements EditorInstance {
     const host = document.createElement("div");
     host.style.cssText = "height:100%;overflow:auto;background:#fff;";
     const root = host.attachShadow({ mode: "open" });
+    this.host = host;
 
     const style = document.createElement("style");
     style.textContent =
@@ -29,7 +31,10 @@ class LatexPreviewInstance implements EditorInstance {
       ".ot-latex-table{border-collapse:collapse;margin:1em auto;text-indent:0;}" +
       ".ot-latex-table td{padding:2px 8px;vertical-align:top;}" +
       ".ot-latex-skipped{display:inline-block;margin:2px 0;padding:2px 8px;border:1px dashed #999;border-radius:4px;" +
-      "color:#666;font:12px/1.4 ui-monospace,Menlo,monospace;text-indent:0;}";
+      "color:#666;font:12px/1.4 ui-monospace,Menlo,monospace;text-indent:0;}" +
+      ".ot-latex-drawing{display:inline-block;vertical-align:middle;max-width:100%;text-indent:0;}" +
+      ".ot-latex-drawing svg{display:block;max-width:100%;height:auto;}" +
+      "p:has(> .ot-latex-drawing:only-child){text-align:center;text-indent:0;}";
     root.append(style, link("latexjs/css/article.css"), link("latexjs/css/katex.css"));
     ensureKatexFonts();
 
@@ -42,11 +47,19 @@ class LatexPreviewInstance implements EditorInstance {
         { notShown: t("viewers.latexPreview.notShown") },
       );
       body.appendChild(r.fragment);
-      if (r.skipped.length) {
-        const note = document.createElement("div");
-        note.className = "latex-skipped-note";
-        note.textContent = t("viewers.latexPreview.skipped", { list: r.skipped.join(", ") });
-        root.append(note);
+      const note = document.createElement("div");
+      note.className = "latex-skipped-note";
+      const showNote = (list: string[]) => {
+        if (list.length) note.textContent = t("viewers.latexPreview.skipped", { list: list.join(", ") });
+        else note.remove();
+      };
+      showNote(r.skipped);
+      if (r.skipped.length) root.append(note);
+      // TikZ pictures are drawn after the text shows; the note then names only what stayed boxed
+      if (body.querySelector("[data-tikz]")) {
+        void drawPictures(body, ctx.text, () => this.host === host).then((failed) => {
+          if (this.host === host) showNote(stillSkipped(r.skipped, failed));
+        });
       }
     } catch (e) {
       body.className = "latex-err";
@@ -54,7 +67,6 @@ class LatexPreviewInstance implements EditorInstance {
     }
     root.appendChild(body);
     container.appendChild(host);
-    this.host = host;
   }
 
   getText(): string {

@@ -1,4 +1,5 @@
 import { TABLE_ENVS, buildTable, parseTabular, type TableModel } from "./latex-tables";
+import { TIKZ_ENVS } from "./latex-tikz";
 
 // LaTeX.js stops at the first thing it does not know. This renders anyway: on each error it
 // repairs the source at the reported spot (drops the command, unwraps or boxes the environment,
@@ -10,7 +11,8 @@ export interface TolerantLatex {
   skipped: string[];
 }
 
-type Mark = string | TableModel;
+/** A label, a parsed table, or a drawing kept for later (its source in data-tikz). */
+type Mark = string | TableModel | { label: string; tikz: string };
 
 export interface TolerantOptions {
   /** Label of a skipped paragraph's marker. */
@@ -114,7 +116,7 @@ export function repair(text: string, e: LatexError, skipped: Set<string>, marks:
         if (pre) {
           out = cut(out, b, end ?? b + tag.length);
         } else if (DRAWING.test(name) && end !== null) {
-          out = out.slice(0, b) + mark(name) + out.slice(end);
+          out = out.slice(0, b) + mark(TIKZ_ENVS.test(name) ? { label: name, tikz: out.slice(b, end) } : name) + out.slice(end);
         } else {
           let after = b + tag.length;
           if (out[after] === "[") after = balanced(out, after) ?? after;
@@ -440,14 +442,17 @@ function showMarks(fragment: DocumentFragment, marks: Mark[], renderCell: (src: 
         return;
       }
       const m = marks[Number(part)];
-      if (m !== undefined && typeof m !== "string") {
+      if (m !== undefined && typeof m !== "string" && !("tikz" in m)) {
         out.append(buildTable(doc, m, renderCell));
         blocks++;
         return;
       }
       const box = doc.createElement("span");
       box.className = "ot-latex-skipped";
-      box.textContent = m ?? "…";
+      if (typeof m === "object") {
+        box.textContent = m.label;
+        box.dataset.tikz = m.tikz;
+      } else box.textContent = m ?? "…";
       out.append(box);
     });
     // A table alone in its paragraph replaces the paragraph.

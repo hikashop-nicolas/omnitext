@@ -4,14 +4,16 @@ import { createHash } from "node:crypto";
 /**
  * Left to the network, cached the first time something asks for them: large files only one
  * editor loads. The PDF engine (21 MB), the PPTX engine (13 MB) and the CJK faces only those two
- * engines draw with (8 MB), and the AVI/WMV decoder (4.6 MB). Each still works offline once it has
- * been used.
+ * engines draw with (8 MB), the AVI/WMV decoder (4.6 MB), and the TikZ engine with its Computer
+ * Modern fonts (about 3 MB each). Each still works offline once it has been used.
  */
 export const LAZY = [
   /pdfcraft_wasm_bg[^/]*\.wasm$/,
   /deckcraft_wasm_bg[^/]*\.wasm$/,
   /libav-[^/]*-video\.wasm\.wasm$/,
   /(?:BIZUDPGothic|NanumGothic|OmnitextHans)-Regular[^/]*\.(?:ttf|otf)$/,
+  /^tikzkit\/fonts\//,
+  /tikz\.worker-[^/]*\.js$/,
 ];
 
 /** "skip" (never cached), "lazy" (cached on first use) or "precache" (cached at install). */

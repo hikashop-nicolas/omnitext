@@ -169,6 +169,20 @@ const fixAsciidoctor: Plugin = {
   },
 };
 
+// tikzkit embeds every font in its SVGs (4 MB of base64). We pass fontUrlPrefix instead, so
+// the fonts load from public/tikzkit/fonts on use, and the embedded copy never ships.
+const dropTikzkitFontData: Plugin = {
+  name: "omnitext-drop-tikzkit-font-data",
+  enforce: "pre",
+  resolveId(id, importer) {
+    if (id === "./data.js" && importer && /@gezhi-io\/tikzkit\/src\/fonts\/index\.js$/.test(importer)) return "\0tikzkit-font-data";
+    return null;
+  },
+  load(id) {
+    return id === "\0tikzkit-font-data" ? "export const fontData = {};" : null;
+  },
+};
+
 const emitThirdPartyNotices: Plugin = {
   name: "omnitext-third-party-notices",
   generateBundle() {
@@ -223,8 +237,8 @@ if (!craftReady && process.argv.includes("build") && !process.env.OMNITEXT_NO_PD
 
 export default defineConfig({
   base: "./",
-  plugins: [holdMilkdownImages, fixAsciidoctor, dropUnusedOrtWasm, bundleTesseractEngine, emitThirdPartyNotices, pointOnnxruntimeAtPackage, bundleOnnxruntimeEngine],
-  worker: { plugins: () => [pointOnnxruntimeAtPackage] },
+  plugins: [dropTikzkitFontData, holdMilkdownImages, fixAsciidoctor, dropUnusedOrtWasm, bundleTesseractEngine, emitThirdPartyNotices, pointOnnxruntimeAtPackage, bundleOnnxruntimeEngine],
+  worker: { plugins: () => [pointOnnxruntimeAtPackage, dropTikzkitFontData] },
   define: {
     __BUILD_ID__: JSON.stringify(buildId()),
     __CRAFT_PDF__: JSON.stringify(craftReady),
