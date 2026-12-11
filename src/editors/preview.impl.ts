@@ -11,6 +11,7 @@ import { openExternal } from "../core/external";
 import { HEADING_ID_PREFIX } from "../formats/preview-html";
 import { showWithWebPictures, webPictureHosts } from "./web-pictures";
 import { requestWebPictures } from "../remote-consent";
+import { colourCodeBlocks } from "./code-colours";
 
 // Read-only preview editor. It asks the format for a "preview" view (ready-to-display
 // HTML) and renders it: inline in a shadow root when the format already sanitized it
@@ -249,6 +250,7 @@ class PreviewInstance implements EditorInstance {
           const tpl = document.createElement("template"); // inert until its web pictures are allowed
           tpl.innerHTML = html;
           showWithWebPictures(tpl.content, doc, ctx.filename ?? "");
+          void colourCodeBlocks(doc, shadow);
         }, (e) => { doc.textContent = String((e as Error)?.message ?? e); });
         doc.addEventListener("click", followLink);
         wrap.appendChild(clip);

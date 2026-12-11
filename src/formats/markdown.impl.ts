@@ -1,5 +1,6 @@
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { yamlFrontmatter } from "@codemirror/lang-yaml";
+import { languages } from "@codemirror/language-data";
 import { Marked } from "marked";
 import type { FormatModule, ParseResult, PreviewView, ViewKind } from "../core/types";
 import { cleanPreviewHtml } from "./preview-html";
@@ -48,7 +49,8 @@ export const markdownImpl: FormatModule = {
     return out;
   },
   language() {
-    // GFM (tables, task lists, strikethrough, autolinks) as the preview renders it, YAML front matter
-    return yamlFrontmatter({ content: markdown({ base: markdownLanguage }) });
+    // GFM (tables, task lists, strikethrough, autolinks) as the preview renders it, YAML front
+    // matter, and fenced code in its own language (each loaded when a block first names it)
+    return yamlFrontmatter({ content: markdown({ base: markdownLanguage, codeLanguages: languages }) });
   },
 };
