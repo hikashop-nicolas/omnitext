@@ -144,6 +144,31 @@ const holdMilkdownImages: Plugin = {
   },
 };
 
+// Asciidoctor.js 4.4.0 fixes sent upstream (asciidoctor.js #1955, #1956), carried until released:
+// "undefined" before ++text++ in compat mode, and a [verse] in a list item eating the next "+".
+// Throws once the code changes, so a release that has them gets this removed.
+const ASCIIDOCTOR_FIXES: [RegExp, string, string][] = [
+  [/@asciidoctor\/core\/(build\/browser\/index|src\/substitutors)\.js$/,
+    "const prefix = p2 ? `${p1}[${p2}]${p3}` : `${p1}${p3}`", "const prefix = p2 ? `${p1}[${p2}]${p3}` : (p3 ?? '')"],
+  [/@asciidoctor\/core\/(build\/browser\/index|src\/reader)\.js$/,
+    "if (breakOnBlankLines && line === '') {", "if (breakOnBlankLines && String(line) === '') {"],
+  [/@asciidoctor\/core\/(build\/browser\/index|src\/reader)\.js$/,
+    "lineRead &&\n          line === LIST_CONTINUATION", "lineRead &&\n          String(line) === LIST_CONTINUATION"],
+];
+const fixAsciidoctor: Plugin = {
+  name: "omnitext-fix-asciidoctor",
+  transform(code, id) {
+    const file = id.split("?")[0];
+    const fixes = ASCIIDOCTOR_FIXES.filter(([re]) => re.test(file));
+    if (!fixes.length) return null;
+    for (const [, from, to] of fixes) {
+      if (!code.includes(from)) throw new Error(`${file}: Asciidoctor.js changed; drop the fixes it now has`);
+      code = code.replace(from, to);
+    }
+    return code;
+  },
+};
+
 const emitThirdPartyNotices: Plugin = {
   name: "omnitext-third-party-notices",
   generateBundle() {
@@ -198,7 +223,7 @@ if (!craftReady && process.argv.includes("build") && !process.env.OMNITEXT_NO_PD
 
 export default defineConfig({
   base: "./",
-  plugins: [holdMilkdownImages, dropUnusedOrtWasm, bundleTesseractEngine, emitThirdPartyNotices, pointOnnxruntimeAtPackage, bundleOnnxruntimeEngine],
+  plugins: [holdMilkdownImages, fixAsciidoctor, dropUnusedOrtWasm, bundleTesseractEngine, emitThirdPartyNotices, pointOnnxruntimeAtPackage, bundleOnnxruntimeEngine],
   worker: { plugins: () => [pointOnnxruntimeAtPackage] },
   define: {
     __BUILD_ID__: JSON.stringify(buildId()),
@@ -244,7 +269,7 @@ export default defineConfig({
     include: ["src/**/*.test.ts"],
     setupFiles: ["./src/vendor/test-setup.ts"],
     // These dists import their modules without extensions, which node's resolver refuses.
-    server: { deps: { inline: ["sheetedit", "richdoc", "scoredit", "geoedit", "imageview", "mediaplay", "subedit", "walletview", "pbixview", "localml"] } },
+    server: { deps: { inline: ["sheetedit", "richdoc", "scoredit", "geoedit", "imageview", "mediaplay", "subedit", "walletview", "pbixview", "localml", "@asciidoctor/core"] } },
     // The libarchive wasm is imported as a URL for the browser. Under node that string has
     // to be a filesystem path instead, or emscripten looks for it at the filesystem root.
     // Aliased here rather than made configurable in the app: it is the test environment

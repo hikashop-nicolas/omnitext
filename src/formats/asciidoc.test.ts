@@ -52,6 +52,12 @@ describe("AsciiDoc preview", () => {
     expect(box.querySelector("video")!.getAttribute("src")).toBe("https://x.test/clip.mp4");
     expect(box.querySelector("audio")!.getAttribute("src")).toBe("https://x.test/song.mp3");
   });
+  it("carries the upstream fixes for compat-mode ++ and verse in a list", async () => {
+    expect(await asciidocToHtml("Title\n=====\n\nall ++a++ x")).toContain("all <code>a</code> x");
+    const html = await asciidocToHtml("* item\n+\n[verse]\nline one\n+\nAfter.");
+    expect(html).toMatch(/<pre class="content">line one<\/pre>/);
+    expect(html).toMatch(/<p>After\.<\/p>/);
+  });
 });
 
 describe("AsciiDoc highlighting", () => {
