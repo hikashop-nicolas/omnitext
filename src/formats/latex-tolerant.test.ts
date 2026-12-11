@@ -137,3 +137,20 @@ describe("prepare", () => {
     expect(r.skipped).toEqual([]);
   });
 });
+
+describe("simpleDefs", () => {
+  it("turns simple \\def and \\let into \\providecommand", async () => {
+    const { simpleDefs } = await import("./latex-tolerant");
+    expect(simpleDefs("\\def\\x{X}")).toBe("\\providecommand{\\x}{X}");
+    expect(simpleDefs("\\def\\pair#1#2{(#1,#2)}")).toBe("\\providecommand{\\pair}[2]{(#1,#2)}");
+    expect(simpleDefs("\\let\\a=\\b \\a{x} \\let\\c\\relax")).toBe(" \\b{x} \\providecommand{\\c}{}");
+    expect(simpleDefs("\\def\\cdf(#1){x}")).toBe("\\def\\cdf(#1){x}");
+  });
+
+  it("renders a document using them", () => {
+    const r = show(doc("\\def\\pair#1#2{(#1, #2)}\n\\let\\hl\\textbf", "A \\pair{1}{2} and \\hl{bold}."));
+    expect(r.text).toContain("(1, 2)");
+    expect(r.html).toContain("bold");
+    expect(r.skipped).toEqual([]);
+  });
+});

@@ -98,18 +98,20 @@ export function repair(text: string, e: LatexError, skipped: Set<string>, marks:
   if (m) {
     const name = m[1];
     const tag = `\\begin{${name}}`;
-    if (!inPreamble && TABLE_ENVS.test(name) && text.lastIndexOf(tag, off) >= 0) {
+    if (!inPreamble && TABLE_ENVS.test(name) && text.indexOf(tag, bodyStart) >= 0) {
       const tables = replaceTables(text, name, bodyStart, mark);
       if (tables !== text) return tables;
     }
-    if (text.lastIndexOf(tag, off) >= 0) {
+    // The position can be inside a macro's expansion, so look anywhere in the body too.
+    if (text.lastIndexOf(tag, off) >= 0 || text.indexOf(tag, bodyStart) >= 0) {
       // Every instance at once: one parse per unknown environment, not per use.
       skipped.add(name);
-      const from = inPreamble ? 0 : bodyStart;
+      const pre = inPreamble && text.lastIndexOf(tag, off) >= 0;
+      const from = pre ? 0 : bodyStart;
       let out = text;
       for (let b = out.lastIndexOf(tag); b >= from; b = out.lastIndexOf(tag, b - 1)) {
         const end = matchEnd(out, b, name);
-        if (inPreamble) {
+        if (pre) {
           out = cut(out, b, end ?? b + tag.length);
         } else if (DRAWING.test(name) && end !== null) {
           out = out.slice(0, b) + mark(name) + out.slice(end);
@@ -139,10 +141,13 @@ export function repair(text: string, e: LatexError, skipped: Set<string>, marks:
   }
 
   m = /^unknown macro: (\\[A-Za-z@]+|\\.)/.exec(msg);
-  if (m && findName(text, m[1], off) >= 0) {
-    skipped.add(m[1]);
-    // In the preamble the whole command goes; in the body its arguments stay as text.
-    return inPreamble ? dropStatements(text, m[1], 0, bodyStart) : dropNames(text, m[1], bodyStart);
+  if (m) {
+    const near = findName(text, m[1], off) >= 0;
+    if (near || findName(text, m[1], text.length, Infinity) >= bodyStart) {
+      skipped.add(m[1]);
+      // In the preamble the whole command goes; in the body its arguments stay as text.
+      return near && inPreamble ? dropStatements(text, m[1], 0, bodyStart) : dropNames(text, m[1], bodyStart);
+    }
   }
 
   if (/argument expected/.test(msg) && text[off] === "\\") {
@@ -238,7 +243,50 @@ export function prepare(source: string): string {
       .replace(/\\PreviewEnvironment\s*\{[^}]*\}/g, "")
       .replace(/\\(begin|end)\s*\{preview\}/g, "");
   }
-  return text;
+  return simpleDefs(text);
+}
+
+// \def and \let, which LaTeX.js does not have, as \providecommand where the form is simple:
+// \def\x#1#2{body} (undelimited parameters) and \let\a\b / \let\a=\b.
+export function simpleDefs(text: string): string {
+  let out = "";
+  let i = 0;
+  const re = /\\(def|gdef|edef|xdef|let|global\\let)(?![A-Za-z@])\s*(\\[A-Za-z@]+|\\.)/g;
+  for (let m; (m = re.exec(text)); ) {
+    if (text[m.index - 1] === "\\") continue;
+    let j = m.index + m[0].length;
+    let repl: string | null = null;
+    if (m[1].endsWith("let")) {
+      const t = /^\s*=?\s*(\\[A-Za-z@]+|\\.|[^\s\\{}%])/.exec(text.slice(j));
+      if (t) {
+        j += t[0].length;
+        if (/^\\(relax|undefined)$/.test(t[1])) repl = `\\providecommand{${m[2]}}{}`;
+        else {
+          // An alias: later uses of the name become the target, so arguments still follow it.
+          const name = m[2].replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          const tail = text.slice(j).replace(new RegExp(`${name}(?![A-Za-z@])`, "g"), t[1]);
+          return simpleDefs(out + text.slice(i, m.index) + tail);
+        }
+      }
+    } else {
+      const params = /^(#[1-9])*/.exec(text.slice(j))![0];
+      const k = j + params.length;
+      const okParams = params.split("#").slice(1).every((d, n) => Number(d) === n + 1);
+      if (okParams && text[k] === "{") {
+        const end = balanced(text, k);
+        if (end !== null) {
+          const n = params.length / 2;
+          repl = `\\providecommand{${m[2]}}${n ? `[${n}]` : ""}${text.slice(k, end)}`;
+          j = end;
+        }
+      }
+    }
+    if (repl === null) continue;
+    out += text.slice(i, m.index) + repl;
+    i = j;
+    re.lastIndex = j;
+  }
+  return out + text.slice(i);
 }
 
 // LaTeX.js knows article, report and book; any other class leaves it without \section and the
@@ -283,10 +331,10 @@ function commandName(text: string, p: number): string {
 }
 
 // The macro the error names, at or just before the reported offset.
-function findName(text: string, name: string, off: number): number {
+function findName(text: string, name: string, off: number, reach = 2000): number {
   for (let p = text.lastIndexOf(name, off); p >= 0; p = text.lastIndexOf(name, p - 1)) {
     if (!/[A-Za-z@]/.test(name.slice(-1)) || !/[A-Za-z@]/.test(text[p + name.length] ?? "")) return p;
-    if (off - p > 2000) break;
+    if (off - p > reach) break;
   }
   return -1;
 }

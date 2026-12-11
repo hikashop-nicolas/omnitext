@@ -203,7 +203,7 @@ describe.skipIf(!ENABLED)("document corpus", () => {
       // What the preview shows: the tolerant render
       const t0 = performance.now();
       try {
-        const r = renderTolerant(src, (s) => parse(s, { generator: new HtmlGenerator({ hyphenate: false }) }).domFragment(), { notShown: "OT-NOT-SHOWN" });
+        const r = renderTolerant(src, (s) => parse(s, { generator: new HtmlGenerator({ hyphenate: false }) }).domFragment(), { notShown: "OT-NOT-SHOWN", budgetMs: 120_000 }); // repairs, not machine load, decide
         shown++;
         if (!r.skipped.length) clean++;
         const div = document.createElement("div");
@@ -239,4 +239,4 @@ describe.skipIf(!ENABLED)("document corpus", () => {
 
 const DRAWINGS = /picture|tikz|pgf|^axis$|^forest$|^circuitikz$|^\\(usetikzlibrary|tikz\w*|pgf\w*|usetkzobj|tkz\w*|usepgfplotslibrary)$/;
 
-const BASELINE = { commonmark: 647, gfm: 654, gfmExtensions: 24, latexFixtures: 146, latexDocuments: 25, latexShown: 772, latexComplete: 404 };
+const BASELINE = { commonmark: 647, gfm: 654, gfmExtensions: 24, latexFixtures: 146, latexDocuments: 29, latexShown: 775, latexComplete: 432 };

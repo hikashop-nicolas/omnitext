@@ -157,6 +157,43 @@ body, .page {
 }
 
 
+/* footnotes, at the end of the text */
+.footnotes {
+    margin-top: calc(0.9 * var(--size));
+}
+
+/* \footnoterule */
+.footnotes::before {
+    content: "";
+    display: block;
+    width: 40%;
+    border-top: 0.4pt solid;
+    margin-bottom: calc(0.26 * var(--size));
+}
+
+/* the mark of a footnote is right-aligned in a box of 1.8em */
+.footnote > :first-child {
+    display: inline-block;
+    min-width: 1.8em;
+    text-align: right;
+}
+
+/* the marks are superscripts that don't change the line spacing; an underline would stay on the baseline */
+.footnote-mark,
+.footnote > a:first-child {
+    text-decoration: none;
+}
+
+.footnote-mark > sup,
+.footnote > :first-child sup,
+.footnote > sup:first-child {
+    font-size: 0.7em;
+    position: relative;
+    top: -0.5em;
+    vertical-align: baseline;
+}
+
+
 /* columns */
 .onecolumn {
     column-count: 1;
@@ -665,11 +702,38 @@ h1, h2, h3, h4 {
 
 
 /**********/
+/* floats */
+/**********/
+
+/* a float is placed where it is in the source (\intextsep) */
+figure {
+    margin: calc(1.2 * var(--size)) 0;
+}
+
+/* the content of a float is a parbox: no indentation */
+figure > :is(p, p-latex) {
+    text-indent: 0;
+}
+
+/* a caption is centered if it fits on one line, otherwise justified (\abovecaptionskip) */
+.caption {
+    width: fit-content;
+    margin: var(--size) auto 0;
+    text-indent: 0;
+}
+
+
+/**********/
 /* macros */
 /**********/
 
 code {
     white-space: pre;
+}
+
+/* the verbatim environment: a trivlist, so it has the \topsep of the list it is in */
+pre {
+    margin: calc(var(--topsep, calc(0.8 * var(--size))) + var(--parskip)) 0;
 }
 
 
@@ -859,6 +923,23 @@ dd {
 }
 
 
+/* theorems and proofs are trivlists: the head starts the first paragraph, which is not indented */
+
+.theorem, .proof {
+    margin: calc(var(--topsep, calc(0.8 * var(--size))) + var(--parskip)) 0;
+}
+
+.theorem > :is(p, p-latex):first-child, .proof > :is(p, p-latex):first-child {
+    text-indent: 0;
+}
+
+/* the QED symbol at the end of the line (\hfill in LaTeX) */
+.qed {
+    float: right;
+    text-indent: 0;
+}
+
+
 
 
 
@@ -882,4 +963,13 @@ span.latex > .e {
     margin-right: -0.2em;
     position: relative;
     top: 0.45ex;
+}
+
+span.latexe {
+    margin-left: 0.15em;
+}
+
+span.latexe > span {
+    position: relative;
+    top: 0.5ex;
 }
