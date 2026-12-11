@@ -1612,6 +1612,11 @@ const pl: Dict = {
       footnotes: "Przypisy",
       backToReference: "Wróć do odwołania {n}",
     },
+    latexPreview: {
+      skipped: "Części tego dokumentu nie można tu pokazać i zostały pominięte: {list}",
+      notShown: "Nie pokazano",
+      error: "Nie udało się pokazać tego LaTeX-a:",
+    },
   },
 };
 

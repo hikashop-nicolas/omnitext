@@ -1613,6 +1613,11 @@ const ru: Dict = {
       footnotes: "Сноски",
       backToReference: "Вернуться к ссылке {n}",
     },
+    latexPreview: {
+      skipped: "Часть этого документа нельзя показать здесь, она пропущена: {list}",
+      notShown: "Не показано",
+      error: "Не удалось показать этот LaTeX:",
+    },
   },
 };
 

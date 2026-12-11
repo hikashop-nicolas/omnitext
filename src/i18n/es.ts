@@ -1590,6 +1590,11 @@ const es: Dict = {
       footnotes: "Notas al pie",
       backToReference: "Volver a la referencia {n}",
     },
+    latexPreview: {
+      skipped: "Parte de este documento no se puede mostrar aquí y se ha omitido: {list}",
+      notShown: "No se muestra",
+      error: "Este LaTeX no se ha podido mostrar:",
+    },
   },
 };
 

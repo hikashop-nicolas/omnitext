@@ -1592,6 +1592,11 @@ const ko: Dict = {
       footnotes: "각주",
       backToReference: "참조 {n}(으)로 돌아가기",
     },
+    latexPreview: {
+      skipped: "이 문서의 일부는 여기에 표시할 수 없어 건너뛰었습니다: {list}",
+      notShown: "표시 안 됨",
+      error: "이 LaTeX를 표시할 수 없습니다:",
+    },
   },
 };
 

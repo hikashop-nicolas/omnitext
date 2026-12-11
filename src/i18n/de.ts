@@ -1590,6 +1590,11 @@ const de: Dict = {
       footnotes: "Fußnoten",
       backToReference: "Zurück zur Verweisstelle {n}",
     },
+    latexPreview: {
+      skipped: "Teile dieses Dokuments können hier nicht angezeigt werden und wurden übersprungen: {list}",
+      notShown: "Nicht angezeigt",
+      error: "Dieses LaTeX konnte nicht angezeigt werden:",
+    },
   },
 };
 

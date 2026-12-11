@@ -13,6 +13,7 @@ import { markdownImpl, renderMarkdown } from "./markdown.impl";
 import { StreamLanguage } from "@codemirror/language";
 import { stex } from "@codemirror/legacy-modes/mode/stex";
 import * as latexjs from "latex.js";
+import { renderTolerant } from "./latex-tolerant";
 
 const ROOT = path.resolve(__dirname, "../../corpus/docs");
 const ENABLED = !!process.env.OT_DOC_CORPUS;
@@ -192,24 +193,38 @@ describe.skipIf(!ENABLED)("document corpus", () => {
     const docs = files(path.join(ROOT, "tex"), /\.(tex|latex)$/);
     expect(docs.length).toBeGreaterThan(700);
     const stex_ = StreamLanguage.define(stex);
-    let rendered = 0;
-    const reasons: Record<string, number> = {}, stalls: string[] = [];
+    let rendered = 0, shown = 0, clean = 0, paragraphsSkipped = 0, slowest = 0;
+    const reasons: Record<string, number> = {}, stillStopped: Record<string, number> = {};
+    const skippedBy: Record<string, number> = {}, stalls: string[] = [];
+    const why = (e: unknown) => String((e as Error)?.message ?? e).replace(/ at line[\s\S]*$/, "").replace(/\s+/g, " ").slice(0, 80);
     for (const f of docs) {
       const src = fs.readFileSync(f, "utf8");
-      try { render(src); rendered++; } catch (e) {
-        const why = String((e as Error)?.message ?? e).replace(/ at line[\s\S]*$/, "").replace(/\s+/g, " ").slice(0, 80);
-        reasons[why] = (reasons[why] ?? 0) + 1;
-      }
+      try { render(src); rendered++; } catch (e) { reasons[why(e)] = (reasons[why(e)] ?? 0) + 1; }
+      // What the preview shows: the tolerant render
+      const t0 = performance.now();
+      try {
+        const r = renderTolerant(src, (s) => parse(s, { generator: new HtmlGenerator({ hyphenate: false }) }).domFragment(), { notShown: "OT-NOT-SHOWN" });
+        shown++;
+        if (!r.skipped.length) clean++;
+        const div = document.createElement("div");
+        div.append(r.fragment);
+        paragraphsSkipped += div.innerHTML.split(">OT-NOT-SHOWN<").length - 1;
+        for (const k of r.skipped) skippedBy[k] = (skippedBy[k] ?? 0) + 1;
+      } catch (e) { stillStopped[why(e)] = (stillStopped[why(e)] ?? 0) + 1; }
+      slowest = Math.max(slowest, performance.now() - t0);
       try { stex_.parser.parse(src); } catch (e) { stalls.push(`${path.relative(ROOT, f)}: ${(e as Error).message}`); }
     }
+    const ranked = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1]));
     report.latex = {
       fixtures: { passed: fixturesPassed, total: fixtures, failed: fixtureFailures },
-      documents: { files: docs.length, rendered, stoppedBy: Object.fromEntries(Object.entries(reasons).sort((a, b) => b[1] - a[1])) },
+      documents: { files: docs.length, rendered, stoppedBy: ranked(reasons) },
+      preview: { shown, clean, paragraphsSkipped, slowestMs: Math.round(slowest), stillStopped: ranked(stillStopped), skipped: ranked(skippedBy) },
       highlighterErrors: stalls,
     };
     expect(stalls).toEqual([]);
     expect(fixturesPassed).toBeGreaterThanOrEqual(BASELINE.latexFixtures);
     expect(rendered).toBeGreaterThanOrEqual(BASELINE.latexDocuments);
+    expect(shown).toBeGreaterThanOrEqual(BASELINE.latexShown);
   }, 1_800_000);
 
   it.runIf(ENABLED)("writes the report", () => {
@@ -217,4 +232,4 @@ describe.skipIf(!ENABLED)("document corpus", () => {
   });
 });
 
-const BASELINE = { commonmark: 647, gfm: 654, gfmExtensions: 24, latexFixtures: 97, latexDocuments: 11 };
+const BASELINE = { commonmark: 647, gfm: 654, gfmExtensions: 24, latexFixtures: 97, latexDocuments: 11, latexShown: 699 };

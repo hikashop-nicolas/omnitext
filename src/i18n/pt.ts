@@ -1590,6 +1590,11 @@ const pt: Dict = {
       footnotes: "Notas de rodapé",
       backToReference: "Voltar à referência {n}",
     },
+    latexPreview: {
+      skipped: "Parte deste documento não pode ser exibida aqui e foi ignorada: {list}",
+      notShown: "Não exibido",
+      error: "Este LaTeX não pôde ser exibido:",
+    },
   },
 };
 

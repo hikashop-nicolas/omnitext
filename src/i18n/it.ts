@@ -1590,6 +1590,11 @@ const it: Dict = {
       footnotes: "Note a piè di pagina",
       backToReference: "Torna al riferimento {n}",
     },
+    latexPreview: {
+      skipped: "Parte di questo documento non può essere mostrata qui ed è stata saltata: {list}",
+      notShown: "Non mostrato",
+      error: "Questo LaTeX non può essere mostrato:",
+    },
   },
 };
 

@@ -1592,6 +1592,11 @@ const ja: Dict = {
       footnotes: "脚注",
       backToReference: "参照 {n} に戻る",
     },
+    latexPreview: {
+      skipped: "この文書の一部はここでは表示できないため省略しました: {list}",
+      notShown: "非表示",
+      error: "この LaTeX を表示できませんでした:",
+    },
   },
 };
 

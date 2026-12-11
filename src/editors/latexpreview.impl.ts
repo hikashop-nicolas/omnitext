@@ -1,5 +1,7 @@
 import { parse, HtmlGenerator } from "latex.js";
 import { ensureKatexFonts } from "./preview-math";
+import { renderTolerant } from "../formats/latex-tolerant";
+import { t } from "../i18n";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
 
 // Read-only LaTeX preview: renders the .tex source to HTML with latex.js (a faithful
@@ -21,18 +23,32 @@ class LatexPreviewInstance implements EditorInstance {
     const style = document.createElement("style");
     style.textContent =
       ".latex-body{max-width:760px;margin:0 auto;padding:32px 28px;color:#111;}" +
-      ".latex-err{color:#b00;font:13px/1.5 ui-monospace,Menlo,monospace;padding:20px;white-space:pre-wrap;}";
+      ".latex-err{color:#b00;font:13px/1.5 ui-monospace,Menlo,monospace;padding:20px;white-space:pre-wrap;}" +
+      ".latex-skipped-note{max-width:760px;margin:12px auto 0;padding:8px 12px;border-radius:6px;background:#f4f4f5;" +
+      "color:#555;font:13px/1.45 system-ui,sans-serif;}" +
+      ".ot-latex-skipped{display:inline-block;margin:2px 0;padding:2px 8px;border:1px dashed #999;border-radius:4px;" +
+      "color:#666;font:12px/1.4 ui-monospace,Menlo,monospace;text-indent:0;}";
     root.append(style, link("latexjs/css/article.css"), link("latexjs/css/katex.css"));
     ensureKatexFonts();
 
     const body = document.createElement("div");
     body.className = "latex-body";
     try {
-      const generator = parse(ctx.text, { generator: new HtmlGenerator({ hyphenate: false }) });
-      body.appendChild(generator.domFragment());
+      const r = renderTolerant(
+        ctx.text,
+        (src) => parse(src, { generator: new HtmlGenerator({ hyphenate: false }) }).domFragment(),
+        { notShown: t("viewers.latexPreview.notShown") },
+      );
+      body.appendChild(r.fragment);
+      if (r.skipped.length) {
+        const note = document.createElement("div");
+        note.className = "latex-skipped-note";
+        note.textContent = t("viewers.latexPreview.skipped", { list: r.skipped.join(", ") });
+        root.append(note);
+      }
     } catch (e) {
       body.className = "latex-err";
-      body.textContent = "LaTeX preview error:\n" + ((e as Error)?.message ?? String(e));
+      body.textContent = t("viewers.latexPreview.error") + "\n" + ((e as Error)?.message ?? String(e));
     }
     root.appendChild(body);
     container.appendChild(host);

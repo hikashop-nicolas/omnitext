@@ -1592,6 +1592,11 @@ const tr: Dict = {
       footnotes: "Dipnotlar",
       backToReference: "{n} numaralı başvuruya dön",
     },
+    latexPreview: {
+      skipped: "Bu belgenin bir kısmı burada gösterilemiyor ve atlandı: {list}",
+      notShown: "Gösterilmiyor",
+      error: "Bu LaTeX gösterilemedi:",
+    },
   },
 };
 
