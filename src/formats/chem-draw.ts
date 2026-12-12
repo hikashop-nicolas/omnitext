@@ -62,7 +62,7 @@ function draw(mol: Molecule, width: number, height: number, bond: number): strin
   if (mol.getAllAtoms() > 1 && [...Array(mol.getAllAtoms()).keys()].every((a) => mol.getAtomX(a) === 0 && mol.getAtomY(a) === 0)) {
     mol.inventCoordinates();
   }
-  return mol.toSVG(width, height, `ot-chem-${++svgId}`, { autoCrop: true, suppressChiralText: true, suppressESR: true, maxAVBL: bond, inflateToMaxAVBL: true });
+  return mol.toSVG(width, height, `ot-chem-${++svgId}`, { autoCrop: true, suppressChiralText: true, suppressESR: true, suppressCIPParity: true, maxAVBL: bond, inflateToMaxAVBL: true });
 }
 
 function facts(mol: Molecule): Pick<ChemEntry, "formula" | "weight"> {

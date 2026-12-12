@@ -20,6 +20,8 @@ function ensureStyles(): void {
     .ot-chem-art { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:4px; padding:8px;
       border:1px solid var(--border); border-radius:8px; background:#fff; color:#111; min-height:120px; }
     .ot-chem-art svg { max-width:100%; height:auto; }
+    .ot-chem-grid:not(.is-single) .ot-chem-art { height:180px; }
+    .ot-chem-grid:not(.is-single) .ot-chem-art svg { max-height:100%; width:auto; }
     .ot-chem-art .ot-chem-op { font:22px system-ui, sans-serif; color:#444; padding:0 6px; }
     .ot-chem-title { font-weight:600; overflow-wrap:anywhere; }
     .ot-chem-facts { color:var(--muted); font-variant-numeric:tabular-nums; }
