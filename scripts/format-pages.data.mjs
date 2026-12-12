@@ -538,6 +538,11 @@ export const PAGES = [
   {
     id: "chemistry",
     viewOnly: true,
+    shot: {
+      name: "chemistry",
+      caption:
+        "A made-up SDF collection of flavour compounds: each molecule drawn, with its formula, molar mass and data fields.",
+    },
     formats: ["molfile", "sdf", "rxn", "smiles"],
     card: [".mol", ".sdf", ".rxn", ".smi"],
     name: "Chemical structure",
@@ -909,6 +914,8 @@ export const PAGES = [
     lead: "Omnitext edits Markdown with the formatting rendered as you type, and saves plain Markdown back, so the file stays readable by everything else you use.",
     can: [
       "Write with headings, lists, links, tables and code blocks rendered live",
+      "Write maths as $…$, $$…$$ or a math block, typeset in the preview",
+      "Add footnotes with [^label], numbered and linked both ways in the preview",
       "Edit the raw text when you prefer it",
       "Print or save as PDF",
       "Work entirely offline once the page has loaded",
@@ -935,7 +942,7 @@ export const PAGES = [
     shot: {
       name: "latex",
       caption:
-        "A .tex file open in the editor; the rendered preview is one click away in the View switcher.",
+        "A made-up water survey in the LaTeX preview: an mhchem equation, a chemfig reaction scheme, a table and a TikZ chart, all drawn in the browser.",
     },
     formats: ["latex"],
     name: "LaTeX",
@@ -957,19 +964,26 @@ export const PAGES = [
   },
   {
     id: "asciidoc",
+    shot: {
+      name: "asciidoc",
+      caption:
+        "A made-up runbook in the AsciiDoc preview: table of contents, a note, a numbered list and latexmath formulas.",
+    },
     formats: ["asciidoc"],
     name: "AsciiDoc",
     headline: "Edit and preview AsciiDoc in the browser",
     summary:
-      "Write AsciiDoc with highlighting and a rendered preview, offline, with nothing to install and no account.",
-    lead: "Omnitext edits .adoc as text with its markup highlighted, and a preview renders it the way Asciidoctor does: titles, notes, tables, code blocks and a table of contents.",
+      "Write AsciiDoc with highlighting and a preview rendered by Asciidoctor, maths included. Offline, nothing to install, no account.",
+    lead: "Omnitext edits .adoc as text with its markup highlighted, and a preview renders it the way Asciidoctor does: titles, admonitions, tables, code blocks with callouts and a table of contents.",
     can: [
-      "Edit the source with highlighting for titles, attributes, blocks and inline markup",
+      "Edit the source with highlighting for titles, attributes, blocks, tables, callouts and inline markup",
       "Read the rendered document, with the text size you like",
+      "See latexmath formulas typeset, inline and in stem blocks, chemistry with \\ce{...} included",
+      "Read tables with their alignment, frames and grids, verse, checklists, keyboard, button and menu macros, and coloured or underlined text roles",
       "Play audio and video linked by web address",
       "Print or save as PDF",
     ],
-    note: "The preview never reads other files: include:: lines show as a link, and pictures stored beside the document don't appear.",
+    note: "The preview never reads other files: include:: lines show as a link, and pictures stored beside the document don't appear. AsciiMath, the default for stem, shows as written; set :stem: latexmath to see formulas typeset. Diagram blocks (PlantUML, Mermaid and the like) show their source.",
   },
   {
     id: "json",

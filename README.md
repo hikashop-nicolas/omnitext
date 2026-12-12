@@ -71,6 +71,14 @@ every figure is worked out from the data and the DAX formulas in the file:
   <img src="public/shots/pbix.webp" alt="A Power BI sales report open in Omnitext, with its cards, charts and table" width="1400" />
 </picture>
 
+LaTeX gets a preview with no TeX installed: maths, tables, TikZ pictures, and chemistry from
+chemfig and mhchem, drawn in the browser:
+
+<picture>
+  <source srcset="public/shots/latex-light.webp" media="(prefers-color-scheme: light)" />
+  <img src="public/shots/latex.webp" alt="A water survey in the LaTeX preview, with a chemical equation, a reaction scheme, a table and a chart" width="1400" />
+</picture>
+
 Code and configuration files get highlighting, folding and live checking, in about seventy
 languages:
 
