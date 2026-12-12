@@ -111,6 +111,10 @@
                 <data android:mimeType="application/x-subrip" />
                 <data android:mimeType="application/x-tex" />
                 <data android:mimeType="application/x-xz" />
+                <data android:mimeType="chemical/x-daylight-smiles" />
+                <data android:mimeType="chemical/x-mdl-molfile" />
+                <data android:mimeType="chemical/x-mdl-rxnfile" />
+                <data android:mimeType="chemical/x-mdl-sdfile" />
                 <data android:mimeType="font/otf" />
                 <data android:mimeType="font/ttf" />
                 <data android:mimeType="font/woff" />
@@ -216,6 +220,10 @@
                 <data android:mimeType="application/x-subrip" />
                 <data android:mimeType="application/x-tex" />
                 <data android:mimeType="application/x-xz" />
+                <data android:mimeType="chemical/x-daylight-smiles" />
+                <data android:mimeType="chemical/x-mdl-molfile" />
+                <data android:mimeType="chemical/x-mdl-rxnfile" />
+                <data android:mimeType="chemical/x-mdl-sdfile" />
                 <data android:mimeType="font/otf" />
                 <data android:mimeType="font/ttf" />
                 <data android:mimeType="font/woff" />

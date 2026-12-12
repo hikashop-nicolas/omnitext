@@ -162,6 +162,7 @@ const tr: Dict = {
       ipynbviewer: "Not defteri",
       model3dviewer: "3B",
       parquetviewer: "Veri",
+      chemviewer: "Yapı",
       pimviewer: "Kişiler ve etkinlikler",
       vault: "Parolalar",
       psdviewer: "Photoshop",
@@ -1543,6 +1544,13 @@ const tr: Dict = {
     },
     parquet: {
       failed: "Bu Parquet dosyası okunamadı:\n{message}",
+    },
+    chem: {
+      failed: "Bu kimya dosyası okunamadı:\n{message}",
+      entryFailed: "Çizilemedi: {message}",
+      empty: "Bu dosyada molekül yok.",
+      count: { one: "{n} molekül", other: "{n} molekül" },
+      more: "Daha fazla göster",
     },
     psd: {
       failed: "Bu PSD görüntülenemedi:\n{message}",

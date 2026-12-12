@@ -124,8 +124,7 @@
           ".feather"
         ],
         "application/vnd.apache.parquet": [
-          ".parquet",
-          ".pq"
+          ".parquet"
         ],
         "application/vnd.apple.pkpass": [
           ".pkpass"
@@ -306,6 +305,19 @@
         "audio/x-ms-wma": [
           ".wma"
         ],
+        "chemical/x-daylight-smiles": [
+          ".smiles"
+        ],
+        "chemical/x-mdl-molfile": [
+          ".mol"
+        ],
+        "chemical/x-mdl-rxnfile": [
+          ".rxn"
+        ],
+        "chemical/x-mdl-sdfile": [
+          ".sd",
+          ".sdf"
+        ],
         "font/ttf": [
           ".otf",
           ".ttf",
@@ -425,7 +437,6 @@
           ".el",
           ".env",
           ".erl",
-          ".err",
           ".f",
           ".folded",
           ".for",
@@ -446,14 +457,12 @@
           ".jsonc",
           ".jsonl",
           ".kt",
-          ".kts",
           ".lhs",
           ".lisp",
           ".log",
           ".logcat",
           ".m",
           ".ml",
-          ".mli",
           ".mm",
           ".ndjson",
           ".nginx",
@@ -462,7 +471,6 @@
           ".org",
           ".pas",
           ".perf",
-          ".perfscript",
           ".po",
           ".pot",
           ".pp",

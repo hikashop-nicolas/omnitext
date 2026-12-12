@@ -162,6 +162,7 @@ const ja: Dict = {
       ipynbviewer: "ノートブック",
       model3dviewer: "3D",
       parquetviewer: "データ",
+      chemviewer: "構造式",
       pimviewer: "連絡先と予定",
       vault: "パスワード",
       psdviewer: "Photoshop",
@@ -1543,6 +1544,13 @@ const ja: Dict = {
     },
     parquet: {
       failed: "この Parquet ファイルを読み取れませんでした:\n{message}",
+    },
+    chem: {
+      failed: "この化学ファイルを読み込めませんでした:\n{message}",
+      entryFailed: "描画できません: {message}",
+      empty: "このファイルには分子がありません。",
+      count: { one: "{n} 個の分子", other: "{n} 個の分子" },
+      more: "さらに表示",
     },
     psd: {
       failed: "この PSD を表示できませんでした:\n{message}",

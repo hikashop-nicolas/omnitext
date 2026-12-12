@@ -164,6 +164,7 @@ const ru: Dict = {
       ipynbviewer: "Блокнот",
       model3dviewer: "3D",
       parquetviewer: "Данные",
+      chemviewer: "Структура",
       pimviewer: "Контакты и события",
       vault: "Пароли",
       psdviewer: "Photoshop",
@@ -1564,6 +1565,13 @@ const ru: Dict = {
     },
     parquet: {
       failed: "Не удалось прочитать этот файл Parquet:\n{message}",
+    },
+    chem: {
+      failed: "Не удалось прочитать этот химический файл:\n{message}",
+      entryFailed: "Не удалось нарисовать: {message}",
+      empty: "В этом файле нет молекул.",
+      count: { one: "{n} молекула", few: "{n} молекулы", many: "{n} молекул", other: "{n} молекулы" },
+      more: "Показать ещё",
     },
     psd: {
       failed: "Не удалось показать этот PSD:\n{message}",

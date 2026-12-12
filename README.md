@@ -95,6 +95,7 @@ a page for each one, generated from the app itself.
 | **Passwords** | KeePass files (.kdbx): unlock with a password or key file, search, edit and save back, with one-time codes, attached files and merging of another copy |
 | **Contacts and calendars** | VCF contact cards and ICS calendars, edited in a form: names, phones, photos, events, repeats, time zones and reminders |
 | **Maps** | GeoJSON, KML, KMZ and GPX in an interactive map editor, with measuring and drawing |
+| **Chemistry** | Molfiles (.mol, V2000 and V3000), SDF collections with their data fields, RXN reactions and SMILES lists, drawn as structures with formula and molar mass |
 | **Subtitles** | SRT, WebVTT, ASS and SSA, with a waveform timeline, transcription and translation |
 | **Performance traces** | Perfetto (.pftrace, .perfetto-trace, compressed or not), Chrome JSON traces, Android systrace (text, HTML or .ctrace), Linux ftrace text, Fuchsia traces (.fxt), ninja build logs (.ninja_log), strace output, adb logcat text and zip or tar archives of traces, as a timeline with CPU scheduling, thread states, flows, counters and logcat |
 | **CPU profiles** | pprof (gzipped or not), perf script, simpleperf (text or protobuf), Firefox Profiler and samply JSON, Chrome and Node .cpuprofile, speedscope and collapsed stacks, as a flame graph (inverted too), a call tree and a functions table, by thread and time range |

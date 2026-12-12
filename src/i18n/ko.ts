@@ -162,6 +162,7 @@ const ko: Dict = {
       ipynbviewer: "노트북",
       model3dviewer: "3D",
       parquetviewer: "데이터",
+      chemviewer: "구조식",
       pimviewer: "연락처 및 일정",
       vault: "비밀번호",
       psdviewer: "Photoshop",
@@ -1543,6 +1544,13 @@ const ko: Dict = {
     },
     parquet: {
       failed: "이 Parquet 파일을 읽을 수 없습니다:\n{message}",
+    },
+    chem: {
+      failed: "이 화학 파일을 읽을 수 없습니다:\n{message}",
+      entryFailed: "그릴 수 없습니다: {message}",
+      empty: "이 파일에 분자가 없습니다.",
+      count: { one: "분자 {n}개", other: "분자 {n}개" },
+      more: "더 보기",
     },
     psd: {
       failed: "이 PSD를 표시할 수 없습니다:\n{message}",

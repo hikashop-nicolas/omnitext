@@ -68,6 +68,7 @@ import { tiffViewer } from "../editors/tiffviewer";
 import { torrentViewer } from "../editors/torrentviewer";
 import { model3dViewer } from "../editors/model3dviewer";
 import { parquetViewer } from "../editors/parquetviewer";
+import { chemViewer } from "../editors/chemviewer";
 import { heicViewer } from "../editors/heicviewer";
 import { ebookViewer } from "../editors/ebookviewer";
 import { dxfViewer } from "../editors/dxfviewer";
@@ -108,6 +109,7 @@ import { psdFormat } from "../formats/psd";
 import { aiFormat } from "../formats/ai";
 import { fontFormat } from "../formats/font";
 import { pbixFormat } from "../formats/pbix";
+import { molFormat, rxnFormat, sdfFormat, smilesFormat } from "../formats/chem";
 import { pkpassFormat } from "../formats/pkpass";
 import { healthCardFormat } from "../formats/healthcard";
 import { boardingPassFormat } from "../formats/boardingpass";
@@ -237,6 +239,7 @@ export function createEngine(): OmnitextEngine {
   engine.registerEditor(torrentViewer);
   engine.registerEditor(model3dViewer);
   engine.registerEditor(parquetViewer);
+  engine.registerEditor(chemViewer);
   engine.registerEditor(heicViewer);
   engine.registerEditor(ebookViewer);
   engine.registerEditor(dxfViewer);
@@ -269,6 +272,10 @@ export function createEngine(): OmnitextEngine {
   // editor); font/sqlite/eml/msg/tiff/torrent are binary.
   engine.registerFormat(fontFormat);
   engine.registerFormat(pbixFormat);
+  engine.registerFormat(molFormat);
+  engine.registerFormat(sdfFormat);
+  engine.registerFormat(rxnFormat);
+  engine.registerFormat(smilesFormat);
   engine.registerFormat(pkpassFormat);
   engine.registerFormat(healthCardFormat);
   engine.registerFormat(boardingPassFormat);

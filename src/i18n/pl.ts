@@ -162,6 +162,7 @@ const pl: Dict = {
       ipynbviewer: "Notatnik",
       model3dviewer: "3D",
       parquetviewer: "Dane",
+      chemviewer: "Struktura",
       pimviewer: "Kontakty i wydarzenia",
       vault: "Hasła",
       psdviewer: "Photoshop",
@@ -1563,6 +1564,13 @@ const pl: Dict = {
     },
     parquet: {
       failed: "Nie udało się odczytać tego pliku Parquet:\n{message}",
+    },
+    chem: {
+      failed: "Nie udało się odczytać tego pliku chemicznego:\n{message}",
+      entryFailed: "Nie udało się narysować: {message}",
+      empty: "Brak cząsteczek w tym pliku.",
+      count: { one: "{n} cząsteczka", few: "{n} cząsteczki", many: "{n} cząsteczek", other: "{n} cząsteczki" },
+      more: "Pokaż więcej",
     },
     psd: {
       failed: "Nie udało się wyświetlić tego pliku PSD:\n{message}",

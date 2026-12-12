@@ -161,6 +161,7 @@ const it: Dict = {
       ipynbviewer: "Notebook",
       model3dviewer: "3D",
       parquetviewer: "Dati",
+      chemviewer: "Struttura",
       pimviewer: "Contatti ed eventi",
       vault: "Password",
       psdviewer: "Photoshop",
@@ -1541,6 +1542,13 @@ const it: Dict = {
     },
     parquet: {
       failed: "Impossibile leggere questo file Parquet:\n{message}",
+    },
+    chem: {
+      failed: "Impossibile leggere questo file chimico:\n{message}",
+      entryFailed: "Impossibile disegnare: {message}",
+      empty: "Nessuna molecola in questo file.",
+      count: { one: "{n} molecola", other: "{n} molecole" },
+      more: "Mostra altro",
     },
     psd: {
       failed: "Impossibile visualizzare questo PSD:\n{message}",

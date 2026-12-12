@@ -103,6 +103,7 @@
     "mediaplay": "github:hikashop-nicolas/mediaplay",
     "mlang": "github:hikashop-nicolas/mlang",
     "notebookjs": "^0.8.3",
+    "openchemlib": "^9.26.0",
     "opentype.js": "^2.0.0",
     "pbixview": "github:hikashop-nicolas/pbixview",
     "pdf-lib": "^1.17.1",

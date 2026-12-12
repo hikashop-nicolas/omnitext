@@ -165,6 +165,7 @@ const zh: Dict = {
       ipynbviewer: "笔记本",
       model3dviewer: "3D",
       parquetviewer: "数据",
+      chemviewer: "结构式",
       pimviewer: "联系人和日程",
       vault: "密码",
       psdviewer: "Photoshop",
@@ -1545,6 +1546,13 @@ const zh: Dict = {
     },
     parquet: {
       failed: "无法读取此 Parquet 文件：\n{message}",
+    },
+    chem: {
+      failed: "无法读取此化学文件：\n{message}",
+      entryFailed: "无法绘制：{message}",
+      empty: "此文件中没有分子。",
+      count: { one: "{n} 个分子", other: "{n} 个分子" },
+      more: "显示更多",
     },
     psd: {
       failed: "无法显示此 PSD：\n{message}",
