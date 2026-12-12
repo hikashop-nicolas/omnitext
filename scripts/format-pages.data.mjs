@@ -916,7 +916,7 @@ export const PAGES = [
       "Write with headings, lists, links, tables and code blocks rendered live",
       "Write maths as $…$, $$…$$ or a math block, typeset in the preview",
       "Add footnotes with [^label], numbered and linked both ways in the preview",
-      "See ```mermaid blocks drawn as diagrams in the preview, as GitHub shows them",
+      "See Mermaid and Graphviz code blocks drawn as diagrams, under their code in the rich view and in place in the preview",
       "Edit the raw text when you prefer it",
       "Print or save as PDF",
       "Work entirely offline once the page has loaded",
@@ -980,12 +980,12 @@ export const PAGES = [
       "Edit the source with highlighting for titles, attributes, blocks, tables, callouts and inline markup",
       "Read the rendered document, with the text size you like",
       "See latexmath formulas typeset, inline and in stem blocks, chemistry with \\ce{...} included",
-      "See [mermaid] blocks drawn as diagrams",
+      "See [mermaid] and [graphviz] blocks drawn as diagrams",
       "Read tables with their alignment, frames and grids, verse, checklists, keyboard, button and menu macros, and coloured or underlined text roles",
       "Play audio and video linked by web address",
       "Print or save as PDF",
     ],
-    note: "The preview never reads other files: include:: lines show as a link, and pictures stored beside the document don't appear. AsciiMath, the default for stem, shows as written; set :stem: latexmath to see formulas typeset. Other diagram blocks (PlantUML, Graphviz and the like) show their source.",
+    note: "The preview never reads other files: include:: lines show as a link, and pictures stored beside the document don't appear. AsciiMath, the default for stem, shows as written; set :stem: latexmath to see formulas typeset. Other diagram blocks (PlantUML and the like) show their source.",
   },
   {
     id: "mermaid",
@@ -1003,10 +1003,31 @@ export const PAGES = [
     can: [
       "See the diagram drawn: flowcharts, sequence, class, state and entity diagrams, Gantt charts, pie charts, mind maps, timelines and more",
       "Edit the text and switch back to the drawing",
-      "Read the diagrams inside Markdown, AsciiDoc and Jupyter notebooks the same way",
+      "Read the diagrams inside Markdown (rich view and preview), AsciiDoc and Jupyter notebooks the same way",
       "Print or save as PDF",
     ],
     note: "The diagram follows the light or dark theme. A wide one shrinks to fit, then scrolls. Clicks and links set in the diagram are switched off, and icons that would be fetched from the web are not shown.",
+  },
+  {
+    id: "graphviz",
+    shot: {
+      name: "graphviz",
+      caption:
+        "A made-up greenhouse's sensor wiring, a Graphviz graph with a cluster and styled nodes, drawn from its .gv file.",
+    },
+    formats: ["graphviz"],
+    name: "Graphviz graph",
+    headline: "Open Graphviz .dot and .gv graphs in the browser",
+    summary:
+      "See DOT graphs drawn by Graphviz itself, and edit the text, with nothing to install. Offline, nothing uploaded.",
+    lead: "Build tools, compilers and databases write their dependency and call graphs as DOT. Omnitext draws them with Graphviz, compiled to run in the browser, so a .dot file opens as a picture instead of a page of arrows.",
+    can: [
+      "See the graph drawn with Graphviz's own layout: clusters, shapes, colours, labels and record nodes",
+      "Edit the text and switch back to the drawing",
+      "Read Graphviz blocks inside Markdown, AsciiDoc and Jupyter notebooks the same way",
+      "Print or save as PDF",
+    ],
+    note: "Graphs are drawn with the dot layout unless the file asks for another (neato, fdp, circo, twopi and the rest are there). Links set in the graph are not followed, and pictures it would read from disk are left out. .dot is also the extension of old Word templates; those open as raw content.",
   },
   {
     id: "json",

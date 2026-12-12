@@ -234,7 +234,7 @@ const GROUPS = [
   { title: "Sheet music", ids: ["musicxml", "mscz", "guitarpro", "midi", "abc", "sheet-music-pdf"] },
   { title: "Maps", ids: ["geojson", "kml", "gpx"] },
   { title: "Science and medicine", ids: ["chemistry", "dicom"] },
-  { title: "Developer files", ids: ["code", "json", "mermaid", "ipynb", "traces", "profiles"] },
+  { title: "Developer files", ids: ["code", "json", "mermaid", "graphviz", "ipynb", "traces", "profiles"] },
   { title: "Mail, calendars and everything else", ids: ["eml", "msg", "calendar-contacts", "keepass", "wallet-passes", "archives", "fonts", "torrent"] },
 ];
 
