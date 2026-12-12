@@ -36,7 +36,9 @@ class LatexPreviewInstance implements EditorInstance {
       ".ot-latex-drawing{display:inline-block;vertical-align:middle;max-width:100%;text-indent:0;}" +
       ".ot-latex-drawing svg{display:block;max-width:100%;height:auto;}" +
       "p:has(> .ot-latex-drawing:only-child){text-align:center;text-indent:0;}";
-    root.append(style, link("latexjs/css/article.css"), link("latexjs/css/katex.css"));
+    // the class option's font size sets the lengths, as LaTeX.js's own page does
+    const size = /\\documentclass\s*\[[^\]]*\b(11|12)pt\b/.exec(ctx.text)?.[1] ?? "10";
+    root.append(style, link("latexjs/css/article.css"), link(`latexjs/css/size${size}.css`), link("latexjs/css/katex.css"));
     ensureKatexFonts();
 
     const body = document.createElement("div");

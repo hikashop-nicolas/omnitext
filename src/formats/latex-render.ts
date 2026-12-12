@@ -39,10 +39,26 @@ export function mathMacros(src: string): Macros {
 // Each placeholder's macros, for typesetMath
 const placeholderMacros = new WeakMap<Element, Macros>();
 
+type Lengths = { applyLengthsAndGeometryToDom(el: HTMLElement): void };
+
 function withMath(src: string, parseMath: MathFn): DocumentFragment {
   const g = new HtmlGenerator({ hyphenate: false });
   (g as unknown as { parseMath: MathFn }).parseMath = parseMath;
-  return parse(src, { generator: g }).domFragment();
+  const frag = parse(src, { generator: g }).domFragment();
+  applyLengths(g as unknown as Lengths, frag);
+  return frag;
+}
+
+// The lengths the preamble sets (\setlength\parindent...) as CSS variables on the body. The page
+// geometry stays out: the preview has its own width.
+function applyLengths(g: Lengths, frag: DocumentFragment): void {
+  const body = frag.querySelector<HTMLElement>(".body");
+  if (!body) return;
+  const probe = document.createElement("div");
+  g.applyLengthsAndGeometryToDom(probe);
+  for (const name of [...probe.style]) {
+    if (!/^--(textwidth|margin(left|right|par)width)$/.test(name)) body.style.setProperty(name, probe.style.getPropertyValue(name));
+  }
 }
 
 export function renderLatex(src: string): DocumentFragment {
