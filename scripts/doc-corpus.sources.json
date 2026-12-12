@@ -272,8 +272,8 @@
     },
     {
       "name": "tex-spec/latexjs",
-      "repo": "https://github.com/michael-brade/LaTeX.js.git",
-      "commit": "8db7c3df557145d93bd93b0baf9cc0c2a68fccd3",
+      "repo": "https://github.com/hikashop-nicolas/LaTeX.js.git",
+      "commit": "c427d82658fd99684bb7bc787fd71729669a8d2b",
       "paths": [
         "/test/fixtures/**"
       ]

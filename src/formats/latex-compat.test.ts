@@ -125,5 +125,13 @@ describe("rendering", () => {
     expect(r.text).not.toContain("0.3");
     expect(r.html).not.toContain("NOT SHOWN");
   });
+
+  it("drops a silent command with its arguments, and one without arguments alone", () => {
+    const r = show(doc("", "\\begin{thebibliography}{9}\n\\addcontentsline{toc}{section}{\\refname}\n\\bibitem{a} Item A.\n\\end{thebibliography}\n\\relax\\textbf{Bold}"));
+    expect(r.text).toContain("Item A.");
+    expect(r.text).not.toContain("toc");
+    expect(r.html).toContain("Bold</span>");
+    expect(r.html).not.toContain("NOT SHOWN");
+  });
 });
 

@@ -240,4 +240,4 @@ describe.skipIf(!ENABLED)("document corpus", () => {
 
 const DRAWINGS = /picture|tikz|pgf|^axis$|^forest$|^circuitikz$|^\\(usetikzlibrary|tikz\w*|pgf\w*|usetkzobj|tkz\w*|usepgfplotslibrary)$/;
 
-const BASELINE = { commonmark: 647, gfm: 654, gfmExtensions: 24, latexFixtures: 175, latexDocuments: 30, latexShown: 780, latexComplete: 601 };
+const BASELINE = { commonmark: 647, gfm: 654, gfmExtensions: 24, latexFixtures: 222, latexDocuments: 30, latexShown: 782, latexComplete: 613 };

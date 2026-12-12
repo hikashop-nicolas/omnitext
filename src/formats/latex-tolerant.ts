@@ -1,6 +1,6 @@
 import { TABLE_ENVS, buildTable, parseTabular, type TableModel } from "./latex-tables";
 import { TIKZ_ENVS } from "./latex-tikz";
-import { SILENT, compat } from "./latex-compat";
+import { NO_ARGS, SILENT, compat } from "./latex-compat";
 
 // LaTeX.js stops at the first thing it does not know. This renders anyway: on each error it
 // repairs the source at the reported spot (drops the command, unwraps or boxes the environment,
@@ -223,6 +223,8 @@ export function repair(text: string, e: LatexError, skipped: Set<string>, marks:
       if (!(near && inPreamble)) note(m[1]);
       // In the preamble the whole command goes; in the body its arguments stay as text.
       if (near && inPreamble) return dropStatements(text, m[1], 0, bodyStart);
+      // a silent command's arguments are settings, not text: they go with it
+      if (SILENT.test(m[1]) && !NO_ARGS.test(m[1])) return dropCommands(text, m[1], bodyStart);
       return dropNames(text, m[1], bodyStart);
     }
   }
@@ -386,6 +388,16 @@ function numericArgs(text: string, i: number): number {
   const arg = new RegExp(`^\\{\\s*-?[\\d.]*\\s*${UNIT}?\\s*\\}`);
   for (let m; (m = arg.exec(text.slice(i, i + 40))) && /[\d\\]/.test(m[0]); ) i += m[0].length;
   return i;
+}
+
+// Removes every use of a command with its arguments, from from on.
+function dropCommands(text: string, name: string, from: number): string {
+  const letters = /[A-Za-z@]$/.test(name);
+  let out = text;
+  for (let p = out.lastIndexOf(name); p >= from; p = p > 0 ? out.lastIndexOf(name, p - 1) : -1) {
+    if ((!letters || !/[A-Za-z@]/.test(out[p + name.length] ?? "")) && out[p - 1] !== "\\") out = cut(out, p, skipCommand(out, p));
+  }
+  return out;
 }
 
 // Removes every statement of a command, with its arguments, between from and to (the preamble).

@@ -44,6 +44,9 @@ export const SILENT = new RegExp(
     ")$",
 );
 
+/** Silent commands that take no argument: what follows them is not theirs. */
+export const NO_ARGS = /^\\(relax|fi|else|protect|makeat(letter|other)|sloppy|fussy|raggedbottom|flushbottom|(non)?frenchspacing|strut|nobreak|unskip|leavevmode|goodbreak|(no)?pagebreak|(no)?linebreak|columnbreak|frontmatter|mainmatter|backmatter|selectfont|printindex|makeindex|makeglossar(y|ies)|printglossar(y|ies)|printbibliography|xspace|MaybeStop|OnlyDescription|AlsoImplementation|(En|Dis)ableCrossrefs|CodelineIndex|PageIndex|RecordChanges|CodelineNumbered|makecvfooter|checkandfixthelayout)$/;
+
 // A TeX conditional whose outcome is known here: \iffalse, \iftrue, the engine tests, \newif flags.
 const ENGINE: Record<string, boolean> = { pdf: true, pdftex: true, PDFTeX: true, xetex: false, XeTeX: false, luatex: false, LuaTeX: false };
 
@@ -150,15 +153,18 @@ const DEFS: Def[] = [
   ["\\Cpageref", 1, null, "\\pageref{#1}"], ["\\vref", 1, null, "\\ref{#1}"], ["\\Vref", 1, null, "\\ref{#1}"],
   ["\\texorpdfstring", 2, null, "#1"],
   // symbols and small helpers
+  ["\\null", 0, null, "\\mbox{}"], ["\\hrule", 0, null, "\\rule{\\linewidth}{0.4pt}"], ["\\path", 1, null, "\\texttt{#1}"],
+  ["\\glqq", 0, null, "„"], ["\\grqq", 0, null, "“"], ["\\glq", 0, null, "‚"], ["\\grq", 0, null, "‘"],
+  ["\\flqq", 0, null, "«"], ["\\frqq", 0, null, "»"],
   ["\\euro", 0, null, "€"], ["\\EUR", 0, null, "€"], ["\\checkmark", 0, null, "✓"], ["\\xspace", 0, null, ""],
   ["\\ensuremath", 1, null, "\\(#1\\)"], ["\\textsubscript", 1, null, "\\(_{\\text{#1}}\\)"],
   ["\\MakeUppercase", 1, null, "#1"], ["\\MakeLowercase", 1, null, "#1"], ["\\MakeTextUppercase", 1, null, "#1"],
   ["\\raisebox", 2, null, "#2"], ["\\scalebox", 2, null, "#2"], ["\\string", 0, null, ""],
   ["\\newblock", 0, null, ""], ["\\noindentation", 0, null, "\\noindent"],
   // documentation packages: doc, ltxdoc, hologo
-["\\meta", 1, null, "\\textlangle\\emph{#1}\\textrangle"],
+  ["\\meta", 1, null, "\\textlangle\\emph{#1}\\textrangle"],
   ["\\marg", 1, null, "\\texttt{\\{}\\meta{#1}\\texttt{\\}}"], ["\\oarg", 1, null, "\\texttt{[}\\meta{#1}\\texttt{]}"],
-  ["\\parg", 1, null, "\\texttt{(}\\meta{#1}\\texttt{)}"], ["\\pkg", 1, null, "\\textsf{#1}"],
+  ["\\arg", 1, null, "\\marg{#1}"], ["\\parg", 1, null, "\\texttt{(}\\meta{#1}\\texttt{)}"], ["\\pkg", 1, null, "\\textsf{#1}"],
   ["\\cls", 1, null, "\\textsf{#1}"], ["\\env", 1, null, "\\texttt{#1}"], ["\\opt", 1, null, "\\texttt{#1}"],
   ["\\file", 1, null, "\\texttt{#1}"], ["\\option", 1, null, "\\texttt{#1}"], ["\\package", 1, null, "\\textsf{#1}"],
   ["\\hologo", 1, null, "#1"], ["\\LuaTeX", 0, null, "Lua\\TeX"], ["\\LuaLaTeX", 0, null, "Lua\\LaTeX"],
