@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { parse, HtmlGenerator } from "latex.js";
 import { arraySpecs, draftLatex, lazyLatex, mathMacros, renderLatex, typesetMath } from "./latex-render";
-import { balanced, displayMath, intertext, knownClass, prepare, renderTolerant, renderTolerantAsync, skipCommand } from "./latex-tolerant";
+import { balanced, displayMath, intertext, knownClass, prepare, renderTolerant, renderTolerantAsync, skipCommand, splitRows } from "./latex-tolerant";
 
 const render = (src: string) => parse(src, { generator: new HtmlGenerator({ hyphenate: false }) }).domFragment();
 const doc = (preamble: string, body: string, cls = "article") =>
@@ -170,7 +170,7 @@ describe("math, lists and theorems", () => {
     expect(displayMath("% \\begin{align}x\\end{align}\n")).toBe("% \\begin{align}x\\end{align}\n");
     const v = "\\begin{verbatim}\\begin{equation}x\\end{equation}\\end{verbatim}";
     expect(displayMath(v)).toBe(v);
-    expect(displayMath("\\begin{alignat}{2}a&=b\\end{alignat}")).toBe("\\[\\begin{alignedat}{2}a&=b\\end{alignedat}\\]");
+    expect(displayMath("\\begin{alignat*}{2}a&=b\\end{alignat*}")).toBe("\\[\\begin{alignedat}{2}a&=b\\end{alignedat}\\]");
   });
 
   it("keeps an unknown list environment a list", () => {
@@ -281,6 +281,42 @@ describe("lazy math", () => {
     expect(d.querySelector(".katex-error")).toBeNull();
     expect(d.innerHTML).not.toContain("#cc0000");
     expect(d.textContent).toContain("km/s");
+  });
+
+  it("marks each numbered row, splitting only the alignment's own rows", () => {
+    expect(splitRows(String.raw`a \\ b \begin{cases} 1 \\ 2 \end{cases} {x \\ y} \\[2pt] c`)).toEqual({
+      rows: ["a ", String.raw` b \begin{cases} 1 \\ 2 \end{cases} {x \\ y} `, " c"], seps: ["\\\\", "\\\\[2pt]"] });
+    expect(displayMath(String.raw`\begin{align} a&=1 \label{x} \\ b&=2 \nonumber \\ c&=3 \tag{$*$} \end{align}`)).toBe(
+      String.raw`\[\begin{align} a&=1   \otEq{x}\\ b&=2   \notag\\ c&=3   \otTag{}{$*$}\end{align}\]`);
+    expect(displayMath(String.raw`\begin{equation*} n \label{y} \end{equation*}`)).toBe(String.raw`\[ n  \]`);
+  });
+
+  it("numbers equations and resolves \\ref and \\eqref to them, in text and in formulas", async () => {
+    const src = (cls: string, pre: string) => doc(`\\usepackage{amsmath,amsthm}\\newtheorem{satz}{Satz}${pre}`, String.raw`\chapter{C}\section{S}
+By \eqref{sum} and Satz~\ref{sa}.
+\begin{equation}\label{sum} a+b=c \end{equation}
+\begin{satz}\label{sa} Hi \end{satz}
+\begin{align} x &= 1 \\ y &= 2 \nonumber \\ z &= 3 \label{star} \tag{$\ast$} \end{align}
+\[ q \overset{\eqref{sum}}{=} r \text{ by } \ref{sa}, \ref{star}, \eqref{late} \]
+\begin{equation*} n \end{equation*}
+\begin{gather} u \label{late} \end{gather}`, cls);
+    for (const [cls, pre, n] of [["report", "", "1.1"], ["article", "\\numberwithin{equation}{section}", "1.1"], ["article", "", "1"]] as const) {
+      for (const render of [lazyLatex, renderLatex]) {
+        const r = renderTolerant(src(cls, pre).replace(cls === "article" ? "\\chapter{C}" : "@@", ""), render, { draft: draftLatex });
+        const d = document.createElement("div");
+        d.append(r.fragment);
+        await typesetMath(d);
+        d.querySelectorAll(".katex-mathml").forEach((m) => m.remove());
+        const last = n.replace(/1$/, "3");
+        const text = (d.textContent ?? "").replace(/\s+/g, " ");
+        expect(text).toContain(`a+b=c(${n})`);
+        expect(text.replace(/\u200b/g, "")).toContain(`=3(${n.replace(/1$/, "2")})(∗)`);
+        expect(text.replace(/\u200b/g, "")).toContain(`n u(${last})`);
+        expect(text).toContain(`By (${n}) and Satz 1.`);
+        expect(text).toContain(`q=(${n})r by 1,∗,(${last})`);
+        expect(d.innerHTML).not.toContain("#cc0000");
+      }
+    }
   });
 
   it("spells array column specs out for KaTeX", () => {

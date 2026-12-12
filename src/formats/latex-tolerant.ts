@@ -452,7 +452,17 @@ export function prepare(source: string): string {
   // ("[noitemsep]", "[1.]") would read as text before the first \item
   text = text.replace(/\\(begin|end)\s*\{(itemize|enumerate|description)\*\}/g, "\\$1{$2}");
   text = text.replace(/(\\begin\s*\{(?:itemize|enumerate|description)\})\s*\[[^\]\n]*\]/g, "$1");
-  return displayMath(intertext(simpleDefs(compat(text, cls))));
+  // the equation counter numbered displays use, reset as the class or \numberwithin says
+  const within = /\\numberwithin\s*\{equation\}\s*\{(\w+)\}/.exec(text)?.[1]
+    ?? (/\\documentclass\s*(?:\[[^\]]*\])?\s*\{(book|report)\}/.test(text) ? "chapter" : "");
+  text = displayMath(intertext(simpleDefs(compat(text, cls))));
+  if (/\\otEq\{/.test(text) && !/\\newcounter\s*\{equation\}/.test(text)) {
+    const counter = within
+      ? `\\newcounter{equation}[${within}]\\renewcommand{\\theequation}{\\the${within}.\\arabic{equation}}`
+      : "\\newcounter{equation}";
+    text = text.replace(/\\begin\s*\{document\}/, (b) => counter + "\n" + b);
+  }
+  return text;
 }
 
 // Packages a document uses without loading them itself (a local .sty, a master file we lack):
@@ -471,7 +481,53 @@ function impliedPackages(text: string): string {
 }
 
 // amsmath display environments, which LaTeX.js does not have, as \[..\] holding KaTeX's
-// matching inner environment. Labels and numbering go: KaTeX cannot resolve them.
+// matching inner environment. Numbered rows carry a mark the render turns into a number.
+const NUMBERED = new Set(["equation", "align", "flalign", "gather", "multline", "alignat", "eqnarray"]);
+const NUMBERED_ROWS: Record<string, [string, string]> = {
+  align: ["\\begin{align}", "\\end{align}"], flalign: ["\\begin{align}", "\\end{align}"],
+  eqnarray: ["\\begin{align}", "\\end{align}"], gather: ["\\begin{gather}", "\\end{gather}"],
+  alignat: ["\\begin{alignat}", "\\end{alignat}"],
+};
+const ROW_MARKS = /\\(label|tag\*?)\s*\{(?:[^{}]|\{[^{}]*\})*\}|\\(nonumber|notag)(?![A-Za-z])/g;
+
+/** A display row without its \label, \tag and \notag, ending in its mark: \otEq{label} for the
+ *  next number, \otTag{label}{text} for its own tag, or none. */
+function rowMark(row: string, numbered: boolean, none: string): string {
+  const label = /\\label\s*\{([^{}]*)\}/.exec(row)?.[1].trim() ?? "";
+  const tag = /\\tag(\*?)\s*\{((?:[^{}]|\{[^{}]*\})*)\}/.exec(row);
+  const notag = /\\(nonumber|notag)(?![A-Za-z])/.test(row);
+  const rest = row.replace(ROW_MARKS, "");
+  if (tag) return `${rest} \\otTag${tag[1]}{${label}}{${tag[2]}}`;
+  return numbered && !notag ? `${rest} \\otEq{${label}}` : `${rest}${none ? " " + none : ""}`;
+}
+
+/** The rows of an alignment, split at its own \\ (not those of an inner environment or group). */
+export function splitRows(body: string): { rows: string[]; seps: string[] } {
+  const rows: string[] = [], seps: string[] = [];
+  let depth = 0, from = 0;
+  for (let i = 0; i < body.length; i++) {
+    const c = body[i];
+    if (c === "{") depth++;
+    else if (c === "}") depth--;
+    else if (c === "%") i = body.indexOf("\n", i) < 0 ? body.length : body.indexOf("\n", i);
+    else if (c === "\\") {
+      const env = /^\\(begin|end)\s*\{/.exec(body.slice(i, i + 8));
+      if (env) { depth += env[1] === "begin" ? 1 : -1; i += env[1].length; continue; }
+      if (body[i + 1] === "\\" && depth === 0) {
+        const sep = /^\\\\\*?(?:\s*\[[^\]]*\])?/.exec(body.slice(i))![0];
+        rows.push(body.slice(from, i));
+        seps.push(sep);
+        i += sep.length - 1;
+        from = i + 1;
+        continue;
+      }
+      i++;
+    }
+  }
+  rows.push(body.slice(from));
+  return { rows, seps };
+}
+
 const MATH_ENVS: Record<string, [string, string]> = {
   equation: ["", ""], displaymath: ["", ""], math: ["", ""],
   align: ["\\begin{aligned}", "\\end{aligned}"], flalign: ["\\begin{aligned}", "\\end{aligned}"],
@@ -533,9 +589,16 @@ export function displayMath(text: string): string {
       arg = text.slice(at, k);
       at = k;
     }
-    let body = text.slice(at, text.lastIndexOf("\\end", end - 1));
-    body = body.replace(/\\(label|tag\*?)\s*\{[^{}]*\}|\\(nonumber|notag)(?![A-Za-z])/g, "").replace(/(\\\\\s*)+$/, "");
-    const [open, close] = MATH_ENVS[m[1]];
+    let body = text.slice(at, text.lastIndexOf("\\end", end - 1)).replace(/(\\\\\s*)+$/, "");
+    const numbered = !m[2] && NUMBERED.has(m[1]);
+    let [open, close] = MATH_ENVS[m[1]];
+    if (m[1] === "math") body = body.replace(ROW_MARKS, "");
+    else if (numbered && NUMBERED_ROWS[m[1]]) {
+      // one number per row: KaTeX's numbered environment, each row tagged or \notag
+      [open, close] = NUMBERED_ROWS[m[1]];
+      const { rows, seps } = splitRows(body);
+      body = rows.map((row, k) => rowMark(row, true, "\\notag") + (seps[k] ?? "")).join("");
+    } else body = rowMark(body, numbered, "");
     const [l, r] = m[1] === "math" ? ["\\(", "\\)"] : ["\\[", "\\]"];
     out += text.slice(i, m.index) + `${l}${open}${arg}${body}${close}${r}`;
     i = end;
