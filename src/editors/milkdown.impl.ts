@@ -12,6 +12,8 @@ import type {
   EditorMountContext,
 } from "../core/types";
 import { DomTextZoom } from "./text-zoom";
+import { t } from "../i18n";
+import { diagramEngine, diagramMarkup } from "./preview-diagrams";
 
 // The frame theme ships separate light/dark stylesheets; load the one matching the OS
 // scheme so the editor doesn't render white-on-dark. Dynamic imports keep both lazy.
@@ -41,6 +43,9 @@ function ensureStyles(): void {
   // so the editor has crisp contrast and matches the rest of the UI in both themes.
   s.textContent = `
     .ot-milkdown { flex: 1 1 auto; min-height: 0; overflow: auto; background: var(--canvas); }
+    .ot-milkdown .preview .ot-diagram { overflow-x: auto; text-align: center; }
+    .ot-milkdown .preview .ot-diagram svg { max-width: 100%; height: auto; }
+    .ot-milkdown .preview .ot-diagram.is-graphviz svg { border-radius: 6px; }
     .ot-milkdown .milkdown {
       height: 100%;
       --crepe-color-background: var(--canvas);
@@ -113,7 +118,21 @@ class MilkdownInstance implements EditorInstance {
     const crepe = new Crepe({
       root,
       defaultValue: ctx.text,
-      featureConfigs: { [Crepe.Feature.ImageBlock]: { proxyDomURL } },
+      featureConfigs: {
+        [Crepe.Feature.ImageBlock]: { proxyDomURL },
+        // Mermaid and Graphviz code blocks show their drawing under the code
+        [Crepe.Feature.CodeMirror]: {
+          renderPreview: (language: string, content: string, apply: (v: string | null) => void) => {
+            const engine = diagramEngine(language);
+            if (!engine || !content.trim()) return null;
+            void diagramMarkup(engine, content).then(apply);
+            return undefined;
+          },
+          previewLabel: t("app.editors.preview"),
+          previewLoading: t("viewers.loading"),
+          previewToggleText: (previewOnly: boolean) => (previewOnly ? t("viewers.diagram.edit") : t("viewers.diagram.hide")),
+        },
+      },
     });
     crepe.on((listener) => {
       listener.markdownUpdated((_ctx, markdown) => {

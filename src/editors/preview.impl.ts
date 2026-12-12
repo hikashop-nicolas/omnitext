@@ -45,6 +45,7 @@ const PREVIEW_CSS = `
     .ot-preview-doc img, .ot-preview-doc video { max-width: 100%; }
     .ot-preview-doc .ot-diagram { margin: 1em 0; overflow-x: auto; text-align: center; }
     .ot-preview-doc .ot-diagram svg { max-width: 100%; height: auto; }
+    .ot-preview-doc .ot-diagram.is-graphviz svg { border-radius: 6px; }
     .ot-preview-doc:has(> .ot-diagram:only-child) { max-width: none; }
     .ot-preview-doc audio { width: min(100%, 28em); }
     /* AsciiDoc (Asciidoctor) blocks */

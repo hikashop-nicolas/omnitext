@@ -1573,6 +1573,11 @@ const ru: Dict = {
       count: { one: "{n} молекула", few: "{n} молекулы", many: "{n} молекул", other: "{n} молекулы" },
       more: "Показать ещё",
     },
+    // the code-block preview toggle of the rich Markdown view
+    diagram: {
+      edit: "Изменить",
+      hide: "Скрыть",
+    },
     psd: {
       failed: "Не удалось показать этот PSD:\n{message}",
     },

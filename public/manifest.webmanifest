@@ -439,7 +439,6 @@
           ".erl",
           ".f",
           ".folded",
-          ".for",
           ".frag",
           ".fs",
           ".fsx",
@@ -449,7 +448,6 @@
           ".graphql",
           ".groovy",
           ".hcl",
-          ".hrl",
           ".hs",
           ".ini",
           ".jl",
@@ -511,6 +509,10 @@
         ],
         "text/vnd.abc": [
           ".abc"
+        ],
+        "text/vnd.graphviz": [
+          ".dot",
+          ".gv"
         ],
         "text/vnd.mermaid": [
           ".mermaid",

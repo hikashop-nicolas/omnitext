@@ -1552,6 +1552,11 @@ const ja: Dict = {
       count: { one: "{n} 個の分子", other: "{n} 個の分子" },
       more: "さらに表示",
     },
+    // the code-block preview toggle of the rich Markdown view
+    diagram: {
+      edit: "編集",
+      hide: "非表示",
+    },
     psd: {
       failed: "この PSD を表示できませんでした:\n{message}",
     },

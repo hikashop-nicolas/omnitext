@@ -32,6 +32,7 @@ function ensureStyles(): void {
     .ot-ipynb-doc pre { margin:0; }
     .ot-ipynb-doc .ot-diagram { margin:1em 0; overflow-x:auto; text-align:center; }
     .ot-ipynb-doc .ot-diagram svg { max-width:100%; height:auto; }
+    .ot-ipynb-doc .ot-diagram.is-graphviz svg { border-radius:6px; }
     .ot-ipynb-doc code { font-family:ui-monospace, SFMono-Regular, monospace; }
     .ot-ipynb-doc a { color:var(--accent); }
     .ot-ipynb-msg { margin:24px auto; color:var(--muted); font:14px system-ui, sans-serif; padding:24px;

@@ -1550,6 +1550,11 @@ const de: Dict = {
       count: { one: "{n} Molekül", other: "{n} Moleküle" },
       more: "Mehr anzeigen",
     },
+    // the code-block preview toggle of the rich Markdown view
+    diagram: {
+      edit: "Bearbeiten",
+      hide: "Ausblenden",
+    },
     psd: {
       failed: "Diese PSD-Datei konnte nicht angezeigt werden:\n{message}",
     },

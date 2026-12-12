@@ -1572,6 +1572,11 @@ const pl: Dict = {
       count: { one: "{n} cząsteczka", few: "{n} cząsteczki", many: "{n} cząsteczek", other: "{n} cząsteczki" },
       more: "Pokaż więcej",
     },
+    // the code-block preview toggle of the rich Markdown view
+    diagram: {
+      edit: "Edytuj",
+      hide: "Ukryj",
+    },
     psd: {
       failed: "Nie udało się wyświetlić tego pliku PSD:\n{message}",
     },

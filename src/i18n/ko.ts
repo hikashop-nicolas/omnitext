@@ -1552,6 +1552,11 @@ const ko: Dict = {
       count: { one: "분자 {n}개", other: "분자 {n}개" },
       more: "더 보기",
     },
+    // the code-block preview toggle of the rich Markdown view
+    diagram: {
+      edit: "편집",
+      hide: "숨기기",
+    },
     psd: {
       failed: "이 PSD를 표시할 수 없습니다:\n{message}",
     },

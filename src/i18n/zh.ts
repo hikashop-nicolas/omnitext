@@ -1554,6 +1554,11 @@ const zh: Dict = {
       count: { one: "{n} 个分子", other: "{n} 个分子" },
       more: "显示更多",
     },
+    // the code-block preview toggle of the rich Markdown view
+    diagram: {
+      edit: "编辑",
+      hide: "隐藏",
+    },
     psd: {
       failed: "无法显示此 PSD：\n{message}",
     },

@@ -70,6 +70,7 @@
     "@lezer/highlight": "^1.2.5",
     "@milkdown/crepe": "^7.24.0",
     "@milkdown/plugin-collab": "^7.24.0",
+    "@viz-js/viz": "^3.32.0",
     "@webtoon/psd": "^0.4.0",
     "7z-wasm": "^1.2.0",
     "apache-arrow": "^21.2.0",

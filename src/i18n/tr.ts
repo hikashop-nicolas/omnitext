@@ -1552,6 +1552,11 @@ const tr: Dict = {
       count: { one: "{n} molekül", other: "{n} molekül" },
       more: "Daha fazla göster",
     },
+    // the code-block preview toggle of the rich Markdown view
+    diagram: {
+      edit: "Düzenle",
+      hide: "Gizle",
+    },
     psd: {
       failed: "Bu PSD görüntülenemedi:\n{message}",
     },
