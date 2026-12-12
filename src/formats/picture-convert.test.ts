@@ -32,7 +32,7 @@ describe("pictureFor", () => {
     const png = bytes([0x89], "PNG\r\n", [0x1a, 0x0a]);
     const out = await pictureFor("logo.png", png, OFFICE_PICTURES);
     expect(out).toEqual({ name: "logo.png", bytes: png, mime: "image/png" });
-    const tif = bytes("MM", [0, 0x2a]);
-    expect((await pictureFor("scan.tiff", tif, PDF_PICTURES)).bytes).toBe(tif);
+    const gif = bytes("GIF89a");
+    expect((await pictureFor("anim.gif", gif, PDF_PICTURES)).bytes).toBe(gif);
   });
 });

@@ -1,6 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 import type { EditCall } from "craftbridge/pdf";
+// Node has no canvas to redraw a picture: the conversion hands back a marker PNG.
+vi.mock("../formats/picture-convert", async (original) => ({
+  ...(await original<typeof import("../formats/picture-convert")>()),
+  pictureFor: async () => ({ name: "x.png", bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47]), mime: "image/png" }),
+}));
 import { PdfLog, Sequencer, canRedo, canUndo, inForce, type Entry, type Machine, type StoredCall } from "./pdfcraft-collab";
 
 const op = (id: string, by: number, text = id): Entry => ({ id, by, kind: "op", op: { op: "editTextBlock", page: 0, block: 0, text } });
@@ -270,6 +275,24 @@ describe("PdfLog between two peers", () => {
     const stored = a.getArray<Entry>("pdfcraft.log").get(0);
     expect(JSON.stringify(stored)).not.toContain("bytes");
     expect(stored.op).toMatchObject({ op: "addImage", sha: "sha3" });
+  });
+
+  it("converts a TIFF picture from an older session before the engine sees it", async () => {
+    const { a } = pair();
+    const blobs = new Map<string, Uint8Array>();
+    const seen: Uint8Array[] = [];
+    const log = new PdfLog(
+      {
+        doc: a,
+        readOnly: false,
+        blobs: { put: async (b) => (blobs.set("t", b), "t"), get: (sha) => blobs.get(sha), fetch: async (sha) => blobs.get(sha) ?? null },
+      },
+      { run: async (call) => void (call.op === "addImage" && seen.push(call.bytes)), undo: async () => {} },
+      () => {},
+    );
+    await log.start();
+    await log.perform({ op: "addImage", page: 0, name: "scan.tif", bytes: new Uint8Array([0x49, 0x49, 0x2a, 0, 8, 0, 0, 0]) });
+    expect(seen.map((b) => b[1])).toEqual([0x50]);
   });
 
   it("refuses to share a picture without a blob store", async () => {

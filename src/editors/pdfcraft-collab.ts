@@ -1,3 +1,4 @@
+import { pictureFor, PDF_PICTURES, sniffPicture } from "../formats/picture-convert";
 import type * as Y from "yjs";
 import type { EditCall } from "craftbridge/pdf";
 
@@ -187,7 +188,9 @@ export class PdfLog {
           const bytes = this.ctx.blobs?.get(op.sha) ?? (await this.ctx.blobs?.fetch(op.sha)) ?? null;
           if (!bytes) throw new Error("the file never arrived");
           const { sha: _sha, ...rest } = op;
-          return engine.run({ ...rest, bytes });
+          // Older sessions may hold a TIFF picture, which the engine no longer reads.
+          const kept = op.op !== "insertPagesFrom" && sniffPicture(bytes) === "tiff" ? (await pictureFor(op.name, bytes, PDF_PICTURES)).bytes : bytes;
+          return engine.run({ ...rest, bytes: kept });
         },
         undo: () => engine.undo(),
       },

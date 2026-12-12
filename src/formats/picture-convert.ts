@@ -8,7 +8,7 @@ export type PictureKind =
   | "psd" | "raw" | "jxl" | "ico" | "svg" | "unknown";
 
 /** What a PDF page can take as a picture (PdfCraft's image import). */
-export const PDF_PICTURES: readonly PictureKind[] = ["png", "jpeg", "jp2", "tiff", "gif", "bmp", "pcx"];
+export const PDF_PICTURES: readonly PictureKind[] = ["png", "jpeg", "jp2", "gif", "bmp", "pcx"];
 /** What Word, Excel, PowerPoint and LibreOffice all show, old versions included. */
 export const OFFICE_PICTURES: readonly PictureKind[] = ["png", "jpeg", "gif", "bmp"];
 
