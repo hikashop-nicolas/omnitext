@@ -1613,6 +1613,7 @@ const pl: Dict = {
       backToReference: "Wróć do odwołania {n}",
     },
     latexPreview: {
+      rendering: "Przygotowywanie podglądu…",
       skipped: "Części tego dokumentu nie można tu pokazać i zostały pominięte: {list}",
       notShown: "Nie pokazano",
       error: "Nie udało się pokazać tego LaTeX-a:",

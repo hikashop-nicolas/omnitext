@@ -19,6 +19,8 @@ export interface TolerantOptions {
   notShown?: string;
   maxRepairs?: number;
   budgetMs?: number;
+  /** A cheaper render for the repair attempts (no math, say); the final one uses render. */
+  draft?: (src: string) => DocumentFragment;
 }
 
 interface LatexError {
@@ -35,32 +37,68 @@ export function renderTolerant(
   render: (src: string) => DocumentFragment,
   opts: TolerantOptions = {},
 ): TolerantLatex {
+  const run = attempts(source, render, opts);
+  for (let r = run.next(); ; r = run.next()) if (r.done) return r.value;
+}
+
+/** The same render, giving the event loop a turn between attempts; null once alive() is false. */
+export async function renderTolerantAsync(
+  source: string,
+  render: (src: string) => DocumentFragment,
+  opts: TolerantOptions = {},
+  alive: () => boolean = () => true,
+): Promise<TolerantLatex | null> {
+  const run = attempts(source, render, opts);
+  for (let r = run.next(); ; r = run.next()) {
+    if (r.done) return r.value;
+    await new Promise((ok) => setTimeout(ok, 0));
+    if (!alive()) return null;
+  }
+}
+
+// One render per step: yields after each failed attempt, returns the result or throws.
+function* attempts(source: string, render: (src: string) => DocumentFragment, opts: TolerantOptions): Generator<void, TolerantLatex> {
   const maxRepairs = opts.maxRepairs ?? 300;
   const deadline = performance.now() + (opts.budgetMs ?? 5000);
   const skipped = new Set<string>();
   const marks: Mark[] = [];
   let text = prepare(source);
   let truncated = false;
+  let draft = opts.draft;
   for (let i = 0; ; i++) {
-    try {
-      const fragment = render(text);
-      showMarks(fragment, marks, (src) => renderCell(text, src, render));
-      return { fragment, skipped: [...skipped] };
-    } catch (e) {
-      if (i >= maxRepairs || performance.now() > deadline) throw e;
-      let next = repair(text, e as LatexError, skipped, marks, opts.notShown ?? "…");
-      if ((next === null || next === text) && !truncated) {
-        truncated = true;
-        next = longestPrefix(text, render, marks, opts.notShown ?? "…");
+    let failure: unknown = null;
+    if (draft) {
+      try {
+        draft(text);
+      } catch (e) {
+        failure = e;
       }
-      if (next === null || next === text) throw e;
-      text = next;
+      yield;
     }
+    if (!failure) {
+      try {
+        const fragment = render(text);
+        showMarks(fragment, marks, (src) => renderCell(text, src, render));
+        return { fragment, skipped: [...skipped] };
+      } catch (e) {
+        failure = e;
+        draft = undefined; // it accepted what the real render refuses
+      }
+    }
+    if (i >= maxRepairs || performance.now() > deadline) throw failure;
+    let next = repair(text, failure as LatexError, skipped, marks, opts.notShown ?? "…");
+    if ((next === null || next === text) && !truncated) {
+      truncated = true;
+      next = yield* longestPrefix(text, draft ?? render, marks, opts.notShown ?? "…");
+    }
+    if (next === null || next === text) throw failure;
+    text = next;
+    yield;
   }
 }
 
 // Last resort: keep the longest run of opening paragraphs that renders, and mark the rest.
-function longestPrefix(text: string, render: (src: string) => DocumentFragment, marks: Mark[], notShown: string): string | null {
+function* longestPrefix(text: string, render: (src: string) => DocumentFragment, marks: Mark[], notShown: string): Generator<void, string | null> {
   const begin = /\\begin\s*\{document\}/.exec(text);
   const from = begin ? begin.index + begin[0].length : 0;
   const endDoc = text.search(/\\end\s*\{document\}/);
@@ -79,6 +117,7 @@ function longestPrefix(text: string, render: (src: string) => DocumentFragment, 
     } catch {
       hi = mid - 1;
     }
+    yield;
   }
   return lo < 0 ? null : at(lo);
 }
@@ -98,7 +137,9 @@ export function repair(text: string, e: LatexError, skipped: Set<string>, marks:
 
   let m = /^unknown environment: (\S+)/.exec(msg);
   if (m) {
-    const name = m[1];
+    let name = m[1];
+    // LaTeX.js names a starred environment without its star
+    if (!text.includes(`\\begin{${name}}`) && text.includes(`\\begin{${name}*}`)) name += "*";
     const tag = `\\begin{${name}}`;
     if (!inPreamble && TABLE_ENVS.test(name) && text.indexOf(tag, bodyStart) >= 0) {
       const tables = replaceTables(text, name, bodyStart, mark);
@@ -119,9 +160,20 @@ export function repair(text: string, e: LatexError, skipped: Set<string>, marks:
           out = out.slice(0, b) + mark(TIKZ_ENVS.test(name) ? { label: name, tikz: out.slice(b, end) } : name) + out.slice(end);
         } else {
           let after = b + tag.length;
-          if (out[after] === "[") after = balanced(out, after) ?? after;
+          let title = "";
+          if (out[after] === "[") {
+            const k = balanced(out, after) ?? after;
+            title = out.slice(after + 1, k - 1);
+            after = k;
+          }
           if (end === null) out = cut(out, b, after);
-          else out = out.slice(0, b) + out.slice(after, out.lastIndexOf("\\end", end - 1)) + out.slice(end);
+          else {
+            // A custom list keeps its items as a list; anything else is just unwrapped
+            const inner = out.slice(after, out.lastIndexOf("\\end", end - 1));
+            const list = /^\s*\\item\b/m.test(inner) && !/\\begin\s*\{/.test(inner.slice(0, inner.search(/\\item\b/)));
+            const kind = /\\item\s*\[/.test(inner) ? "description" : "itemize";
+            out = out.slice(0, b) + (list ? `\\begin{${kind}}${inner}\\end{${kind}}` : theoremHead(name, title) + inner) + out.slice(end);
+          }
         }
         if (b === 0) break;
       }
@@ -134,6 +186,17 @@ export function repair(text: string, e: LatexError, skipped: Set<string>, marks:
   if (outer && findName(text, outer, off) >= bodyStart) {
     skipped.add(outer);
     return dropNames(text, outer, bodyStart);
+  }
+
+  // An error inside a document-defined environment: forget the definition, so the environment
+  // is unwrapped like an unknown one
+  if (outer && /^\\[A-Za-z@]+$/.test(outer)) {
+    const env = outer.slice(1);
+    const def = new RegExp(`\\\\(re)?newenvironment\\s*\\{${env}\\}`).exec(text);
+    if (def && def.index < bodyStart && text.indexOf(`\\begin{${env}}`, bodyStart) >= 0) {
+      skipped.add(env);
+      return cut(text, def.index, skipCommand(text, def.index));
+    }
   }
 
   // Unbalanced braces: drop the brace that never closes.
@@ -188,11 +251,46 @@ export function repair(text: string, e: LatexError, skipped: Set<string>, marks:
   }
 
   // An error about one command's arguments: drop that command.
-  if (/^(no such length|macro \\|command \\\S+ undefined|macro only allowed in preamble)/.test(msg)) {
+  if (/^(no such length|no such counter|macro \\|command \\\S+ undefined|macro only allowed in preamble)/.test(msg)) {
     const p = commandCovering(text, off);
     if (p !== null && p >= bodyStart) {
       skipped.add(commandName(text, p));
       return cut(text, p, skipCommand(text, p));
+    }
+  }
+
+  // A caption whose float was unwrapped: its text as a line of its own.
+  if (/^\\caption outside of a float/.test(msg)) {
+    const p = text.lastIndexOf("\\caption", off);
+    if (p >= bodyStart && off - p < 40) return text.slice(0, p) + "\\par\\noindent" + text.slice(p + 8).replace(/^\s*\[[^\]]*\]/, "");
+  }
+
+  // A URL LaTeX.js refuses: \url shows it as code, \href keeps its text.
+  if (/^illegal char in url/.test(msg)) {
+    const p = Math.max(text.lastIndexOf("\\url", off), text.lastIndexOf("\\href", off));
+    const q = p < 0 ? -1 : text.indexOf("{", p);
+    const k = q < 0 ? null : balanced(text, q);
+    if (p >= bodyStart && k !== null && k > off) {
+      if (text.startsWith("\\url", p)) return text.slice(0, p) + "\\texttt{" + text.slice(q + 1, k - 1).replace(/(^|[^\\])([#%&~_^$])/g, "$1\\$2") + "}" + text.slice(k);
+      return text.slice(0, p) + text.slice(k);
+    }
+  }
+
+  // A stray "}" goes.
+  if (/^extra \}/.test(msg) && off >= bodyStart) {
+    const p = text[off] === "}" ? off : text[off - 1] === "}" ? off - 1 : -1;
+    if (p >= 0) return cut(text, p, p + 1);
+  }
+
+  // An \item outside any list: shown as a bulleted (or labelled) line of its own.
+  if (/^lonely \\item/.test(msg) && off >= bodyStart) {
+    const p = text.lastIndexOf("\\item", off + 5);
+    if (p >= 0 && off - p < 40 && !/[A-Za-z@]/.test(text[p + 5] ?? "")) {
+      let q = p + 5;
+      while (text[q] === " " || text[q] === "\t") q++;
+      const label = text[q] === "[" ? balanced(text, q) : null;
+      const head = label ? `\\textbf{${text.slice(q + 1, label - 1)}}` : "\\textbullet";
+      return text.slice(0, p) + `\\par\\noindent ${head}\\ ` + text.slice(label ?? q);
     }
   }
 
@@ -209,15 +307,36 @@ export function repair(text: string, e: LatexError, skipped: Set<string>, marks:
   return text.slice(0, ps) + "\n" + mark(notShown) + "\n" + text.slice(pe);
 }
 
+// Theorem-like environments from a class or package we lack keep a bold heading when unwrapped.
+const THEOREM = /^(theorem|lemma|corollary|proposition|definition|example|remark|proof|axiom|notation|exercise|solution|claim|conjecture|satz|korollar|beispiele?|bemerkung|beweise?|folgerung|aufgabe|lösung|th[ée]or[èe]me|d[ée]finition|exemple|remarque|preuve|d[ée]monstration|corollaire)s?\*?$/i;
+
+function theoremHead(name: string, title: string): string {
+  const base = name.replace(/\*$/, "");
+  if (!THEOREM.test(name)) return "";
+  const label = base[0].toUpperCase() + base.slice(1);
+  return `\\par\\noindent\\textbf{${label}${title ? ` (${title})` : ""}.}\\ `;
+}
+
 // Removes every use of a command name in [from, end of text), keeping its arguments.
 function dropNames(text: string, name: string, from: number): string {
   const letters = /[A-Za-z@]$/.test(name);
   let out = text;
   for (let p = out.lastIndexOf(name); p >= from; p = out.lastIndexOf(name, p - 1)) {
-    if ((!letters || !/[A-Za-z@]/.test(out[p + name.length] ?? "")) && out[p - 1] !== "\\") out = cut(out, p, p + name.length);
+    if ((!letters || !/[A-Za-z@]/.test(out[p + name.length] ?? "")) && out[p - 1] !== "\\") {
+      // "$\x$" must not become "$$", which opens display math
+      const math = out[p - 1] === "$" || out[p + name.length] === "$";
+      out = out.slice(0, p) + (math ? "{}" : "") + out.slice(numericArgs(out, p + name.length));
+    }
     if (p === 0) break;
   }
   return out;
+}
+
+// Past the {..} arguments at i that are only numbers or lengths ("{9.3}{11.3}", "{2em}"), which
+// make no sense as text once their command is gone.
+function numericArgs(text: string, i: number): number {
+  for (let m; (m = /^\{\s*-?[\d.]+\s*(?:pt|em|ex|cm|mm|in|bp|pc|sp|dd|cc|mu|%)?\s*\}/.exec(text.slice(i, i + 40))); ) i += m[0].length;
+  return i;
 }
 
 // Removes every statement of a command, with its arguments, between from and to (the preamble).
@@ -245,7 +364,80 @@ export function prepare(source: string): string {
       .replace(/\\PreviewEnvironment\s*\{[^}]*\}/g, "")
       .replace(/\\(begin|end)\s*\{preview\}/g, "");
   }
-  return simpleDefs(text);
+  text = impliedPackages(text);
+  // enumitem's list options ("[noitemsep]", "[1.]") would read as text before the first \item
+  text = text.replace(/(\\begin\s*\{(?:itemize|enumerate|description)\})\s*\[[^\]\n]*\]/g, "$1");
+  return displayMath(simpleDefs(text));
+}
+
+// Packages a document uses through a local .sty we lack: hyperref for \href and \url,
+// csquotes for \enquote. LaTeX.js has both.
+function impliedPackages(text: string): string {
+  const cls = /\\documentclass\s*(\[[^\]]*\])?\s*\{[^}]*\}/.exec(text);
+  if (!cls) return text;
+  const loads = (pkg: string) => new RegExp(`\\\\usepackage\\s*(\\[[^\\]]*\\])?\\s*\\{[^}]*\\b${pkg}\\b`).test(text);
+  let add = "";
+  if (/\\(href|url|hypersetup)(?![A-Za-z@])/.test(text) && !loads("hyperref") && !loads("url")) add += "\\usepackage{hyperref}";
+  if (/\\enquote(?![A-Za-z@])/.test(text) && !loads("csquotes")) add += "\\usepackage{csquotes}";
+  const at = cls.index + cls[0].length;
+  return add ? text.slice(0, at) + add + text.slice(at) : text;
+}
+
+// amsmath display environments, which LaTeX.js does not have, as \[..\] holding KaTeX's
+// matching inner environment. Labels and numbering go: KaTeX cannot resolve them.
+const MATH_ENVS: Record<string, [string, string]> = {
+  equation: ["", ""], displaymath: ["", ""], math: ["", ""],
+  align: ["\\begin{aligned}", "\\end{aligned}"], flalign: ["\\begin{aligned}", "\\end{aligned}"],
+  eqnarray: ["\\begin{array}{rcl}", "\\end{array}"],
+  gather: ["\\begin{gathered}", "\\end{gathered}"], multline: ["\\begin{gathered}", "\\end{gathered}"],
+  alignat: ["\\begin{alignedat}", "\\end{alignedat}"],
+};
+
+export function displayMath(text: string): string {
+  const re = /\\begin\s*\{(equation|displaymath|math|align|flalign|eqnarray|gather|multline|alignat)(\*?)\}/g;
+  let out = "";
+  let i = 0;
+  const verbatim = verbatimSpans(text);
+  for (let m; (m = re.exec(text)); ) {
+    const at0 = m.index;
+    if (text[at0 - 1] === "\\" || inComment(text, at0) || verbatim.some(([a, b]) => at0 > a && at0 < b)) continue;
+    const name = m[1] + m[2];
+    const end = matchEnd(text, m.index, name);
+    if (end === null) continue;
+    let at = m.index + m[0].length;
+    let arg = "";
+    if (m[1] === "alignat" && text[at] === "{") {
+      const k = balanced(text, at) ?? at;
+      arg = text.slice(at, k);
+      at = k;
+    }
+    let body = text.slice(at, text.lastIndexOf("\\end", end - 1));
+    body = body.replace(/\\(label|tag\*?)\s*\{[^{}]*\}|\\(nonumber|notag)(?![A-Za-z])/g, "").replace(/(\\\\\s*)+$/, "");
+    const [open, close] = MATH_ENVS[m[1]];
+    const [l, r] = m[1] === "math" ? ["\\(", "\\)"] : ["\\[", "\\]"];
+    out += text.slice(i, m.index) + `${l}${open}${arg}${body}${close}${r}`;
+    i = end;
+    re.lastIndex = end;
+  }
+  return out + text.slice(i);
+}
+
+function inComment(text: string, p: number): boolean {
+  const line = text.slice(text.lastIndexOf("\n", p - 1) + 1, p);
+  return /(^|[^\\])%/.test(line);
+}
+
+// The [start, end) spans of verbatim-like environments, whose content is not LaTeX.
+function verbatimSpans(text: string): [number, number][] {
+  const spans: [number, number][] = [];
+  const re = /\\begin\s*\{(verbatim|lstlisting|minted|Verbatim|comment)(\*?)\}/g;
+  for (let m; (m = re.exec(text)); ) {
+    const close = text.indexOf(`\\end{${m[1]}${m[2]}}`, re.lastIndex);
+    const end = close < 0 ? text.length : close;
+    spans.push([m.index, end]);
+    re.lastIndex = end;
+  }
+  return spans;
 }
 
 // \def and \let, which LaTeX.js does not have, as \providecommand where the form is simple:

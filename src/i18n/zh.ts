@@ -1595,6 +1595,7 @@ const zh: Dict = {
       backToReference: "返回引用 {n}",
     },
     latexPreview: {
+      rendering: "正在准备预览…",
       skipped: "此文档的部分内容无法在此显示，已跳过：{list}",
       notShown: "未显示",
       error: "无法显示此 LaTeX：",

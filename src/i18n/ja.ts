@@ -1593,6 +1593,7 @@ const ja: Dict = {
       backToReference: "参照 {n} に戻る",
     },
     latexPreview: {
+      rendering: "プレビューを準備しています…",
       skipped: "この文書の一部はここでは表示できないため省略しました: {list}",
       notShown: "非表示",
       error: "この LaTeX を表示できませんでした:",

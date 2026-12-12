@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { parse, HtmlGenerator } from "latex.js";
-import { balanced, knownClass, renderTolerant, skipCommand } from "./latex-tolerant";
+import { draftLatex, lazyLatex, renderLatex, typesetMath } from "./latex-render";
+import { balanced, displayMath, knownClass, prepare, renderTolerant, renderTolerantAsync, skipCommand } from "./latex-tolerant";
 
 const render = (src: string) => parse(src, { generator: new HtmlGenerator({ hyphenate: false }) }).domFragment();
 const doc = (preamble: string, body: string, cls = "article") =>
@@ -23,7 +24,7 @@ describe("renderTolerant", () => {
   it("drops preamble commands LaTeX.js does not know, with multi-line arguments", () => {
     const r = show(doc("\\usetikzlibrary{arrows}\n\\hypersetup{\n  colorlinks=true,\n}\n\\clubpenalty = 10000 % no widows", "Body text"));
     expect(r.text).toContain("Body text");
-    expect(r.skipped).toEqual(expect.arrayContaining(["\\usetikzlibrary", "\\hypersetup"]));
+    expect(r.skipped).toEqual(expect.arrayContaining(["\\usetikzlibrary"])); // \hypersetup loads hyperref
   });
 
   it("braces a braceless argument", () => {
@@ -153,5 +154,103 @@ describe("simpleDefs", () => {
     expect(r.text).toContain("(1, 2)");
     expect(r.html).toContain("bold");
     expect(r.skipped).toEqual([]);
+  });
+});
+
+describe("math, lists and theorems", () => {
+  it("renders amsmath display environments with KaTeX", () => {
+    const r = show(doc("\\usepackage{amsmath}", "\\begin{align*}\na &= b \\label{eq:a} \\\\\nc &= d \\nonumber\n\\end{align*}\nand \\begin{math}x\\end{math}."));
+    expect(r.html).toContain("katex-display");
+    expect(r.text).not.toContain("eq:a");
+    expect(r.html).not.toContain("NOT SHOWN");
+  });
+
+  it("leaves math environments in comments and verbatim alone", () => {
+    expect(displayMath("% \\begin{align}x\\end{align}\n")).toBe("% \\begin{align}x\\end{align}\n");
+    const v = "\\begin{verbatim}\\begin{equation}x\\end{equation}\\end{verbatim}";
+    expect(displayMath(v)).toBe(v);
+    expect(displayMath("\\begin{alignat}{2}a&=b\\end{alignat}")).toBe("\\[\\begin{alignedat}{2}a&=b\\end{alignedat}\\]");
+  });
+
+  it("keeps an unknown list environment a list", () => {
+    const r = show(doc("", "\\begin{cvitems}\n\\item One\n\\item Two\n\\end{cvitems}"));
+    expect(r.html).toContain("<ul");
+    expect(r.text).toContain("Two");
+  });
+
+  it("shows an \\item outside any list as a line of its own", () => {
+    const r = show(doc("", "Text\n\\begin{center}\\item[A] item\\end{center}"));
+    expect(r.text).toContain("item");
+    expect(r.html).not.toContain("NOT SHOWN");
+  });
+
+  it("gives an unknown theorem environment a heading", () => {
+    const r = show(doc("", "\\begin{satz}[Euklid]\nEs gibt unendlich viele Primzahlen.\n\\end{satz}"));
+    expect(r.text).toContain("Satz (Euklid).");
+    expect(r.text).toContain("Primzahlen");
+  });
+
+  it("forgets an environment whose definition fails", () => {
+    const r = show(doc("\\newenvironment{satz}[1]{\\providecommand{}{}#1}{}", "\\begin{satz}{Euklid}\nText.\n\\end{satz}"));
+    expect(r.text).toContain("Satz.");
+    expect(r.html).not.toContain("NOT SHOWN");
+  });
+
+  it("keeps a math formula when dropping an unknown macro used in it", () => {
+    const r = show(doc("", "In \\MdR\\ gilt $\\MdR$ und $x$."));
+    expect(r.html).not.toContain("NOT SHOWN");
+    expect(r.html).not.toContain("katex-display");
+  });
+
+  it("drops enumitem options, stray braces and a dropped macro's numbers", () => {
+    const r = show(doc("", "\\begin{enumerate}[1.]\n\\item one\n\\end{enumerate}\nText } more \\fontsize{9.3}{11.3}\\selectfont end"));
+    expect(r.text).toContain("one");
+    expect(r.text).not.toContain("1.]");
+    expect(r.text).not.toContain("9.3");
+    expect(r.html).not.toContain("NOT SHOWN");
+  });
+
+  it("loads hyperref when \\href is used without it", () => {
+    expect(prepare("\\documentclass{article}\n\\usepackage{local}\n\\begin{document}\\href{http://a.b}{x}\\end{document}")).toContain("\\usepackage{hyperref}");
+    expect(prepare("\\documentclass{article}\\usepackage{url}\\begin{document}\\url{x}\\end{document}")).not.toContain("hyperref");
+  });
+});
+
+describe("draft render", () => {
+  it("repairs with the draft and renders the math only at the end", () => {
+    let real = 0;
+    const counted = (s: string) => { real++; return renderLatex(s); };
+    const r = renderTolerant(doc("", "A $x^2$ \\unknownmacro{kept} and \\begin{foo}b\\end{foo}."), counted, { draft: draftLatex });
+    expect(real).toBe(1);
+    const div = document.createElement("div");
+    div.append(r.fragment);
+    expect(div.innerHTML).toContain("katex");
+    expect(div.textContent).toContain("kept");
+  });
+});
+
+describe("lazy math", () => {
+  it("leaves placeholders, then typesets them like the real render", async () => {
+    const src = doc("", "Inline $x^2$ and\n\\[\\frac{a}{b}\\]\n");
+    const div = document.createElement("div");
+    div.append(lazyLatex(src));
+    expect(div.querySelectorAll("[data-ot-tex]").length).toBe(2);
+    await typesetMath(div);
+    expect(div.querySelector("[data-ot-tex]")).toBeNull();
+    expect(div.querySelector(".katex-display")).not.toBeNull();
+    expect(div.textContent).toContain("x2");
+  });
+});
+
+describe("renderTolerantAsync", () => {
+  it("gives the same result as the synchronous render", async () => {
+    const src = doc("", "A \\unknownmacro{kept} and \\begin{foo}b\\end{foo}.");
+    const r = await renderTolerantAsync(src, render);
+    expect(r?.skipped).toEqual(renderTolerant(src, render).skipped);
+  });
+
+  it("stops once the preview is gone", async () => {
+    const r = await renderTolerantAsync(doc("", "\\unknownmacro x"), render, {}, () => false);
+    expect(r).toBeNull();
   });
 });

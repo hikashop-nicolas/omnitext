@@ -1593,6 +1593,7 @@ const tr: Dict = {
       backToReference: "{n} numaralı başvuruya dön",
     },
     latexPreview: {
+      rendering: "Önizleme hazırlanıyor…",
       skipped: "Bu belgenin bir kısmı burada gösterilemiyor ve atlandı: {list}",
       notShown: "Gösterilmiyor",
       error: "Bu LaTeX gösterilemedi:",

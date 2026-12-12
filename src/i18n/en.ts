@@ -1593,6 +1593,7 @@ const en: Dict = {
       backToReference: "Back to reference {n}",
     },
     latexPreview: {
+      rendering: "Preparing the preview…",
       skipped: "Some of this document cannot be shown here and was skipped: {list}",
       notShown: "Not shown",
       error: "This LaTeX could not be shown:",

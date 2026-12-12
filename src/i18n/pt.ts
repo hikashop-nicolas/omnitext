@@ -1591,6 +1591,7 @@ const pt: Dict = {
       backToReference: "Voltar à referência {n}",
     },
     latexPreview: {
+      rendering: "Preparando a pré-visualização…",
       skipped: "Parte deste documento não pode ser exibida aqui e foi ignorada: {list}",
       notShown: "Não exibido",
       error: "Este LaTeX não pôde ser exibido:",

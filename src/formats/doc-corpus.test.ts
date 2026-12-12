@@ -14,6 +14,7 @@ import { StreamLanguage } from "@codemirror/language";
 import { stex } from "@codemirror/legacy-modes/mode/stex";
 import * as latexjs from "latex.js";
 import { renderTolerant } from "./latex-tolerant";
+import { draftLatex, renderLatex } from "./latex-render";
 
 const ROOT = path.resolve(__dirname, "../../corpus/docs");
 const ENABLED = !!process.env.OT_DOC_CORPUS;
@@ -203,7 +204,7 @@ describe.skipIf(!ENABLED)("document corpus", () => {
       // What the preview shows: the tolerant render
       const t0 = performance.now();
       try {
-        const r = renderTolerant(src, (s) => parse(s, { generator: new HtmlGenerator({ hyphenate: false }) }).domFragment(), { notShown: "OT-NOT-SHOWN", budgetMs: 120_000 }); // repairs, not machine load, decide
+        const r = renderTolerant(src, renderLatex, { notShown: "OT-NOT-SHOWN", budgetMs: 120_000, draft: draftLatex }); // repairs, not machine load, decide
         shown++;
         if (!r.skipped.length) clean++;
         const div = document.createElement("div");
@@ -239,4 +240,4 @@ describe.skipIf(!ENABLED)("document corpus", () => {
 
 const DRAWINGS = /picture|tikz|pgf|^axis$|^forest$|^circuitikz$|^\\(usetikzlibrary|tikz\w*|pgf\w*|usetkzobj|tkz\w*|usepgfplotslibrary)$/;
 
-const BASELINE = { commonmark: 647, gfm: 654, gfmExtensions: 24, latexFixtures: 146, latexDocuments: 29, latexShown: 775, latexComplete: 432 };
+const BASELINE = { commonmark: 647, gfm: 654, gfmExtensions: 24, latexFixtures: 146, latexDocuments: 29, latexShown: 778, latexComplete: 442 };

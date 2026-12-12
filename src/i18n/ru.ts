@@ -1614,6 +1614,7 @@ const ru: Dict = {
       backToReference: "Вернуться к ссылке {n}",
     },
     latexPreview: {
+      rendering: "Подготовка предпросмотра…",
       skipped: "Часть этого документа нельзя показать здесь, она пропущена: {list}",
       notShown: "Не показано",
       error: "Не удалось показать этот LaTeX:",
