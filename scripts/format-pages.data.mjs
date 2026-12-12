@@ -536,6 +536,26 @@ export const PAGES = [
     note: "Omnitext shows the data saved in the file and never connects to the report's sources, so it cannot refresh it. The figures are worked out here, not by Power BI, and a rare formula may come out differently. Templates (.pbit) have no data. A Power BI project (.pbip) opens when you drop its folder, or as a zip. Files protected with a sensitivity label cannot be opened. Pictures and map places from the web are fetched only after you allow it.",
   },
   {
+    id: "chemistry",
+    viewOnly: true,
+    formats: ["molfile", "sdf", "rxn", "smiles"],
+    card: [".mol", ".sdf", ".rxn", ".smi"],
+    name: "Chemical structure",
+    headline: "View molfiles, SDF and SMILES as structures",
+    summary:
+      "Open .mol, .sdf, .rxn and SMILES files and see the molecules drawn, with formula and molar mass. In the browser, nothing uploaded.",
+    lead: "Molfiles and SDF collections are plain text that only make sense once drawn. Omnitext draws them in the browser, without a chemistry suite to install and without sending a compound library anywhere.",
+    can: [
+      "See a molfile drawn with its own coordinates (V2000 and V3000), or laid out when it has none",
+      "Read each molecule's formula and molar mass",
+      "Browse an SDF collection as cards, with each record's data fields",
+      "Read a reaction (.rxn, or reaction SMILES) as reactants, arrow and products",
+      "Open a SMILES list, one molecule a line with its name",
+      "Switch to the source text when you need it",
+    ],
+    note: "The drawings come from OpenChemLib, inside the app. A .smi file is also the extension of SAMI captions: one that reads as SMILES opens as structures, otherwise it opens in the subtitle editor. Chemistry written in LaTeX with chemfig or mhchem is drawn by the LaTeX preview.",
+  },
+  {
     id: "psd",
     viewOnly: true,
     shot: {
@@ -921,14 +941,19 @@ export const PAGES = [
     name: "LaTeX",
     headline: "Edit and preview LaTeX in the browser",
     summary:
-      "Write LaTeX with a live preview, in the browser, with no distribution to install and no account.",
-    lead: "Omnitext edits .tex with the document rendered beside it, which covers reading and correcting a paper without installing a full TeX distribution first.",
+      "Write LaTeX with a live preview of the typeset document, tables, TikZ drawings and chemistry included. No TeX to install, no account.",
+    lead: "Omnitext edits .tex with the document rendered beside it, which covers reading and correcting a paper without installing a full TeX distribution first. The preview reads real documents, not only tidy examples: where a package is missing, it shows the rest of the page and names what it left out.",
     can: [
       "Edit the source with a live preview",
+      "See the maths typeset, aligned equations and the document's own macros included",
+      "Read tables (tabular, tabularx, longtable, \\multicolumn and \\multirow), figures with captions, footnotes, theorems and proofs, and the bibliography",
+      "See TikZ pictures, circuits and pgfplots charts drawn",
+      "See chemfig molecules and reaction schemes drawn, and mhchem formulas such as \\ce{H2SO4} typeset",
+      "Read units from siunitx, coloured text and boxes, minipages side by side, and Chinese, Japanese or Korean text",
       "Read a .tex someone sent you without setting up TeX",
       "Print or save as PDF",
     ],
-    note: "The preview covers common document structure and maths, not every package a full distribution offers.",
+    note: "The preview is drawn in the browser, not by TeX, so the spacing and page breaks are not those of a PDF build. A command or package it does not know is left out and named above the preview, and the rest of the document still shows.",
   },
   {
     id: "asciidoc",

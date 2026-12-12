@@ -255,6 +255,9 @@ stylesheets `index.html` references.
 - **Wallet passes** (read-only, [walletview](https://github.com/hikashop-nicolas/walletview)):
   Apple Wallet `.pkpass`, SMART Health Cards and boarding-pass barcodes.
 - **Power BI** (read-only, pbixview and daxlang): `.pbix` report pages, tables, formulas and queries.
+- **Chemistry** (read-only, `chemviewer` on [OpenChemLib](https://github.com/cheminfo/openchemlib-js)):
+  `.mol`, `.sdf`, `.rxn` and SMILES, drawn with formula and molar mass. A `.smi` goes to SMILES only
+  when its first line reads as SMILES with no markup; otherwise it stays SAMI captions.
 - **RTF** (read-only): [rtf.js](https://github.com/tbluemel/rtf.js).
 - **PPTX**: edited on DeckCraft's engine (pptxcraft: slide strip, format panel, insert and tools menus, slideshow with
   transitions and animations, presenter view). PowerPoint 97-2003 `.ppt`, `.pps` and `.pot`, and LibreOffice `.odp`, `.otp`
