@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { parse, HtmlGenerator } from "latex.js";
-import { draftLatex, lazyLatex, mathMacros, renderLatex, typesetMath } from "./latex-render";
+import { arraySpecs, draftLatex, lazyLatex, mathMacros, renderLatex, typesetMath } from "./latex-render";
 import { balanced, displayMath, intertext, knownClass, prepare, renderTolerant, renderTolerantAsync, skipCommand } from "./latex-tolerant";
 
 const render = (src: string) => parse(src, { generator: new HtmlGenerator({ hyphenate: false }) }).domFragment();
@@ -260,7 +260,35 @@ describe("lazy math", () => {
   });
 
   it("keeps text-mode definitions away from KaTeX", () => {
-    expect(mathMacros("\\newcommand{\\R}{\\mathbb{R}}\\newcommand{\\note}[1]{\\marginpar{#1}}\\newcommand{\\o}[2][x]{#1}\\providecommand{\\bf}{\\normalfont\\bfseries}")).toEqual({ "\\ensuremath": "{#1}", "\\R": "\\mathbb{R}" });
+    const m = mathMacros("\\newcommand{\\R}{\\mathbb{R}}\\newcommand{\\note}[1]{\\marginpar{#1}}\\newcommand{\\o}[2][x]{#1}\\providecommand{\\bf}{\\normalfont\\bfseries}");
+    expect(m["\\R"]).toBe("\\mathbb{R}");
+    expect(["\\note", "\\o", "\\bf"].filter((k) => k in m)).toEqual([]);
+  });
+
+  it("reads \\def and \\DeclareMathOperator, and the document's own definitions win", () => {
+    const m = mathMacros(String.raw`\def\dx{\text{d}x}\def\BV#1{BV(#1)}\def\hl{\vspace{1em}}\DeclareMathOperator{\supp}{supp}\DeclareMathOperator*\esssup{ess\,sup}\newcommand{\second}{2nd}`);
+    expect(m["\\dx"]).toBe("\\text{d}x");
+    expect(m["\\BV"]).toBe("BV(#1)");
+    expect(m["\\hl"]).toBeUndefined();
+    expect(m["\\supp"]).toBe("\\operatorname{supp}");
+    expect(m["\\esssup"]).toBe("\\operatorname*{ess\\,sup}");
+    expect(m["\\second"]).toBe("2nd");
+  });
+
+  it("draws common package commands KaTeX lacks: siunitx, \\mathds, \\mbox, \\nicefrac", () => {
+    const d = document.createElement("div");
+    d.append(renderLatex(doc("", String.raw`$\SI{36}{\kilo\meter\per\second}$, $\num{2000}$, $\mathds{1}_A \mbox{ if } \nicefrac{1}{2}$`)));
+    expect(d.querySelector(".katex-error")).toBeNull();
+    expect(d.innerHTML).not.toContain("#cc0000");
+    expect(d.textContent).toContain("km/s");
+  });
+
+  it("spells array column specs out for KaTeX", () => {
+    expect(arraySpecs(String.raw`\left(\begin{array}{*{3}{c}|r@{}l} a\end{array}\right) \begin{array}{*4c} \end{array} \begin{array}{p{2cm}>{\bfseries}c}`)).toBe(
+      String.raw`\left(\begin{array}{ccc|rl} a\end{array}\right) \begin{array}{cccc} \end{array} \begin{array}{lc}`);
+    const d = document.createElement("div");
+    d.append(renderLatex(doc("", String.raw`\[ J = \left(\begin{array}{*{2}{c}} a & b \\ c & d \end{array}\right) \]`)));
+    expect(d.innerHTML).not.toContain("#cc0000");
   });
 
   it("reads \\ensuremath inside math, as siunitx's \\SI in $...$ gives", () => {

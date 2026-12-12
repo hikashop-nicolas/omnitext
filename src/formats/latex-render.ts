@@ -18,8 +18,7 @@ const TEXT_ONLY = /\\(\(|\)|par\b|normalfont|(bf|it|tt|rm|sf|sc|sl|md|up)(series
 
 /** The document's own macros, for KaTeX: LaTeX.js knows them, but hands math to KaTeX as it is. */
 export function mathMacros(src: string): Macros {
-  // \ensuremath in math (siunitx's \SI inside $...$) is its argument
-  const macros: Macros = { "\\ensuremath": "{#1}" };
+  const macros: Macros = { ...STAND_INS };
   const re = /\\(?:new|renew|provide)command\*?\s*(?:\{\s*(\\[A-Za-z@]+|\\.)\s*\}|(\\[A-Za-z@]+))\s*(?:\[\s*(\d)\s*\])?\s*(\[)?/g;
   for (let m; (m = re.exec(src)); ) {
     const name = m[1] ?? m[2];
@@ -35,8 +34,72 @@ export function mathMacros(src: string): Macros {
     if (TEXT_DEFS.has(name) || TEXT_ONLY.test(body) || /@/.test(name)) continue;
     macros[name] = body;
   }
+  // \def\name#1#2{body}: KaTeX counts the arguments from the body
+  const def = /\\[gex]?def\s*(\\[A-Za-z]+)((?:#\d)*)\s*\{/g;
+  for (let m; (m = def.exec(src)); ) {
+    const end = balanced(src, def.lastIndex - 1);
+    if (end === null) continue;
+    const body = src.slice(def.lastIndex, end - 1);
+    def.lastIndex = end;
+    if (!TEXT_DEFS.has(m[1]) && !TEXT_ONLY.test(body)) macros[m[1]] = body;
+  }
+  // \DeclareMathOperator{\name}{text}, starred for limits under and over
+  const op = /\\DeclareMathOperator(\*?)\s*(?:\{\s*(\\[A-Za-z]+)\s*\}|(\\[A-Za-z]+))\s*\{/g;
+  for (let m; (m = op.exec(src)); ) {
+    const end = balanced(src, op.lastIndex - 1);
+    if (end === null) continue;
+    macros[m[2] ?? m[3]] = `\\operatorname${m[1]}{${src.slice(op.lastIndex, end - 1)}}`;
+    op.lastIndex = end;
+  }
   return macros;
 }
+
+/** Array column specs as KaTeX reads them: *{n}{cols} spelled out, @{} !{} >{} <{} dropped,
+ *  p{} m{} b{} as l. */
+export function arraySpecs(math: string): string {
+  const head = /\\begin\{(?:array|subarray)\}\s*(?:\[[a-z]\])?\s*\{/g;
+  let out = "", from = 0;
+  while (head.exec(math)) {
+    const open = head.lastIndex - 1;
+    const end = balanced(math, open);
+    if (end === null) continue;
+    let spec = math.slice(open + 1, end - 1);
+    for (let n = 0, prev = ""; prev !== spec && n < 5; n++) {
+      prev = spec;
+      spec = spec.replace(/\*\s*\{?\s*(\d+)\s*\}?\s*(?:\{((?:[^{}]|\{[^{}]*\})*)\}|([a-z|]))/g, (_, k: string, cols?: string, one?: string) => (cols ?? one ?? "").repeat(Math.min(+k, 50)));
+    }
+    spec = spec.replace(/[@!<>]\s*\{(?:[^{}]|\{[^{}]*\})*\}/g, "").replace(/[pmb]\s*\{[^{}]*\}/g, "l");
+    out += math.slice(from, open + 1) + spec + "}";
+    from = head.lastIndex = end;
+  }
+  return out + math.slice(from);
+}
+
+// Common package commands KaTeX lacks, close enough; a document's own definitions win
+const UNITS: Record<string, string> = {
+  second: "s", meter: "m", metre: "m", gram: "g", kilogram: "kg", hour: "h", minute: "min", hertz: "Hz",
+  byte: "B", bit: "bit", volt: "V", ampere: "A", watt: "W", joule: "J", newton: "N", pascal: "Pa",
+  kelvin: "K", litre: "L", liter: "L", mole: "mol", candela: "cd", ohm: "\\Omega", percent: "\\%",
+  degree: "{}^{\\circ}", celsius: "{}^{\\circ}\\mathrm{C}", kilo: "k", mega: "M", giga: "G", tera: "T",
+  milli: "m", micro: "\\mu", nano: "n", centi: "c", per: "/", squared: "^2", cubed: "^3",
+};
+const STAND_INS: Macros = {
+  // \ensuremath in math (siunitx's \SI inside $...$) is its argument
+  "\\ensuremath": "{#1}",
+  "\\mbox": "\\text{#1}",
+  "\\mathds": "\\mathbb{#1}",
+  "\\nicefrac": "{}^{#1}\\!/\\!{}_{#2}",
+  "\\iiiint": "\\int\\!\\!\\!\\iiint",
+  "\\qed": "\\quad\\square",
+  "\\boxempty": "\\square",
+  // siunitx
+  "\\num": "#1",
+  "\\si": "\\mathrm{#1}",
+  "\\unit": "\\mathrm{#1}",
+  "\\SI": "#1\\,\\mathrm{#2}",
+  "\\qty": "#1\\,\\mathrm{#2}",
+  ...Object.fromEntries(Object.entries(UNITS).map(([k, v]) => [`\\${k}`, v])),
+};
 
 // Each placeholder's macros, for typesetMath
 const placeholderMacros = new WeakMap<Element, Macros>();
@@ -67,7 +130,7 @@ export function renderLatex(src: string): DocumentFragment {
   const macros = mathMacros(src);
   return withMath(src, function (math, display) {
     const f = document.createDocumentFragment();
-    katex.render(math, f as unknown as HTMLElement, { displayMode: display, throwOnError: false, macros: { ...macros } });
+    katex.render(arraySpecs(math), f as unknown as HTMLElement, { displayMode: display, throwOnError: false, macros: { ...macros } });
     // the size wrapper LaTeX.js puts around a formula
     const out = realMath.call(this, "", display);
     if (out.nodeType !== 1) return f;
@@ -106,7 +169,7 @@ export async function typesetMath(root: ParentNode, alive: () => boolean = () =>
       slice = performance.now();
     }
     const macros = { ...placeholderMacros.get(box) };
-    katex.render(box.dataset.otTex ?? "", box, { displayMode: "otDisplay" in box.dataset, throwOnError: false, macros });
+    katex.render(arraySpecs(box.dataset.otTex ?? ""), box, { displayMode: "otDisplay" in box.dataset, throwOnError: false, macros });
     delete box.dataset.otTex;
     delete box.dataset.otDisplay;
   }
