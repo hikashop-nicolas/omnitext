@@ -39,16 +39,16 @@ function ensureStyles(): void {
     .ot-collab-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
     .ot-collab-kick {
       border: none; background: none; color: var(--muted); cursor: pointer; padding: 0 0 0 2px;
-      font: inherit; line-height: 1; margin-left: 2px;
+      font: inherit; line-height: 1; margin-inline-start: 2px;
     }
     .ot-collab-kick:hover { color: #e5484d; }
     .ot-collab-muted { color: var(--muted); }
-    .ot-collab-warn { border: 1px solid var(--border); border-left: 3px solid #d29922;
+    .ot-collab-warn { border: 1px solid var(--border); border-inline-start: 3px solid #d29922;
       border-radius: 6px; padding: 8px 10px; color: var(--muted); font-size: 12px; }
-    .ot-collab-warn ul { margin: 5px 0 0; padding-left: 17px; }
+    .ot-collab-warn ul { margin: 5px 0 0; padding-inline-start: 17px; }
     .ot-collab-viewonly { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
     /* Someone waiting is the one thing in this panel that is asking for an answer now. */
-    .ot-collab-waiting { border: 1px solid var(--border); border-left: 3px solid #3fb950;
+    .ot-collab-waiting { border: 1px solid var(--border); border-inline-start: 3px solid #3fb950;
       border-radius: 6px; padding: 8px 10px; }
     .ot-collab-waiting li { display: flex; align-items: center; gap: 6px; }
     .ot-collab-waiting button { padding: 1px 8px; font-size: 12px; }
@@ -73,7 +73,7 @@ function ensureStyles(): void {
     /* Unread count on the toolbar button. */
     #toolbtn-collab { position: relative; }
     .ot-collab-badge {
-      position: absolute; top: 1px; right: 1px; min-width: 15px; height: 15px; padding: 0 3px;
+      position: absolute; top: 1px; inset-inline-end: 1px; min-width: 15px; height: 15px; padding: 0 3px;
       border-radius: 999px; background: #e5484d; color: #fff; font: 600 10px/15px system-ui, sans-serif;
       text-align: center; pointer-events: none;
     }

@@ -203,7 +203,7 @@ body {
 .field select {
   font: inherit;
   font-size: 12px;
-  padding: 4px 26px 4px 9px;
+  padding-block: 4px; padding-inline: 9px 26px;
   border: 1px solid var(--border);
   border-radius: 7px;
   background: var(--surface);
@@ -281,7 +281,7 @@ body.ot-own-bar #status { display: none; }
 .ot-find { display: flex; flex-direction: column; gap: 6px; padding: 6px 8px; font-family: system-ui, sans-serif; }
 .ot-find-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .ot-find-row[hidden] { display: none; }
-.ot-find-replace { padding-left: 32px; }
+.ot-find-replace { padding-inline-start: 32px; }
 .ot-find-field {
   flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 2px; height: 30px; padding: 0 3px 0 8px;
   background: var(--canvas); border: 1px solid var(--border); border-radius: 6px;
@@ -320,7 +320,7 @@ body.ot-own-bar #status { display: none; }
 }
 .cm-statusbar-pos:hover { color: var(--text); background: var(--surface-hover); }
 .cm-statusbar input[type=range] { width: 96px; margin: 0; accent-color: var(--accent); }
-.cm-statusbar-pct { min-width: 4ch; text-align: right; font-variant-numeric: tabular-nums; }
+.cm-statusbar-pct { min-width: 4ch; text-align: end; font-variant-numeric: tabular-nums; }
 @media (max-width: 600px) {
   .cm-statusbar input[type=range] { width: 72px; }
 }
@@ -343,7 +343,7 @@ body.ot-own-bar #status { display: none; }
 }
 .view-pop[hidden] { display: none; }
 .view-pop button {
-  font: inherit; font-size: 13px; text-align: left; background: transparent; color: var(--text);
+  font: inherit; font-size: 13px; text-align: start; background: transparent; color: var(--text);
   border: 0; border-radius: 5px; padding: 7px 11px; cursor: pointer;
 }
 .view-pop button:hover { background: var(--surface); }
@@ -353,7 +353,7 @@ body.ot-own-bar #status { display: none; }
 #btn-docs { position: relative; }
 #btn-docs[hidden] { display: none; }
 #btn-docs .doc-count {
-  position: absolute; top: -4px; right: -4px; min-width: 15px; height: 15px; padding: 0 3px;
+  position: absolute; top: -4px; inset-inline-end: -4px; min-width: 15px; height: 15px; padding: 0 3px;
   border-radius: 8px; background: var(--accent); color: var(--accent-fg); font-size: 10px; line-height: 15px;
   text-align: center; pointer-events: none;
 }
@@ -371,11 +371,11 @@ body.ot-own-bar #status { display: none; }
 /* Side panel (tool UI: history, etc.) */
 .panel {
   position: absolute;
-  top: 0; right: 0; bottom: 0;
+  top: 0; inset-inline-end: 0; bottom: 0;
   width: 400px; max-width: 92vw;
   display: flex; flex-direction: column;
   background: var(--chrome);
-  border-left: 1px solid var(--border);
+  border-inline-start: 1px solid var(--border);
   box-shadow: -2px 0 10px rgba(0, 0, 0, 0.18);
   /* Above the editors' own document chrome, which runs as high as 80 (richdoc's rulers,
      sheetedit's frozen headers): a panel the ruler draws over is a panel with a strip of
@@ -435,7 +435,7 @@ body.ot-own-bar #status { display: none; }
 }
 .combobox-list[hidden] { display: none; }
 .combobox-list li { padding: 6px 9px; border-radius: 5px; cursor: pointer; font-size: 13px; white-space: nowrap; }
-.combobox-list li .opt-ext { color: var(--muted, #8b949e); font-size: 12px; margin-left: 6px; }
+.combobox-list li .opt-ext { color: var(--muted, #8b949e); font-size: 12px; margin-inline-start: 6px; }
 .combobox-list li.active, .combobox-list li:hover { background: var(--accent, #6e7bff); color: #fff; }
 .combobox-list li.active .opt-ext, .combobox-list li:hover .opt-ext { color: #e8e8ff; }
 .combobox-empty { color: var(--muted, #8b949e); cursor: default; }
@@ -466,7 +466,7 @@ body.ot-own-bar #status { display: none; }
 .modal-field select {
   flex: 1;
   font: inherit; font-size: 13px;
-  padding: 6px 28px 6px 10px;
+  padding-block: 6px; padding-inline: 10px 28px;
   border: 1px solid var(--border);
   border-radius: 7px;
   background: var(--surface);
@@ -488,7 +488,7 @@ body.ot-own-bar #status { display: none; }
 .settings-tab {
   display: flex; align-items: center; gap: 9px;
   padding: 8px 10px; border: 1px solid transparent; border-radius: 8px;
-  font: inherit; font-size: 13px; text-align: left;
+  font: inherit; font-size: 13px; text-align: start;
   background: none; color: var(--muted, #8b949e); cursor: pointer;
 }
 .settings-tab svg { flex: none; width: 17px; height: 17px; }
@@ -521,7 +521,7 @@ body.ot-own-bar #status { display: none; }
    in a popover on hover, on focus and on tap. */
 .settings-info {
   display: inline-flex; align-items: center; justify-content: center; vertical-align: -3px;
-  width: 18px; height: 18px; margin-left: 5px; padding: 0;
+  width: 18px; height: 18px; margin-inline-start: 5px; padding: 0;
   border: 0; border-radius: 50%; background: none; color: var(--muted, #8b949e); cursor: pointer;
 }
 .settings-info svg { width: 14px; height: 14px; }
@@ -601,7 +601,7 @@ body.ot-own-bar #status { display: none; }
 /* Skip link: first tab stop, jumps focus to the editor; visible only when focused. */
 .skip-link {
   position: fixed;
-  left: 8px;
+  inset-inline-start: 8px;
   top: -48px;
   z-index: 100;
   padding: 8px 12px;
@@ -769,7 +769,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
 .ot-welcome-lead { margin: 10px 0 0; font-size: 15px; line-height: 1.5; color: var(--muted); max-width: 52ch; }
 .ot-welcome-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
 .ot-welcome-action {
-  display: flex; align-items: center; gap: 14px; text-align: left;
+  display: flex; align-items: center; gap: 14px; text-align: start;
   padding: 16px 18px; border-radius: 14px; cursor: pointer; font: inherit; color: var(--text);
   background: var(--chrome); border: 1px solid var(--border); box-shadow: var(--shadow);
   transition: border-color .15s, transform .08s, box-shadow .15s;
@@ -789,7 +789,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
 .ot-welcome-quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 10px; }
 .ot-welcome-tile {
   display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
-  padding: 12px; border-radius: 12px; cursor: pointer; font: inherit; color: var(--text); text-align: left;
+  padding: 12px; border-radius: 12px; cursor: pointer; font: inherit; color: var(--text); text-align: start;
   background: var(--chrome); border: 1px solid var(--border);
   transition: border-color .15s, background .15s;
 }
@@ -818,7 +818,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
 .ot-welcome-recent-item + .ot-welcome-recent-item { border-top: 1px solid var(--border); }
 .ot-welcome-recent-open {
   flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 14px;
-  font: inherit; color: var(--text); text-align: left; background: none; border: 0; cursor: pointer;
+  font: inherit; color: var(--text); text-align: start; background: none; border: 0; cursor: pointer;
 }
 .ot-welcome-recent-open:hover { background: var(--surface); }
 .ot-welcome-recent-open .ot-welcome-tile-badge { min-width: 44px; text-align: center; }
@@ -826,7 +826,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
 .ot-welcome-recent-name { font-size: 13.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ot-welcome-recent-when { font-size: 12px; color: var(--muted); }
 .ot-welcome-recent-forget {
-  flex: none; width: 34px; height: 34px; margin-right: 8px; border-radius: 8px; border: 0; background: none;
+  flex: none; width: 34px; height: 34px; margin-inline-end: 8px; border-radius: 8px; border: 0; background: none;
   color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer;
 }
 .ot-welcome-recent-forget:hover { background: var(--surface); color: var(--text); }
@@ -891,3 +891,9 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
   height: 100%; padding: 24px; box-sizing: border-box; text-align: center; color: var(--text);
 }
 .ot-sheet-locked p { margin: 0; }
+
+/* Right-to-left locales: the select arrow sits at the inline end, the side panel's shadow falls inward. */
+[dir="rtl"] .field select, [dir="rtl"] .modal-field select { background-position: left 9px center; }
+[dir="rtl"] .panel { box-shadow: 2px 0 10px rgba(0, 0, 0, 0.18); }
+/* Key combinations read left to right in every locale. */
+kbd, .palette-hint { direction: ltr; unicode-bidi: isolate; }

@@ -33,7 +33,7 @@ function ensureStyles(): void {
     .ot-hist-meta { display: flex; align-items: center; gap: 8px; }
     .ot-hist-time { font-weight: 600; }
     .ot-hist-label { color: var(--muted); font-size: 11px; }
-    .ot-hist-size { color: var(--muted); font-size: 11px; margin-left: auto; }
+    .ot-hist-size { color: var(--muted); font-size: 11px; margin-inline-start: auto; }
     .ot-hist-actions { display: flex; gap: 6px; margin-top: 6px; }
     .ot-mini {
       font: inherit; font-size: 12px; padding: 2px 9px; border: 1px solid var(--border);

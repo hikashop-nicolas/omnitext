@@ -1,6 +1,7 @@
 // Tiny i18n runtime for the Omnitext app shell. Auto-detects the locale from the
 // browser / device preferred-languages list, with English as the canonical key set
 // and the fallback. No manual switcher and no persistence: detection runs each load.
+// Right-to-left locales flip the app shell; the editor area keeps its own direction.
 //
 // Adding a language = add `xx.ts` (mirroring en.ts) + one line in REGISTRY.
 
@@ -18,13 +19,40 @@ const REGISTRY: Record<string, () => Promise<{ default: Dict }>> = {
   de: () => import("./de"),
   pt: () => import("./pt"),
   ru: () => import("./ru"),
-  // Simplified; also serves a browser asking for zh-TW, since detection matches the base tag.
   zh: () => import("./zh"),
+  "zh-TW": () => import("./zh-TW"),
   it: () => import("./it"),
   pl: () => import("./pl"),
   ko: () => import("./ko"),
   tr: () => import("./tr"),
+  nl: () => import("./nl"),
+  sv: () => import("./sv"),
+  nb: () => import("./nb"),
+  da: () => import("./da"),
+  uk: () => import("./uk"),
+  cs: () => import("./cs"),
+  sk: () => import("./sk"),
+  bg: () => import("./bg"),
+  sr: () => import("./sr"),
+  hr: () => import("./hr"),
+  he: () => import("./he"),
+  ar: () => import("./ar"),
+  fa: () => import("./fa"),
 };
+
+/** Locales written right to left. */
+export const RTL_LOCALES = new Set(["he", "ar", "fa"]);
+
+/** The registry code for a BCP 47 tag, or undefined when we have no translation for it. */
+export function localeFor(tag: string): string | undefined {
+  const parts = tag.toLowerCase().split("-");
+  const base = parts[0]!;
+  // Traditional script (Taiwan, Hong Kong, Macau, or an explicit Hant) gets zh-TW.
+  if (base === "zh") return parts.some((p) => ["tw", "hk", "mo", "hant"].includes(p)) ? "zh-TW" : "zh";
+  if (base === "no" || base === "nn") return "nb";
+  if (base === "iw") return "he";
+  return REGISTRY[base] ? base : undefined;
+}
 
 let active: Dict = en;
 let activeCode = "en";
@@ -35,8 +63,8 @@ export const getLocale = (): string => activeCode;
 export function detectLocale(): string {
   const prefs = (typeof navigator !== "undefined" && navigator.languages) || ["en"];
   for (const tag of prefs) {
-    const base = tag.toLowerCase().split("-")[0]!;
-    if (REGISTRY[base]) return base;
+    const code = localeFor(tag);
+    if (code) return code;
   }
   return "en";
 }
@@ -49,6 +77,7 @@ export async function initI18n(): Promise<void> {
     active = (await REGISTRY[code]!()).default;
     activeCode = code;
     document.documentElement.lang = code;
+    if (RTL_LOCALES.has(code)) document.documentElement.dir = "rtl";
   } catch {
     /* keep English */
   }

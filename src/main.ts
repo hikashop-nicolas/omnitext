@@ -562,6 +562,8 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
     }
     mountEl = document.createElement("div");
     mountEl.style.height = "100%";
+    // Editors and their documents keep left to right; the shell around them follows the locale.
+    mountEl.dir = "ltr";
     editorEl.appendChild(mountEl);
     instance = editorModule.create(engine.host("app"));
   }

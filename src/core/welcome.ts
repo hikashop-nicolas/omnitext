@@ -82,7 +82,14 @@ export function renderWelcome(tr: (k: string) => string, quick: QuickNew[], acti
     const txt = el("span", "ot-welcome-action-text");
     const hintEl = el("span", "ot-welcome-action-hint");
     // The shortcut is its own span so a touch screen, which has no keyboard, can drop it.
-    if (shortcut) hintEl.append(el("span", "ot-welcome-shortcut", `${shortcut} · `));
+    if (shortcut) {
+      // Isolated left to right, so a right-to-left locale does not reorder "Ctrl+N".
+      const keys = el("bdi", undefined, shortcut);
+      keys.dir = "ltr";
+      const span = el("span", "ot-welcome-shortcut");
+      span.append(keys, " · ");
+      hintEl.append(span);
+    }
     hintEl.append(hint);
     txt.append(el("span", "ot-welcome-action-label", label), hintEl);
     b.appendChild(txt);

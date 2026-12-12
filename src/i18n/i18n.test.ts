@@ -12,6 +12,20 @@ import it_ from "./it";
 import pl from "./pl";
 import ko from "./ko";
 import tr from "./tr";
+import nl from "./nl";
+import sv from "./sv";
+import nb from "./nb";
+import da from "./da";
+import uk from "./uk";
+import cs from "./cs";
+import sk from "./sk";
+import bg from "./bg";
+import sr from "./sr";
+import hr from "./hr";
+import he from "./he";
+import ar from "./ar";
+import fa from "./fa";
+import zhTW from "./zh-TW";
 import type { Dict } from "./index";
 
 const LOCALES: [string, Dict][] = [
@@ -26,6 +40,20 @@ const LOCALES: [string, Dict][] = [
   ["pl", pl],
   ["ko", ko],
   ["tr", tr],
+  ["nl", nl],
+  ["sv", sv],
+  ["nb", nb],
+  ["da", da],
+  ["uk", uk],
+  ["cs", cs],
+  ["sk", sk],
+  ["bg", bg],
+  ["sr", sr],
+  ["hr", hr],
+  ["he", he],
+  ["ar", ar],
+  ["fa", fa],
+  ["zh-TW", zhTW],
 ];
 
 const PLURAL_CATEGORIES = ["zero", "one", "two", "few", "many", "other"];
