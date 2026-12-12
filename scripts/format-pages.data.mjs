@@ -916,6 +916,7 @@ export const PAGES = [
       "Write with headings, lists, links, tables and code blocks rendered live",
       "Write maths as $…$, $$…$$ or a math block, typeset in the preview",
       "Add footnotes with [^label], numbered and linked both ways in the preview",
+      "See ```mermaid blocks drawn as diagrams in the preview, as GitHub shows them",
       "Edit the raw text when you prefer it",
       "Print or save as PDF",
       "Work entirely offline once the page has loaded",
@@ -979,11 +980,33 @@ export const PAGES = [
       "Edit the source with highlighting for titles, attributes, blocks, tables, callouts and inline markup",
       "Read the rendered document, with the text size you like",
       "See latexmath formulas typeset, inline and in stem blocks, chemistry with \\ce{...} included",
+      "See [mermaid] blocks drawn as diagrams",
       "Read tables with their alignment, frames and grids, verse, checklists, keyboard, button and menu macros, and coloured or underlined text roles",
       "Play audio and video linked by web address",
       "Print or save as PDF",
     ],
-    note: "The preview never reads other files: include:: lines show as a link, and pictures stored beside the document don't appear. AsciiMath, the default for stem, shows as written; set :stem: latexmath to see formulas typeset. Diagram blocks (PlantUML, Mermaid and the like) show their source.",
+    note: "The preview never reads other files: include:: lines show as a link, and pictures stored beside the document don't appear. AsciiMath, the default for stem, shows as written; set :stem: latexmath to see formulas typeset. Other diagram blocks (PlantUML, Graphviz and the like) show their source.",
+  },
+  {
+    id: "mermaid",
+    shot: {
+      name: "mermaid",
+      caption:
+        "A made-up bakery's order flow, a Mermaid flowchart, drawn from its .mmd file.",
+    },
+    formats: ["mermaid"],
+    name: "Mermaid diagram",
+    headline: "Open and edit Mermaid diagrams in the browser",
+    summary:
+      "See .mmd and .mermaid files drawn as flowcharts, sequence diagrams and charts, and edit the text. Offline, nothing uploaded.",
+    lead: "Mermaid describes a diagram in a few lines of text. Omnitext draws it when the file opens and keeps the text one click away, with no account, no online editor and nothing sent anywhere.",
+    can: [
+      "See the diagram drawn: flowcharts, sequence, class, state and entity diagrams, Gantt charts, pie charts, mind maps, timelines and more",
+      "Edit the text and switch back to the drawing",
+      "Read the diagrams inside Markdown, AsciiDoc and Jupyter notebooks the same way",
+      "Print or save as PDF",
+    ],
+    note: "The diagram follows the light or dark theme. A wide one shrinks to fit, then scrolls. Clicks and links set in the diagram are switched off, and icons that would be fetched from the web are not shown.",
   },
   {
     id: "json",

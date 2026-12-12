@@ -94,9 +94,9 @@ a page for each one, generated from the app itself.
 
 | | |
 | --- | --- |
-| **Documents** | PDF (sounds and videos embedded in one play too), Word (DOCX and the older DOC), OpenDocument (ODT), Markdown, AsciiDoc, HTML, LaTeX (a live preview with maths, tables, TikZ pictures and chemistry), RTF, PowerPoint, EPUB and other ebooks, Apple Wallet passes (boarding passes, tickets), SMART Health Cards |
+| **Documents** | PDF (sounds and videos embedded in one play too), Word (DOCX and the older DOC), OpenDocument (ODT), Markdown and AsciiDoc (with maths and Mermaid diagrams), HTML, LaTeX (a live preview with maths, tables, TikZ pictures and chemistry), RTF, PowerPoint, EPUB and other ebooks, Apple Wallet passes (boarding passes, tickets), SMART Health Cards |
 | **Spreadsheets and data** | XLSX, ODS, XLS (opened and saved with all sheets and formatting), XLSM with working macros, Excel templates, Excel 2003 XML and web page exports (saved as a new XLSX), CSV, JSON, SQLite databases, Parquet, Power BI reports (.pbix, .pbit and .pbip: pages, slicers, data and DAX formulas, read-only), Jupyter notebooks |
-| **Code and config** | About seventy languages, from JSON, YAML and XML to C, Rust, Go, Python and SQL |
+| **Code and config** | About seventy languages, from JSON, YAML and XML to C, Rust, Go, Python and SQL; Mermaid diagrams (.mmd) drawn beside their text |
 | **Sheet music** | MusicXML and MXL, MuseScore (.mscz, .mscx), Guitar Pro 3 to 7, MIDI, ABC, and PDFs made by notation software, which open as editable scores |
 | **Pictures** | PNG, JPEG, GIF, WebP, AVIF, JPEG XL, HEIC from an iPhone, camera RAW, TIFF, PSD, BMP, ICO, SVG (with a full vector editor). Text recognition (OCR) on the device, which reads a photo or scan of printed music as a score. Any of them can be added to a PDF, a slide, a spreadsheet or a document: Omnitext converts it when that file cannot hold it as it is |
 | **Audio and video** | The usual web formats plus MKV, MOV, AVI, WMV, MPG, the VOB files of a DVD, AVCHD and more, including Dolby and Apple Lossless audio that browsers normally refuse, with subtitles. Several files, a folder or a playlist (M3U, PLS, XSPF) play as one queue with next, previous, repeat and shuffle; a CUE sheet shows the songs of an album file as chapters |
@@ -237,7 +237,8 @@ and [svg2pdf.js](https://github.com/yWorks/svg2pdf.js) (both MIT); score PDFs ar
 Chemical structures are drawn by [OpenChemLib](https://github.com/cheminfo/openchemlib-js)
 (BSD-3-Clause). In the LaTeX preview, TikZ pictures are drawn by
 [tikzkit](https://github.com/gezhi-io/tikzkit), chemfig molecules by Omnitext's own code, and
-mhchem formulas by [KaTeX](https://github.com/KaTeX/KaTeX) (MIT).
+mhchem formulas by [KaTeX](https://github.com/KaTeX/KaTeX) (MIT). Mermaid diagrams, in their own files and in
+Markdown, AsciiDoc and notebooks, are drawn by [Mermaid](https://github.com/mermaid-js/mermaid) (MIT).
 
 Sheet music in photos and scans is read with the models in
 [hikashop-nicolas/scoredit-scan](https://huggingface.co/hikashop-nicolas/scoredit-scan) on

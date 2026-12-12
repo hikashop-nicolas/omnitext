@@ -37,6 +37,8 @@ Third-party editors load on demand: [svgedit](https://github.com/SVG-Edit/svgedi
 [latex.js](https://github.com/michael-brade/LaTeX.js) for the LaTeX preview (its TikZ pictures drawn by
 [tikzkit](https://github.com/gezhi-io/tikzkit) in a worker, chemfig molecules by our own
 src/formats/chemfig.ts, \ce formulas by KaTeX's mhchem),
+[Mermaid](https://github.com/mermaid-js/mermaid) 11 for diagrams in the Markdown, AsciiDoc and notebook
+previews and in .mmd files (src/editors/preview-diagrams.ts; 11 because 12 adds elkjs),
 [rtf.js](https://github.com/tbluemel/rtf.js) for RTF, and
 [Filerobot](https://github.com/scaleflex/filerobot-image-editor) for image editing. Archives
 use [fflate](https://github.com/101arrowz/fflate) plus a small built-in tar codec.
