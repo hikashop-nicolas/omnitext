@@ -13,6 +13,7 @@ import { showWithWebPictures, webPictureHosts } from "./web-pictures";
 import { requestWebPictures } from "../remote-consent";
 import { colourCodeBlocks } from "./code-colours";
 import { typesetMath } from "./preview-math";
+import { drawDiagrams } from "./preview-diagrams";
 
 // Read-only preview editor. It asks the format for a "preview" view (ready-to-display
 // HTML) and renders it: inline in a shadow root when the format already sanitized it
@@ -42,6 +43,8 @@ const PREVIEW_CSS = `
     }
     .ot-preview-doc pre code { background: none; padding: 0; }
     .ot-preview-doc img, .ot-preview-doc video { max-width: 100%; }
+    .ot-preview-doc .ot-diagram { margin: 1em 0; overflow-x: auto; text-align: center; }
+    .ot-preview-doc .ot-diagram svg { max-width: 100%; height: auto; }
     .ot-preview-doc audio { width: min(100%, 28em); }
     /* AsciiDoc (Asciidoctor) blocks */
     .ot-preview-doc .title, .ot-preview-doc #toctitle { font-weight: 600; margin: 1em 0 .35em; }
@@ -256,6 +259,7 @@ class PreviewInstance implements EditorInstance {
           const tpl = document.createElement("template"); // inert until its web pictures are allowed
           tpl.innerHTML = html;
           showWithWebPictures(tpl.content, doc, ctx.filename ?? "");
+          void drawDiagrams(doc, () => clip.isConnected);
           void colourCodeBlocks(doc, shadow);
           void typesetMath(doc, shadow);
         }, (e) => { doc.textContent = String((e as Error)?.message ?? e); });

@@ -13,8 +13,14 @@ const OPTIONS = {
 export async function asciidocToHtml(text: string): Promise<string> {
   const { convert, LoggerManager, NullLogger } = await import("@asciidoctor/core");
   LoggerManager.logger = new NullLogger(); // warnings about the document are not app errors
-  const html = await convert(text, OPTIONS);
+  const html = await convert(mermaidAsSource(text), OPTIONS);
   return markLatexMath(cleanPreviewHtml(String(html)));
+}
+
+/** [mermaid] blocks as source blocks of language mermaid, which the preview draws; without the
+ *  diagram extension Asciidoctor would drop the name. Its target and format options go. */
+export function mermaidAsSource(text: string): string {
+  return text.replace(/^\[mermaid(?:,[^\]\n]*)?\][ \t]*$/gm, "[source,mermaid]");
 }
 
 const INLINE_LATEX = /\\\(([\s\S]+?)\\\)/g;

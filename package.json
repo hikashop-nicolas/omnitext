@@ -101,6 +101,7 @@
     "marked": "^18.4.1",
     "marked-footnote": "^1.4.0",
     "mediaplay": "github:hikashop-nicolas/mediaplay",
+    "mermaid": "~11.17.2",
     "mlang": "github:hikashop-nicolas/mlang",
     "notebookjs": "^0.8.3",
     "openchemlib": "^9.26.0",
@@ -149,6 +150,9 @@
       "canvas": "^3.2.3"
     },
     "@gezhi-io/tikzkit": {
+      "katex": "$katex"
+    },
+    "mermaid": {
       "katex": "$katex"
     }
   },

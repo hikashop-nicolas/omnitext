@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { StringStream } from "@codemirror/language";
-import { asciidocToHtml } from "./asciidoc.impl";
+import { asciidocToHtml, mermaidAsSource } from "./asciidoc.impl";
 import { asciidocMode } from "./asciidoc-mode";
 
 const DOC = `= The Title
@@ -107,5 +107,11 @@ describe("AsciiDoc highlighting", () => {
     expect(t).toContainEqual(["#hi#", "emphasis"]);
     expect(t).toContainEqual(["^2^", "atom"]);
     expect(t).toContainEqual(["+lit+", "string"]);
+  });
+
+  it("keeps [mermaid] blocks as mermaid source for the preview to draw", async () => {
+    expect(mermaidAsSource("[mermaid,flow,svg]\n----\ngraph TD\n----\n[mermaid] x")).toBe("[source,mermaid]\n----\ngraph TD\n----\n[mermaid] x");
+    const html = await asciidocToHtml("[mermaid]\n....\npie\n\"a\": 1\n....\n");
+    expect(html).toContain('class="language-mermaid"');
   });
 });

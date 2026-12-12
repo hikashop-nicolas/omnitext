@@ -442,7 +442,6 @@
           ".for",
           ".frag",
           ".fs",
-          ".fsi",
           ".fsx",
           ".glsl",
           ".gql",
@@ -457,7 +456,6 @@
           ".jsonc",
           ".jsonl",
           ".kt",
-          ".lhs",
           ".lisp",
           ".log",
           ".logcat",
@@ -513,6 +511,10 @@
         ],
         "text/vnd.abc": [
           ".abc"
+        ],
+        "text/vnd.mermaid": [
+          ".mermaid",
+          ".mmd"
         ],
         "text/vtt": [
           ".vtt"

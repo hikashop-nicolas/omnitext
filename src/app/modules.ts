@@ -83,6 +83,7 @@ import { odpFormat } from "../formats/odp";
 import { epubFormat } from "../formats/epub";
 import { latexFormat } from "../formats/latex";
 import { asciidocFormat } from "../formats/asciidoc";
+import { mermaidFormat } from "../formats/mermaid";
 import { svgFormat } from "../formats/svg";
 import { geojsonFormat } from "../formats/geojson";
 import { kmlFormat } from "../formats/kml";
@@ -154,6 +155,7 @@ export const NEW_FORMATS: readonly FormatDescriptor[] = [
   odsFormat,
   latexFormat,
   asciidocFormat,
+  mermaidFormat,
   svgFormat,
   geojsonFormat,
   kmlFormat,

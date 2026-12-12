@@ -1,5 +1,6 @@
 import { nb } from "notebookjs";
 import { marked } from "marked";
+import { drawDiagrams } from "./preview-diagrams";
 import DOMPurify from "dompurify";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
 import { injectStyle } from "./ui/dom";
@@ -29,6 +30,8 @@ function ensureStyles(): void {
     .ot-ipynb-doc .nb-markdown h1, .ot-ipynb-doc .nb-markdown h2 { border-bottom:1px solid var(--border);
       padding-bottom:.2em; }
     .ot-ipynb-doc pre { margin:0; }
+    .ot-ipynb-doc .ot-diagram { margin:1em 0; overflow-x:auto; text-align:center; }
+    .ot-ipynb-doc .ot-diagram svg { max-width:100%; height:auto; }
     .ot-ipynb-doc code { font-family:ui-monospace, SFMono-Regular, monospace; }
     .ot-ipynb-doc a { color:var(--accent); }
     .ot-ipynb-msg { margin:24px auto; color:var(--muted); font:14px system-ui, sans-serif; padding:24px;
@@ -60,6 +63,7 @@ class IpynbInstance implements EditorInstance {
       doc.className = "ot-ipynb-doc";
       doc.appendChild(nb.parse(json).render());
       root.appendChild(doc);
+      void drawDiagrams(doc, () => root.isConnected);
     } catch (e) {
       const m = document.createElement("div");
       m.className = "ot-ipynb-msg";
