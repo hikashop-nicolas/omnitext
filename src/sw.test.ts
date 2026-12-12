@@ -88,7 +88,7 @@ describe("generated worker", () => {
     "assets/index-1.js": "boot",
     "assets/index-1.css": "css",
     "assets/chunk-1.js": "chunk",
-    "assets/deckcraft_wasm_bg-1.wasm": "deck",
+    "assets/deckcraft_wasm_bg.wasm-1.br": "deck",
     "assets/BIZUDPGothic-Regular-1.ttf": "font",
     "svgedit/same.js": "same",
     "svgedit/changed.js": "old",
@@ -102,14 +102,14 @@ describe("generated worker", () => {
     expect(await install(dir, caches)).toEqual(["assets/chunk-1.js", "assets/index-1.css", "assets/index-1.js", "index.html", "svgedit/changed.js", "svgedit/same.js"]);
     // The deck engine is used once: the fetch handler caches it like any other request.
     const [first] = [...caches.store.values()];
-    first!.set("assets/deckcraft_wasm_bg-1.wasm", new Response("deck"));
+    first!.set("assets/deckcraft_wasm_bg.wasm-1.br", new Response("deck"));
 
     write({ "svgedit/changed.js": "new" });
     generateSw(dir);
     expect(await install(dir, caches)).toEqual(["assets/index-1.css", "assets/index-1.js", "index.html", "svgedit/changed.js"]);
     const second = caches.store.get((await caches.api.keys()).at(-1)!)!;
     expect(await second.get("svgedit/same.js")?.text()).toBe("same");
-    expect(await second.get("assets/deckcraft_wasm_bg-1.wasm")?.text()).toBe("deck");
+    expect(await second.get("assets/deckcraft_wasm_bg.wasm-1.br")?.text()).toBe("deck");
     expect(second.has("assets/BIZUDPGothic-Regular-1.ttf")).toBe(false); // never used, never fetched
   });
 
