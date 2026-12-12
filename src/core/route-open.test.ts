@@ -85,6 +85,17 @@ describe("routeOpen", () => {
     expect(binaryId(route(ole("Current User", "PowerPoint Document"), "slides"))).toBe("ppt");
   });
 
+  it("lets the OS type pick a binary format the content did not reveal (issue #100)", () => {
+    const docx = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+    // A password-protected .docx is an OLE file with no Word stream: the Word reader reports why it fails.
+    expect(binaryId(route(ole("EncryptionInfo", "EncryptedPackage"), "content", docx))).toBe("docx");
+    expect(binaryId(route(NULS, "x.unknownext", "Application/MSWord; charset=binary"))).toBe("doc");
+    // The content still wins over the type, and a known extension over both.
+    expect(binaryId(route(ole("WordDocument"), "content", docx))).toBe("doc");
+    expect(route("plain words\n", "notes.txt", docx).route).toEqual({ kind: "text" });
+    expect(binaryId(route(NULS, "blob", "application/octet-stream"))).toBe(GENERIC_BINARY);
+  });
+
   it("routes an unknown name by the OS type's class", () => {
     expect(binaryId(route(NULS, "x.unknownext", "image/x-thing"))).toBe(GENERIC_IMAGE);
     expect(binaryId(route(NULS, "x.unknownext", "video/x-thing"))).toBe(GENERIC_MEDIA);

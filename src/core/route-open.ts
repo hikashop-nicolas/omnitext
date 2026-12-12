@@ -32,6 +32,17 @@ export function binaryFormatFor(formats: FormatRegistryReadonly, filename: strin
   return d?.manifest.binary ? d : null;
 }
 
+/** A binary format listing this MIME type, for a name with no registered extension, else null. */
+export function binaryFormatForMime(formats: FormatRegistryReadonly, filename: string, mime: string | undefined): FormatDescriptor | null {
+  const m = mime?.split(";")[0]!.trim().toLowerCase();
+  if (!m || m === "application/octet-stream") return null;
+  const dot = filename.lastIndexOf(".");
+  if (dot >= 0 && formats.byExtension(filename.slice(dot)).length > 0) return null;
+  // Archives and media keep their generic viewers, which stream from the Blob.
+  const ok = (f: FormatDescriptor) => f.manifest.binary && f.manifest.nativeEditor !== "archive" && f.manifest.nativeEditor !== "media";
+  return formats.list().find((f) => ok(f) && f.manifest.mimeTypes?.some((t) => t.toLowerCase() === m)) ?? null;
+}
+
 /** The archive format id for a file that can be listed without loading it all, or null.
  *  A bare single-file .gz is not an archive here: it is decompressed instead. */
 export function archiveFormatForFile(formats: FormatRegistryReadonly, name: string, mime?: string): string | null {
@@ -95,6 +106,9 @@ function routeBytes(buffer: ArrayBuffer, filename: string, mime: string | undefi
     // No mime: the OS type (often octet-stream) misled us, so the format supplies its own.
     return { scorePdf: scoreByName ?? (id === "pdf" && isPdf(bytes) ? {} : null), route: binary(id, undefined) };
   }
+  // An unknown name whose OS type names a binary format: that format reads it, or reports why not (issue #100).
+  const byMime = binaryFormatForMime(formats, filename, mime);
+  if (byMime) return { scorePdf: scoreByName, route: binary(byMime.manifest.id, mime) };
   // No extension match, but the OS told us the type: route by MIME class. SVG is editable XML.
   const cls = mime?.split("/")[0];
   const generic =
