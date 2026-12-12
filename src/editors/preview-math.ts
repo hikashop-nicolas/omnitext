@@ -18,7 +18,7 @@ export function ensureKatexFonts(doc: Document = document): void {
 export async function typesetMath(root: ParentNode, styleRoot: ShadowRoot | Document): Promise<void> {
   const spots = Array.from(root.querySelectorAll<HTMLElement>(".ot-math[data-tex]"));
   if (!spots.length) return;
-  const { default: katex } = await import("katex");
+  const [{ default: katex }] = await Promise.all([import("katex"), import("katex/contrib/mhchem")]);
   ensureKatexFonts(styleRoot instanceof Document ? styleRoot : styleRoot.ownerDocument);
   if (!styleRoot.querySelector("#ot-katex-css")) {
     const css = (styleRoot instanceof Document ? styleRoot : styleRoot.ownerDocument).createElement("link");

@@ -1,5 +1,6 @@
 import { parse, HtmlGenerator } from "latex.js";
 import katex from "katex";
+import "katex/contrib/mhchem";
 import { balanced } from "./latex-tolerant";
 import { TEXT_DEFS } from "./latex-compat";
 

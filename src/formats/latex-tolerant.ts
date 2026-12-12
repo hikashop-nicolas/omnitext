@@ -1,5 +1,6 @@
 import { TABLE_ENVS, buildTable, parseTabular, type TableModel } from "./latex-tables";
 import { TIKZ_ENVS } from "./latex-tikz";
+import { chemistry, type ChemMark } from "./latex-chem";
 import { NO_ARGS, SILENT, compat } from "./latex-compat";
 
 // LaTeX.js stops at the first thing it does not know. This renders anyway: on each error it
@@ -12,8 +13,8 @@ export interface TolerantLatex {
   skipped: string[];
 }
 
-/** A label, a parsed table, or a drawing kept for later (its source in data-tikz). */
-type Mark = string | TableModel | { label: string; tikz: string };
+/** A label, a parsed table, a drawing kept for later (its source in data-tikz), or a molecule. */
+type Mark = string | TableModel | { label: string; tikz: string } | ChemMark;
 
 export interface TolerantOptions {
   /** Label of a skipped paragraph's marker. */
@@ -63,7 +64,10 @@ function* attempts(source: string, render: (src: string) => DocumentFragment, op
   const deadline = performance.now() + (opts.budgetMs ?? 5000);
   const skipped = new Set<string>();
   const marks: Mark[] = [];
-  let text = prepare(source);
+  let text = chemistry(prepare(source), (m) => {
+    marks.push(m);
+    return ` ${MARK(marks.length - 1)} `;
+  });
   let truncated = false;
   let draft = opts.draft;
   for (let i = 0; ; i++) {
@@ -766,6 +770,10 @@ function showMarks(fragment: DocumentFragment, marks: Mark[], renderCell: (src: 
         return;
       }
       const m = marks[Number(part)];
+      if (m !== undefined && typeof m !== "string" && "svg" in m) {
+        out.append(molecule(doc, m));
+        return;
+      }
       if (m !== undefined && typeof m !== "string" && !("tikz" in m)) {
         out.append(buildTable(doc, m, renderCell));
         blocks++;
@@ -784,6 +792,27 @@ function showMarks(fragment: DocumentFragment, marks: Mark[], renderCell: (src: 
     if (blocks && p && p.childNodes.length === 1 && /^(P|P-LATEX)$/i.test(p.tagName) && !(node.nodeValue ?? "").replace(MARK_RE, "").trim()) p.replaceWith(out);
     else node.replaceWith(out);
   }
+}
+
+// A chemfig drawing, with \chemname's caption under it
+function molecule(doc: Document, m: ChemMark): Node {
+  const svg = m.svg ? new DOMParser().parseFromString(m.svg, "image/svg+xml").documentElement : null;
+  if (!svg || svg.localName !== "svg") {
+    const box = doc.createElement("span");
+    box.className = "ot-latex-skipped";
+    box.textContent = m.label;
+    return box;
+  }
+  const wrap = doc.createElement("span");
+  wrap.className = "ot-latex-chem";
+  wrap.append(doc.importNode(svg, true));
+  if (m.name) {
+    const cap = doc.createElement("span");
+    cap.className = "ot-latex-chem-name";
+    cap.textContent = m.name;
+    wrap.append(cap);
+  }
+  return wrap;
 }
 
 // Replaces each table environment, in document order, with a mark holding its parsed model.

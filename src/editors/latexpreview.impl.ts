@@ -35,7 +35,10 @@ class LatexPreviewInstance implements EditorInstance {
       "color:#666;font:12px/1.4 ui-monospace,Menlo,monospace;text-indent:0;}" +
       ".ot-latex-drawing{display:inline-block;vertical-align:middle;max-width:100%;text-indent:0;}" +
       ".ot-latex-drawing svg{display:block;max-width:100%;height:auto;}" +
-      "p:has(> .ot-latex-drawing:only-child){text-align:center;text-indent:0;}";
+      "p:has(> .ot-latex-drawing:only-child){text-align:center;text-indent:0;}" +
+      ".ot-latex-chem{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;max-width:100%;text-indent:0;}" +
+      ".ot-latex-chem svg{display:block;max-width:100%;height:auto;overflow:visible;}" +
+      ".ot-latex-chem-name{font-size:.9em;margin-top:.2em;}";
     // the class option's font size sets the lengths, as LaTeX.js's own page does
     const size = /\\documentclass\s*\[[^\]]*\b(11|12)pt\b/.exec(ctx.text)?.[1] ?? "10";
     root.append(style, link("latexjs/css/article.css"), link(`latexjs/css/size${size}.css`), link("latexjs/css/katex.css"));
