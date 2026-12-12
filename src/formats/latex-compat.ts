@@ -154,7 +154,7 @@ const DEFS: Def[] = [
   ["\\Cpageref", 1, null, "\\pageref{#1}"], ["\\vref", 1, null, "\\ref{#1}"], ["\\Vref", 1, null, "\\ref{#1}"],
   ["\\texorpdfstring", 2, null, "#1"],
   // symbols and small helpers
-  ["\\null", 0, null, "\\mbox{}"], ["\\hrule", 0, null, "\\rule{\\linewidth}{0.4pt}"], ["\\path", 1, null, "\\texttt{#1}"],
+  ["\\null", 0, null, "\\mbox{}"], ["\\indent", 0, null, "\\hspace*{\\parindent}"], ["\\hrule", 0, null, "\\rule{\\linewidth}{0.4pt}"], ["\\path", 1, null, "\\texttt{#1}"],
   ["\\glqq", 0, null, "„"], ["\\grqq", 0, null, "“"], ["\\glq", 0, null, "‚"], ["\\grq", 0, null, "‘"],
   ["\\flqq", 0, null, "«"], ["\\frqq", 0, null, "»"],
   ["\\euro", 0, null, "€"], ["\\EUR", 0, null, "€"], ["\\checkmark", 0, null, "✓"], ["\\xspace", 0, null, ""],
@@ -180,7 +180,12 @@ const DEFS: Def[] = [
   ["\\uppercase", 1, null, "#1"], ["\\lowercase", 1, null, "#1"],
   // ltxguide, the class of the LaTeX team's guides
   ["\\LaTeXbook", 0, null, "\\emph{\\LaTeX: A Document Preparation System}"],
-  ["\\LaTeXcomp", 0, null, "\\emph{The \\LaTeX\\ Companion}"], ["\\NFSS", 0, null, "NFSS"],
+  ["\\LaTeXcomp", 0, null, "\\emph{The \\LaTeX\\ Companion}"], ["\\LaTeXGcomp", 0, null, "\\emph{The \\LaTeX\\ Graphics Companion}"],
+  ["\\LaTeXWcomp", 0, null, "\\emph{The \\LaTeX\\ Web Companion}"], ["\\SLiTeX", 0, null, "SLi\\TeX"], ["\\AmSLaTeX", 0, null, "AMS-\\LaTeX"],
+  ["\\usrguide", 0, null, "\\emph{\\LaTeXe\\ for authors}"],
+  ["\\fntguide", 0, null, "\\emph{\\LaTeXe\\ font selection}"], ["\\cyrguide", 0, null, "\\emph{Cyrillic languages support in \\LaTeX}"],
+  ["\\m", 1, null, "\\meta{#1}"], ["\\secref", 1, null, "Section~\\ref{#1}"], ["\\indexcs", 1, null, ""], ["\\qq", 1, null, "``#1''"], ["\\fn", 1, null, "\\texttt{#1}"], ["\\mdash", 0, null, "\\textemdash{}"], ["\\ndash", 0, null, "\\textendash{}"],
+  ["\\ntt", 0, null, "\\ttfamily"], ["\\bslchar", 0, null, "\\textbackslash{}"], ["\\qcbang", 0, null, "\\texttt{!}"], ["\\NFSS", 0, null, "NFSS"],
   ["\\clsguide", 0, null, "\\emph{\\LaTeXe\\ for Class and Package Writers}"],
   ["\\NEWfeature", 1, null, "\\marginpar{\\small New feature #1}"],
   ["\\NEWdescription", 1, null, "\\marginpar{\\small New description #1}"], ["\\IfFileExists", 3, null, "#3"], ["\\protect", 0, null, ""],
@@ -324,8 +329,12 @@ function dings(text: string): string {
 }
 
 // \cs{name} as code: TeX's \string and \detokenize have no counterpart in LaTeX.js
+// \cs{frac}, and \cn{frac} and \ncn{\|} of amsldoc and ltxguide unless the document gives them
+// a meaning of its own (a \let to \cs keeps them command names)
 function csNames(text: string): string {
-  return text.replace(/\\cs\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g, (_, arg: string) => {
+  const own = (n: string) => new RegExp(`\\\\(newcommand|providecommand|DeclareRobustCommand)\\*?\\s*\\{?\\\\${n}(?![A-Za-z@])`).test(text);
+  const names = ["cs", ...["cn", "ncn"].filter((n) => !own(n))].join("|");
+  return text.replace(new RegExp(`\\\\(?:${names})\\s*\\{((?:[^{}]|\\{[^{}]*\\})*)\\}`, "g"), (_, arg: string) => {
     const name = arg.replace(/\\detokenize\s*\{([^{}]*)\}/g, "$1").replace(/\\string\s*/g, "");
     return texttt("\\" + name.replace(/^\\/, ""));
   });
@@ -433,6 +442,8 @@ export function envAliases(text: string): string {
   if (!defined(text, "minipage*")) text = text.replace(/\\(begin|end)\s*\{minipage\*\}/g, "\\$1{minipage}");
   // {\begin} prints nothing useful in TeX either: show the command name
   text = text.replace(/\\(begin|end)(?=\s*\})/g, "\\textbackslash{}$1");
+  // CJK of CJKutf8 only picks fonts, which the browser has: the text shows as it is
+  if (!defined(text, "CJK")) text = text.replace(/\\begin\s*\{CJK\*?\}\s*(\[[^\]]*\])?\s*\{[^{}]*\}\s*\{[^{}]*\}|\\end\s*\{CJK\*?\}/g, "");
   text = text.replace(/\\(begin|end)\s*\{(subfigure|subtable)\}/g, (all, be: string, name: string) => (defined(text, name) ? all : `\\${be}{minipage}`));
   return text.replace(/\\(begin|end)\s*\{(cventries|cvhonors|cvskills|cvparagraph|cvitems|cvletter|letter|decl)\}/g, (all, be: string, name: string) => {
     if (defined(text, name)) return all;
@@ -443,19 +454,89 @@ export function envAliases(text: string): string {
   });
 }
 
+// amsldoc's error messages: \begin{error}{\begin{split} won't work here.} holds code as its title
+function errorEntries(text: string): string {
+  if (defined(text, "error")) return text;
+  let out = "", last = 0;
+  for (const m of text.matchAll(/\\begin\s*\{error\}\s*(?=\{)/g)) {
+    if (m.index < last) continue;
+    const k = closeOf(text, m.index + m[0].length);
+    if (k === null) continue;
+    out += text.slice(last, m.index) + "\\par\\medskip\\noindent" + texttt(text.slice(m.index + m[0].length + 1, k - 1)) + "\\par ";
+    last = k;
+  }
+  return (out + text.slice(last)).replace(/\\end\s*\{error\}/g, "\\par ")
+    .replace(/\\errexa(?![A-Za-z@])/g, "\\par\\noindent\\textit{Example:} ").replace(/\\errexpl(?![A-Za-z@])/g, "\\par\\noindent\\textit{Explanation:} ");
+}
+
+function eqxample(text: string): string {
+  const def = /\\newenvironment\s*\{eqxample\}/.exec(text);
+  if (def) {
+    const a = closeOf(text, def.index + def[0].length), b = a === null ? null : closeOf(text, a + (/^\s*/.exec(text.slice(a))![0].length));
+    if (b !== null) text = text.slice(0, def.index) + text.slice(b);
+  }
+  const half = "\\begin{minipage}{.5\\linewidth}";
+  return text.replace(/\\begin\s*\{eqxample\}/g, `\\par\\noindent${half}`).replace(/\\producing(?![A-Za-z@])/g, `\\end{minipage}${half}`)
+    .replace(/\\end\s*\{eqxample\}/g, "\\end{minipage}\\par ");
+}
+
+// parskip: no indent, half a line between paragraphs, set where it loads so later lengths win
+function parskip(text: string): string {
+  return text.replace(/\\usepackage\s*(\[[^\]]*\])?\s*\{[^}]*\bparskip\b[^}]*\}/, "$&\\setlength{\\parindent}{0pt}\\setlength{\\parskip}{0.5\\baselineskip}");
+}
+
+// A hook that opens an environment the end hook closes (\AfterEndPreamble{\begin{x}}): put both
+// into the body, since a tree cannot hold an environment that spans the hooks.
+export function splitHooks(text: string): string {
+  const begin = /\\begin\s*\{document\}/.exec(text), end = text.lastIndexOf("\\end{document}");
+  if (!begin || end < 0) return text;
+  let head = "", tail = "", out = "", last = 0;
+  const re = /\\(AfterEndPreamble|AtBeginDocument|AtEndDocument)\s*\{/g;
+  for (let m; (m = re.exec(text)) && m.index < begin.index; ) {
+    let depth = 1, i = re.lastIndex;
+    for (; i < text.length && depth; i++) {
+      if (text[i] === "\\") i++;
+      else if (text[i] === "{") depth++;
+      else if (text[i] === "}") depth--;
+    }
+    const body = text.slice(re.lastIndex, i - 1);
+    if ((body.match(/\\begin\b/g) ?? []).length === (body.match(/\\end\b/g) ?? []).length) continue;
+    if (m[1] === "AtEndDocument") tail = body + tail; else head += body;
+    out += text.slice(last, m.index);
+    last = re.lastIndex = i;
+  }
+  if (!head && !tail) return text;
+  out += text.slice(last);
+  const b = /\\begin\s*\{document\}/.exec(out)!, e = out.lastIndexOf("\\end{document}");
+  return out.slice(0, b.index + b[0].length) + head + out.slice(b.index + b[0].length, e) + tail + out.slice(e);
+}
+
 /** Everything above, put where it belongs: the definitions go last in the preamble. cls is the
  *  document's own class, before it was mapped to one LaTeX.js has. */
 export function compat(text: string, cls = ""): string {
   text = conditionals(text);
-  if (/^(ltxdoc|ltxguide|l3doc|l3in2edoc)$/.test(cls) || /\\MakeShortVerb\s*\{?\\\|/.test(text)) text = shortVerb(text);
+  if (/^(ltxdoc|ltxguide|l3doc|l3in2edoc|amsldoc)$/.test(cls) || /\\MakeShortVerb\s*\{?\\\|/.test(text)) text = shortVerb(text);
+  // amsldoc's \<label>, a placeholder, and its examples: the code beside what it gives
+  if (cls === "amsldoc") {
+    text = errorEntries(eqxample(text.replace(/\\<([^<>{}\\\n]*)>/g, "\\meta{$1}")))
+      // \qc{\-}: the character itself, and \5 joining two \verb (a control symbol LaTeX.js cannot read)
+      .replace(/\\qc\s*(?:\{\\?([^{}])\}|\\([^A-Za-z]))/g, (_, a?: string, b?: string) => texttt(a ?? b!))
+      .replace(/\\5(?![0-9])/g, "");
+  }
   text = mathOperators(boxHeads(csNames(dings(text))));
+  // the \latex/ logos of amsldoc and ltxguide, ended by a slash
+  const logos: Record<string, string> = { tex: "\\TeX{}", latex: "\\LaTeX{}", amstex: "AMS-\\TeX{}", amslatex: "AMS-\\LaTeX{}", bibtex: "Bib\\TeX{}" };
+  text = text.replace(/\\(tex|latex|amstex|amslatex|bibtex)\//g, (_, n: string) => logos[n]);
+  // \textcircled{a}: the circled letter or digit of Unicode
+  text = text.replace(/\\textcircled\s*\{\s*([A-Za-z0-9])\s*\}/g, (_, c: string) => String.fromCodePoint(
+    c === "0" ? 0x24ea : /\d/.test(c) ? 0x245f + +c : /[A-Z]/.test(c) ? 0x24b6 + c.charCodeAt(0) - 65 : 0x24d0 + c.charCodeAt(0) - 97));
   const over = overrides(text);
   text = over.text;
   // \cmd{\x} and \cmd\x of the doc package show the command name
   if (!/\\(newcommand|providecommand|def)\s*\{?\\cmd(?![A-Za-z@])/.test(text)) {
     text = text.replace(/\\cmd\s*\{\\([A-Za-z@]+|.)\}|\\cmd\s*\\([A-Za-z@]+|.)/g, (_, a, b) => `\\texttt{\\textbackslash ${a ?? b}}`);
   }
-  text = siunitx(envAliases(tabbing(endInput(text))));
+  text = parskip(siunitx(envAliases(splitHooks(tabbing(endInput(text))))));
   if (cls === "beamer") text = beamer(text);
   const begin = /\\begin\s*\{document\}/.exec(text);
   const body = begin ? text.slice(begin.index) : text;

@@ -26,4 +26,12 @@ describe("siunitx", () => {
     expect(siunitx(pre + "\\ang{30;15;}\\sisetup{locale=DE}")).toBe(pre + "\\ensuremath{30^{\\circ}15'}");
     expect(siunitx("\\SI{3}{\\metre}")).toBe("\\SI{3}{\\metre}");
   });
+
+  it("keeps the document's macros, expands declared units, and reads \\si{n}{unit} as \\SI", () => {
+    const pre = "\\usepackage{siunitx}\\newcommand{\\Area}{19}\\DeclareSIUnit\\rpm{\\per\\minute}\n";
+    const out = "\\usepackage{siunitx}\\newcommand{\\Area}{19}\n";
+    expect(siunitx(pre + "$\\si{\\Area}{\\meter^2}$")).toBe(out + "$\\ensuremath{\\Area\\,\\mathrm{m}^{2}}$");
+    expect(siunitx(pre + "\\SI{3}{\\rpm}")).toBe(out + "\\ensuremath{3\\,\\mathrm{min}^{-1}}");
+    expect(siunitx(pre + "\\si{\\metre}{x}")).toBe(out + "\\ensuremath{\\mathrm{m}}{x}");
+  });
 });

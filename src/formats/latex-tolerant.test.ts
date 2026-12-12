@@ -260,7 +260,14 @@ describe("lazy math", () => {
   });
 
   it("keeps text-mode definitions away from KaTeX", () => {
-    expect(mathMacros("\\newcommand{\\R}{\\mathbb{R}}\\newcommand{\\note}[1]{\\marginpar{#1}}\\newcommand{\\o}[2][x]{#1}\\providecommand{\\bf}{\\normalfont\\bfseries}")).toEqual({ "\\R": "\\mathbb{R}" });
+    expect(mathMacros("\\newcommand{\\R}{\\mathbb{R}}\\newcommand{\\note}[1]{\\marginpar{#1}}\\newcommand{\\o}[2][x]{#1}\\providecommand{\\bf}{\\normalfont\\bfseries}")).toEqual({ "\\ensuremath": "{#1}", "\\R": "\\mathbb{R}" });
+  });
+
+  it("reads \\ensuremath inside math, as siunitx's \\SI in $...$ gives", () => {
+    const d = document.createElement("div");
+    d.append(renderLatex(doc("\\usepackage{siunitx}", "about $\\SI{19}{\\metre\\squared}$ here")));
+    expect(d.querySelector(".katex-error")).toBeNull();
+    expect(d.textContent).toContain("19");
   });
 });
 

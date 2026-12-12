@@ -17,7 +17,8 @@ const TEXT_ONLY = /\\(\(|\)|par\b|normalfont|(bf|it|tt|rm|sf|sc|sl|md|up)(series
 
 /** The document's own macros, for KaTeX: LaTeX.js knows them, but hands math to KaTeX as it is. */
 export function mathMacros(src: string): Macros {
-  const macros: Macros = {};
+  // \ensuremath in math (siunitx's \SI inside $...$) is its argument
+  const macros: Macros = { "\\ensuremath": "{#1}" };
   const re = /\\(?:new|renew|provide)command\*?\s*(?:\{\s*(\\[A-Za-z@]+|\\.)\s*\}|(\\[A-Za-z@]+))\s*(?:\[\s*(\d)\s*\])?\s*(\[)?/g;
   for (let m; (m = re.exec(src)); ) {
     const name = m[1] ?? m[2];

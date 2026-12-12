@@ -9,7 +9,7 @@ const PREFIXES: Record<string, string> = {
 };
 
 const UNITS: Record<string, string> = {
-  metre: "m", meter: "m", second: "s", kilogram: "kg", gram: "g", ampere: "A", kelvin: "K", mole: "mol",
+  EUR: "\\text{€}", metre: "m", meter: "m", second: "s", kilogram: "kg", gram: "g", ampere: "A", kelvin: "K", mole: "mol",
   candela: "cd", hertz: "Hz", newton: "N", pascal: "Pa", joule: "J", watt: "W", coulomb: "C", volt: "V",
   farad: "F", ohm: "\\Omega", siemens: "S", weber: "Wb", tesla: "T", henry: "H", lumen: "lm", lux: "lx",
   becquerel: "Bq", gray: "Gy", sievert: "Sv", katal: "kat", radian: "rad", steradian: "sr",
@@ -48,7 +48,7 @@ export function siNumber(n: string): string {
 }
 
 /** A unit of siunitx as math: macros (\kilo\metre\per\second\squared) or literal text (km/h). */
-export function siUnit(u: string): string {
+export function siUnit(u: string, own: Map<string, string> = new Map()): string {
   if (!/\\[A-Za-z]/.test(u)) {
     // a literal unit: letters upright, the rest as written
     return u.trim().replace(/~/g, "\\,").replace(/\./g, "\\,").replace(/µ|μ/g, "\\mu ")
@@ -74,6 +74,8 @@ export function siUnit(u: string): string {
     if (name === "of" && m[2] !== undefined) { parts.push(`${parts.pop() ?? ""}_{\\mathrm{${m[2]}}}`); continue; }
     if (name in PREFIXES) { prefix += PREFIXES[name]; continue; }
     if (name === "highlight" || name === "cancel") continue;
+    // a unit of \DeclareSIUnit, or a macro of the document (\Flaeche holding a number) as it is
+    if (own.has(name)) { const v = own.get(name)!; parts.push(v ? siUnit(v, new Map([...own].filter(([k]) => k !== name))) : `\\${name}`); continue; }
     const unit = UNITS[name] ?? name;
     // symbols that are math already keep the prefix apart
     let s = /^[{\\']/.test(unit) ? (prefix ? `\\mathrm{${prefix.trim()}}` : "") + unit : `\\mathrm{${prefix}${unit}}`;
@@ -90,6 +92,11 @@ const math = (s: string) => `\\ensuremath{${s}}`;
 /** Rewrites the siunitx commands of a document that loads siunitx (and does not define them). */
 export function siunitx(text: string): string {
   if (!/\\usepackage\s*(\[[^\]]*\])?\s*\{[^}]*\bsiunitx\b/.test(text)) return text;
+  // units of \DeclareSIUnit by name, and the document's own macros (empty: kept as macros)
+  const own = new Map<string, string>();
+  for (const d of text.matchAll(/\\(?:newcommand|providecommand|renewcommand|def)\*?\s*\{?\\([A-Za-z]+)/g)) own.set(d[1], "");
+  for (const d of text.matchAll(/\\DeclareSIUnit\s*(?:\[[^\]]*\])?\s*\{?\\([A-Za-z]+)\}?\s*\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}/g)) own.set(d[1], d[2]);
+  const unitOf = (u: string) => siUnit(u, own);
   const re = /\\(SIrange|numrange|qtyrange|SIlist|numlist|qtylist|SI|qty|si|unit|num|ang|sisetup|DeclareSIUnit)(?![A-Za-z@])/g;
   let out = "", last = 0;
   for (let m; (m = re.exec(text)); ) {
@@ -111,17 +118,24 @@ export function siunitx(text: string): string {
       args.push(g[0]); i = skipSpace(text, g[1]);
     }
     if (args.length < count) continue;
+    // \si{19}{\metre^2}: a number then a unit, as \SI means
+    let si2 = false;
+    if ((name === "si" || name === "unit") && text[i] === "{" && /^\s*\\([A-Za-z]+)/.test(text.slice(i + 1))) {
+      const first = /^\s*\\([A-Za-z]+)/.exec(text.slice(i + 1))![1];
+      const g = group(text, i);
+      if (g && (first in UNITS || first in PREFIXES || first === "per" || first === "square" || first === "cubic")) { args.push(g[0]); i = skipSpace(text, g[1]); si2 = true; }
+    }
     // only the trailing space after the last argument stays
     const end = i - (/\s/.test(text[i - 1] ?? "") ? 1 : 0);
     let rep: string;
     switch (name) {
-      case "SI": case "qty": rep = math(`${siNumber(args[0])}\\,${siUnit(args[1])}`); break;
-      case "si": case "unit": rep = math(siUnit(args[0])); break;
+      case "SI": case "qty": rep = math(`${siNumber(args[0])}\\,${unitOf(args[1])}`); break;
+      case "si": case "unit": rep = math(si2 ? `${siNumber(args[0])}\\,${unitOf(args[1])}` : unitOf(args[0])); break;
       case "num": rep = math(siNumber(args[0])); break;
       case "ang": rep = math(args[0].split(";").map((v, k) => v.trim() ? `${siNumber(v)}${["^{\\circ}", "'", "''"][k] ?? ""}` : "").join("")); break;
-      case "SIrange": case "qtyrange": { const u = siUnit(args[2]); rep = math(`${siNumber(args[0])}\\,${u}`) + " to " + math(`${siNumber(args[1])}\\,${u}`); break; }
+      case "SIrange": case "qtyrange": { const u = unitOf(args[2]); rep = math(`${siNumber(args[0])}\\,${u}`) + " to " + math(`${siNumber(args[1])}\\,${u}`); break; }
       case "numrange": rep = math(siNumber(args[0])) + " to " + math(siNumber(args[1])); break;
-      case "SIlist": case "qtylist": { const u = siUnit(args[1]); rep = args[0].split(";").map((v) => math(`${siNumber(v)}\\,${u}`)).join(", "); break; }
+      case "SIlist": case "qtylist": { const u = unitOf(args[1]); rep = args[0].split(";").map((v) => math(`${siNumber(v)}\\,${u}`)).join(", "); break; }
       case "numlist": rep = args[0].split(";").map((v) => math(siNumber(v))).join(", "); break;
       default: rep = ""; // \sisetup and \DeclareSIUnit: settings
     }

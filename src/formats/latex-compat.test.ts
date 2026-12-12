@@ -153,5 +153,34 @@ describe("rendering", () => {
     expect(r.text).toContain("Satz 1");
     expect(r.html).not.toContain("NOT SHOWN");
   });
-});
 
+  it("sets parskip's lengths where the package loads, before the document's own", () => {
+    const r = show(doc("\\usepackage{parskip}", "A\n\nB"));
+    expect(r.html).toContain("--parindent: 0px");
+    expect(r.html).toMatch(/--parskip: [1-9]/);
+    const own = show(doc("\\usepackage{parskip}\\setlength{\\parindent}{1em}", "A\n\nB"));
+    expect(own.html).not.toContain("--parindent: 0px");
+  });
+
+  it("indents by \\parindent at \\indent", () => {
+    const r = show(doc("", "A line\\\\\\indent indented"));
+    expect(r.text).toContain("indented");
+    expect(r.html).not.toContain("NOT SHOWN");
+  });
+
+  it("shows ltxguide's titles and \\textcircled letters", () => {
+    const r = show(doc("", "\\LaTeXGcomp, \\SLiTeX, \\m{name} and \\textcircled{a}\\textcircled{3}"));
+    expect(r.text).toContain("Graphics Companion");
+    expect(r.text).toContain("\u24d0\u2462");
+    expect(r.html).not.toContain("NOT SHOWN");
+  });
+
+  it("shows CJK text, with the environment opened and closed by the document hooks", () => {
+    const pre = "\\usepackage{CJKutf8}\\usepackage{etoolbox}\\def\\cjklang{min}\n\\newenvironment{cjkenv}[1]{\\begin{CJK*}{UTF8}{\\cjklang}}{\\end{CJK*}}\n\\AfterEndPreamble{\\begin{cjkenv}}\n\\AtEndDocument{\\end{cjkenv}}";
+    // cjkenv takes an argument it never uses, as in latexcv: TeX takes the \\par
+    const r = show(doc(pre, "\\par \u65e5\u672c\u8a9e\u306e\u6587\u66f8\n\n\\begin{CJK}{UTF8}{gbsn}\u4e2d\u6587\\end{CJK}"));
+    expect(r.text).toContain("\u65e5\u672c\u8a9e\u306e\u6587\u66f8");
+    expect(r.text).toContain("\u4e2d\u6587");
+    expect(r.html).not.toContain("NOT SHOWN");
+  });
+});

@@ -561,6 +561,8 @@ function verbatimSpans(text: string): [number, number][] {
 // \def and \let, which LaTeX.js does not have, as \providecommand where the form is simple:
 // \def\x#1#2{body} (undelimited parameters) and \let\a\b / \let\a=\b.
 export function simpleDefs(text: string): string {
+  // \newcommand{\nipkg}{\textsf}: an alias, whose arguments follow its uses
+  text = text.replace(/\\(?:newcommand|providecommand)\*?\s*(?:\{\s*(\\[A-Za-z@]+)\s*\}|(\\[A-Za-z@]+))\s*\{\s*(\\[A-Za-z@]+)\s*\}/g, (_, a?: string, b?: string, to?: string) => `\\let${a ?? b}${to}`);
   let out = "";
   let i = 0;
   const re = /\\(def|gdef|edef|xdef|let|global\\let)(?![A-Za-z@])\s*(\\[A-Za-z@]+|\\.)/g;
@@ -614,6 +616,9 @@ export function simpleDefs(text: string): string {
 export function knownClass(text: string): string {
   return text.replace(/(\\documentclass\s*(?:\[[^\]]*\])?\s*\{)\s*([^}\s]+)\s*\}/, (all, head: string, cls: string) => {
     if (/^(article|report|book)$/.test(cls)) return all;
+    // chapters the document uses but does not define: report, or book with its matter divisions
+    const chapters = /\\chapter\b/.test(text) && !/\\(newcommand|renewcommand|providecommand|def|let|newcounter)\s*\{?\\?chapter\b/.test(text);
+    if (chapters && !/book|repr|report|thesis/i.test(cls)) return `${head}${/\\(frontmatter|mainmatter)\b/.test(text) ? "book" : "report"}}`;
     return `${head}${/book/i.test(cls) ? "book" : /repr|report|thesis/i.test(cls) ? "report" : "article"}}`;
   });
 }
