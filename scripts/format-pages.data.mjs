@@ -1127,7 +1127,7 @@ export const PAGES = [
     name: "font",
     headline: "Preview a font file before you install it",
     summary:
-      "Open TTF, OTF and WOFF fonts in the browser: sample text at several sizes, every glyph, and the licence inside the file.",
+      "Open TTF, OTF, WOFF and WOFF2 fonts in the browser: sample text at several sizes, every glyph, and the licence inside the file.",
     lead: "Installing a font just to see what it looks like clutters your system. Omnitext shows it in the browser instead, along with what the file says about who made it and how it may be used.",
     can: [
       "See sample text at five sizes, from headline to small print",
@@ -1135,7 +1135,7 @@ export const PAGES = [
       "Read the family, style, version, designer and copyright",
       "Read the licence the font carries before you use it in a project",
     ],
-    note: "WOFF2 web fonts do not open yet.",
+    note: "Font collections (.ttc, and WOFF2 files holding several fonts) do not open yet.",
   },
   {
     id: "kindle-ebooks",

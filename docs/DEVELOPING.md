@@ -226,8 +226,10 @@ stylesheets `index.html` references.
 - **Design files** (read-only): PSD renders the flattened composite and the layer tree
   ([@webtoon/psd](https://github.com/webtoon/psd)); AI renders its PDF-compatible artwork via
   pdf.js.
-- **Fonts** (read-only): TTF, OTF and WOFF show a specimen, a glyph grid and the name table
-  ([opentype.js](https://github.com/opentypejs/opentype.js)).
+- **Fonts** (read-only): TTF, OTF, WOFF and WOFF2 show a specimen, a glyph grid and the name table
+  ([opentype.js](https://github.com/opentypejs/opentype.js)). WOFF2 is rebuilt into a plain font
+  first (src/formats/woff2.ts, after the W3C WOFF2 spec), with brotli.js's decoder pinned at 1.3.3,
+  the last release by its original author.
 - **Data**: SQLite (`.db`, `.sqlite`) opens a table browser with an ad-hoc query box
   ([sql.js](https://github.com/sql-js/sql.js)); Parquet and Arrow/Feather open as a grid with
   column types ([hyparquet](https://github.com/hyparam/hyparquet),
