@@ -1553,7 +1553,6 @@ const pl: Dict = {
       copyright: "Prawa autorskie",
       trademark: "Znak towarowy",
       license: "Licencja",
-      woff2: "Czcionki WOFF2 są skompresowane algorytmem Brotli i nie można ich tu jeszcze wyświetlić.\nRozpakuj je do TTF/OTF/WOFF, aby je zobaczyć.",
       failed: "Nie udało się wyświetlić tej czcionki:\n{message}",
     },
     heic: {

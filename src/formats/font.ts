@@ -1,14 +1,13 @@
 import type { FormatDescriptor } from "../core/types";
 
-// Font files (.ttf/.otf/.woff): binary, opened read-only in the font viewer, which
-// renders a specimen, metadata and a glyph grid via opentype.js. WOFF2 is Brotli-
-// compressed and needs a separate decompressor, so it is not routed here.
+// Font files (.ttf/.otf/.woff/.woff2): binary, opened read-only in the font viewer, which
+// renders a specimen, metadata and a glyph grid via opentype.js (WOFF2 decompressed first).
 export const fontFormat: FormatDescriptor = {
   manifest: {
     kind: "format",
     id: "font",
-    extensions: [".ttf", ".otf", ".woff"],
-    mimeTypes: ["font/ttf", "font/otf", "font/woff", "application/font-sfnt"],
+    extensions: [".ttf", ".otf", ".woff", ".woff2"],
+    mimeTypes: ["font/ttf", "font/otf", "font/woff", "font/woff2", "application/font-sfnt"],
     binary: true,
     nativeEditor: "fontviewer",
     defaultEditor: "fontviewer",

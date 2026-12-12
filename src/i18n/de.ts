@@ -1531,7 +1531,6 @@ const de: Dict = {
       copyright: "Copyright",
       trademark: "Marke",
       license: "Lizenz",
-      woff2: "WOFF2-Schriften sind Brotli-komprimiert und können hier noch nicht angezeigt werden.\nZum Anzeigen in TTF/OTF/WOFF entpacken.",
       failed: "Diese Schrift konnte nicht angezeigt werden:\n{message}",
     },
     heic: {

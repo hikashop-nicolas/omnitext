@@ -1554,7 +1554,6 @@ const ru: Dict = {
       copyright: "Авторские права",
       trademark: "Товарный знак",
       license: "Лицензия",
-      woff2: "Шрифты WOFF2 сжаты Brotli, и их пока нельзя здесь просмотреть.\nРаспакуйте их в TTF/OTF/WOFF для просмотра.",
       failed: "Не удалось показать этот шрифт:\n{message}",
     },
     heic: {

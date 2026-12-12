@@ -1531,7 +1531,6 @@ const pt: Dict = {
       copyright: "Copyright",
       trademark: "Marca registrada",
       license: "Licença",
-      woff2: "Fontes WOFF2 são comprimidas com Brotli e ainda não podem ser visualizadas aqui.\nDescomprima para TTF/OTF/WOFF para ver.",
       failed: "Não foi possível exibir esta fonte:\n{message}",
     },
     heic: {

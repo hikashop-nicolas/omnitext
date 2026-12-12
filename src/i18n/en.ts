@@ -1533,7 +1533,6 @@ const en: Dict = {
       copyright: "Copyright",
       trademark: "Trademark",
       license: "License",
-      woff2: "WOFF2 fonts are Brotli-compressed and can't be previewed here yet.\nDecompress to TTF/OTF/WOFF to view.",
       failed: "This font could not be displayed:\n{message}",
     },
     heic: {

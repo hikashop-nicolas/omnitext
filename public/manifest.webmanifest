@@ -321,7 +321,8 @@
         "font/ttf": [
           ".otf",
           ".ttf",
-          ".woff"
+          ".woff",
+          ".woff2"
         ],
         "image/avif": [
           ".avif"
@@ -422,7 +423,6 @@
           ".bcbp",
           ".cbl",
           ".cfg",
-          ".cl",
           ".clj",
           ".cljs",
           ".cmake",

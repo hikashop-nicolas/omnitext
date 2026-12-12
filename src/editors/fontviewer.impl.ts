@@ -1,4 +1,5 @@
 import * as opentype from "opentype.js";
+import { isWoff2, woff2ToSfnt } from "../formats/woff2";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
 import { injectStyle } from "./ui/dom";
 import { t } from "../i18n";
@@ -37,10 +38,16 @@ function ensureStyles(): void {
 }
 
 // opentype name tables map a key to { en: "...", ... }; take English, else the first value.
-function name(names: Record<string, Record<string, string>>, key: string): string {
-  const entry = names?.[key];
-  if (!entry) return "";
-  return entry.en ?? Object.values(entry)[0] ?? "";
+// opentype.js 2 groups the names by platform; 1.x kept them at the top
+function name(names: Record<string, Record<string, unknown>>, key: string): string {
+  for (const group of [names, names?.windows, names?.unicode, names?.macintosh]) {
+    const entry = (group as Record<string, Record<string, string> | undefined> | undefined)?.[key];
+    if (entry && typeof entry === "object") {
+      const v = entry.en ?? Object.values(entry)[0];
+      if (typeof v === "string" && v) return v;
+    }
+  }
+  return "";
 }
 
 function drawGlyph(glyph: opentype.Glyph, unitsPerEm: number, box: number): HTMLCanvasElement {
@@ -76,17 +83,18 @@ class FontInstance implements EditorInstance {
     root.className = "ot-font";
     container.appendChild(root);
     this.root = root;
-    this.render(root, ctx.bytes ?? new Uint8Array(), ctx.filename ?? "");
+    void this.render(root, ctx.bytes ?? new Uint8Array(), ctx.filename ?? "");
   }
 
-  private render(root: HTMLElement, bytes: Uint8Array, filename: string): void {
+  private async render(root: HTMLElement, bytes: Uint8Array, filename: string): Promise<void> {
     try {
-      const buf = bytes.buffer.slice(
-        bytes.byteOffset,
-        bytes.byteOffset + bytes.byteLength,
-      ) as ArrayBuffer;
+      // WOFF2 goes back to the TrueType or CFF font it compresses first
+      const buf = isWoff2(bytes)
+        ? await woff2ToSfnt(bytes)
+        : (bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
+      if (this.root !== root) return;
       const font = opentype.parse(buf);
-      const names = font.names as unknown as Record<string, Record<string, string>>;
+      const names = font.names as unknown as Record<string, Record<string, unknown>>;
       root.textContent = "";
 
       const main = document.createElement("div");
@@ -155,15 +163,7 @@ class FontInstance implements EditorInstance {
       root.append(main, side);
     } catch (e) {
       root.textContent = "";
-      const woff2 = /\.woff2$/i.test(filename);
-      const m = el(
-        "div",
-        "ot-font-msg",
-        woff2
-          ? t("viewers.font.woff2")
-          : t("viewers.font.failed", { message: ((e as Error)?.message ?? String(e)) }),
-      );
-      root.appendChild(m);
+      root.appendChild(el("div", "ot-font-msg", t("viewers.font.failed", { message: (e as Error)?.message ?? String(e) })));
     }
   }
 

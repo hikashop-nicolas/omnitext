@@ -1533,7 +1533,6 @@ const ko: Dict = {
       copyright: "저작권",
       trademark: "상표",
       license: "라이선스",
-      woff2: "WOFF2 글꼴은 Brotli로 압축되어 있어 아직 여기서 미리 볼 수 없습니다.\n보려면 TTF/OTF/WOFF로 압축을 푸세요.",
       failed: "이 글꼴을 표시할 수 없습니다:\n{message}",
     },
     heic: {

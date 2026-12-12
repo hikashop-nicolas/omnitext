@@ -165,3 +165,8 @@ declare module "@gezhi-io/tikzkit" {
     options?: { fontUrlPrefix?: string; idPrefix?: string },
   ): Promise<{ svg: string; diagnostics: TikzDiagnostic[] }>;
 }
+
+// brotli's decoder alone (a JavaScript port of Google's), for WOFF2 fonts
+declare module "brotli/decompress" {
+  export default function decompress(input: Uint8Array, outputSize?: number): Uint8Array;
+}

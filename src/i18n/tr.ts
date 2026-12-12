@@ -1533,7 +1533,6 @@ const tr: Dict = {
       copyright: "Telif hakkı",
       trademark: "Ticari marka",
       license: "Lisans",
-      woff2: "WOFF2 yazı tipleri Brotli ile sıkıştırılmıştır ve burada henüz önizlenemez.\nGörüntülemek için TTF/OTF/WOFF olarak açın.",
       failed: "Bu yazı tipi görüntülenemedi:\n{message}",
     },
     heic: {

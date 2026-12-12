@@ -1533,7 +1533,6 @@ const ja: Dict = {
       copyright: "著作権",
       trademark: "商標",
       license: "ライセンス",
-      woff2: "WOFF2 フォントは Brotli で圧縮されているため、まだここではプレビューできません。\n表示するには TTF/OTF/WOFF に展開してください。",
       failed: "このフォントを表示できませんでした:\n{message}",
     },
     heic: {

@@ -1535,7 +1535,6 @@ const zh: Dict = {
       copyright: "版权",
       trademark: "商标",
       license: "许可",
-      woff2: "WOFF2 字体经过 Brotli 压缩，暂时无法在此预览。\n请解压为 TTF/OTF/WOFF 后查看。",
       failed: "无法显示此字体：\n{message}",
     },
     heic: {

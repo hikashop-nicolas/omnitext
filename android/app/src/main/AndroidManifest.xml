@@ -118,6 +118,7 @@
                 <data android:mimeType="font/otf" />
                 <data android:mimeType="font/ttf" />
                 <data android:mimeType="font/woff" />
+                <data android:mimeType="font/woff2" />
                 <data android:mimeType="message/rfc822" />
                 <data android:mimeType="model/gltf+json" />
                 <data android:mimeType="model/gltf-binary" />
@@ -227,6 +228,7 @@
                 <data android:mimeType="font/otf" />
                 <data android:mimeType="font/ttf" />
                 <data android:mimeType="font/woff" />
+                <data android:mimeType="font/woff2" />
                 <data android:mimeType="message/rfc822" />
                 <data android:mimeType="model/gltf+json" />
                 <data android:mimeType="model/gltf-binary" />

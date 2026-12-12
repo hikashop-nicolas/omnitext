@@ -1531,7 +1531,6 @@ const it: Dict = {
       copyright: "Copyright",
       trademark: "Marchio",
       license: "Licenza",
-      woff2: "I caratteri WOFF2 sono compressi con Brotli e non si possono ancora visualizzare qui.\nDecomprimili in TTF/OTF/WOFF per vederli.",
       failed: "Impossibile visualizzare questo carattere:\n{message}",
     },
     heic: {

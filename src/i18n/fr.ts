@@ -1534,7 +1534,6 @@ const fr: Dict = {
       copyright: "Copyright",
       trademark: "Marque",
       license: "Licence",
-      woff2: "Les polices WOFF2 sont compressées en Brotli et ne peuvent pas encore être prévisualisées ici.\nDécompressez-les en TTF/OTF/WOFF pour les afficher.",
       failed: "Impossible d'afficher cette police :\n{message}",
     },
     heic: {
