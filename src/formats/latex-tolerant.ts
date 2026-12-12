@@ -1,5 +1,6 @@
 import { TABLE_ENVS, buildTable, parseTabular, type TableModel } from "./latex-tables";
 import { TIKZ_ENVS } from "./latex-tikz";
+import { SILENT, compat } from "./latex-compat";
 
 // LaTeX.js stops at the first thing it does not know. This renders anyway: on each error it
 // repairs the source at the reported spot (drops the command, unwraps or boxes the environment,
@@ -134,6 +135,11 @@ export function repair(text: string, e: LatexError, skipped: Set<string>, marks:
     marks.push(label);
     return ` ${MARK(marks.length - 1)} `;
   };
+  // layout and setup commands go without a word: they hide nothing
+  const note = (name: string) => {
+    if (!SILENT.test(name)) skipped.add(name);
+  };
+
 
   let m = /^unknown environment: (\S+)/.exec(msg);
   if (m) {
@@ -145,11 +151,14 @@ export function repair(text: string, e: LatexError, skipped: Set<string>, marks:
       const tables = replaceTables(text, name, bodyStart, mark);
       if (tables !== text) return tables;
     }
-    // The position can be inside a macro's expansion, so look anywhere in the body too.
-    if (text.lastIndexOf(tag, off) >= 0 || text.indexOf(tag, bodyStart) >= 0) {
-      // Every instance at once: one parse per unknown environment, not per use.
-      skipped.add(name);
+    // The position can be inside a macro's expansion, so look anywhere in the body too; an
+    // environment only in a preamble macro is left to the drop of that macro, below.
+    const inMacro = /\(in the expansion of /.test(msg) && !inPreamble && text.indexOf(tag, bodyStart) < 0;
+    if (!inMacro && (text.lastIndexOf(tag, off) >= 0 || text.indexOf(tag, bodyStart) >= 0)) {
+      // Every instance at once: one parse per unknown environment, not per use. A theorem keeps its
+      // heading and a list its items, so neither is listed.
       const pre = inPreamble && text.lastIndexOf(tag, off) >= 0;
+      if (!THEOREM.test(name) && !pre && !listLike(text, tag, name, bodyStart)) skipped.add(name);
       const from = pre ? 0 : bodyStart;
       let out = text;
       for (let b = out.lastIndexOf(tag); b >= from; b = out.lastIndexOf(tag, b - 1)) {
@@ -166,12 +175,14 @@ export function repair(text: string, e: LatexError, skipped: Set<string>, marks:
             title = out.slice(after + 1, k - 1);
             after = k;
           }
+          // a width argument ({0.5\textwidth}) is no text
+          after = numericArgs(out, after);
           if (end === null) out = cut(out, b, after);
           else {
             // A custom list keeps its items as a list; anything else is just unwrapped
             const inner = out.slice(after, out.lastIndexOf("\\end", end - 1));
             const list = /^\s*\\item\b/m.test(inner) && !/\\begin\s*\{/.test(inner.slice(0, inner.search(/\\item\b/)));
-            const kind = /\\item\s*\[/.test(inner) ? "description" : "itemize";
+            const kind = /\\item\s*\[/.test(inner) ? "description" : /enum/i.test(name) ? "enumerate" : "itemize";
             out = out.slice(0, b) + (list ? `\\begin{${kind}}${inner}\\end{${kind}}` : theoremHead(name, title) + inner) + out.slice(end);
           }
         }
@@ -184,7 +195,7 @@ export function repair(text: string, e: LatexError, skipped: Set<string>, marks:
   // An error inside a macro's expansion is reported where the outermost macro is used: drop that one.
   const outer = [...msg.matchAll(/\(in the expansion of (\\[A-Za-z@]+|\\.)\)/g)].pop()?.[1];
   if (outer && findName(text, outer, off) >= bodyStart) {
-    skipped.add(outer);
+    note(outer);
     return dropNames(text, outer, bodyStart);
   }
 
@@ -209,9 +220,10 @@ export function repair(text: string, e: LatexError, skipped: Set<string>, marks:
   if (m) {
     const near = findName(text, m[1], off) >= 0;
     if (near || findName(text, m[1], text.length, Infinity) >= bodyStart) {
-      skipped.add(m[1]);
+      if (!(near && inPreamble)) note(m[1]);
       // In the preamble the whole command goes; in the body its arguments stay as text.
-      return near && inPreamble ? dropStatements(text, m[1], 0, bodyStart) : dropNames(text, m[1], bodyStart);
+      if (near && inPreamble) return dropStatements(text, m[1], 0, bodyStart);
+      return dropNames(text, m[1], bodyStart);
     }
   }
 
@@ -220,11 +232,23 @@ export function repair(text: string, e: LatexError, skipped: Set<string>, marks:
     return text.slice(0, off) + "{" + text.slice(off, q) + "}" + text.slice(q);
   }
 
+  // \newcommand of a command that exists: redefine it
+  if (/^command \\\S+ already defined/.test(msg)) {
+    const p = commandCovering(text, off);
+    if (p !== null && text.startsWith("\\newcommand", p)) return text.slice(0, p) + "\\renewcommand" + text.slice(p + 11);
+  }
+
+  // \renewcommand of a command nothing defined: define it instead
+  if (/^command \\\S+ undefined/.test(msg)) {
+    const p = commandCovering(text, off);
+    if (p !== null && text.startsWith("\\renewcommand", p)) return text.slice(0, p) + "\\providecommand" + text.slice(p + 13);
+  }
+
   if (inPreamble) {
     const p = commandCovering(text, off);
     if (p !== null) {
+      // the preamble shows nothing itself: what a lost definition breaks shows up in the body
       const name = commandName(text, p);
-      skipped.add(name);
       // An unknown preamble command goes everywhere; a known one only where it failed.
       if (!/expected \\begin\{document\}/.test(msg)) return cut(text, p, lineEnd(text, skipCommand(text, p)));
       return dropStatements(text, name, p, begin ? begin.index : text.length);
@@ -254,7 +278,7 @@ export function repair(text: string, e: LatexError, skipped: Set<string>, marks:
   if (/^(no such length|no such counter|macro \\|command \\\S+ undefined|macro only allowed in preamble)/.test(msg)) {
     const p = commandCovering(text, off);
     if (p !== null && p >= bodyStart) {
-      skipped.add(commandName(text, p));
+      note(commandName(text, p));
       return cut(text, p, skipCommand(text, p));
     }
   }
@@ -274,6 +298,13 @@ export function repair(text: string, e: LatexError, skipped: Set<string>, marks:
       if (text.startsWith("\\url", p)) return text.slice(0, p) + "\\texttt{" + text.slice(q + 1, k - 1).replace(/(^|[^\\])([#%&~_^$])/g, "$1\\$2") + "}" + text.slice(k);
       return text.slice(0, p) + text.slice(k);
     }
+  }
+
+  // A label defined twice: the second one goes.
+  m = /^label (\S+) already defined/.exec(msg);
+  if (m) {
+    const at = text.lastIndexOf(`\\label{${m[1]}}`, off + m[1].length + 8);
+    if (at >= bodyStart) return cut(text, at, at + m[1].length + 8);
   }
 
   // A stray "}" goes.
@@ -310,6 +341,19 @@ export function repair(text: string, e: LatexError, skipped: Set<string>, marks:
 // Theorem-like environments from a class or package we lack keep a bold heading when unwrapped.
 const THEOREM = /^(theorem|lemma|corollary|proposition|definition|example|remark|proof|axiom|notation|exercise|solution|claim|conjecture|satz|korollar|beispiele?|bemerkung|beweise?|folgerung|aufgabe|lösung|th[ée]or[èe]me|d[ée]finition|exemple|remarque|preuve|d[ée]monstration|corollaire)s?\*?$/i;
 
+// An environment whose every use holds a top-level \item: it becomes a list.
+function listLike(text: string, tag: string, name: string, from: number): boolean {
+  let any = false;
+  for (let b = text.indexOf(tag, from); b >= 0; b = text.indexOf(tag, b + 1)) {
+    const end = matchEnd(text, b, name);
+    if (end === null) return false;
+    const inner = text.slice(b + tag.length, text.lastIndexOf("\\end", end - 1));
+    if (!/^\s*\\item\b/m.test(inner) || /\\begin\s*\{/.test(inner.slice(0, inner.search(/\\item\b/)))) return false;
+    any = true;
+  }
+  return any;
+}
+
 function theoremHead(name: string, title: string): string {
   const base = name.replace(/\*$/, "");
   if (!THEOREM.test(name)) return "";
@@ -332,10 +376,15 @@ function dropNames(text: string, name: string, from: number): string {
   return out;
 }
 
-// Past the {..} arguments at i that are only numbers or lengths ("{9.3}{11.3}", "{2em}"), which
-// make no sense as text once their command is gone.
+// Past the {..} arguments at i that are only numbers or lengths ("{9.3}{11.3}", "{2em}",
+// "{0.5\textwidth}"), or a register assignment ("=0pt"), which make no sense as text once their
+// command is gone.
 function numericArgs(text: string, i: number): number {
-  for (let m; (m = /^\{\s*-?[\d.]+\s*(?:pt|em|ex|cm|mm|in|bp|pc|sp|dd|cc|mu|%)?\s*\}/.exec(text.slice(i, i + 40))); ) i += m[0].length;
+  const UNIT = "(?:pt|em|ex|cm|mm|in|bp|pc|sp|dd|cc|mu|%|\\\\(?:(?:text|line|column|paper)(?:width|height)|[hv]size|baselineskip|par(?:indent|skip)|unitlength|fill))";
+  const assign = new RegExp(`^\\s*=\\s*-?[\\d.]+\\s*${UNIT}?(?:\\s*(?:plus|minus)\\s*-?[\\d.]+\\s*${UNIT})*`).exec(text.slice(i, i + 60));
+  if (assign) return i + assign[0].length;
+  const arg = new RegExp(`^\\{\\s*-?[\\d.]*\\s*${UNIT}?\\s*\\}`);
+  for (let m; (m = arg.exec(text.slice(i, i + 40))) && /[\d\\]/.test(m[0]); ) i += m[0].length;
   return i;
 }
 
@@ -352,10 +401,14 @@ function dropStatements(text: string, name: string, from: number, to: number): s
 
 // What LaTeX.js would misread before any error: the class, chapter fragments, the preview package.
 export function prepare(source: string): string {
+  // LaTeX 2.09's \documentstyle is the \documentclass of its day
+  source = source.replace(/\\documentstyle(?![A-Za-z@])/, "\\documentclass");
+  const cls = /\\documentclass\s*(?:\[[^\]]*\])?\s*\{\s*([^}\s]+)/.exec(source)?.[1] ?? "";
   let text = knownClass(source);
-  // A fragment (an \include'd chapter, say) with \chapter needs a class that has chapters.
-  if (!/\\documentclass/.test(text) && /\\chapter\b/.test(text) && !/\\begin\s*\{document\}/.test(text)) {
-    text = `\\documentclass{book}\n\\begin{document}\n${text}\n\\end{document}\n`;
+  // A fragment (an \include'd chapter, say) gets a document around it, so it has a preamble for
+  // the packages and definitions it needs; one with \chapter needs a class that has chapters.
+  if (!/\\documentclass/.test(text) && !/\\begin\s*\{document\}/.test(text)) {
+    text = `\\documentclass{${/\\chapter\b/.test(text) ? "book" : "article"}}\n\\begin{document}\n${text}\n\\end{document}\n`;
   }
   // The preview package only crops the PDF: its border setting and environment are not content.
   if (/\\usepackage\s*(\[[^\]]*\])?\s*\{[^}]*\bpreview\b/.test(text)) {
@@ -367,17 +420,19 @@ export function prepare(source: string): string {
   text = impliedPackages(text);
   // enumitem's list options ("[noitemsep]", "[1.]") would read as text before the first \item
   text = text.replace(/(\\begin\s*\{(?:itemize|enumerate|description)\})\s*\[[^\]\n]*\]/g, "$1");
-  return displayMath(simpleDefs(text));
+  return displayMath(simpleDefs(compat(text, cls)));
 }
 
-// Packages a document uses through a local .sty we lack: hyperref for \href and \url,
-// csquotes for \enquote. LaTeX.js has both.
+// Packages a document uses without loading them itself (a local .sty, a master file we lack):
+// hyperref, graphicx, multicol, csquotes. LaTeX.js has them all.
 function impliedPackages(text: string): string {
   const cls = /\\documentclass\s*(\[[^\]]*\])?\s*\{[^}]*\}/.exec(text);
   if (!cls) return text;
   const loads = (pkg: string) => new RegExp(`\\\\usepackage\\s*(\\[[^\\]]*\\])?\\s*\\{[^}]*\\b${pkg}\\b`).test(text);
   let add = "";
-  if (/\\(href|url|hypersetup)(?![A-Za-z@])/.test(text) && !loads("hyperref") && !loads("url")) add += "\\usepackage{hyperref}";
+  if (!loads("hyperref") && (/\\(href|hypersetup)(?![A-Za-z@])/.test(text) || (/\\url(?![A-Za-z@])/.test(text) && !loads("url")))) add += "\\usepackage{hyperref}";
+  if (/\\(includegraphics|resizebox|rotatebox)(?![A-Za-z@])/.test(text) && !loads("graphicx") && !loads("graphics")) add += "\\usepackage{graphicx}";
+  if (/\\begin\s*\{multicols\*?\}/.test(text) && !loads("multicol")) add += "\\usepackage{multicol}";
   if (/\\enquote(?![A-Za-z@])/.test(text) && !loads("csquotes")) add += "\\usepackage{csquotes}";
   const at = cls.index + cls[0].length;
   return add ? text.slice(0, at) + add + text.slice(at) : text;
@@ -526,7 +581,7 @@ function commandName(text: string, p: number): string {
 
 // The macro the error names, at or just before the reported offset.
 function findName(text: string, name: string, off: number, reach = 2000): number {
-  for (let p = text.lastIndexOf(name, off); p >= 0; p = text.lastIndexOf(name, p - 1)) {
+  for (let p = text.lastIndexOf(name, off); p >= 0; p = p > 0 ? text.lastIndexOf(name, p - 1) : -1) {
     if (!/[A-Za-z@]/.test(name.slice(-1)) || !/[A-Za-z@]/.test(text[p + name.length] ?? "")) return p;
     if (off - p > reach) break;
   }
@@ -610,7 +665,8 @@ function lineEnd(text: string, i: number): number {
 function commandCovering(text: string, off: number): number | null {
   const ls = text.lastIndexOf("\n", off - 1) + 1;
   let found: number | null = null;
-  for (let p = text.lastIndexOf("\\", off); p >= ls; p = text.lastIndexOf("\\", p - 1)) {
+  // lastIndexOf(x, -1) finds index 0 again, hence the p > 0 guards
+  for (let p = text.lastIndexOf("\\", off); p >= ls; p = p > 0 ? text.lastIndexOf("\\", p - 1) : -1) {
     if (p > 0 && text[p - 1] === "\\") continue;
     if (skipCommand(text, p) > off) found = p;
   }

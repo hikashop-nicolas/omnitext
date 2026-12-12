@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { parse, HtmlGenerator } from "latex.js";
-import { draftLatex, lazyLatex, renderLatex, typesetMath } from "./latex-render";
+import { draftLatex, lazyLatex, mathMacros, renderLatex, typesetMath } from "./latex-render";
 import { balanced, displayMath, knownClass, prepare, renderTolerant, renderTolerantAsync, skipCommand } from "./latex-tolerant";
 
 const render = (src: string) => parse(src, { generator: new HtmlGenerator({ hyphenate: false }) }).domFragment();
@@ -22,9 +22,10 @@ describe("renderTolerant", () => {
   });
 
   it("drops preamble commands LaTeX.js does not know, with multi-line arguments", () => {
-    const r = show(doc("\\usetikzlibrary{arrows}\n\\hypersetup{\n  colorlinks=true,\n}\n\\clubpenalty = 10000 % no widows", "Body text"));
+    const r = show(doc("\\myclasssetup{arrows}\n\\hypersetup{\n  colorlinks=true,\n}\n\\clubpenalty = 10000 % no widows", "Body text"));
     expect(r.text).toContain("Body text");
-    expect(r.skipped).toEqual(expect.arrayContaining(["\\usetikzlibrary"])); // \hypersetup loads hyperref
+    // the preamble shows nothing itself, so what it loses is not listed
+    expect(r.skipped).toEqual([]);
   });
 
   it("braces a braceless argument", () => {
@@ -33,19 +34,19 @@ describe("renderTolerant", () => {
   });
 
   it("keeps the text of an unknown command's arguments", () => {
-    const r = show(doc("", "Before \\cvsection{Education} after \\cvsection{Work}."));
+    const r = show(doc("", "Before \\mysection{Education} after \\mysection{Work}."));
     expect(r.text).toContain("Education");
     expect(r.text).toContain("Work");
-    expect(r.skipped).toEqual(["\\cvsection"]);
+    expect(r.skipped).toEqual(["\\mysection"]);
   });
 
   it("unwraps an unknown environment and boxes a drawing", () => {
-    const r = show(doc("", "\\begin{satz}[Name]Inside\\end{satz}\n\n\\begin{tikzpicture}\\draw (0,0) -- (1,1);\\end{tikzpicture}"));
+    const r = show(doc("", "\\begin{boxed}[Name]Inside\\end{boxed}\n\n\\begin{tikzpicture}\\draw (0,0) -- (1,1);\\end{tikzpicture}"));
     expect(r.text).toContain("Inside");
     expect(r.text).not.toContain("draw");
     // the box keeps the picture's source for the drawing step
     expect(r.html).toContain('<span class="ot-latex-skipped" data-tikz="\\begin{tikzpicture}\\draw (0,0) -- (1,1);\\end{tikzpicture}">tikzpicture</span>');
-    expect(r.skipped).toEqual(["satz", "tikzpicture"]);
+    expect(r.skipped).toEqual(["boxed", "tikzpicture"]);
   });
 
   it("renders sections in a class LaTeX.js does not have", () => {
@@ -184,10 +185,12 @@ describe("math, lists and theorems", () => {
     expect(r.html).not.toContain("NOT SHOWN");
   });
 
-  it("gives an unknown theorem environment a heading", () => {
-    const r = show(doc("", "\\begin{satz}[Euklid]\nEs gibt unendlich viele Primzahlen.\n\\end{satz}"));
-    expect(r.text).toContain("Satz (Euklid).");
+  it("defines an unknown theorem environment, and gives a proof its heading", () => {
+    const r = show(doc("", "\\begin{satz}[Euklid]\nEs gibt unendlich viele Primzahlen.\n\\end{satz}\n\\begin{beweis}\nKlar.\n\\end{beweis}"));
+    expect(r.text).toContain("Satz 1 (Euklid)");
     expect(r.text).toContain("Primzahlen");
+    expect(r.text).toContain("Beweis.");
+    expect(r.skipped).toEqual([]);
   });
 
   it("forgets an environment whose definition fails", () => {
@@ -239,6 +242,25 @@ describe("lazy math", () => {
     expect(div.querySelector("[data-ot-tex]")).toBeNull();
     expect(div.querySelector(".katex-display")).not.toBeNull();
     expect(div.textContent).toContain("x2");
+  });
+
+  it("gives KaTeX the document's own macros, in both renders", async () => {
+    const pre = "\\newcommand{\\BV}{\\text{BV}}\n\\newcommand{\\abs}[1]{\\left|#1\\right|}\n\\def\\N{\\mathbb{N}}\n\\DeclareMathOperator{\\sgn}{sgn}";
+    const src = prepare(doc(pre, "$f\\in\\BV[a,b]$, $\\abs{x}$, $\\N$ and $\\sgn x$"));
+    const lazy = document.createElement("div");
+    lazy.append(lazyLatex(src));
+    await typesetMath(lazy);
+    const real = document.createElement("div");
+    real.append(renderLatex(src));
+    for (const div of [lazy, real]) {
+      expect(div.querySelectorAll(".katex").length).toBe(4);
+      // KaTeX marks what it does not know in red
+      expect(div.innerHTML).not.toContain("#cc0000");
+    }
+  });
+
+  it("keeps text-mode definitions away from KaTeX", () => {
+    expect(mathMacros("\\newcommand{\\R}{\\mathbb{R}}\\newcommand{\\note}[1]{\\marginpar{#1}}\\newcommand{\\o}[2][x]{#1}\\providecommand{\\bf}{\\normalfont\\bfseries}")).toEqual({ "\\R": "\\mathbb{R}" });
   });
 });
 

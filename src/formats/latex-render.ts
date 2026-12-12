@@ -1,5 +1,7 @@
 import { parse, HtmlGenerator } from "latex.js";
 import katex from "katex";
+import { balanced } from "./latex-tolerant";
+import { TEXT_DEFS } from "./latex-compat";
 
 // The LaTeX.js renders the preview uses. KaTeX never throws (throwOnError is off), so math cannot
 // cause an error, and it is most of the time a large document takes: the repair attempts skip it
@@ -8,6 +10,35 @@ import katex from "katex";
 type MathFn = (this: HtmlGenerator, math: string, display: boolean) => Node;
 const realMath = (HtmlGenerator.prototype as unknown as { parseMath: MathFn }).parseMath;
 
+type Macros = Record<string, string>;
+
+// What a macro body needs that only exists in text mode
+const TEXT_ONLY = /\\(\(|\)|par\b|normalfont|(bf|it|tt|rm|sf|sc|sl|md|up)(series|shape|family)\b|marginpar|(sub)*section|chapter|hfill|vspace|hspace|begin\{(itemize|enumerate|description|center|flush|quote|tabular|minipage))|\$/;
+
+/** The document's own macros, for KaTeX: LaTeX.js knows them, but hands math to KaTeX as it is. */
+export function mathMacros(src: string): Macros {
+  const macros: Macros = {};
+  const re = /\\(?:new|renew|provide)command\*?\s*(?:\{\s*(\\[A-Za-z@]+|\\.)\s*\}|(\\[A-Za-z@]+))\s*(?:\[\s*(\d)\s*\])?\s*(\[)?/g;
+  for (let m; (m = re.exec(src)); ) {
+    const name = m[1] ?? m[2];
+    // an optional argument is beyond KaTeX's macros
+    if (m[4]) continue;
+    let i = re.lastIndex;
+    while (/\s/.test(src[i] ?? "")) i++;
+    if (src[i] !== "{") continue;
+    const end = balanced(src, i);
+    if (end === null) continue;
+    const body = src.slice(i + 1, end - 1);
+    re.lastIndex = end;
+    if (TEXT_DEFS.has(name) || TEXT_ONLY.test(body) || /@/.test(name)) continue;
+    macros[name] = body;
+  }
+  return macros;
+}
+
+// Each placeholder's macros, for typesetMath
+const placeholderMacros = new WeakMap<Element, Macros>();
+
 function withMath(src: string, parseMath: MathFn): DocumentFragment {
   const g = new HtmlGenerator({ hyphenate: false });
   (g as unknown as { parseMath: MathFn }).parseMath = parseMath;
@@ -15,7 +46,16 @@ function withMath(src: string, parseMath: MathFn): DocumentFragment {
 }
 
 export function renderLatex(src: string): DocumentFragment {
-  return parse(src, { generator: new HtmlGenerator({ hyphenate: false }) }).domFragment();
+  const macros = mathMacros(src);
+  return withMath(src, function (math, display) {
+    const f = document.createDocumentFragment();
+    katex.render(math, f as unknown as HTMLElement, { displayMode: display, throwOnError: false, macros: { ...macros } });
+    // the size wrapper LaTeX.js puts around a formula
+    const out = realMath.call(this, "", display);
+    if (out.nodeType !== 1) return f;
+    (out as HTMLElement).replaceChildren(f);
+    return out;
+  });
 }
 
 export function draftLatex(src: string): DocumentFragment {
@@ -24,12 +64,14 @@ export function draftLatex(src: string): DocumentFragment {
 
 /** Like renderLatex, with each formula left as a placeholder holding its source, for typesetMath. */
 export function lazyLatex(src: string): DocumentFragment {
+  const macros = mathMacros(src);
   return withMath(src, function (math, display) {
     // the real wrapper (a font size, if any) around an empty formula
     const out = realMath.call(this, "", display);
     const box = out.nodeType === 1 ? (out as HTMLElement) : document.createElement("span");
     if (box !== out) box.append(out);
     box.dataset.otTex = math;
+    placeholderMacros.set(box, macros);
     if (display) box.dataset.otDisplay = "";
     return box;
   });
@@ -45,7 +87,8 @@ export async function typesetMath(root: ParentNode, alive: () => boolean = () =>
       if (!alive()) return;
       slice = performance.now();
     }
-    katex.render(box.dataset.otTex ?? "", box, { displayMode: "otDisplay" in box.dataset, throwOnError: false });
+    const macros = { ...placeholderMacros.get(box) };
+    katex.render(box.dataset.otTex ?? "", box, { displayMode: "otDisplay" in box.dataset, throwOnError: false, macros });
     delete box.dataset.otTex;
     delete box.dataset.otDisplay;
   }
