@@ -133,5 +133,25 @@ describe("rendering", () => {
     expect(r.html).toContain("Bold</span>");
     expect(r.html).not.toContain("NOT SHOWN");
   });
+
+  it("keeps the short verbatim going past a \\verb holding a dollar", () => {
+    const r = show(doc("\\MakeShortVerb{\\|}", "via \\verb'\\hbox{$' then |\\beq| and $x$."));
+    expect(r.text).toContain("\\beq");
+    expect(r.html).not.toContain("NOT SHOWN");
+  });
+
+  it("reads minipage* as minipage and {\\begin} as the command name", () => {
+    const r = show(doc("", "\\begin{minipage*}{5cm}Boxed\\end{minipage*}\n\nbefore the {\\begin}\\texttt{\\{document\\}} tag"));
+    expect(r.text).toContain("Boxed");
+    expect(r.text).toContain("\\begin{document} tag");
+    expect(r.html).not.toContain("NOT SHOWN");
+  });
+
+  it("gives a starred theorem with no definition of its own an unnumbered heading", () => {
+    const r = show(doc("\\newtheorem{satz}{Satz}", "\\begin{satz*}[Euklid]\nText.\n\\end{satz*}\n\n\\begin{satz}\nT2.\n\\end{satz}\nAfter."));
+    expect(r.text).toMatch(/Satz \(Euklid\)\.\u200b? Text\./);
+    expect(r.text).toContain("Satz 1");
+    expect(r.html).not.toContain("NOT SHOWN");
+  });
 });
 

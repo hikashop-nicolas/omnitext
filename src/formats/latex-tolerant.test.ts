@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { parse, HtmlGenerator } from "latex.js";
 import { draftLatex, lazyLatex, mathMacros, renderLatex, typesetMath } from "./latex-render";
-import { balanced, displayMath, knownClass, prepare, renderTolerant, renderTolerantAsync, skipCommand } from "./latex-tolerant";
+import { balanced, displayMath, intertext, knownClass, prepare, renderTolerant, renderTolerantAsync, skipCommand } from "./latex-tolerant";
 
 const render = (src: string) => parse(src, { generator: new HtmlGenerator({ hyphenate: false }) }).domFragment();
 const doc = (preamble: string, body: string, cls = "article") =>
@@ -275,4 +275,36 @@ describe("renderTolerantAsync", () => {
     const r = await renderTolerantAsync(doc("", "\\unknownmacro x"), render, {}, () => false);
     expect(r).toBeNull();
   });
+
+  it("shows enumitem's inline lists as ordinary lists", () => {
+    const r = show(doc("\\usepackage[inline]{enumitem}", "\\begin{enumerate*}[label=(\\roman*)]\\item x \\item y\\end{enumerate*}\n\nAfter."));
+    expect(r.text).toContain("After.");
+    expect(r.html.match(/<li>/g)?.length).toBe(2);
+  });
+
+  it("gives a call short of an argument an empty one", () => {
+    const r = show(doc("\\newcommand{\\two}[2]{[#1|#2]}", "A {\\two{x}} B\n\nAfter."));
+    expect(r.text).toContain("A [x|]");
+    expect(r.text).toContain("After.");
+  });
+
+  it("reads a \\def whose name is followed by a fixed sign", () => {
+    const src = prepare(doc("", "\\def\\intab*{\\int_a^b}\nText $\\intab* f$.\n\nAfter."));
+    expect(src).toContain("\\providecommand{\\intab}{\\int_a^b}");
+    expect(src).toContain("$\\intab  f$");
+    const div = document.createElement("div");
+    div.append(renderLatex(src));
+    expect(div.textContent).toContain("After.");
+    expect(div.innerHTML).not.toContain("#cc0000");
+  });
+
+  it("splits an alignment at \\intertext", () => {
+    expect(intertext("\\[\\begin{aligned}a&=b\n\\intertext{so \\(x\\) holds}\nc&=d\\end{aligned}\\]"))
+      .toBe("\\[\\begin{aligned}a&=b\n\\end{aligned}\\]\nso \\(x\\) holds\n\\[\\begin{aligned}\nc&=d\\end{aligned}\\]");
+    const r = show(doc("\\usepackage{amsmath}", "\\begin{align*}a&=b\\intertext{and}c&=d\\end{align*}\nAfter."));
+    expect(r.text).toContain("and");
+    expect(r.text).toContain("After.");
+    expect(r.html).not.toContain("NOT SHOWN");
+  });
 });
+

@@ -1,6 +1,7 @@
 // Compatibility for what LaTeX.js lacks but documents use all the time: TeX conditionals with a
 // known outcome, theorem environments from a missing class or .sty, and common package macros
 // given as plain definitions. Applied once, before the first parse.
+import { siunitx } from "./latex-siunitx";
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -265,6 +266,16 @@ export function shortVerb(text: string): string {
         i = stop;
         continue;
       }
+      // \verb'...' is already verbatim: a $ or | in it opens nothing
+      const verb = /^\\verb\*?([^A-Za-z\s*])/.exec(text.slice(i, i + 8));
+      if (verb) {
+        const end = text.indexOf(verb[1], i + verb[0].length);
+        const nl = text.indexOf("\n", i);
+        const stop = end < 0 || (nl >= 0 && end > nl) ? i + verb[0].length : end + 1;
+        out += text.slice(i, stop);
+        i = stop;
+        continue;
+      }
       // a tabular's column spec keeps its rules
       const tab = /^\\begin\s*\{(tabular\*?|tabularx|longtable|array|tabu)\}(\s*\{[^{}]*\})?\s*(\[[^\]]*\])?\s*\{/.exec(text.slice(i, i + 80));
       if (tab) {
@@ -402,7 +413,26 @@ const ENV_ALIASES: Record<string, string> = {
   cventries: "", cvhonors: "", cvskills: "", cvparagraph: "", cvitems: "itemize", cvletter: "", letter: "", decl: "quote",
 };
 
+// \begin{satz*} of a satz from \newtheorem, with no satz* anywhere: an unnumbered heading, as
+// amsthm's \newtheorem* gives (LaTeX.js's kernel theorems take no star).
+function starredTheorems(text: string, defs: string): string {
+  const labels = new Map<string, string>();
+  for (const m of (text + defs).matchAll(/\\newtheorem\s*\{([A-Za-z]+)\}\s*(?:\[[^\]]*\])?\s*\{([^{}]*)\}/g)) labels.set(m[1], m[2]);
+  if (!labels.size) return text;
+  return text
+    .replace(/\\begin\s*\{([A-Za-z]+)\*\}(\s*\[([^\]]*)\])?/g, (all, name: string, _o, note?: string) =>
+      labels.has(name) && !defined(text, name + "*")
+        ? `\\par\\noindent\\textbf{${labels.get(name)}${note ? ` (${note})` : ""}.}\\ \\itshape `
+        : all)
+    .replace(/\\end\s*\{([A-Za-z]+)\*\}/g, (all, name: string) =>
+      labels.has(name) && !defined(text, name + "*") ? "\\upshape\\par " : all);
+}
+
 export function envAliases(text: string): string {
+  // no such environment in LaTeX, which goes on with a plain minipage
+  if (!defined(text, "minipage*")) text = text.replace(/\\(begin|end)\s*\{minipage\*\}/g, "\\$1{minipage}");
+  // {\begin} prints nothing useful in TeX either: show the command name
+  text = text.replace(/\\(begin|end)(?=\s*\})/g, "\\textbackslash{}$1");
   text = text.replace(/\\(begin|end)\s*\{(subfigure|subtable)\}/g, (all, be: string, name: string) => (defined(text, name) ? all : `\\${be}{minipage}`));
   return text.replace(/\\(begin|end)\s*\{(cventries|cvhonors|cvskills|cvparagraph|cvitems|cvletter|letter|decl)\}/g, (all, be: string, name: string) => {
     if (defined(text, name)) return all;
@@ -425,11 +455,12 @@ export function compat(text: string, cls = ""): string {
   if (!/\\(newcommand|providecommand|def)\s*\{?\\cmd(?![A-Za-z@])/.test(text)) {
     text = text.replace(/\\cmd\s*\{\\([A-Za-z@]+|.)\}|\\cmd\s*\\([A-Za-z@]+|.)/g, (_, a, b) => `\\texttt{\\textbackslash ${a ?? b}}`);
   }
-  text = envAliases(tabbing(endInput(text)));
+  text = siunitx(envAliases(tabbing(endInput(text))));
   if (cls === "beamer") text = beamer(text);
   const begin = /\\begin\s*\{document\}/.exec(text);
   const body = begin ? text.slice(begin.index) : text;
   const defs = over.defs + compatDefs(text) + theoremDefs(text, body);
+  text = starredTheorems(text, defs);
   if (!defs) return text;
   if (!begin) return /\\documentclass/.test(text) ? text : defs + "\n" + text;
   return text.slice(0, begin.index) + defs + "\n" + text.slice(begin.index);

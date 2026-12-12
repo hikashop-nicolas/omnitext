@@ -229,6 +229,11 @@ export function repair(text: string, e: LatexError, skipped: Set<string>, marks:
     }
   }
 
+  // a call short of an argument, ended by a closing brace: TeX goes on with an empty one too
+  if (/^macro \\\S+: (group )?argument expected$/.test(msg) && off !== undefined && /^\s*\}/.test(text.slice(off))) {
+    return text.slice(0, off) + "{}" + text.slice(off);
+  }
+
   if (/argument expected/.test(msg) && text[off] === "\\") {
     const q = nameEnd(text, off);
     return text.slice(0, off) + "{" + text.slice(off, q) + "}" + text.slice(q);
@@ -430,9 +435,11 @@ export function prepare(source: string): string {
       .replace(/\\(begin|end)\s*\{preview\}/g, "");
   }
   text = impliedPackages(text);
-  // enumitem's list options ("[noitemsep]", "[1.]") would read as text before the first \item
+  // enumitem's inline lists (enumerate* and so on) show as ordinary lists, and its list options
+  // ("[noitemsep]", "[1.]") would read as text before the first \item
+  text = text.replace(/\\(begin|end)\s*\{(itemize|enumerate|description)\*\}/g, "\\$1{$2}");
   text = text.replace(/(\\begin\s*\{(?:itemize|enumerate|description)\})\s*\[[^\]\n]*\]/g, "$1");
-  return displayMath(simpleDefs(compat(text, cls)));
+  return displayMath(intertext(simpleDefs(compat(text, cls))));
 }
 
 // Packages a document uses without loading them itself (a local .sty, a master file we lack):
@@ -459,6 +466,41 @@ const MATH_ENVS: Record<string, [string, string]> = {
   gather: ["\\begin{gathered}", "\\end{gathered}"], multline: ["\\begin{gathered}", "\\end{gathered}"],
   alignat: ["\\begin{alignedat}", "\\end{alignedat}"],
 };
+
+// amsmath's \intertext{...} sets text between two rows of an alignment; KaTeX lacks it, so the
+// display ends before it and starts again after it
+export function intertext(text: string): string {
+  const re = /\\begin\s*\{(align|flalign|alignat|gather|aligned|gathered)(\*?)\}/g;
+  let out = "", last = 0;
+  for (let m; (m = re.exec(text)); ) {
+    const env = m[1] + m[2];
+    const end = text.indexOf(`\\end{${env}}`, re.lastIndex);
+    if (end < 0) continue;
+    const body = text.slice(re.lastIndex, end);
+    if (!/\\intertext\s*\{/.test(body)) continue;
+    // an aligned inside \[...\] closes with the display
+    const inner = m[1] === "aligned" || m[1] === "gathered";
+    const open = /\\\[\s*$/.exec(text.slice(0, m.index));
+    if (inner && !open) continue;
+    const close = inner ? /^\s*\\\]/.exec(text.slice(end + env.length + 6)) : null;
+    if (inner && !close) continue;
+    const begin = inner ? `\\[\\begin{${env}}` : `\\begin{${env}}`;
+    const finish = inner ? `\\end{${env}}\\]` : `\\end{${env}}`;
+    let rows = "", i = 0;
+    for (let t; (t = /\\intertext\s*\{/.exec(body.slice(i))); ) {
+      const at = i + t.index, g = balanced(body, at + t[0].length - 1);
+      if (g === null) break;
+      rows += body.slice(i, at) + finish + "\n" + body.slice(at + t[0].length, g - 1) + "\n" + begin;
+      i = g;
+    }
+    const from = inner ? open!.index : m.index;
+    const to = end + env.length + 6 + (close ? close[0].length : 0);
+    out += text.slice(last, from) + begin + rows + body.slice(i) + finish;
+    last = to;
+    re.lastIndex = to;
+  }
+  return out + text.slice(last);
+}
 
 export function displayMath(text: string): string {
   const re = /\\begin\s*\{(equation|displaymath|math|align|flalign|eqnarray|gather|multline|alignat)(\*?)\}/g;
@@ -530,6 +572,14 @@ export function simpleDefs(text: string): string {
         }
       }
     } else {
+      // \def\intab*{...}: a name that must be followed by "*" is the name alone, with its uses
+      const delim = /^[^#{}\\\sA-Za-z%]{1,3}(?=\{)/.exec(text.slice(j));
+      const dEnd = delim ? balanced(text, j + delim[0].length) : null;
+      if (delim && dEnd !== null) {
+        const use = new RegExp((m[2] + delim[0]).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g");
+        const def = `\\providecommand{${m[2]}}${text.slice(j + delim[0].length, dEnd)}`;
+        return simpleDefs(out + text.slice(i, m.index) + def + text.slice(dEnd).replace(use, m[2] + " "));
+      }
       const params = /^(#[1-9])*/.exec(text.slice(j))![0];
       const k = j + params.length;
       const okParams = params.split("#").slice(1).every((d, n) => Number(d) === n + 1);
