@@ -954,6 +954,7 @@ export const PAGES = [
     can: [
       "Edit the source with a live preview",
       "See the maths typeset, aligned equations and the document's own macros included",
+      "See equations numbered as TeX numbers them (per chapter or section where the document asks), with \\ref and \\eqref pointing at them, in the text and inside formulas",
       "Read tables (tabular, tabularx, longtable, \\multicolumn and \\multirow), figures with captions, footnotes, theorems and proofs, and the bibliography",
       "See TikZ pictures, circuits and pgfplots charts drawn",
       "See chemfig molecules and reaction schemes drawn, and mhchem formulas such as \\ce{H2SO4} typeset",

@@ -94,7 +94,7 @@ a page for each one, generated from the app itself.
 
 | | |
 | --- | --- |
-| **Documents** | PDF (sounds and videos embedded in one play too), Word (DOCX and the older DOC), OpenDocument (ODT), Markdown and AsciiDoc (with maths, Mermaid and Graphviz diagrams), HTML, LaTeX (a live preview with maths, tables, TikZ pictures and chemistry), RTF, PowerPoint, EPUB and other ebooks, Apple Wallet passes (boarding passes, tickets), SMART Health Cards |
+| **Documents** | PDF (sounds and videos embedded in one play too), Word (DOCX and the older DOC), OpenDocument (ODT), Markdown and AsciiDoc (with maths, Mermaid and Graphviz diagrams), HTML, LaTeX (a live preview with maths and numbered equations, tables, TikZ pictures and chemistry), RTF, PowerPoint, EPUB and other ebooks, Apple Wallet passes (boarding passes, tickets), SMART Health Cards |
 | **Spreadsheets and data** | XLSX, ODS, XLS (opened and saved with all sheets and formatting), XLSM with working macros, Excel templates, Excel 2003 XML and web page exports (saved as a new XLSX), CSV, JSON, SQLite databases, Parquet, Power BI reports (.pbix, .pbit and .pbip: pages, slicers, data and DAX formulas, read-only), Jupyter notebooks |
 | **Code and config** | About seventy languages, from JSON, YAML and XML to C, Rust, Go, Python and SQL; Mermaid (.mmd) and Graphviz (.gv, .dot) diagrams drawn from their text |
 | **Sheet music** | MusicXML and MXL, MuseScore (.mscz, .mscx), Guitar Pro 3 to 7, MIDI, ABC, and PDFs made by notation software, which open as editable scores |
