@@ -151,6 +151,15 @@ export function repair(text: string, e: LatexError, skipped: Set<string>, marks:
       const tables = replaceTables(text, name, bodyStart, mark);
       if (tables !== text) return tables;
     }
+    // an unknown table environment of a class we lack (amsdtx's ctab): a column spec and cells
+    const spec = new RegExp(`${tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{([lcr|@{}p\\d.cmptx\\s]+)\\}`).exec(text.slice(bodyStart));
+    if (!inPreamble && !TABLE_ENVS.test(name) && spec && /^[lcr|\s]*[lcr][lcr|\s]*$/.test(spec[1].replace(/p\{[^}]*\}/g, "l"))) {
+      const at = bodyStart + spec.index, end = text.indexOf(`\\end{${name}}`, at);
+      if (end > at && /&/.test(text.slice(at, end))) {
+        const re = new RegExp(`\\\\(begin|end)\\s*\\{${name.replace(/\*/g, "\\*")}\\}`, "g");
+        return text.slice(0, bodyStart) + text.slice(bodyStart).replace(re, (_, be: string) => `\\${be}{tabular}`);
+      }
+    }
     // The position can be inside a macro's expansion, so look anywhere in the body too; an
     // environment only in a preamble macro is left to the drop of that macro, below.
     const inMacro = /\(in the expansion of /.test(msg) && !inPreamble && text.indexOf(tag, bodyStart) < 0;

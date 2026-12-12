@@ -306,5 +306,12 @@ describe("renderTolerantAsync", () => {
     expect(r.text).toContain("After.");
     expect(r.html).not.toContain("NOT SHOWN");
   });
+
+  it("reads an unknown environment with a column spec and cells as a table", () => {
+    const r = show(doc("", "Packages:\n\\begin{ctab}{lll}\nA& B& C\\\\\nD& E\\\\\n\\end{ctab}\nAfter."));
+    expect(r.html).toContain("<table");
+    expect(r.text).not.toContain("lll");
+    expect(r.text).toContain("After.");
+  });
 });
 
