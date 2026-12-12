@@ -41,6 +41,15 @@ export async function drawDiagrams(root: ParentNode, alive: () => boolean = () =
       const el = alive() && block.isConnected ? toElement(svg, block.ownerDocument) : null;
       if (!el) continue;
       el.setAttribute("role", "img");
+      // Mermaid fits the column, which makes a wide diagram's text tiny: it shrinks to 60% at most,
+      // then scrolls
+      const box = el.getAttribute("viewBox")?.split(/[\s,]+/).map(Number);
+      if (box?.length === 4 && box[2] > 0 && box[3] > 0) {
+        el.setAttribute("width", String(Math.ceil(box[2])));
+        el.removeAttribute("height");
+        el.style.removeProperty("max-width");
+        el.style.minWidth = `${Math.ceil(box[2] * 0.6)}px`;
+      }
       const wrap = block.ownerDocument.createElement("div");
       wrap.className = "ot-diagram";
       wrap.append(el);
