@@ -261,6 +261,9 @@ export default defineConfig({
     alias: [
       { find: "jsdom", replacement: new URL("./src/vendor/jsdom-stub.ts", import.meta.url).pathname },
       { find: /^@napi-rs\/canvas$/, replacement: new URL("./src/vendor/napi-canvas-stub.ts", import.meta.url).pathname },
+      { find: /^vtk\.js$/, replacement: new URL("./src/vendor/vtk-stub.ts", import.meta.url).pathname },
+      { find: /^pdfjs-dist\/legacy\/build\/pdf\.mjs$/, replacement: new URL("./src/vendor/pdfjs.ts", import.meta.url).pathname },
+      { find: /^pdfjs-dist\/legacy\/build\/pdf\.worker\.mjs$/, replacement: new URL("./src/vendor/pdfjs-worker-stub.ts", import.meta.url).pathname },
       ...craftAliases,
       ...deckAliases,
       ...scanEngineAlias,

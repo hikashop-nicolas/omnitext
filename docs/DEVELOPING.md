@@ -101,6 +101,16 @@ no `overrides` pin, since npm 9 (what the F-Droid build runs) ignores overrides.
 `node scripts/check-translate-wasm.mjs` does the real load against `npm run dev` and is run by
 hand, since the models are 500 to 800 MB. Re-check both when localml or transformers.js moves.
 
+Bundled once on purpose:
+- **transformers.js:** localml runs every transformers.js task (generate, translate, and subedit's
+  transcription) in one worker file, so the library ships once. A worker can't share chunks
+  with other workers.
+- **pdf.js:** `src/vendor/pdfjs.ts` is the only copy, the modern build with its minified worker.
+  vite.config aliases scoredit's legacy-build imports to it, and replaces the legacy worker with
+  a stub, since a set workerSrc means it is never loaded.
+- **vtk.js:** aliased to a throwing stub. geojs loads it in a try/catch for a renderer geoedit
+  doesn't use.
+
 ## Scripts
 
 ```

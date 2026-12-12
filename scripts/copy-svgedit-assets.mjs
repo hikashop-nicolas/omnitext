@@ -4,7 +4,10 @@
 // HTML. Also writes omni.html: a tiny boot page that inits svgedit and bridges load/get/
 // change over postMessage. Generated (gitignored); run via predev/prebuild or manually:
 //   node scripts/copy-svgedit-assets.mjs
-import { cpSync, writeFileSync, rmSync } from "node:fs";
+import { cpSync, writeFileSync, rmSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+// Vite's own bundler; its oxc minifier halves svgedit's unminified 2.8 MB Editor.js.
+import { minifySync } from "rolldown/utils";
 
 const SRC = "node_modules/svgedit/dist/editor";
 const OUT = "public/svgedit";
@@ -21,6 +24,24 @@ cpSync(SRC, OUT, {
     return true;
   },
 });
+
+// svgedit's dist is not minified: minify every module in place.
+let before = 0, after = 0;
+const minifyDir = (dir) => {
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) { minifyDir(p); continue; }
+    if (!name.endsWith(".js")) continue;
+    const src = readFileSync(p, "utf8");
+    const { code, errors } = minifySync(name, src, { compress: true, mangle: true, module: true });
+    if (errors?.length) throw new Error(`minifying ${p}: ${errors[0].message}`);
+    before += src.length;
+    after += code.length;
+    writeFileSync(p, code);
+  }
+};
+minifyDir(OUT);
+console.log(`svgedit modules minified: ${(before / 1048576).toFixed(1)} MB -> ${(after / 1048576).toFixed(1)} MB`);
 
 // Boot page: init svgedit with the full default toolset and bridge to the host via
 // postMessage. The host posts {type:'load', svg}; this posts {type:'inited'} when ready

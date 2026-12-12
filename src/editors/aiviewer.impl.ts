@@ -1,5 +1,4 @@
-import * as pdfjs from "pdfjs-dist";
-import workerUrl from "pdfjs-dist/build/pdf.worker.mjs?url";
+import * as pdfjs from "../vendor/pdfjs";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
 import { injectStyle } from "./ui/dom";
 import { t } from "../i18n";
@@ -7,8 +6,6 @@ import { t } from "../i18n";
 // Read-only Illustrator viewer. Renders the .ai file's PDF-compatible stream with pdf.js
 // (Illustrator saves it by default via "Create PDF Compatible File"). A pure/native .ai
 // with no PDF stream can't be rendered client-side and shows a clear message instead.
-
-pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
 const STYLE_ID = "omnitext-ai-style";
 
