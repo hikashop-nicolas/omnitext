@@ -10,8 +10,8 @@ const { generateSw } = await import("../scripts/gen-sw.mjs");
 describe("precache filter", () => {
   it("leaves the engines and the CJK faces to the network", () => {
     for (const p of [
-      "assets/pdfcraft_wasm_bg-COrSPoAC.wasm",
-      "assets/deckcraft_wasm_bg-C2y4dtlk.wasm",
+      "assets/pdfcraft_wasm_bg.wasm-COrSPoAC.br",
+      "assets/deckcraft_wasm_bg.wasm-C2y4dtlk.br",
       "libav/libav-6.9.8.1-video.wasm.wasm",
       "assets/BIZUDPGothic-Regular-Cb4pYHWU.ttf",
       "assets/NanumGothic-Regular-xHXjSUfO.ttf",
