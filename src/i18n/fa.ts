@@ -1572,6 +1572,7 @@ const fa: Dict = {
       noResult: "نتیجه‌ای نیست",
       textStyle: "سبک متن",
       smallPictures: "تصاویر کوچک",
+      symbols: "نمادهای Markdown",
       more: "بیشتر",
     },
     psd: {

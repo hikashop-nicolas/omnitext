@@ -18,6 +18,8 @@ import { dropEmptyLineMarkers } from "./milkdown-text";
 import { embeddedPicture } from "./embedded-picture";
 import { milkdownTypingFixes } from "./milkdown-keys";
 import { crepeTexts, enhanceTopBar, TOP_BAR_CSS } from "./milkdown-ui";
+import { symbolsKey, symbolsPlugin } from "./milkdown-symbols";
+import { editorViewCtx } from "@milkdown/kit/core";
 
 // The frame theme ships separate light/dark stylesheets; load the one matching the OS
 // scheme so the editor doesn't render white-on-dark. Dynamic imports keep both lazy.
@@ -39,6 +41,8 @@ function loadTheme(): void {
 
 const STYLE_ID = "omnitext-milkdown-style";
 // Lucide's image icon, as on the app's toolbar
+// Lucide "hash"
+const SYMBOLS_ICON = '<line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/>';
 const PICTURE_ICON = '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>';
 
 function ensureStyles(): void {
@@ -83,6 +87,10 @@ function ensureStyles(): void {
     .ot-milkdown.ot-small-pictures .milkdown-image-block img,
     .ot-milkdown.ot-small-pictures .milkdown-image-inline img { height: auto !important; width: auto; max-height: 5em; max-width: 100%; }
     .ot-milkdown.ot-small-pictures .milkdown-image-block .image-resize-handle { display: none; }
+    .ot-milkdown .ot-md-sym { color: var(--muted, #888); opacity: .75; font-weight: normal; font-style: normal; text-decoration: none; user-select: none; }
+    .ot-milkdown .ot-md-fence { display: block; font: 14px ui-monospace, monospace; margin: 4px 0; }
+    /* the written marker replaces the drawn bullet, except on checkboxes */
+    .ot-milkdown.ot-md-symbols .milkdown-list-item-block li:not(:has(> .label-wrapper .checked, > .label-wrapper .unchecked)) > .label-wrapper { display: none; }
     ${TOP_BAR_CSS}
     /* the theme paints the selection in --crepe-color-selected, our surface tone, which hardly shows */
     .ot-milkdown .milkdown .ProseMirror *::selection { background: color-mix(in srgb, var(--accent) 45%, transparent); }
@@ -115,32 +123,52 @@ class MilkdownInstance implements EditorInstance {
   private unTopBar: (() => void) | null = null;
   private pictureWatch: MutationObserver | null = null;
 
-  /** The status bar switch that shows pictures as thumbnails, remembered for every file. */
-  private smallPicturesButton(root: HTMLElement): HTMLButtonElement {
-    const KEY = "omnitext:mdSmallPictures";
+  private symbolsOn = false;
+
+  /** A status bar switch remembered for every file; `apply` is told its state at once and on each press. */
+  private switchButton(key: string, icon: string, label: string, apply: (on: boolean) => void): HTMLButtonElement {
     let on = false;
     try {
-      on = localStorage.getItem(KEY) === "1";
+      on = localStorage.getItem(key) === "1";
     } catch {
       // storage off: the switch starts off
     }
-    const apply = (): void => {
-      root.classList.toggle("ot-small-pictures", on);
+    const set = (): void => {
       button.setAttribute("aria-pressed", String(on));
+      apply(on);
     };
-    const button = iconButton(PICTURE_ICON, t("viewers.richMarkdown.smallPictures"), () => {
+    const button = iconButton(icon, label, () => {
       on = !on;
-      apply();
+      set();
       try {
-        localStorage.setItem(KEY, on ? "1" : "0");
+        localStorage.setItem(key, on ? "1" : "0");
       } catch {
         // storage off: the choice lasts until the editor closes
       }
     });
-    apply();
+    set();
+    return button;
+  }
+
+  /** Shows or hides the Markdown symbols around formatted text. */
+  private showSymbols(on: boolean): void {
+    this.symbolsOn = on;
+    this.root?.classList.toggle("ot-md-symbols", on);
+    if (!this.ready) return; // applied once the editor exists
+    this.crepe?.editor.action((c) => {
+      const view = c.get(editorViewCtx);
+      view.dispatch(view.state.tr.setMeta(symbolsKey, on).setMeta("addToHistory", false));
+    });
+  }
+
+  /** The status bar switch that shows pictures as thumbnails. */
+  private smallPicturesButton(root: HTMLElement): HTMLButtonElement {
+    const button = this.switchButton("omnitext:mdSmallPictures", PICTURE_ICON, t("viewers.richMarkdown.smallPictures"), (on) =>
+      root.classList.toggle("ot-small-pictures", on),
+    );
     // only offered while the text has pictures
     const show = (): void => {
-      const has = !!root.querySelector(".ProseMirror img");
+      const has = !!root.querySelector(".ProseMirror img:not(.ProseMirror-separator)"); // separators: the editor's own spacers
       if (button.hidden === has) button.hidden = !has;
     };
     this.pictureWatch = new MutationObserver(show);
@@ -162,7 +190,8 @@ class MilkdownInstance implements EditorInstance {
     container.appendChild(wrap);
     this.wrap = wrap;
     this.root = root;
-    this.zoom = new DomTextZoom(wrap, root, [this.smallPicturesButton(root)]);
+    const symbols = this.switchButton("omnitext:mdSymbols", SYMBOLS_ICON, t("viewers.richMarkdown.symbols"), (on) => this.showSymbols(on));
+    this.zoom = new DomTextZoom(wrap, root, [symbols, this.smallPicturesButton(root)]);
     this.unTopBar = enhanceTopBar(root, wrap);
 
     // Web pictures show a placeholder until the user allows their site.
@@ -203,7 +232,7 @@ class MilkdownInstance implements EditorInstance {
         ctx.onChange();
       });
     });
-    crepe.editor.use(milkdownTypingFixes);
+    crepe.editor.use(milkdownTypingFixes).use(symbolsPlugin);
     this.crepe = crepe;
     // Collaboration is registered before the editor is created, because that is when
     // Milkdown builds its plugin pipeline. The service sits idle until a session binds.
@@ -213,6 +242,7 @@ class MilkdownInstance implements EditorInstance {
       .then(() => {
         this.baseline = crepe.getMarkdown();
         this.ready = true;
+        if (this.symbolsOn) this.showSymbols(true);
       })
       .catch((e: unknown) => console.error("milkdown create failed", e));
   }

@@ -1587,6 +1587,7 @@ const sv: Dict = {
       noResult: "Inga träffar",
       textStyle: "Textstil",
       smallPictures: "Små bilder",
+      symbols: "Markdown-tecken",
       more: "Mer",
     },
     psd: {

@@ -1591,6 +1591,7 @@ const en: Dict = {
       noResult: "No match",
       textStyle: "Text style",
       smallPictures: "Small pictures",
+      symbols: "Markdown symbols",
       more: "More",
     },
     psd: {

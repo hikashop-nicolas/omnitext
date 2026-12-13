@@ -1590,6 +1590,7 @@ const hr: Dict = {
       noResult: "Nema rezultata",
       textStyle: "Stil teksta",
       smallPictures: "Male slike",
+      symbols: "Markdown oznake",
       more: "Više",
     },
     psd: {

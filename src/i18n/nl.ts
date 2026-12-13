@@ -1590,6 +1590,7 @@ const nl: Dict = {
       noResult: "Geen resultaat",
       textStyle: "Tekststijl",
       smallPictures: "Kleine afbeeldingen",
+      symbols: "Markdown-tekens",
       more: "Meer",
     },
     psd: {

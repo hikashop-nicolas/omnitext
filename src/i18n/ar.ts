@@ -1587,6 +1587,7 @@ const ar: Dict = {
       noResult: "لا توجد نتائج",
       textStyle: "نمط النص",
       smallPictures: "صور صغيرة",
+      symbols: "رموز Markdown",
       more: "المزيد",
     },
     psd: {

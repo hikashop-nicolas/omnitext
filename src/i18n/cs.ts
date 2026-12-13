@@ -1590,6 +1590,7 @@ const cs: Dict = {
       noResult: "Žádné výsledky",
       textStyle: "Styl textu",
       smallPictures: "Malé obrázky",
+      symbols: "Značky Markdownu",
       more: "Další",
     },
     psd: {

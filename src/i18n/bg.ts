@@ -1590,6 +1590,7 @@ const bg: Dict = {
       noResult: "Няма резултати",
       textStyle: "Стил на текста",
       smallPictures: "Малки изображения",
+      symbols: "Символи на Markdown",
       more: "Още",
     },
     psd: {

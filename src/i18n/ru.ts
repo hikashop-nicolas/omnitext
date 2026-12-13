@@ -1611,6 +1611,7 @@ const ru: Dict = {
       noResult: "Ничего не найдено",
       textStyle: "Стиль текста",
       smallPictures: "Маленькие изображения",
+      symbols: "Символы Markdown",
       more: "Ещё",
     },
     psd: {

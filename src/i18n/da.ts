@@ -1590,6 +1590,7 @@ const da: Dict = {
       noResult: "Ingen resultater",
       textStyle: "Tekststil",
       smallPictures: "Små billeder",
+      symbols: "Markdown-tegn",
       more: "Mere",
     },
     psd: {

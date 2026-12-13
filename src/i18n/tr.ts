@@ -1590,6 +1590,7 @@ const tr: Dict = {
       noResult: "Sonuç yok",
       textStyle: "Metin stili",
       smallPictures: "Küçük resimler",
+      symbols: "Markdown işaretleri",
       more: "Diğer",
     },
     psd: {

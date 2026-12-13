@@ -1592,6 +1592,7 @@ const zh: Dict = {
       noResult: "无结果",
       textStyle: "文本样式",
       smallPictures: "小图片",
+      symbols: "Markdown 符号",
       more: "更多",
     },
     psd: {

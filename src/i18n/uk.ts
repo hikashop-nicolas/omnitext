@@ -1618,6 +1618,7 @@ const uk: Dict = {
       noResult: "Нічого не знайдено",
       textStyle: "Стиль тексту",
       smallPictures: "Малі зображення",
+      symbols: "Символи Markdown",
       more: "Більше",
     },
     psd: {

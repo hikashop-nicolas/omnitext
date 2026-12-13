@@ -1590,6 +1590,7 @@ const ko: Dict = {
       noResult: "결과 없음",
       textStyle: "텍스트 스타일",
       smallPictures: "작은 이미지",
+      symbols: "Markdown 기호",
       more: "자세히",
     },
     psd: {

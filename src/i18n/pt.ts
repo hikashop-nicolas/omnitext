@@ -1588,6 +1588,7 @@ const pt: Dict = {
       noResult: "Nenhum resultado",
       textStyle: "Estilo do texto",
       smallPictures: "Imagens pequenas",
+      symbols: "Símbolos do Markdown",
       more: "Mais",
     },
     psd: {

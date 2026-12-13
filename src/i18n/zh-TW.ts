@@ -1572,6 +1572,7 @@ const zhTW: Dict = {
       noResult: "沒有結果",
       textStyle: "文字樣式",
       smallPictures: "小圖片",
+      symbols: "Markdown 符號",
       more: "更多",
     },
     psd: {

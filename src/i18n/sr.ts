@@ -1593,6 +1593,7 @@ const sr: Dict = {
       noResult: "Нема резултата",
       textStyle: "Стил текста",
       smallPictures: "Мале слике",
+      symbols: "Markdown симболи",
       more: "Још",
     },
     psd: {

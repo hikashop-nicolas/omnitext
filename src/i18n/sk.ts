@@ -1590,6 +1590,7 @@ const sk: Dict = {
       noResult: "Žiadne výsledky",
       textStyle: "Štýl textu",
       smallPictures: "Malé obrázky",
+      symbols: "Značky Markdownu",
       more: "Viac",
     },
     psd: {

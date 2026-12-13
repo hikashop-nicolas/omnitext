@@ -1610,6 +1610,7 @@ const pl: Dict = {
       noResult: "Brak wyników",
       textStyle: "Styl tekstu",
       smallPictures: "Małe obrazy",
+      symbols: "Znaczniki Markdown",
       more: "Więcej",
     },
     psd: {

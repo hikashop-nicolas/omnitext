@@ -1587,6 +1587,7 @@ const nb: Dict = {
       noResult: "Ingen treff",
       textStyle: "Tekststil",
       smallPictures: "Små bilder",
+      symbols: "Markdown-tegn",
       more: "Mer",
     },
     psd: {

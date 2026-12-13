@@ -1590,6 +1590,7 @@ const ja: Dict = {
       noResult: "該当なし",
       textStyle: "文字スタイル",
       smallPictures: "画像を小さく表示",
+      symbols: "Markdown 記号",
       more: "その他",
     },
     psd: {

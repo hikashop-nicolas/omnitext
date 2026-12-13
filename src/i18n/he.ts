@@ -1587,6 +1587,7 @@ const he: Dict = {
       noResult: "אין תוצאות",
       textStyle: "סגנון טקסט",
       smallPictures: "תמונות קטנות",
+      symbols: "סימני Markdown",
       more: "עוד",
     },
     psd: {
