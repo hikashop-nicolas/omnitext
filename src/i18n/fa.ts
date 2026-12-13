@@ -1538,6 +1538,9 @@ const fa: Dict = {
       edit: "ویرایش",
       hide: "پنهان کردن",
     },
+    richMarkdown: {
+      placeholder: "اینجا بنویسید، یا / برای افزودن بلوک",
+    },
     psd: {
       failed: "این PSD نمایش داده نشد:\n{message}",
     },

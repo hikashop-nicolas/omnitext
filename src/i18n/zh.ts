@@ -1558,6 +1558,9 @@ const zh: Dict = {
       edit: "编辑",
       hide: "隐藏",
     },
+    richMarkdown: {
+      placeholder: "在此输入，或输入 / 插入块",
+    },
     psd: {
       failed: "无法显示此 PSD：\n{message}",
     },

@@ -1554,6 +1554,9 @@ const pt: Dict = {
       edit: "Editar",
       hide: "Ocultar",
     },
+    richMarkdown: {
+      placeholder: "Escreva aqui, ou / para inserir um bloco",
+    },
     psd: {
       failed: "Não foi possível exibir este PSD:\n{message}",
     },

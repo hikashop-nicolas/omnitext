@@ -1584,6 +1584,9 @@ const uk: Dict = {
       edit: "Редагувати",
       hide: "Приховати",
     },
+    richMarkdown: {
+      placeholder: "Пишіть тут або / щоб вставити блок",
+    },
     psd: {
       failed: "Не вдалося показати цей PSD:\n{message}",
     },

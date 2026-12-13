@@ -14,6 +14,9 @@ import type {
 import { DomTextZoom } from "./text-zoom";
 import { t } from "../i18n";
 import { diagramEngine, diagramMarkup } from "./preview-diagrams";
+import { dropEmptyLineMarkers } from "./milkdown-text";
+import { embeddedPicture } from "./embedded-picture";
+import { milkdownTypingFixes } from "./milkdown-keys";
 
 // The frame theme ships separate light/dark stylesheets; load the one matching the OS
 // scheme so the editor doesn't render white-on-dark. Dynamic imports keep both lazy.
@@ -70,12 +73,16 @@ function ensureStyles(): void {
       /* the text size from the status bar slider; headings and code follow, being relative */
       --crepe-base-font-size: calc(16px * var(--ot-zoom, 1));
       font-size: var(--crepe-base-font-size);
+      /* room to scroll the last line up to the middle of the screen */
+      padding-bottom: 50vh;
     }
+    /* the theme paints the selection in --crepe-color-selected, our surface tone, which hardly shows */
+    .ot-milkdown .milkdown .ProseMirror *::selection { background: color-mix(in srgb, var(--accent) 45%, transparent); }
     /* The theme pads the page 60px 120px, sized for a desktop window. On a phone that left about
        190px of a 432px screen for text, under 42px headings. Keep room on the left for the block
        handle, and bring the headings down to phone size. */
     @media (max-width: 600px) {
-      .ot-milkdown .milkdown .ProseMirror { padding: 20px 16px 48px 40px; }
+      .ot-milkdown .milkdown .ProseMirror { padding: 20px 16px 50vh 40px; }
       .ot-milkdown .milkdown .ProseMirror h1 { font-size: 1.875em; }
       .ot-milkdown .milkdown .ProseMirror h2 { font-size: 1.5em; }
       .ot-milkdown .milkdown .ProseMirror h3 { font-size: 1.25em; }
@@ -119,7 +126,9 @@ class MilkdownInstance implements EditorInstance {
       root,
       defaultValue: ctx.text,
       featureConfigs: {
-        [Crepe.Feature.ImageBlock]: { proxyDomURL },
+        // without onUpload a picture is saved as a blob: address, which is gone after a restart
+        [Crepe.Feature.ImageBlock]: { proxyDomURL, onUpload: embeddedPicture },
+        [Crepe.Feature.Placeholder]: { text: t("viewers.richMarkdown.placeholder") },
         // Mermaid and Graphviz code blocks show their drawing under the code
         [Crepe.Feature.CodeMirror]: {
           renderPreview: (language: string, content: string, apply: (v: string | null) => void) => {
@@ -145,6 +154,7 @@ class MilkdownInstance implements EditorInstance {
         ctx.onChange();
       });
     });
+    crepe.editor.use(milkdownTypingFixes);
     this.crepe = crepe;
     // Collaboration is registered before the editor is created, because that is when
     // Milkdown builds its plugin pipeline. The service sits idle until a session binds.
@@ -189,7 +199,7 @@ class MilkdownInstance implements EditorInstance {
   }
 
   getText(): string {
-    return this.edited && this.crepe ? this.crepe.getMarkdown() : this.originalText;
+    return this.edited && this.crepe ? dropEmptyLineMarkers(this.crepe.getMarkdown()) : this.originalText;
   }
 
   selection(): unknown {

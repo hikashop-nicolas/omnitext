@@ -1538,6 +1538,9 @@ const zhTW: Dict = {
       edit: "編輯",
       hide: "隱藏",
     },
+    richMarkdown: {
+      placeholder: "在此輸入，或輸入 / 插入區塊",
+    },
     psd: {
       failed: "無法顯示此 PSD：\n{message}",
     },

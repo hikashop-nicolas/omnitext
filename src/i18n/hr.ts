@@ -1556,6 +1556,9 @@ const hr: Dict = {
       edit: "Uredi",
       hide: "Sakrij",
     },
+    richMarkdown: {
+      placeholder: "Pišite ovdje ili / za umetanje bloka",
+    },
     psd: {
       failed: "Ovaj PSD nije moguće prikazati:\n{message}",
     },

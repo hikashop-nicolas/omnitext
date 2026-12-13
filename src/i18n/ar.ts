@@ -1553,6 +1553,9 @@ const ar: Dict = {
       edit: "تحرير",
       hide: "إخفاء",
     },
+    richMarkdown: {
+      placeholder: "اكتب هنا، أو / لإدراج كتلة",
+    },
     psd: {
       failed: "تعذر عرض ملف PSD هذا:\n{message}",
     },

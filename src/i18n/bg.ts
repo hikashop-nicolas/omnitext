@@ -1556,6 +1556,9 @@ const bg: Dict = {
       edit: "Редактиране",
       hide: "Скриване",
     },
+    richMarkdown: {
+      placeholder: "Пишете тук или / за вмъкване на блок",
+    },
     psd: {
       failed: "Този PSD не можа да бъде показан:\n{message}",
     },

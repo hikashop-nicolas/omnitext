@@ -1553,6 +1553,9 @@ const nb: Dict = {
       edit: "Rediger",
       hide: "Skjul",
     },
+    richMarkdown: {
+      placeholder: "Skriv her, eller / for å sette inn en blokk",
+    },
     psd: {
       failed: "Denne PSD-filen kunne ikke vises:\n{message}",
     },

@@ -1556,6 +1556,9 @@ const da: Dict = {
       edit: "Redigér",
       hide: "Skjul",
     },
+    richMarkdown: {
+      placeholder: "Skriv her, eller / for at indsætte en blok",
+    },
     psd: {
       failed: "Denne PSD kunne ikke vises:\n{message}",
     },

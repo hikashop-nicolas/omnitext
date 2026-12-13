@@ -1556,6 +1556,9 @@ const tr: Dict = {
       edit: "Düzenle",
       hide: "Gizle",
     },
+    richMarkdown: {
+      placeholder: "Buraya yazın veya blok eklemek için /",
+    },
     psd: {
       failed: "Bu PSD görüntülenemedi:\n{message}",
     },

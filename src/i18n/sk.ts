@@ -1556,6 +1556,9 @@ const sk: Dict = {
       edit: "Upraviť",
       hide: "Skryť",
     },
+    richMarkdown: {
+      placeholder: "Píšte sem alebo / na vloženie bloku",
+    },
     psd: {
       failed: "Tento PSD sa nepodarilo zobraziť:\n{message}",
     },

@@ -1556,6 +1556,10 @@ const en: Dict = {
       edit: "Edit",
       hide: "Hide",
     },
+    // the hint on an empty line of the rich Markdown view
+    richMarkdown: {
+      placeholder: "Type here, or / to insert a block",
+    },
     psd: {
       failed: "This PSD could not be displayed:\n{message}",
     },

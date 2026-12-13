@@ -1553,6 +1553,9 @@ const sv: Dict = {
       edit: "Redigera",
       hide: "Dölj",
     },
+    richMarkdown: {
+      placeholder: "Skriv här, eller / för att infoga ett block",
+    },
     psd: {
       failed: "PSD-filen kunde inte visas:\n{message}",
     },

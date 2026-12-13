@@ -1577,6 +1577,9 @@ const ru: Dict = {
       edit: "Изменить",
       hide: "Скрыть",
     },
+    richMarkdown: {
+      placeholder: "Пишите здесь или / для вставки блока",
+    },
     psd: {
       failed: "Не удалось показать этот PSD:\n{message}",
     },

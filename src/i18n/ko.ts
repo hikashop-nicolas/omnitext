@@ -1556,6 +1556,9 @@ const ko: Dict = {
       edit: "편집",
       hide: "숨기기",
     },
+    richMarkdown: {
+      placeholder: "여기에 입력하거나 /로 블록 삽입",
+    },
     psd: {
       failed: "이 PSD를 표시할 수 없습니다:\n{message}",
     },

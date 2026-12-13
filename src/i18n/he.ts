@@ -1553,6 +1553,9 @@ const he: Dict = {
       edit: "עריכה",
       hide: "הסתרה",
     },
+    richMarkdown: {
+      placeholder: "הקלידו כאן, או / להוספת בלוק",
+    },
     psd: {
       failed: "לא ניתן היה להציג קובץ PSD זה:\n{message}",
     },

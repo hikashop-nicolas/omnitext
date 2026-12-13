@@ -1556,6 +1556,9 @@ const nl: Dict = {
       edit: "Bewerken",
       hide: "Verbergen",
     },
+    richMarkdown: {
+      placeholder: "Typ hier, of / om een blok in te voegen",
+    },
     psd: {
       failed: "Deze PSD kon niet worden weergegeven:\n{message}",
     },

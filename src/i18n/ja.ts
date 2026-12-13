@@ -1556,6 +1556,9 @@ const ja: Dict = {
       edit: "編集",
       hide: "非表示",
     },
+    richMarkdown: {
+      placeholder: "ここに入力、または / でブロックを挿入",
+    },
     psd: {
       failed: "この PSD を表示できませんでした:\n{message}",
     },
