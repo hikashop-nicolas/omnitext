@@ -261,7 +261,7 @@ body.ot-own-bar #status { display: none; }
 .cm-wrap { height: 100%; display: flex; flex-direction: column; background: var(--canvas); }
 .cm-wrap > .cm-editor { flex: 1 1 auto; min-height: 0; height: auto; }
 /* The same for the rich Markdown editor and the preview (text-zoom.ts). */
-.ot-zoom-wrap { height: 100%; display: flex; flex-direction: column; background: var(--canvas); }
+.ot-zoom-wrap { position: relative; height: 100%; display: flex; flex-direction: column; background: var(--canvas); }
 .cm-statusbar { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
 .cm-statusbar-grow { flex: 1; }
 .cm-statusbar.is-fs {
@@ -273,8 +273,10 @@ body.ot-own-bar #status { display: none; }
   width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px;
   background: none; color: var(--text); cursor: pointer;
 }
+.cm-statusbar-btn[hidden] { display: none; }
 .cm-statusbar-btn:hover { background: var(--surface-hover); }
 .cm-statusbar-btn svg { width: 16px; height: 16px; display: block; }
+.cm-statusbar-btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
 /* The text editor's find bar (codemirror-find.ts), in the app's colours in both themes. */
 .cm-wrap .cm-panels { background: var(--chrome); color: var(--text); font-size: 13px; }
 .cm-wrap .cm-panels.cm-panels-bottom { border-top: 1px solid var(--border); }

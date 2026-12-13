@@ -11,12 +11,13 @@ import type {
   EditorModule,
   EditorMountContext,
 } from "../core/types";
-import { DomTextZoom } from "./text-zoom";
+import { DomTextZoom, iconButton } from "./text-zoom";
 import { t } from "../i18n";
 import { diagramEngine, diagramMarkup } from "./preview-diagrams";
 import { dropEmptyLineMarkers } from "./milkdown-text";
 import { embeddedPicture } from "./embedded-picture";
 import { milkdownTypingFixes } from "./milkdown-keys";
+import { crepeTexts, enhanceTopBar, TOP_BAR_CSS } from "./milkdown-ui";
 
 // The frame theme ships separate light/dark stylesheets; load the one matching the OS
 // scheme so the editor doesn't render white-on-dark. Dynamic imports keep both lazy.
@@ -37,6 +38,8 @@ function loadTheme(): void {
 // asynchronously; getText falls back to the source until it is ready.
 
 const STYLE_ID = "omnitext-milkdown-style";
+// Lucide's image icon, as on the app's toolbar
+const PICTURE_ICON = '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>';
 
 function ensureStyles(): void {
   if (document.getElementById(STYLE_ID)) return;
@@ -76,6 +79,11 @@ function ensureStyles(): void {
       /* room to scroll the last line up to the middle of the screen */
       padding-bottom: 50vh;
     }
+    /* the "small pictures" switch: thumbnails in the editor, the file keeps the pictures as they are */
+    .ot-milkdown.ot-small-pictures .milkdown-image-block img,
+    .ot-milkdown.ot-small-pictures .milkdown-image-inline img { height: auto !important; width: auto; max-height: 5em; max-width: 100%; }
+    .ot-milkdown.ot-small-pictures .milkdown-image-block .image-resize-handle { display: none; }
+    ${TOP_BAR_CSS}
     /* the theme paints the selection in --crepe-color-selected, our surface tone, which hardly shows */
     .ot-milkdown .milkdown .ProseMirror *::selection { background: color-mix(in srgb, var(--accent) 45%, transparent); }
     /* The theme pads the page 60px 120px, sized for a desktop window. On a phone that left about
@@ -104,6 +112,42 @@ class MilkdownInstance implements EditorInstance {
   private root: HTMLElement | null = null;
   private wrap: HTMLElement | null = null;
   private zoom: DomTextZoom | null = null;
+  private unTopBar: (() => void) | null = null;
+  private pictureWatch: MutationObserver | null = null;
+
+  /** The status bar switch that shows pictures as thumbnails, remembered for every file. */
+  private smallPicturesButton(root: HTMLElement): HTMLButtonElement {
+    const KEY = "omnitext:mdSmallPictures";
+    let on = false;
+    try {
+      on = localStorage.getItem(KEY) === "1";
+    } catch {
+      // storage off: the switch starts off
+    }
+    const apply = (): void => {
+      root.classList.toggle("ot-small-pictures", on);
+      button.setAttribute("aria-pressed", String(on));
+    };
+    const button = iconButton(PICTURE_ICON, t("viewers.richMarkdown.smallPictures"), () => {
+      on = !on;
+      apply();
+      try {
+        localStorage.setItem(KEY, on ? "1" : "0");
+      } catch {
+        // storage off: the choice lasts until the editor closes
+      }
+    });
+    apply();
+    // only offered while the text has pictures
+    const show = (): void => {
+      const has = !!root.querySelector(".ProseMirror img");
+      if (button.hidden === has) button.hidden = !has;
+    };
+    this.pictureWatch = new MutationObserver(show);
+    this.pictureWatch.observe(root, { subtree: true, childList: true });
+    show();
+    return button;
+  }
 
   mount(container: HTMLElement, ctx: EditorMountContext): void {
     ensureStyles();
@@ -118,19 +162,24 @@ class MilkdownInstance implements EditorInstance {
     container.appendChild(wrap);
     this.wrap = wrap;
     this.root = root;
-    this.zoom = new DomTextZoom(wrap, root);
+    this.zoom = new DomTextZoom(wrap, root, [this.smallPicturesButton(root)]);
+    this.unTopBar = enhanceTopBar(root, wrap);
 
     // Web pictures show a placeholder until the user allows their site.
     const proxyDomURL = heldPictureProxy(ctx.text, ctx.filename ?? "", () => this.root);
+    const texts = crepeTexts();
     const crepe = new Crepe({
       root,
       defaultValue: ctx.text,
+      features: { [Crepe.Feature.TopBar]: true },
       featureConfigs: {
+        ...texts,
         // without onUpload a picture is saved as a blob: address, which is gone after a restart
-        [Crepe.Feature.ImageBlock]: { proxyDomURL, onUpload: embeddedPicture },
+        [Crepe.Feature.ImageBlock]: { ...texts[Crepe.Feature.ImageBlock], proxyDomURL, onUpload: embeddedPicture },
         [Crepe.Feature.Placeholder]: { text: t("viewers.richMarkdown.placeholder") },
         // Mermaid and Graphviz code blocks show their drawing under the code
         [Crepe.Feature.CodeMirror]: {
+          ...texts[Crepe.Feature.CodeMirror],
           renderPreview: (language: string, content: string, apply: (v: string | null) => void) => {
             const engine = diagramEngine(language);
             if (!engine || !content.trim()) return null;
@@ -215,6 +264,10 @@ class MilkdownInstance implements EditorInstance {
     this.collabService = null;
     this.crepe?.destroy().catch(() => {});
     this.crepe = null;
+    this.unTopBar?.();
+    this.unTopBar = null;
+    this.pictureWatch?.disconnect();
+    this.pictureWatch = null;
     this.zoom?.dispose();
     this.zoom = null;
     this.wrap?.remove();

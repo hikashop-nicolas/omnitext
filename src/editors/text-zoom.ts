@@ -249,10 +249,11 @@ export class DomTextZoom {
   private follow: Follower = (z) => this.set(z);
   private unfollow = followZoom(this.follow);
 
-  constructor(private wrap: HTMLElement, private scroller: HTMLElement) {
+  constructor(private wrap: HTMLElement, private scroller: HTMLElement, lead?: HTMLElement[]) {
     this.applyVar();
     this.bar = new ZoomBar({
       wrap,
+      lead,
       zoom: this.zoom,
       onInput: (z) => this.set(z),
       onCommit: () => storeZoom(this.zoom, this.follow),
