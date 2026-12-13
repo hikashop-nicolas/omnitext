@@ -54,6 +54,13 @@ const TOP_BAR_KEYS = [
 const MORE_ICON = '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>';
 
 function labelTopBar(inner: Element): void {
+  const heading = inner.querySelector<HTMLElement>(".top-bar-heading-button");
+  if (heading) {
+    heading.setAttribute("aria-haspopup", "listbox");
+    heading.setAttribute("aria-expanded", String(!!inner.querySelector(".top-bar-heading-dropdown")));
+    const name = `${k("textStyle")}: ${heading.textContent?.trim() ?? ""}`;
+    if (heading.getAttribute("aria-label") !== name) heading.setAttribute("aria-label", name);
+  }
   inner.querySelectorAll<HTMLElement>(".top-bar-item").forEach((b, i) => {
     const key = TOP_BAR_KEYS[i];
     if (!key) return;
@@ -62,6 +69,8 @@ function labelTopBar(inner: Element): void {
       b.title = name;
       b.setAttribute("aria-label", name);
     }
+    const pressed = String(b.classList.contains("active"));
+    if (b.getAttribute("aria-pressed") !== pressed) b.setAttribute("aria-pressed", pressed);
   });
 }
 
@@ -70,8 +79,8 @@ const press = (b: Element): boolean => b.dispatchEvent(new PointerEvent("pointer
 
 /**
  * Keeps the top bar to one row, as the other editors do: the buttons that do not fit are hidden
- * from the end and listed in a "more" menu. Also names the buttons and places the heading list
- * under its button.
+ * from the end and listed in a "more" menu. Also names the buttons and keeps their pressed state,
+ * lets Enter and Space work them, and places the heading list under its button.
  */
 export function enhanceTopBar(root: HTMLElement, menuHost: HTMLElement): () => void {
   const more = document.createElement("button");
@@ -79,6 +88,7 @@ export function enhanceTopBar(root: HTMLElement, menuHost: HTMLElement): () => v
   more.className = "top-bar-item ot-md-more";
   more.title = k("more");
   more.setAttribute("aria-label", k("more"));
+  more.setAttribute("aria-haspopup", "menu");
   more.innerHTML = svgIcon(MORE_ICON);
   let menu: MenuHandle | null = null;
   const inner = (): HTMLElement | null => root.querySelector(".milkdown-top-bar .top-bar-inner");
@@ -92,8 +102,12 @@ export function enhanceTopBar(root: HTMLElement, menuHost: HTMLElement): () => v
       menuHost,
       more,
       hidden.map((b) => ({ label: b.getAttribute("aria-label") ?? "", on: b.classList.contains("active"), run: () => void press(b) })),
-      { className: "ot-md-menu", escape: true, onClose: () => (menu = null) },
+      { className: "ot-md-menu", escape: true, onClose: () => {
+        menu = null;
+        more.setAttribute("aria-expanded", "false");
+      } },
     );
+    more.setAttribute("aria-expanded", "true");
   });
 
   const layout = (): void => {
@@ -113,6 +127,11 @@ export function enhanceTopBar(root: HTMLElement, menuHost: HTMLElement): () => v
   observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
   const resize = new ResizeObserver(layout);
   resize.observe(root);
+  const onClick = (e: MouseEvent): void => {
+    const b = (e.target as Element).closest?.(".milkdown-top-bar .top-bar-inner button");
+    // a keyboard press arrives as a click with no pointer behind it
+    if (b && e.detail === 0) press(b);
+  };
   const onPointer = (e: PointerEvent): void => {
     const b = (e.target as Element).closest?.(".top-bar-heading-button");
     if (!b) return;
@@ -120,12 +139,14 @@ export function enhanceTopBar(root: HTMLElement, menuHost: HTMLElement): () => v
     root.style.setProperty("--ot-heading-menu-top", `${r.bottom}px`);
     root.style.setProperty("--ot-heading-menu-left", `${r.left}px`);
   };
+  root.addEventListener("click", onClick);
   root.addEventListener("pointerdown", onPointer, true);
   return () => {
     observer.disconnect();
     resize.disconnect();
     menu?.close();
     more.remove();
+    root.removeEventListener("click", onClick);
     root.removeEventListener("pointerdown", onPointer, true);
   };
 }
@@ -145,6 +166,7 @@ export const TOP_BAR_CSS = `
     .ot-milkdown .milkdown .milkdown-top-bar .top-bar-item { margin: 4px 2px; width: 40px; height: 40px; padding: 8px; }
     .ot-milkdown .milkdown .milkdown-top-bar .top-bar-divider { margin: 10px 4px; }
   }
+  .ot-milkdown .milkdown .milkdown-top-bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   .ot-md-menu { position: absolute; z-index: 30; display: flex; flex-direction: column; min-width: 200px; padding: 4px; border-radius: 10px;
     background: var(--surface); color: var(--text); border: 1px solid var(--border); box-shadow: 0 6px 20px rgba(0,0,0,.4); }
   .ot-md-menu button { display: flex; align-items: center; text-align: start; padding: 10px 12px; border: 0; border-radius: 7px;
