@@ -977,8 +977,30 @@ export class PdfCraftInstance implements EditorInstance {
     };
   }
 
-  async printableFile(): Promise<{ bytes: Uint8Array; mime: string }> {
-    return { bytes: await this.getBytes(), mime: "application/pdf" };
+  async printableFile(): Promise<{ bytes: Uint8Array; mime: string } | null> {
+    const bytes = await this.getBytes();
+    if (!this.doc?.encrypted && !this.fullSave) return { bytes, mime: "application/pdf" };
+    // Android's printer closes the app on a PDF that needs a password: print an unlocked copy,
+    // or the pages as shown when the copy can't be opened.
+    let copy: PdfDocument | null = null;
+    try {
+      for (const password of [undefined, this.password]) {
+        try {
+          copy = await openPdf(bytes, { password, worker: new PdfWorker(), fonts: await pdfFonts() });
+          break;
+        } catch (e) {
+          if (!(e instanceof EngineError && (e.code === "needs-password" || e.code === "wrong-password"))) throw e;
+        }
+      }
+      if (!copy) return null;
+      await copy.removeProtection();
+      return { bytes: await copy.save(true), mime: "application/pdf" };
+    } catch (e) {
+      console.warn("[omnitext] unlocked print copy failed", e);
+      return null;
+    } finally {
+      copy?.close();
+    }
   }
 
   selection(): unknown {
