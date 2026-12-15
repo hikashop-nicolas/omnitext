@@ -1,0 +1,11 @@
+New in this update:
+
+• 14 more languages, with right-to-left layout for Arabic, Hebrew and Persian
+• LaTeX preview: tables, TikZ, theorems, footnotes, chemistry, numbered equations
+• Markdown: rich editor toolbar, math, Mermaid and Graphviz diagrams
+• Opens molfiles, SDF, reactions, SMILES and WOFF2 fonts
+• Asks before a document loads web pictures
+• Printing a password-protected PDF no longer crashes
+• Smaller download
+
+Still offline unless you choose to share or get fonts.
