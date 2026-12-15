@@ -21,9 +21,9 @@ appid="${target%%:*}"
 if [ ! -d "build/$appid" ]; then
   git clone "$(sed -n 's/^Repo: *//p' "metadata/$appid.yml")" "build/$appid"
 fi
-# fdroidserver's image pinned by digest (the :master tag as of 2026-12-01), so two dry runs build
+# fdroidserver's image pinned by digest (the :master tag as of 2026-12-15), so two dry runs build
 # with the same tools. Refresh it when fdroiddata's CI moves on: docker buildx imagetools inspect.
-IMAGE="${FDROID_IMAGE:-registry.gitlab.com/fdroid/docker-executable-fdroidserver@sha256:bfafb88b9df30051d960d82a84707122cb94685b1bbcf10169c531bc3d43e84d}"
+IMAGE="${FDROID_IMAGE:-registry.gitlab.com/fdroid/docker-executable-fdroidserver@sha256:7aae59b490fd0b13f963729a0291354b0fea222f4fd97e0b6206f3e565f74ad5}"
 echo "dry run start: $(date +%H:%M:%S), $target"
 # Each entry separately: a single mount over /home/vagrant would hide the image's own
 # fdroidserver, which lives there.
