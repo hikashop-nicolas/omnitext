@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { Editor, editorViewCtx, rootCtx, serializerCtx, defaultValueCtx } from "@milkdown/kit/core";
 import { commonmark } from "@milkdown/kit/preset/commonmark";
 import { gfm } from "@milkdown/kit/preset/gfm";
+import { TextSelection } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { symbolsKey, symbolsPlugin } from "./milkdown-symbols";
 
@@ -68,5 +69,43 @@ describe("Markdown symbols", () => {
     expect(shown(view)[0]).toBe("**plain** text");
     toggle(view, false);
     expect(shown(view)[0]).toBe("plain text");
+  });
+
+  // the line as drawn, with | where the cursor stands among the symbols
+  const withCursor = (view: EditorView): string => {
+    const { from } = view.state.selection;
+    const here = symbolsKey.getState(view.state)!.set.find(from, from).sort((a, b) => a.spec.side - b.spec.side);
+    const text = (side: (n: number) => boolean): string =>
+      here.filter((d) => side(d.spec.side)).map((d) => d.spec.key.replace(/^[a-z][-\d.]*/, "")).join("");
+    return `${text((n) => n < 0)}|${text((n) => n >= 0)}`;
+  };
+  const cursorAt = (view: EditorView, pos: number): void =>
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, pos)));
+
+  it("puts the cursor on the side of a symbol where typing lands", async () => {
+    const { view } = await open("**bold** x *it **both***\n");
+    toggle(view, true);
+    cursorAt(view, 5); // after "bold", still bold
+    expect(withCursor(view)).toBe("|**");
+    view.dispatch(view.state.tr.setStoredMarks([])); // bold turned off
+    expect(withCursor(view)).toBe("**|");
+    cursorAt(view, 1); // at the start of a line typing takes the marks that follow
+    expect(withCursor(view)).toBe("**|");
+    cursorAt(view, 8); // before "it", still plain
+    expect(withCursor(view)).toBe("|*");
+    cursorAt(view, view.state.doc.child(0).content.size + 1);
+    expect(withCursor(view)).toBe("|***");
+  });
+
+  it("keeps the symbols' elements while typing next to them", async () => {
+    const { view } = await open("**bold**\n");
+    toggle(view, true);
+    cursorAt(view, 5);
+    const before = [...view.dom.querySelectorAll(".ot-md-sym")];
+    view.dispatch(view.state.tr.insertText("er"));
+    expect(shown(view)[0]).toBe("**bolder**");
+    const after = [...view.dom.querySelectorAll(".ot-md-sym")];
+    expect(after.length).toBe(2);
+    expect(after.every((e, i) => e === before[i])).toBe(true);
   });
 });
