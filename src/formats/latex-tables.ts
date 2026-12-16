@@ -1,4 +1,4 @@
-// Tables LaTeX.js cannot draw (longtable, booktabs, \multirow...): the environment is parsed here into
+// Tables LaTeX.js cannot draw (longtable, tabularx, m{} columns...): the environment is parsed here into
 // rows and cells, and each cell is rendered by LaTeX.js on its own.
 
 export interface TableCell {

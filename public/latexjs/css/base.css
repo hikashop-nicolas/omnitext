@@ -1076,6 +1076,24 @@ dd {
     display: inline-table;
 }
 
+/* \multirow: a cell that takes several rows; a text of a given width is broken into lines, left-aligned */
+.tabular .multirow {
+    vertical-align: middle;
+}
+
+.tabular .multirow.top {
+    vertical-align: baseline;
+}
+
+.tabular .multirow.bottom {
+    vertical-align: bottom;
+}
+
+.tabular .multirow .pbox {
+    text-align: left;
+    white-space: normal;
+}
+
 /* rules */
 
 /* \vline in text: as high as the strut of a row */
@@ -1128,6 +1146,18 @@ dd {
     position: absolute;
     inset: 0 0 auto;
     border-top: var(--arrayrulewidth) solid;
+}
+
+/* a rule with its own width and space, like those of the booktabs package; its ends are shortened by a padding */
+.tabular .spacedrule > td {
+    padding-top: var(--aboverule, 0px);
+    padding-bottom: var(--belowrule, 0px);
+}
+
+.tabular .spacedrule > .rule::before {
+    content: "";
+    display: block;
+    border-top: var(--rulewidth) solid;
 }
 
 

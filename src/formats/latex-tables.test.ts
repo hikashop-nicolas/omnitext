@@ -58,7 +58,7 @@ describe("tables in the preview", () => {
   });
 
   it("reads the tables LaTeX.js cannot draw itself, and only those", () => {
-    const { div, skipped } = show("\\begin{tabular}{l}plain\\end{tabular}\n\n\\begin{tabular}{lr}\n\\toprule\nName & Age \\\\\n\\midrule\nAda & 36\\\\\n\\bottomrule\n\\end{tabular}");
+    const { div, skipped } = show("\\begin{tabular}{l}plain\\end{tabular}\n\n\\begin{tabular}{lm{2cm}}\n\\toprule\nName & Age \\\\\n\\midrule\nAda & 36\\\\\n\\bottomrule\n\\end{tabular}");
     expect(div.querySelector("table.tabular")?.textContent).toContain("plain");
     const own = div.querySelectorAll("table.ot-latex-table");
     expect(own.length).toBe(1);
@@ -66,8 +66,16 @@ describe("tables in the preview", () => {
     expect(skipped).toEqual([]);
   });
 
+  it("leaves booktabs and \\multirow to LaTeX.js, also when the package is loaded by a missing class", () => {
+    const { div, skipped } = show("\\begin{tabular}{lcc}\n\\toprule\n\\multirow{2}{*}{Name} & \\multicolumn{2}{c}{Scores} \\\\\n\\cmidrule(lr){2-3}\n & a & b \\\\\n\\bottomrule\n\\end{tabular}");
+    expect(div.querySelector(".ot-latex-table")).toBeNull();
+    expect(div.querySelector(".tabular td[rowspan]")?.textContent).toBe("Name");
+    expect(div.querySelectorAll(".tabular .spacedrule").length).toBe(3);
+    expect(skipped).toEqual([]);
+  });
+
   it("leaves a footnote of the author out of the cells", () => {
-    const { div } = show("\\begin{tabular}{l}\\toprule a \\\\ b\\end{tabular}", "\\author{Me\\footnote{licence}}");
+    const { div } = show("\\begin{tabular}{m{2cm}}a \\\\ b\\end{tabular}", "\\author{Me\\footnote{licence}}");
     expect(div.textContent!.split("licence").length - 1).toBe(1);
   });
 

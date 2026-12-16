@@ -144,7 +144,7 @@ export function repair(text: string, e: LatexError, skipped: Set<string>, marks:
     if (!SILENT.test(name)) skipped.add(name);
   };
 
-  // A table LaTeX.js cannot read (booktabs, \multirow, an unknown command in a cell) is read here instead
+  // A table LaTeX.js cannot read (\cellcolor, an m{} column, an unknown command in a cell) is read here instead
   let m = /^unknown environment: (\S+)/.exec(msg);
   if (!inPreamble && !(m && DRAWING.test(m[1]))) {
     const tables = replaceTablesAt(text, off, bodyStart, /^unknown macro: (\\[A-Za-z@]+)/.exec(msg)?.[1], mark);
@@ -495,6 +495,8 @@ function impliedPackages(text: string): string {
   if (/\\(includegraphics|resizebox|rotatebox)(?![A-Za-z@])/.test(text) && !loads("graphicx") && !loads("graphics")) add += "\\usepackage{graphicx}";
   if (/\\begin\s*\{multicols\*?\}/.test(text) && !loads("multicol")) add += "\\usepackage{multicol}";
   if (/\\enquote(?![A-Za-z@])/.test(text) && !loads("csquotes")) add += "\\usepackage{csquotes}";
+  if (/\\(toprule|midrule|bottomrule|cmidrule|addlinespace|specialrule)(?![A-Za-z@])/.test(text) && !loads("booktabs")) add += "\\usepackage{booktabs}";
+  if (/\\multirow(?![A-Za-z@])/.test(text) && !loads("multirow")) add += "\\usepackage{multirow}";
   const at = cls.index + cls[0].length;
   return add ? text.slice(0, at) + add + text.slice(at) : text;
 }
