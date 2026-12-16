@@ -1,0 +1,12 @@
+New in this update:
+
+• Font size fixed on phones: the size list opens in Word documents, and works before you type
+• Ebooks: A+ and A- resize every book
+• Spreadsheets: rows grow with large text
+• Pictures: the text size you type is the one you get
+• Subtitles: the font list opens
+• Slides draw Arabic, Hebrew, Thai and Traditional Chinese
+• Markdown: the keyboard stays open next to the symbols
+• Power BI maps find places on your device
+
+Still offline unless you choose to share or get fonts.
