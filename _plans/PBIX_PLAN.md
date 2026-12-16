@@ -20,7 +20,7 @@ Opens .pbix, .pbit (templates, no data), .pbip projects (folder or zip). Protect
 - Files are read in a worker (pbixview/worker), which then works out every query a visual needs, and click-time work too (matrix expand, text slicer, tooltips, decomposition tree, Q&A, formulas, Data tab, CSV). The page only draws. Tables over 10,000 rows keep their rows in the worker only; the page gets dictionaries.
 - Measures over a column are worked out for all its values at once (grouped evaluation, shared cache): Adventure Works Internet Sales went from 89 s with an error to 12 s.
 - Forecast lines with a confidence band; relative date slicers applied; ambiguous relationship paths settled in Power BI's order.
-- Place lookups cached in the browser (localStorage `pbixview-places`), one at a time page-wide, up to 300 per map.
+- Places are found on the device in a GeoNames list (github hikashop-nicolas/places-data, 7 MB, made by pbixview `scripts/places.mjs`), downloaded once after a question.
 - ImageUrl columns and measures show pictures; the Data tab follows "view as".
 - Q&A reads the model's own synonyms (linguistic schema), turns named values into filters, and understands top N, counts, "over time" and chart words.
 - Key influencers keep only significant groups (z-test for shares, Welch's t-test for column averages) and fit trends for number fields.

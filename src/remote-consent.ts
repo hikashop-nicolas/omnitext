@@ -71,11 +71,12 @@ export async function requestRemoteMedia(hosts: string[]): Promise<boolean> {
   return answer === true;
 }
 
-/** A Power BI report reaching out: its web pictures, a place lookup for a map, a link. Asked for each
- *  report: the sites differ from one file to the next. */
-export async function requestReportAccess(what: "images" | "places" | "link", hosts: string[]): Promise<boolean> {
-  const body = what === "images" ? "consent.reportImagesBody" : what === "places" ? "consent.reportPlacesBody" : "consent.reportLinkBody";
-  return (await ask(t(body, { hosts: hosts.join(", ") }), t("consent.reportNote"))) === true;
+/** A Power BI report going online: its web pictures or a link, asked for each report as the sites differ
+ *  from one file to the next; or the list of places for its maps, downloaded once and kept. */
+export async function requestReportAccess(what: "images" | "places" | "link", hosts: string[], sizeMb?: number): Promise<boolean> {
+  const at = { hosts: hosts.join(", ") };
+  if (what === "places") return (await ask(t("consent.reportPlacesBody", { ...at, size: formatSize(sizeMb) }), t("consent.reportPlacesNote"))) === true;
+  return (await ask(t(what === "images" ? "consent.reportImagesBody" : "consent.reportLinkBody", at), t("consent.reportNote"))) === true;
 }
 
 /** Answers per document and site, until the app closes: switching views must not ask again.

@@ -22,7 +22,7 @@ class PbixInstance implements EditorInstance {
       { bytes: ctx.bytes ?? new TextEncoder().encode(ctx.text), filename: ctx.filename },
       {
         language: document.documentElement.lang || undefined,
-        allowOnline: (what, hosts) => requestReportAccess(what, hosts),
+        allowOnline: requestReportAccess,
         worker: () => new PbixWorker(),
         ...(this.fullscreen = new ReadingFullscreen(container, ".pbix-wrap")).options(),
         onExport: (name, data) => {
