@@ -48,64 +48,37 @@ policy declarations, the first production submission) is done and archived in
 
 ## Store assets
 
-All generated and in `store-assets/`: `icon-512.png` (512x512 store icon),
-`feature-graphic.png` (1024x500), and `screenshots/`. Regenerate the screenshots when
-the UI changes noticeably.
+`store-assets/icon-512.png` is the 512x512 store icon. Since December 2026 the screenshots and
+the feature graphic exist in the 28 store languages and are generated:
 
-The screenshots (1.5) are captured on a phone, in English and the light theme, and cropped to
-1080x2160 (below the status bar, above the navigation bar): start screen with recent files,
-Word, spreadsheet, PDF, Markdown. The documents in them are invented demo files, so no real
-name, address or number ever appears in the store listing.
+```sh
+npm run build   # the capture reads dist/
+PUPPETEER_FROM=<a package.json with puppeteer-core> node store-assets/listing/capture.mjs <out> [locale ...]
+store-assets/listing/fastlane.sh <out>   # the F-Droid copies
+```
+
+Each language gets 8 screenshots (1080x1920, short caption) and a 1024x500 banner. The app runs
+in that language with invented demo documents from `demo-docs.mjs`; captions and document texts
+are in `strings.mjs`, so no real name, address or number appears. Regenerate them when the UI
+changes noticeably. In the console, name the files per language: an upload attaches to the open
+slot in the order the uploads finish, so detach them, tick 1 to 8 in order and attach again.
+Arabic, Hebrew, Persian and Traditional Chinese have 7: their PowerPoint screenshot (5) is left
+out until the slide editor draws those scripts (empty boxes as of 2.14).
 
 Privacy policy URL: https://hikashop-nicolas.github.io/omnitext/privacy.html
 
 ## Listing copy
 
-**App name**: Omnitext
+The title, short and full description of every language are in `store-assets/listing/texts.txt`
+(limits: 30, 80 and 4000 characters). To load them, turn the file into JSON and use "Import a
+file" in the listing editor, then compare every field with the source.
 
-**Short description** (<= 80 chars):
-> Private, offline editor for text, code, PDF, Word, spreadsheets and more.
+F-Droid keeps its own English description (`fastlane/metadata/android/en-US/`), which lists every
+feature that reaches the network; the other languages only have a short description there, so
+that this disclosure is always shown.
 
-**Full description**:
-> Omnitext is a private, offline editor that adapts to whatever file you open: code and
-> data formats (JSON, YAML, XML, CSV, Markdown and more) in a proper editor, and PDF,
-> Word (.doc/.docx), OpenDocument (.odt) and spreadsheets (.xlsx/.ods) in dedicated
-> editors, all on your device.
->
-> Everything runs locally. Your files are never uploaded, there is no account, no
-> tracking, and no ads. Open a file, edit it, and save it back, entirely offline.
->
-> - Edit PDFs: change text in place, add text and images, pinch to zoom.
-> - Edit Word (including legacy .doc), OpenDocument and spreadsheets, preserving the
->   parts you do not touch.
-> - Spreadsheets with charts, pivot tables, Power Query, conditional formatting, printing,
->   freeze and split panes, form controls and VBA macros that run.
-> - Code and data editor with syntax highlighting for many formats.
-> - Edit subtitles (SRT, VTT, ASS and more) and play video and audio with subtitles.
-> - Edit maps (GeoJSON, KML, GPX) and view many more formats: PowerPoint, ebooks,
->   3D models, fonts, SQLite databases, email and images (with on-device OCR).
-> - Command palette, light and dark themes, and version history to roll back changes.
-> - Private by design: nothing leaves your device.
-
-Keep this in step with what the app actually does.
-
-> **For the 1.7 listing edit:** the F-Droid description (fastlane/metadata/android/en-US/
-> full_description.txt) is the new listing text: it opens on what Omnitext is for (one app that
-> opens any file, without the ads, banners, accounts and uploads of per-format apps), and its
-> privacy line covers both exceptions, sharing and the AI features' one-time model download that
-> the app now asks about first. Copy it here and into the console.
->
-> **Outstanding since 1.3: collaboration shipped, and the copy above did not change with
-> it.** "Private by design: nothing leaves your device" is no longer true without a
-> qualifier: a shared session sends the document to the peers the user invites, directly
-> between the two browsers (and through a relay only when the user configures one). It is
-> still true that the app has no account, no tracking, no ads and no server of ours holding
-> anything. Suggested replacement for the last bullet, to use on the next listing edit:
->
-> > - Private by design: nothing leaves your device unless you share a document, and then
-> >   it goes straight to the people you invite.
->
-> The Data safety answers need the same look (see below) before the next listing edit.
+Keep all of it in step with what the app actually does. "Nothing leaves your device" is wrong
+without a qualifier: live sharing sends the document to the people the user invites.
 
 ## Console answers (for re-declarations)
 

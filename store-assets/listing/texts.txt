@@ -1,0 +1,924 @@
+@@ en-US
+Omnitext: File & PDF Editor
+Open and edit PDF, Word, Excel, PowerPoint and almost any file, even offline.
+Someone sent you a file and nothing on your phone opens it? Omnitext opens almost any file, and edits the ones you work with: PDF, Word, Excel, PowerPoint, Markdown, code and more. One app, no ads, no account, no tracking.
+
+EDIT YOUR DOCUMENTS
+• PDF: change the text in place, add text and images, fill in and sign forms, redact, add bookmarks
+• Word (.docx, .doc) and OpenDocument (.odt): formatting, tables, comments, tracked changes
+• Excel (.xlsx, .xls) and .ods: formulas, charts, pivot tables
+• PowerPoint (.pptx): text, shapes, pictures, charts and slideshow
+What you don't touch stays as it was.
+
+NOTES, CODE AND DATA
+• Markdown with a simple toolbar, task lists, math and diagrams
+• LaTeX and AsciiDoc previews
+• Syntax colours for JSON, XML, HTML, SQL, Python, JavaScript and many other formats
+• CSV files, SQLite databases and Power BI reports (.pbix)
+
+AND ALMOST EVERYTHING ELSE
+• Pictures, video, music and subtitles
+• Ebooks, emails, and ZIP, 7z or RAR archives
+• GPX and KML maps, 3D models, fonts, KeePass password files
+• Unknown files open as text or as raw bytes
+
+PRIVATE BY DESIGN
+• Your files are opened and edited on your device, even without a connection
+• Nothing is uploaded. If you share a document live, it goes straight to the people you invite
+• Text recognition, translation and writing help run on your phone, after a one-time download you approve
+• Free and open source
+
+ALSO
+• Version history, several documents open at once, dark theme
+• Available in 26 languages
+@@ fr-FR
+Omnitext : fichiers et PDF
+Ouvrez et modifiez PDF, Word, Excel, PowerPoint et presque tout, même hors ligne
+On vous a envoyé un fichier et rien ne l'ouvre sur votre téléphone ? Omnitext ouvre presque tous les fichiers et modifie ceux avec lesquels vous travaillez : PDF, Word, Excel, PowerPoint, Markdown, code et bien d'autres. Une seule application, sans publicité, sans compte, sans pistage.
+
+MODIFIEZ VOS DOCUMENTS
+• PDF : corrigez le texte directement, ajoutez du texte et des images, remplissez et signez des formulaires, caviardez, ajoutez des signets
+• Word (.docx, .doc) et OpenDocument (.odt) : mise en forme, tableaux, commentaires, suivi des modifications
+• Excel (.xlsx, .xls) et .ods : formules, graphiques, tableaux croisés dynamiques
+• PowerPoint (.pptx) : texte, formes, images, graphiques et diaporama
+Ce que vous ne touchez pas reste intact.
+
+NOTES, CODE ET DONNÉES
+• Markdown avec une barre d'outils simple, des listes de tâches, des formules et des diagrammes
+• Aperçu des fichiers LaTeX et AsciiDoc
+• Coloration syntaxique pour JSON, XML, HTML, SQL, Python, JavaScript et bien d'autres formats
+• Fichiers CSV, bases de données SQLite et rapports Power BI (.pbix)
+
+ET PRESQUE TOUT LE RESTE
+• Images, vidéos, musique et sous-titres
+• Livres numériques, e-mails et archives ZIP, 7z ou RAR
+• Cartes GPX et KML, modèles 3D, polices, coffres de mots de passe KeePass
+• Les fichiers inconnus s'ouvrent en texte ou en octets bruts
+
+CONÇU POUR VOTRE VIE PRIVÉE
+• Vos fichiers sont ouverts et modifiés sur votre appareil, même sans connexion
+• Rien n'est envoyé en ligne. Si vous partagez un document en direct, il va directement aux personnes que vous invitez
+• La reconnaissance de texte, la traduction et l'aide à la rédaction fonctionnent sur votre téléphone, après un téléchargement unique que vous acceptez
+• Gratuit et open source
+
+ET AUSSI
+• Historique des versions, plusieurs documents ouverts à la fois, thème sombre
+• Disponible en 26 langues
+@@ ja-JP
+Omnitext：ファイル・PDF編集
+PDF、Word、Excel、PowerPointなど、ほぼすべてのファイルをオフラインで開いて編集できます。
+受け取ったファイルがスマホで開けずに困ったことはありませんか？ Omnitextはほとんどのファイルを開くことができ、PDF、Word、Excel、PowerPoint、Markdown、コードなど、よく使うファイルは編集もできます。アプリはこれ一つ。広告なし、アカウント不要、追跡もありません。
+
+文書を編集
+• PDF：文字をその場で修正、テキストや画像の追加、フォームの入力と署名、墨消し、しおり
+• Word（.docx、.doc）とOpenDocument（.odt）：書式、表、コメント、変更履歴
+• Excel（.xlsx、.xls）と.ods：数式、グラフ、ピボットテーブル
+• PowerPoint（.pptx）：テキスト、図形、画像、グラフ、スライドショー
+変更していない部分は元のまま残ります。
+
+メモ、コード、データ
+• Markdown：使いやすいツールバー、タスクリスト、数式、図
+• LaTeXとAsciiDocのプレビュー
+• JSON、XML、HTML、SQL、Python、JavaScriptなど多くの形式を色分け表示
+• CSVファイル、SQLiteデータベース、Power BIレポート（.pbix）
+
+そのほかのファイルも
+• 画像、動画、音楽、字幕
+• 電子書籍、メール、ZIP・7z・RARの圧縮ファイル
+• GPX・KMLの地図、3Dモデル、フォント、KeePassのパスワードファイル
+• 未知のファイルはテキストまたはバイト列で表示
+
+プライバシーを第一に
+• ファイルは端末内で開いて編集。通信がなくても使えます
+• アップロードは一切ありません。文書をリアルタイムで共有するときも、招待した相手に直接届きます
+• 文字認識、翻訳、文章作成の支援は、許可後に一度だけダウンロードすれば端末内で動作します
+• 無料のオープンソースソフトウェア
+
+さらに
+• バージョン履歴、複数の文書を同時に開く機能、ダークテーマ
+• 26言語に対応
+@@ de-DE
+Omnitext: Datei- & PDF-Editor
+PDF, Word, Excel, PowerPoint und fast jede Datei öffnen und bearbeiten, offline.
+Jemand hat Ihnen eine Datei geschickt und nichts auf Ihrem Telefon öffnet sie? Omnitext öffnet fast jede Datei und bearbeitet die, mit denen Sie arbeiten: PDF, Word, Excel, PowerPoint, Markdown, Code und mehr. Eine App, ohne Werbung, ohne Konto, ohne Tracking.
+
+DOKUMENTE BEARBEITEN
+• PDF: Text direkt ändern, Text und Bilder einfügen, Formulare ausfüllen und unterschreiben, schwärzen, Lesezeichen setzen
+• Word (.docx, .doc) und OpenDocument (.odt): Formatierung, Tabellen, Kommentare, Änderungsverfolgung
+• Excel (.xlsx, .xls) und .ods: Formeln, Diagramme, Pivot-Tabellen
+• PowerPoint (.pptx): Text, Formen, Bilder, Diagramme und Bildschirmpräsentation
+Was Sie nicht ändern, bleibt, wie es war.
+
+NOTIZEN, CODE UND DATEN
+• Markdown mit einfacher Symbolleiste, Aufgabenlisten, Formeln und Diagrammen
+• Vorschau für LaTeX und AsciiDoc
+• Syntaxfarben für JSON, XML, HTML, SQL, Python, JavaScript und viele weitere Formate
+• CSV-Dateien, SQLite-Datenbanken und Power-BI-Berichte (.pbix)
+
+UND FAST ALLES ANDERE
+• Bilder, Videos, Musik und Untertitel
+• E-Books, E-Mails und ZIP-, 7z- oder RAR-Archive
+• GPX- und KML-Karten, 3D-Modelle, Schriftarten, KeePass-Passwortdateien
+• Unbekannte Dateien öffnen sich als Text oder als Rohdaten
+
+PRIVAT VON ANFANG AN
+• Ihre Dateien werden auf Ihrem Gerät geöffnet und bearbeitet, auch ohne Verbindung
+• Nichts wird hochgeladen. Wenn Sie ein Dokument live teilen, geht es direkt an die Personen, die Sie einladen
+• Texterkennung, Übersetzung und Schreibhilfe laufen auf Ihrem Telefon, nach einem einmaligen Download, dem Sie zustimmen
+• Kostenlos und Open Source
+
+AUSSERDEM
+• Versionsverlauf, mehrere Dokumente gleichzeitig geöffnet, dunkles Design
+• In 26 Sprachen verfügbar
+@@ es-ES
+Omnitext: archivos y PDF
+Abre y edita PDF, Word, Excel, PowerPoint y casi cualquier archivo, sin conexión
+¿Te han enviado un archivo y nada en tu teléfono lo abre? Omnitext abre casi cualquier archivo y edita los que usas para trabajar: PDF, Word, Excel, PowerPoint, Markdown, código y más. Una sola app, sin anuncios, sin cuenta y sin rastreo.
+
+EDITA TUS DOCUMENTOS
+• PDF: cambia el texto directamente, añade texto e imágenes, rellena y firma formularios, censura datos, añade marcadores
+• Word (.docx, .doc) y OpenDocument (.odt): formato, tablas, comentarios, control de cambios
+• Excel (.xlsx, .xls) y .ods: fórmulas, gráficos, tablas dinámicas
+• PowerPoint (.pptx): texto, formas, imágenes, gráficos y presentación
+Lo que no tocas se queda como estaba.
+
+NOTAS, CÓDIGO Y DATOS
+• Markdown con una barra de herramientas sencilla, listas de tareas, fórmulas y diagramas
+• Vista previa de LaTeX y AsciiDoc
+• Colores de sintaxis para JSON, XML, HTML, SQL, Python, JavaScript y muchos otros formatos
+• Archivos CSV, bases de datos SQLite e informes de Power BI (.pbix)
+
+Y CASI TODO LO DEMÁS
+• Imágenes, vídeos, música y subtítulos
+• Libros electrónicos, correos y archivos comprimidos ZIP, 7z o RAR
+• Mapas GPX y KML, modelos 3D, fuentes, archivos de contraseñas de KeePass
+• Los archivos desconocidos se abren como texto o como bytes
+
+PRIVADO POR DISEÑO
+• Tus archivos se abren y se editan en tu dispositivo, incluso sin conexión
+• No se sube nada. Si compartes un documento en directo, va directamente a las personas que invitas
+• El reconocimiento de texto, la traducción y la ayuda para escribir funcionan en tu teléfono, tras una única descarga que tú apruebas
+• Gratis y de código abierto
+
+ADEMÁS
+• Historial de versiones, varios documentos abiertos a la vez, tema oscuro
+• Disponible en 26 idiomas
+@@ es-419
+Omnitext: archivos y PDF
+Abre y edita PDF, Word, Excel, PowerPoint y casi cualquier archivo, sin conexión
+¿Te enviaron un archivo y nada en tu teléfono lo abre? Omnitext abre casi cualquier archivo y edita los que usas para trabajar: PDF, Word, Excel, PowerPoint, Markdown, código y más. Una sola app, sin anuncios, sin cuenta y sin rastreo.
+
+EDITA TUS DOCUMENTOS
+• PDF: cambia el texto directamente, agrega texto e imágenes, completa y firma formularios, oculta datos, agrega marcadores
+• Word (.docx, .doc) y OpenDocument (.odt): formato, tablas, comentarios, control de cambios
+• Excel (.xlsx, .xls) y .ods: fórmulas, gráficos, tablas dinámicas
+• PowerPoint (.pptx): texto, formas, imágenes, gráficos y presentación
+Lo que no tocas queda como estaba.
+
+NOTAS, CÓDIGO Y DATOS
+• Markdown con una barra de herramientas sencilla, listas de tareas, fórmulas y diagramas
+• Vista previa de LaTeX y AsciiDoc
+• Colores de sintaxis para JSON, XML, HTML, SQL, Python, JavaScript y muchos otros formatos
+• Archivos CSV, bases de datos SQLite e informes de Power BI (.pbix)
+
+Y CASI TODO LO DEMÁS
+• Imágenes, videos, música y subtítulos
+• Libros electrónicos, correos y archivos comprimidos ZIP, 7z o RAR
+• Mapas GPX y KML, modelos 3D, fuentes, archivos de contraseñas de KeePass
+• Los archivos desconocidos se abren como texto o como bytes
+
+PRIVADO POR DISEÑO
+• Tus archivos se abren y se editan en tu dispositivo, incluso sin conexión
+• No se sube nada. Si compartes un documento en vivo, va directamente a las personas que invitas
+• El reconocimiento de texto, la traducción y la ayuda para escribir funcionan en tu teléfono, después de una única descarga que tú apruebas
+• Gratis y de código abierto
+
+ADEMÁS
+• Historial de versiones, varios documentos abiertos a la vez, tema oscuro
+• Disponible en 26 idiomas
+@@ pt-BR
+Omnitext: arquivos e PDF
+Abra e edite PDF, Word, Excel, PowerPoint e quase qualquer arquivo, até offline.
+Recebeu um arquivo e nada no seu celular abre? O Omnitext abre quase qualquer arquivo e edita os que você usa no dia a dia: PDF, Word, Excel, PowerPoint, Markdown, código e muito mais. Um só app, sem anúncios, sem conta e sem rastreamento.
+
+EDITE SEUS DOCUMENTOS
+• PDF: altere o texto direto na página, adicione texto e imagens, preencha e assine formulários, oculte dados, adicione marcadores
+• Word (.docx, .doc) e OpenDocument (.odt): formatação, tabelas, comentários, controle de alterações
+• Excel (.xlsx, .xls) e .ods: fórmulas, gráficos, tabelas dinâmicas
+• PowerPoint (.pptx): texto, formas, imagens, gráficos e apresentação de slides
+O que você não altera continua como estava.
+
+NOTAS, CÓDIGO E DADOS
+• Markdown com uma barra de ferramentas simples, listas de tarefas, fórmulas e diagramas
+• Visualização de LaTeX e AsciiDoc
+• Cores de sintaxe para JSON, XML, HTML, SQL, Python, JavaScript e muitos outros formatos
+• Arquivos CSV, bancos de dados SQLite e relatórios do Power BI (.pbix)
+
+E QUASE TODO O RESTO
+• Imagens, vídeos, músicas e legendas
+• E-books, e-mails e arquivos compactados ZIP, 7z ou RAR
+• Mapas GPX e KML, modelos 3D, fontes, arquivos de senhas do KeePass
+• Arquivos desconhecidos abrem como texto ou como bytes
+
+PRIVACIDADE EM PRIMEIRO LUGAR
+• Seus arquivos são abertos e editados no seu aparelho, mesmo sem conexão
+• Nada é enviado para a internet. Se você compartilhar um documento ao vivo, ele vai direto para as pessoas que você convidar
+• O reconhecimento de texto, a tradução e a ajuda para escrever funcionam no seu celular, depois de um único download que você aprova
+• Grátis e de código aberto
+
+E TAMBÉM
+• Histórico de versões, vários documentos abertos ao mesmo tempo, tema escuro
+• Disponível em 26 idiomas
+@@ pt-PT
+Omnitext: ficheiros e PDF
+Abra e edite PDF, Word, Excel, PowerPoint e quase todos os ficheiros, offline.
+Recebeu um ficheiro e nada no seu telemóvel o abre? O Omnitext abre quase todos os ficheiros e edita aqueles com que trabalha: PDF, Word, Excel, PowerPoint, Markdown, código e muito mais. Uma só app, sem anúncios, sem conta e sem rastreio.
+
+EDITE OS SEUS DOCUMENTOS
+• PDF: altere o texto diretamente, adicione texto e imagens, preencha e assine formulários, oculte dados, adicione marcadores
+• Word (.docx, .doc) e OpenDocument (.odt): formatação, tabelas, comentários, registo de alterações
+• Excel (.xlsx, .xls) e .ods: fórmulas, gráficos, tabelas dinâmicas
+• PowerPoint (.pptx): texto, formas, imagens, gráficos e apresentação de diapositivos
+O que não altera fica como estava.
+
+NOTAS, CÓDIGO E DADOS
+• Markdown com uma barra de ferramentas simples, listas de tarefas, fórmulas e diagramas
+• Pré-visualização de LaTeX e AsciiDoc
+• Cores de sintaxe para JSON, XML, HTML, SQL, Python, JavaScript e muitos outros formatos
+• Ficheiros CSV, bases de dados SQLite e relatórios do Power BI (.pbix)
+
+E QUASE TUDO O RESTO
+• Imagens, vídeos, música e legendas
+• E-books, e-mails e arquivos ZIP, 7z ou RAR
+• Mapas GPX e KML, modelos 3D, tipos de letra, ficheiros de palavras-passe do KeePass
+• Os ficheiros desconhecidos abrem como texto ou como bytes
+
+PRIVADO DESDE A CONCEÇÃO
+• Os seus ficheiros são abertos e editados no seu dispositivo, mesmo sem ligação
+• Nada é enviado para a internet. Se partilhar um documento em direto, vai diretamente para as pessoas que convidar
+• O reconhecimento de texto, a tradução e a ajuda à escrita funcionam no seu telemóvel, depois de uma única transferência que aprova
+• Gratuito e de código aberto
+
+E AINDA
+• Histórico de versões, vários documentos abertos ao mesmo tempo, tema escuro
+• Disponível em 26 idiomas
+@@ it-IT
+Omnitext: editor file e PDF
+Apri e modifica PDF, Word, Excel, PowerPoint e quasi ogni file, anche offline.
+Ti hanno inviato un file e niente sul telefono lo apre? Omnitext apre quasi ogni file e modifica quelli con cui lavori: PDF, Word, Excel, PowerPoint, Markdown, codice e altro. Una sola app, senza pubblicità, senza account, senza tracciamento.
+
+MODIFICA I TUOI DOCUMENTI
+• PDF: cambia il testo direttamente, aggiungi testo e immagini, compila e firma moduli, oscura dati, aggiungi segnalibri
+• Word (.docx, .doc) e OpenDocument (.odt): formattazione, tabelle, commenti, revisioni
+• Excel (.xlsx, .xls) e .ods: formule, grafici, tabelle pivot
+• PowerPoint (.pptx): testo, forme, immagini, grafici e presentazione
+Ciò che non tocchi resta com'era.
+
+NOTE, CODICE E DATI
+• Markdown con una barra degli strumenti semplice, elenchi di attività, formule e diagrammi
+• Anteprima di LaTeX e AsciiDoc
+• Colori della sintassi per JSON, XML, HTML, SQL, Python, JavaScript e molti altri formati
+• File CSV, database SQLite e report di Power BI (.pbix)
+
+E QUASI TUTTO IL RESTO
+• Immagini, video, musica e sottotitoli
+• Ebook, email e archivi ZIP, 7z o RAR
+• Mappe GPX e KML, modelli 3D, caratteri, file di password KeePass
+• I file sconosciuti si aprono come testo o come byte
+
+PRIVATO PER SCELTA
+• I tuoi file si aprono e si modificano sul dispositivo, anche senza connessione
+• Niente viene caricato online. Se condividi un documento dal vivo, arriva direttamente alle persone che inviti
+• Riconoscimento del testo, traduzione e aiuto alla scrittura funzionano sul telefono, dopo un unico download che approvi tu
+• Gratuito e open source
+
+INOLTRE
+• Cronologia delle versioni, più documenti aperti insieme, tema scuro
+• Disponibile in 26 lingue
+@@ nl-NL
+Omnitext: bestanden en pdf
+Open en bewerk pdf, Word, Excel, PowerPoint en bijna elk bestand, ook offline.
+Iemand stuurt je een bestand en niets op je telefoon opent het? Omnitext opent bijna elk bestand en bewerkt de bestanden waarmee je werkt: pdf, Word, Excel, PowerPoint, Markdown, code en meer. Eén app, zonder reclame, zonder account, zonder tracking.
+
+BEWERK JE DOCUMENTEN
+• Pdf: pas de tekst direct aan, voeg tekst en afbeeldingen toe, vul formulieren in en onderteken ze, lak gegevens weg, voeg bladwijzers toe
+• Word (.docx, .doc) en OpenDocument (.odt): opmaak, tabellen, opmerkingen, bijgehouden wijzigingen
+• Excel (.xlsx, .xls) en .ods: formules, grafieken, draaitabellen
+• PowerPoint (.pptx): tekst, vormen, afbeeldingen, grafieken en diavoorstelling
+Wat je niet aanraakt, blijft zoals het was.
+
+NOTITIES, CODE EN DATA
+• Markdown met een eenvoudige werkbalk, takenlijsten, formules en diagrammen
+• Voorbeeldweergave voor LaTeX en AsciiDoc
+• Syntaxkleuren voor JSON, XML, HTML, SQL, Python, JavaScript en veel andere indelingen
+• CSV-bestanden, SQLite-databases en Power BI-rapporten (.pbix)
+
+EN BIJNA AL HET ANDERE
+• Afbeeldingen, video, muziek en ondertitels
+• E-books, e-mails en ZIP-, 7z- of RAR-archieven
+• GPX- en KML-kaarten, 3D-modellen, lettertypen, KeePass-wachtwoordbestanden
+• Onbekende bestanden openen als tekst of als ruwe bytes
+
+PRIVACY VOOROP
+• Je bestanden worden op je apparaat geopend en bewerkt, ook zonder verbinding
+• Er wordt niets geüpload. Deel je een document live, dan gaat het rechtstreeks naar de mensen die je uitnodigt
+• Tekstherkenning, vertaling en schrijfhulp draaien op je telefoon, na een eenmalige download die je goedkeurt
+• Gratis en open source
+
+EN OOK
+• Versiegeschiedenis, meerdere documenten tegelijk open, donker thema
+• Beschikbaar in 26 talen
+@@ pl-PL
+Omnitext: edytor plików i PDF
+Otwieraj i edytuj PDF, Word, Excel, PowerPoint i prawie każdy plik, też offline.
+Ktoś przysłał Ci plik i nic w telefonie go nie otwiera? Omnitext otwiera prawie każdy plik i edytuje te, z którymi pracujesz: PDF, Word, Excel, PowerPoint, Markdown, kod i inne. Jedna aplikacja, bez reklam, bez konta, bez śledzenia.
+
+EDYTUJ DOKUMENTY
+• PDF: zmieniaj tekst bezpośrednio, dodawaj tekst i obrazy, wypełniaj i podpisuj formularze, zaczerniaj dane, dodawaj zakładki
+• Word (.docx, .doc) i OpenDocument (.odt): formatowanie, tabele, komentarze, śledzenie zmian
+• Excel (.xlsx, .xls) i .ods: formuły, wykresy, tabele przestawne
+• PowerPoint (.pptx): tekst, kształty, obrazy, wykresy i pokaz slajdów
+To, czego nie zmieniasz, pozostaje bez zmian.
+
+NOTATKI, KOD I DANE
+• Markdown z prostym paskiem narzędzi, listami zadań, wzorami i diagramami
+• Podgląd LaTeX i AsciiDoc
+• Kolorowanie składni dla JSON, XML, HTML, SQL, Python, JavaScript i wielu innych formatów
+• Pliki CSV, bazy danych SQLite i raporty Power BI (.pbix)
+
+I PRAWIE WSZYSTKO INNE
+• Obrazy, filmy, muzyka i napisy
+• E-booki, e-maile oraz archiwa ZIP, 7z i RAR
+• Mapy GPX i KML, modele 3D, czcionki, pliki haseł KeePass
+• Nieznane pliki otwierają się jako tekst lub surowe bajty
+
+PRYWATNOŚĆ PRZEDE WSZYSTKIM
+• Pliki są otwierane i edytowane na Twoim urządzeniu, także bez połączenia
+• Nic nie jest przesyłane do sieci. Jeśli udostępnisz dokument na żywo, trafi prosto do zaproszonych osób
+• Rozpoznawanie tekstu, tłumaczenie i pomoc w pisaniu działają na telefonie, po jednorazowym pobraniu, na które wyrażasz zgodę
+• Bezpłatna, o otwartym kodzie źródłowym
+
+A TAKŻE
+• Historia wersji, kilka otwartych dokumentów naraz, ciemny motyw
+• Dostępna w 26 językach
+@@ ru-RU
+Omnitext: редактор файлов, PDF
+Открывайте и правьте PDF, Word, Excel, PowerPoint и почти любые файлы офлайн.
+Вам прислали файл, а на телефоне его нечем открыть? Omnitext открывает почти любые файлы и редактирует те, с которыми вы работаете: PDF, Word, Excel, PowerPoint, Markdown, код и многое другое. Одно приложение, без рекламы, без аккаунта, без слежки.
+
+РЕДАКТИРУЙТЕ ДОКУМЕНТЫ
+• PDF: правьте текст прямо на странице, добавляйте текст и изображения, заполняйте и подписывайте формы, скрывайте данные, ставьте закладки
+• Word (.docx, .doc) и OpenDocument (.odt): форматирование, таблицы, комментарии, отслеживание изменений
+• Excel (.xlsx, .xls) и .ods: формулы, диаграммы, сводные таблицы
+• PowerPoint (.pptx): текст, фигуры, изображения, диаграммы и показ слайдов
+Всё, что вы не трогаете, остаётся как было.
+
+ЗАМЕТКИ, КОД И ДАННЫЕ
+• Markdown с простой панелью инструментов, списками задач, формулами и схемами
+• Просмотр LaTeX и AsciiDoc
+• Подсветка синтаксиса для JSON, XML, HTML, SQL, Python, JavaScript и многих других форматов
+• Файлы CSV, базы данных SQLite и отчёты Power BI (.pbix)
+
+И ПОЧТИ ВСЁ ОСТАЛЬНОЕ
+• Изображения, видео, музыка и субтитры
+• Электронные книги, письма, архивы ZIP, 7z и RAR
+• Карты GPX и KML, 3D-модели, шрифты, файлы паролей KeePass
+• Неизвестные файлы открываются как текст или как байты
+
+ПРИВАТНОСТЬ ПРЕЖДЕ ВСЕГО
+• Файлы открываются и редактируются на вашем устройстве, даже без интернета
+• Ничего не отправляется в сеть. Если вы делитесь документом в реальном времени, он идёт прямо к тем, кого вы пригласили
+• Распознавание текста, перевод и помощь в написании работают на телефоне после одной загрузки, которую вы разрешаете
+• Бесплатно, с открытым исходным кодом
+
+А ТАКЖЕ
+• История версий, несколько открытых документов сразу, тёмная тема
+• Доступно на 26 языках
+@@ uk
+Omnitext: редактор файлів, PDF
+Відкривайте й редагуйте PDF, Word, Excel, PowerPoint і майже будь-які файли.
+Вам надіслали файл, а на телефоні його нічим відкрити? Omnitext відкриває майже будь-які файли й редагує ті, з якими ви працюєте: PDF, Word, Excel, PowerPoint, Markdown, код та інше. Один застосунок, без реклами, без облікового запису, без стеження.
+
+РЕДАГУЙТЕ ДОКУМЕНТИ
+• PDF: змінюйте текст просто на сторінці, додавайте текст і зображення, заповнюйте й підписуйте форми, приховуйте дані, додавайте закладки
+• Word (.docx, .doc) і OpenDocument (.odt): форматування, таблиці, коментарі, відстеження змін
+• Excel (.xlsx, .xls) і .ods: формули, діаграми, зведені таблиці
+• PowerPoint (.pptx): текст, фігури, зображення, діаграми та показ слайдів
+Усе, чого ви не торкаєтеся, лишається як було.
+
+НОТАТКИ, КОД І ДАНІ
+• Markdown із простою панеллю інструментів, списками завдань, формулами та схемами
+• Перегляд LaTeX і AsciiDoc
+• Підсвічування синтаксису для JSON, XML, HTML, SQL, Python, JavaScript та багатьох інших форматів
+• Файли CSV, бази даних SQLite і звіти Power BI (.pbix)
+
+І МАЙЖЕ ВСЕ ІНШЕ
+• Зображення, відео, музика та субтитри
+• Електронні книги, листи, архіви ZIP, 7z і RAR
+• Карти GPX і KML, 3D-моделі, шрифти, файли паролів KeePass
+• Невідомі файли відкриваються як текст або як байти
+
+ПРИВАТНІСТЬ ПОНАД УСЕ
+• Файли відкриваються й редагуються на вашому пристрої, навіть без інтернету
+• Нічого не надсилається в мережу. Якщо ви ділитеся документом наживо, він іде просто до запрошених вами людей
+• Розпізнавання тексту, переклад і допомога з написанням працюють на телефоні після одного завантаження, яке ви дозволяєте
+• Безкоштовно, з відкритим кодом
+
+А ТАКОЖ
+• Історія версій, кілька відкритих документів одночасно, темна тема
+• Доступно 26 мовами
+@@ cs-CZ
+Omnitext: editor souborů a PDF
+Otevírejte a upravujte PDF, Word, Excel, PowerPoint a skoro každý soubor offline
+Někdo vám poslal soubor a v telefonu ho nic neotevře? Omnitext otevře téměř každý soubor a upraví ty, se kterými pracujete: PDF, Word, Excel, PowerPoint, Markdown, kód a další. Jedna aplikace, bez reklam, bez účtu, bez sledování.
+
+UPRAVUJTE DOKUMENTY
+• PDF: měňte text přímo na stránce, přidávejte text a obrázky, vyplňujte a podepisujte formuláře, začerňujte údaje, přidávejte záložky
+• Word (.docx, .doc) a OpenDocument (.odt): formátování, tabulky, komentáře, sledování změn
+• Excel (.xlsx, .xls) a .ods: vzorce, grafy, kontingenční tabulky
+• PowerPoint (.pptx): text, tvary, obrázky, grafy a prezentace
+Čeho se nedotknete, zůstane tak, jak bylo.
+
+POZNÁMKY, KÓD A DATA
+• Markdown s jednoduchým panelem nástrojů, seznamy úkolů, vzorci a diagramy
+• Náhled souborů LaTeX a AsciiDoc
+• Barevné zvýraznění pro JSON, XML, HTML, SQL, Python, JavaScript a mnoho dalších formátů
+• Soubory CSV, databáze SQLite a sestavy Power BI (.pbix)
+
+A TÉMĚŘ VŠE OSTATNÍ
+• Obrázky, video, hudba a titulky
+• E-knihy, e-maily a archivy ZIP, 7z nebo RAR
+• Mapy GPX a KML, 3D modely, písma, soubory hesel KeePass
+• Neznámé soubory se otevřou jako text nebo jako bajty
+
+SOUKROMÍ NA PRVNÍM MÍSTĚ
+• Soubory se otevírají a upravují ve vašem zařízení, i bez připojení
+• Nic se nikam nenahrává. Když dokument sdílíte živě, jde přímo k lidem, které pozvete
+• Rozpoznávání textu, překlad a pomoc s psaním běží v telefonu po jednorázovém stažení, které schválíte
+• Zdarma a s otevřeným zdrojovým kódem
+
+A TAKÉ
+• Historie verzí, více otevřených dokumentů najednou, tmavý motiv
+• K dispozici ve 26 jazycích
+@@ sk
+Omnitext: editor súborov a PDF
+Otvárajte a upravujte PDF, Word, Excel, PowerPoint a takmer každý súbor offline.
+Niekto vám poslal súbor a v telefóne ho nič neotvorí? Omnitext otvorí takmer každý súbor a upraví tie, s ktorými pracujete: PDF, Word, Excel, PowerPoint, Markdown, kód a ďalšie. Jedna aplikácia, bez reklám, bez účtu, bez sledovania.
+
+UPRAVUJTE DOKUMENTY
+• PDF: meňte text priamo na stránke, pridávajte text a obrázky, vypĺňajte a podpisujte formuláre, začierňujte údaje, pridávajte záložky
+• Word (.docx, .doc) a OpenDocument (.odt): formátovanie, tabuľky, komentáre, sledovanie zmien
+• Excel (.xlsx, .xls) a .ods: vzorce, grafy, kontingenčné tabuľky
+• PowerPoint (.pptx): text, tvary, obrázky, grafy a prezentácia
+Čoho sa nedotknete, zostane tak, ako bolo.
+
+POZNÁMKY, KÓD A DÁTA
+• Markdown s jednoduchým panelom nástrojov, zoznamami úloh, vzorcami a diagramami
+• Náhľad súborov LaTeX a AsciiDoc
+• Farebné zvýraznenie pre JSON, XML, HTML, SQL, Python, JavaScript a mnoho ďalších formátov
+• Súbory CSV, databázy SQLite a zostavy Power BI (.pbix)
+
+A TAKMER VŠETKO OSTATNÉ
+• Obrázky, video, hudba a titulky
+• E-knihy, e-maily a archívy ZIP, 7z alebo RAR
+• Mapy GPX a KML, 3D modely, písma, súbory hesiel KeePass
+• Neznáme súbory sa otvoria ako text alebo ako bajty
+
+SÚKROMIE NA PRVOM MIESTE
+• Súbory sa otvárajú a upravujú vo vašom zariadení, aj bez pripojenia
+• Nič sa nikam nenahráva. Keď dokument zdieľate naživo, ide priamo k ľuďom, ktorých pozvete
+• Rozpoznávanie textu, preklad a pomoc s písaním bežia v telefóne po jednorazovom stiahnutí, ktoré schválite
+• Zadarmo a s otvoreným zdrojovým kódom
+
+A TIEŽ
+• História verzií, viac otvorených dokumentov naraz, tmavý motív
+• K dispozícii v 26 jazykoch
+@@ bg
+Omnitext: файлове и PDF
+Отваряйте и редактирайте PDF, Word, Excel, PowerPoint и почти всеки файл.
+Изпратили са ви файл, а нищо в телефона не го отваря? Omnitext отваря почти всеки файл и редактира тези, с които работите: PDF, Word, Excel, PowerPoint, Markdown, код и още. Едно приложение, без реклами, без акаунт, без проследяване.
+
+РЕДАКТИРАЙТЕ ДОКУМЕНТИТЕ СИ
+• PDF: променяйте текста направо в страницата, добавяйте текст и изображения, попълвайте и подписвайте формуляри, заличавайте данни, добавяйте отметки
+• Word (.docx, .doc) и OpenDocument (.odt): форматиране, таблици, коментари, проследяване на промените
+• Excel (.xlsx, .xls) и .ods: формули, диаграми, обобщени таблици
+• PowerPoint (.pptx): текст, фигури, изображения, диаграми и слайдшоу
+Каквото не пипате, остава както е било.
+
+БЕЛЕЖКИ, КОД И ДАННИ
+• Markdown с проста лента с инструменти, списъци със задачи, формули и диаграми
+• Преглед на LaTeX и AsciiDoc
+• Оцветяване на синтаксиса за JSON, XML, HTML, SQL, Python, JavaScript и много други формати
+• CSV файлове, бази данни SQLite и отчети на Power BI (.pbix)
+
+И ПОЧТИ ВСИЧКО ОСТАНАЛО
+• Изображения, видео, музика и субтитри
+• Електронни книги, имейли и архиви ZIP, 7z или RAR
+• Карти GPX и KML, 3D модели, шрифтове, файлове с пароли на KeePass
+• Непознатите файлове се отварят като текст или като байтове
+
+ПОВЕРИТЕЛНОСТ ПРЕДИ ВСИЧКО
+• Файловете се отварят и редактират на вашето устройство, дори без връзка
+• Нищо не се качва. Ако споделите документ на живо, той отива направо при хората, които поканите
+• Разпознаването на текст, преводът и помощта при писане работят на телефона ви след еднократно изтегляне, което одобрявате
+• Безплатно и с отворен код
+
+ОЩЕ
+• История на версиите, няколко отворени документа едновременно, тъмна тема
+• Достъпно на 26 езика
+@@ sr
+Omnitext: датотеке и PDF
+Отварајте и уређујте PDF, Word, Excel, PowerPoint и скоро сваку датотеку.
+Неко вам је послао датотеку, а ништа на телефону је не отвара? Omnitext отвара скоро сваку датотеку и уређује оне са којима радите: PDF, Word, Excel, PowerPoint, Markdown, код и друго. Једна апликација, без реклама, без налога, без праћења.
+
+УРЕЂУЈТЕ ДОКУМЕНТЕ
+• PDF: мењајте текст директно на страници, додајте текст и слике, попуњавајте и потписујте обрасце, затамните податке, додајте обележиваче
+• Word (.docx, .doc) и OpenDocument (.odt): обликовање, табеле, коментари, праћење промена
+• Excel (.xlsx, .xls) и .ods: формуле, графикони, изведене табеле
+• PowerPoint (.pptx): текст, облици, слике, графикони и пројекција слајдова
+Оно што не дирате остаје како је било.
+
+БЕЛЕШКЕ, КОД И ПОДАЦИ
+• Markdown са једноставном траком са алаткама, листама задатака, формулама и дијаграмима
+• Преглед за LaTeX и AsciiDoc
+• Истицање синтаксе у боји за JSON, XML, HTML, SQL, Python, JavaScript и многе друге формате
+• CSV датотеке, SQLite базе података и Power BI извештаји (.pbix)
+
+И СКОРО СВЕ ОСТАЛО
+• Слике, видео, музика и титлови
+• Е-књиге, имејлови и архиве ZIP, 7z или RAR
+• GPX и KML мапе, 3D модели, фонтови, KeePass датотеке са лозинкама
+• Непознате датотеке се отварају као текст или као бајтови
+
+ПРИВАТНОСТ НА ПРВОМ МЕСТУ
+• Датотеке се отварају и уређују на вашем уређају, чак и без везе
+• Ништа се не отпрема. Ако делите документ уживо, он иде право људима које позовете
+• Препознавање текста, превод и помоћ при писању раде на телефону, после једног преузимања које одобрите
+• Бесплатно и отвореног кода
+
+ТАКОЂЕ
+• Историја верзија, више отворених докумената одједном, тамна тема
+• Доступно на 26 језика
+@@ hr
+Omnitext: datoteke i PDF
+Otvarajte i uređujte PDF, Word, Excel, PowerPoint i gotovo svaku datoteku.
+Netko vam je poslao datoteku, a ništa na telefonu je ne otvara? Omnitext otvara gotovo svaku datoteku i uređuje one s kojima radite: PDF, Word, Excel, PowerPoint, Markdown, kod i drugo. Jedna aplikacija, bez oglasa, bez računa, bez praćenja.
+
+UREĐUJTE DOKUMENTE
+• PDF: mijenjajte tekst izravno na stranici, dodajte tekst i slike, ispunjavajte i potpisujte obrasce, zacrnite podatke, dodajte oznake
+• Word (.docx, .doc) i OpenDocument (.odt): oblikovanje, tablice, komentari, praćenje promjena
+• Excel (.xlsx, .xls) i .ods: formule, grafikoni, zaokretne tablice
+• PowerPoint (.pptx): tekst, oblici, slike, grafikoni i dijaprojekcija
+Ono što ne dirate ostaje kako je bilo.
+
+BILJEŠKE, KOD I PODACI
+• Markdown s jednostavnom alatnom trakom, popisima zadataka, formulama i dijagramima
+• Pregled za LaTeX i AsciiDoc
+• Isticanje sintakse u boji za JSON, XML, HTML, SQL, Python, JavaScript i mnoge druge formate
+• CSV datoteke, SQLite baze podataka i Power BI izvješća (.pbix)
+
+I GOTOVO SVE OSTALO
+• Slike, video, glazba i titlovi
+• E-knjige, e-pošta i arhive ZIP, 7z ili RAR
+• GPX i KML karte, 3D modeli, fontovi, KeePass datoteke s lozinkama
+• Nepoznate datoteke otvaraju se kao tekst ili kao bajtovi
+
+PRIVATNOST NA PRVOM MJESTU
+• Datoteke se otvaraju i uređuju na vašem uređaju, čak i bez veze
+• Ništa se ne prenosi na internet. Ako dijelite dokument uživo, on ide izravno ljudima koje pozovete
+• Prepoznavanje teksta, prijevod i pomoć pri pisanju rade na telefonu, nakon jednog preuzimanja koje odobrite
+• Besplatno i otvorenog koda
+
+TAKOĐER
+• Povijest verzija, više otvorenih dokumenata odjednom, tamna tema
+• Dostupno na 26 jezika
+@@ sv-SE
+Omnitext: filer och PDF
+Öppna och redigera PDF, Word, Excel, PowerPoint och nästan alla filer, offline.
+Har någon skickat en fil som inget i telefonen kan öppna? Omnitext öppnar nästan alla filer och redigerar dem du arbetar med: PDF, Word, Excel, PowerPoint, Markdown, kod och mer. En enda app, utan reklam, utan konto, utan spårning.
+
+REDIGERA DINA DOKUMENT
+• PDF: ändra texten direkt, lägg till text och bilder, fyll i och signera formulär, maskera uppgifter, lägg till bokmärken
+• Word (.docx, .doc) och OpenDocument (.odt): formatering, tabeller, kommentarer, spårade ändringar
+• Excel (.xlsx, .xls) och .ods: formler, diagram, pivottabeller
+• PowerPoint (.pptx): text, former, bilder, diagram och bildspel
+Det du inte rör förblir som det var.
+
+ANTECKNINGAR, KOD OCH DATA
+• Markdown med ett enkelt verktygsfält, att göra-listor, formler och diagram
+• Förhandsvisning av LaTeX och AsciiDoc
+• Syntaxfärger för JSON, XML, HTML, SQL, Python, JavaScript och många andra format
+• CSV-filer, SQLite-databaser och Power BI-rapporter (.pbix)
+
+OCH NÄSTAN ALLT ANNAT
+• Bilder, video, musik och undertexter
+• E-böcker, e-post och ZIP-, 7z- eller RAR-arkiv
+• GPX- och KML-kartor, 3D-modeller, typsnitt, KeePass-lösenordsfiler
+• Okända filer öppnas som text eller som råa byte
+
+INTEGRITET FRÅN GRUNDEN
+• Dina filer öppnas och redigeras på din enhet, även utan anslutning
+• Inget laddas upp. Om du delar ett dokument live går det direkt till dem du bjuder in
+• Textigenkänning, översättning och skrivhjälp körs på telefonen, efter en engångsnedladdning som du godkänner
+• Gratis och öppen källkod
+
+DESSUTOM
+• Versionshistorik, flera dokument öppna samtidigt, mörkt tema
+• Finns på 26 språk
+@@ da-DK
+Omnitext: Fil- & PDF-editor
+Åbn og rediger PDF, Word, Excel, PowerPoint og næsten alle filer, også offline.
+Har nogen sendt dig en fil, som intet på telefonen kan åbne? Omnitext åbner næsten alle filer og redigerer dem, du arbejder med: PDF, Word, Excel, PowerPoint, Markdown, kode og mere. Én app, uden reklamer, uden konto, uden sporing.
+
+REDIGER DINE DOKUMENTER
+• PDF: ret teksten direkte, tilføj tekst og billeder, udfyld og underskriv formularer, overstreg data, tilføj bogmærker
+• Word (.docx, .doc) og OpenDocument (.odt): formatering, tabeller, kommentarer, sporede ændringer
+• Excel (.xlsx, .xls) og .ods: formler, diagrammer, pivottabeller
+• PowerPoint (.pptx): tekst, figurer, billeder, diagrammer og diasshow
+Det, du ikke rører, forbliver, som det var.
+
+NOTER, KODE OG DATA
+• Markdown med en enkel værktøjslinje, to do-lister, formler og diagrammer
+• Forhåndsvisning af LaTeX og AsciiDoc
+• Syntaksfarver til JSON, XML, HTML, SQL, Python, JavaScript og mange andre formater
+• CSV-filer, SQLite-databaser og Power BI-rapporter (.pbix)
+
+OG NÆSTEN ALT ANDET
+• Billeder, video, musik og undertekster
+• E-bøger, e-mails og ZIP-, 7z- eller RAR-arkiver
+• GPX- og KML-kort, 3D-modeller, skrifttyper, KeePass-adgangskodefiler
+• Ukendte filer åbnes som tekst eller som rå bytes
+
+PRIVATLIV FRA BUNDEN
+• Dine filer åbnes og redigeres på din enhed, også uden forbindelse
+• Intet uploades. Deler du et dokument live, går det direkte til de personer, du inviterer
+• Tekstgenkendelse, oversættelse og skrivehjælp kører på telefonen efter én download, som du godkender
+• Gratis og open source
+
+DESUDEN
+• Versionshistorik, flere dokumenter åbne på én gang, mørkt tema
+• Findes på 26 sprog
+@@ no-NO
+Omnitext: filer og PDF
+Åpne og rediger PDF, Word, Excel, PowerPoint og nesten alle filer, uten nett.
+Har noen sendt deg en fil som ingenting på telefonen kan åpne? Omnitext åpner nesten alle filer og redigerer dem du jobber med: PDF, Word, Excel, PowerPoint, Markdown, kode og mer. Én app, uten reklame, uten konto, uten sporing.
+
+REDIGER DOKUMENTENE DINE
+• PDF: endre teksten direkte, legg til tekst og bilder, fyll ut og signer skjemaer, sladd opplysninger, legg til bokmerker
+• Word (.docx, .doc) og OpenDocument (.odt): formatering, tabeller, kommentarer, sporede endringer
+• Excel (.xlsx, .xls) og .ods: formler, diagrammer, pivottabeller
+• PowerPoint (.pptx): tekst, figurer, bilder, diagrammer og lysbildefremvisning
+Det du ikke rører, forblir som det var.
+
+NOTATER, KODE OG DATA
+• Markdown med en enkel verktøylinje, gjøremålslister, formler og diagrammer
+• Forhåndsvisning av LaTeX og AsciiDoc
+• Syntaksfarger for JSON, XML, HTML, SQL, Python, JavaScript og mange andre formater
+• CSV-filer, SQLite-databaser og Power BI-rapporter (.pbix)
+
+OG NESTEN ALT ANNET
+• Bilder, video, musikk og undertekster
+• E-bøker, e-post og ZIP-, 7z- eller RAR-arkiver
+• GPX- og KML-kart, 3D-modeller, skrifter, KeePass-passordfiler
+• Ukjente filer åpnes som tekst eller som rå byte
+
+PERSONVERN FRA GRUNNEN AV
+• Filene dine åpnes og redigeres på enheten din, også uten tilkobling
+• Ingenting lastes opp. Deler du et dokument direkte, går det rett til dem du inviterer
+• Tekstgjenkjenning, oversettelse og skrivehjelp kjører på telefonen, etter én nedlasting som du godkjenner
+• Gratis og åpen kildekode
+
+DESSUTEN
+• Versjonshistorikk, flere dokumenter åpne samtidig, mørkt tema
+• Tilgjengelig på 26 språk
+@@ tr-TR
+Omnitext: Dosya, PDF düzenleme
+PDF, Word, Excel, PowerPoint ve hemen her dosyayı çevrimdışı açın, düzenleyin.
+Size bir dosya gönderildi ve telefonunuzda hiçbir şey açmıyor mu? Omnitext hemen her dosyayı açar ve çalıştığınız dosyaları düzenler: PDF, Word, Excel, PowerPoint, Markdown, kod ve daha fazlası. Tek uygulama; reklam yok, hesap yok, izleme yok.
+
+BELGELERİNİZİ DÜZENLEYİN
+• PDF: metni yerinde değiştirin, metin ve resim ekleyin, form doldurup imzalayın, bilgileri karartın, yer imi ekleyin
+• Word (.docx, .doc) ve OpenDocument (.odt): biçimlendirme, tablolar, yorumlar, değişiklik izleme
+• Excel (.xlsx, .xls) ve .ods: formüller, grafikler, özet tablolar
+• PowerPoint (.pptx): metin, şekiller, resimler, grafikler ve slayt gösterisi
+Dokunmadığınız her şey olduğu gibi kalır.
+
+NOTLAR, KOD VE VERİ
+• Basit araç çubuğu, görev listeleri, formüller ve diyagramlarla Markdown
+• LaTeX ve AsciiDoc önizlemesi
+• JSON, XML, HTML, SQL, Python, JavaScript ve pek çok biçim için söz dizimi renklendirme
+• CSV dosyaları, SQLite veritabanları ve Power BI raporları (.pbix)
+
+VE HEMEN HER ŞEY
+• Resimler, videolar, müzik ve altyazılar
+• E-kitaplar, e-postalar ve ZIP, 7z veya RAR arşivleri
+• GPX ve KML haritaları, 3B modeller, yazı tipleri, KeePass parola dosyaları
+• Bilinmeyen dosyalar metin veya ham bayt olarak açılır
+
+ÖNCE GİZLİLİK
+• Dosyalarınız, bağlantı olmasa bile cihazınızda açılır ve düzenlenir
+• Hiçbir şey yüklenmez. Bir belgeyi canlı paylaşırsanız doğrudan davet ettiğiniz kişilere gider
+• Metin tanıma, çeviri ve yazma yardımı, onayladığınız tek seferlik indirmeden sonra telefonunuzda çalışır
+• Ücretsiz ve açık kaynak
+
+AYRICA
+• Sürüm geçmişi, aynı anda birden çok açık belge, koyu tema
+• 26 dilde kullanılabilir
+@@ ko-KR
+Omnitext: 파일·PDF 편집기
+PDF, Word, Excel, PowerPoint 등 거의 모든 파일을 오프라인에서도 열고 편집하세요.
+받은 파일이 휴대전화에서 열리지 않나요? Omnitext는 거의 모든 파일을 열고, PDF, Word, Excel, PowerPoint, Markdown, 코드 등 자주 쓰는 파일은 편집까지 할 수 있습니다. 앱 하나로 충분합니다. 광고도, 계정도, 추적도 없습니다.
+
+문서 편집
+• PDF: 텍스트 바로 수정, 텍스트와 이미지 추가, 양식 작성과 서명, 내용 가리기, 책갈피
+• Word(.docx, .doc)와 OpenDocument(.odt): 서식, 표, 댓글, 변경 내용 추적
+• Excel(.xlsx, .xls)과 .ods: 수식, 차트, 피벗 테이블
+• PowerPoint(.pptx): 텍스트, 도형, 그림, 차트, 슬라이드 쇼
+수정하지 않은 부분은 그대로 유지됩니다.
+
+메모, 코드, 데이터
+• 간단한 도구 모음, 할 일 목록, 수식, 다이어그램을 갖춘 Markdown
+• LaTeX와 AsciiDoc 미리보기
+• JSON, XML, HTML, SQL, Python, JavaScript 등 다양한 형식의 구문 색상 표시
+• CSV 파일, SQLite 데이터베이스, Power BI 보고서(.pbix)
+
+그 밖의 거의 모든 파일
+• 이미지, 동영상, 음악, 자막
+• 전자책, 이메일, ZIP·7z·RAR 압축 파일
+• GPX·KML 지도, 3D 모델, 글꼴, KeePass 비밀번호 파일
+• 알 수 없는 파일은 텍스트나 바이트로 표시
+
+개인정보를 먼저 생각합니다
+• 인터넷 연결이 없어도 파일을 기기에서 열고 편집합니다
+• 아무것도 업로드되지 않습니다. 문서를 실시간으로 공유하면 초대한 사람에게 직접 전달됩니다
+• 텍스트 인식, 번역, 글쓰기 도우미는 사용자가 허용한 한 번의 다운로드 후 휴대전화에서 실행됩니다
+• 무료 오픈소스
+
+그리고
+• 버전 기록, 여러 문서 동시에 열기, 어두운 테마
+• 26개 언어 지원
+@@ zh-CN
+Omnitext：文件与 PDF 编辑器
+打开并编辑 PDF、Word、Excel、PowerPoint 等几乎所有文件，离线也能用。
+收到一个文件，手机上却没有应用能打开？Omnitext 几乎可以打开任何文件，还能编辑您常用的文件：PDF、Word、Excel、PowerPoint、Markdown、代码等等。一个应用就够了，没有广告，无需账号，没有跟踪。
+
+编辑文档
+• PDF：直接修改文字，添加文字和图片，填写并签署表单，涂黑敏感内容，添加书签
+• Word（.docx、.doc）和 OpenDocument（.odt）：格式、表格、批注、修订
+• Excel（.xlsx、.xls）和 .ods：公式、图表、数据透视表
+• PowerPoint（.pptx）：文字、形状、图片、图表和幻灯片放映
+您没有改动的部分会保持原样。
+
+笔记、代码与数据
+• Markdown：简洁的工具栏、任务清单、公式和图表
+• LaTeX 和 AsciiDoc 预览
+• 支持 JSON、XML、HTML、SQL、Python、JavaScript 等多种格式的语法高亮
+• CSV 文件、SQLite 数据库和 Power BI 报表（.pbix）
+
+以及几乎所有其他文件
+• 图片、视频、音乐和字幕
+• 电子书、邮件，以及 ZIP、7z、RAR 压缩包
+• GPX 和 KML 地图、3D 模型、字体、KeePass 密码文件
+• 未知文件可按文本或原始字节打开
+
+隐私至上
+• 文件在您的设备上打开和编辑，没有网络也可以
+• 不上传任何内容。如果您实时共享文档，它会直接发送给您邀请的人
+• 文字识别、翻译和写作辅助在手机上运行，只需经您同意下载一次
+• 免费且开源
+
+此外
+• 版本历史、同时打开多个文档、深色主题
+• 支持 26 种语言
+@@ zh-TW
+Omnitext：檔案與 PDF 編輯器
+開啟並編輯 PDF、Word、Excel、PowerPoint 等幾乎所有檔案，離線也能用。
+收到一個檔案，手機上卻沒有應用程式能開啟？Omnitext 幾乎可以開啟任何檔案，還能編輯您常用的檔案：PDF、Word、Excel、PowerPoint、Markdown、程式碼等等。一個應用程式就夠了，沒有廣告、不需帳號、不追蹤。
+
+編輯文件
+• PDF：直接修改文字、加入文字和圖片、填寫並簽署表單、塗黑敏感內容、加入書籤
+• Word（.docx、.doc）和 OpenDocument（.odt）：格式、表格、註解、追蹤修訂
+• Excel（.xlsx、.xls）和 .ods：公式、圖表、樞紐分析表
+• PowerPoint（.pptx）：文字、圖案、圖片、圖表和投影片放映
+您沒有更動的部分會保持原樣。
+
+筆記、程式碼與資料
+• Markdown：簡潔的工具列、待辦清單、數學式和圖表
+• LaTeX 和 AsciiDoc 預覽
+• 支援 JSON、XML、HTML、SQL、Python、JavaScript 等多種格式的語法上色
+• CSV 檔案、SQLite 資料庫和 Power BI 報表（.pbix）
+
+以及幾乎所有其他檔案
+• 圖片、影片、音樂和字幕
+• 電子書、郵件，以及 ZIP、7z、RAR 壓縮檔
+• GPX 和 KML 地圖、3D 模型、字型、KeePass 密碼檔
+• 未知的檔案可用文字或原始位元組開啟
+
+隱私至上
+• 檔案在您的裝置上開啟和編輯，沒有網路也可以
+• 不會上傳任何內容。如果您即時分享文件，它會直接傳給您邀請的人
+• 文字辨識、翻譯和寫作輔助在手機上執行，只需經您同意下載一次
+• 免費且開放原始碼
+
+此外
+• 版本記錄、同時開啟多份文件、深色主題
+• 支援 26 種語言
+@@ ar
+Omnitext: محرر ملفات وPDF
+افتح وحرّر PDF وWord وExcel وPowerPoint وأي ملف تقريبًا، حتى دون إنترنت.
+أرسل إليك أحدهم ملفًا ولا شيء في هاتفك يفتحه؟ يفتح Omnitext أي ملف تقريبًا، ويحرّر الملفات التي تعمل عليها: PDF وWord وExcel وPowerPoint وMarkdown والشيفرات وغيرها. تطبيق واحد، بلا إعلانات، وبلا حساب، وبلا تتبع.
+
+حرّر مستنداتك
+• PDF: عدّل النص في مكانه، وأضف نصوصًا وصورًا، واملأ النماذج ووقّعها، واحجب البيانات، وأضف إشارات مرجعية
+• Word (.docx و.doc) وOpenDocument (.odt): التنسيق والجداول والتعليقات وتتبع التغييرات
+• Excel (.xlsx و.xls) و.ods: الصيغ والمخططات والجداول المحورية
+• PowerPoint (.pptx): النصوص والأشكال والصور والمخططات وعرض الشرائح
+ما لا تلمسه يبقى كما كان.
+
+الملاحظات والشيفرات والبيانات
+• Markdown مع شريط أدوات بسيط وقوائم مهام ومعادلات ورسوم تخطيطية
+• معاينة ملفات LaTeX وAsciiDoc
+• تلوين الصياغة لـ JSON وXML وHTML وSQL وPython وJavaScript وتنسيقات كثيرة أخرى
+• ملفات CSV وقواعد بيانات SQLite وتقارير Power BI (.pbix)
+
+وكل شيء آخر تقريبًا
+• الصور والفيديو والموسيقى والترجمات المصاحبة
+• الكتب الإلكترونية ورسائل البريد وأرشيفات ZIP و7z وRAR
+• خرائط GPX وKML والنماذج ثلاثية الأبعاد والخطوط وملفات كلمات مرور KeePass
+• تُفتح الملفات غير المعروفة كنص أو كبيانات خام
+
+الخصوصية أولًا
+• تُفتح ملفاتك وتُحرَّر على جهازك، حتى دون اتصال
+• لا يُرفع أي شيء. وإذا شاركت مستندًا مباشرةً، فإنه يصل رأسًا إلى من تدعوهم
+• يعمل التعرّف على النص والترجمة والمساعدة في الكتابة على هاتفك، بعد تنزيل واحد توافق عليه
+• مجاني ومفتوح المصدر
+
+وأيضًا
+• سجل الإصدارات، وفتح عدة مستندات في آن واحد، ومظهر داكن
+• متاح بـ 26 لغة
+@@ iw-IL
+Omnitext: עורך קבצים ו-PDF
+פתיחה ועריכה של PDF, Word, Excel, PowerPoint וכמעט כל קובץ, גם ללא חיבור.
+שלחו לך קובץ ושום דבר בטלפון לא פותח אותו? Omnitext פותח כמעט כל קובץ, ועורך את אלה שעובדים איתם: PDF, Word, Excel, PowerPoint, Markdown, קוד ועוד. יישום אחד, בלי פרסומות, בלי חשבון, בלי מעקב.
+
+עריכת מסמכים
+• PDF: שינוי הטקסט במקומו, הוספת טקסט ותמונות, מילוי טפסים וחתימה עליהם, השחרת פרטים, הוספת סימניות
+• Word ‏(.docx, .doc) ו-OpenDocument ‏(.odt): עיצוב, טבלאות, הערות, מעקב אחר שינויים
+• Excel ‏(.xlsx, .xls) ו-ods.: נוסחאות, תרשימים, טבלאות ציר
+• PowerPoint ‏(.pptx): טקסט, צורות, תמונות, תרשימים ומצגת
+מה שלא נוגעים בו נשאר כפי שהיה.
+
+פתקים, קוד ונתונים
+• Markdown עם סרגל כלים פשוט, רשימות מטלות, נוסחאות ותרשימים
+• תצוגה מקדימה של LaTeX ו-AsciiDoc
+• צביעת תחביר עבור JSON, XML, HTML, SQL, Python, JavaScript ותבניות רבות נוספות
+• קובצי CSV, מסדי נתונים של SQLite ודוחות Power BI ‏(.pbix)
+
+וכמעט כל השאר
+• תמונות, סרטונים, מוזיקה וכתוביות
+• ספרים אלקטרוניים, הודעות דוא"ל וארכיוני ZIP, 7z או RAR
+• מפות GPX ו-KML, מודלים בתלת-ממד, גופנים, קובצי סיסמאות של KeePass
+• קבצים לא מוכרים נפתחים כטקסט או כבתים גולמיים
+
+פרטיות לפני הכול
+• הקבצים נפתחים ונערכים במכשיר שלך, גם ללא חיבור
+• שום דבר לא מועלה. בשיתוף מסמך בזמן אמת, הוא עובר ישירות לאנשים שהוזמנו
+• זיהוי טקסט, תרגום ועזרה בכתיבה פועלים בטלפון, אחרי הורדה חד-פעמית באישורך
+• חינם ובקוד פתוח
+
+ועוד
+• היסטוריית גרסאות, כמה מסמכים פתוחים בו-זמנית, ערכת נושא כהה
+• זמין ב-26 שפות
+@@ fa
+Omnitext: ویرایشگر فایل و PDF
+PDF، ورد، اکسل، پاورپوینت و تقریباً هر فایلی را آفلاین باز و ویرایش کنید.
+فایلی برایتان فرستاده‌اند و هیچ برنامه‌ای در گوشی بازش نمی‌کند؟ Omnitext تقریباً هر فایلی را باز می‌کند و فایل‌هایی را که با آن‌ها کار می‌کنید ویرایش می‌کند: PDF، Word، Excel، PowerPoint، Markdown، کد و بیشتر. یک برنامه، بدون تبلیغ، بدون حساب کاربری، بدون ردیابی.
+
+ویرایش سندها
+• PDF: تغییر متن در همان جا، افزودن متن و تصویر، پر کردن و امضای فرم، سیاه کردن اطلاعات، افزودن نشانک
+• Word (.docx و .doc) و OpenDocument (.odt): قالب‌بندی، جدول، نظر، ردیابی تغییرات
+• Excel (.xlsx و .xls) و .ods: فرمول، نمودار، جدول محوری
+• PowerPoint (.pptx): متن، شکل، تصویر، نمودار و نمایش اسلاید
+آنچه دست نزنید، همان‌طور که بود می‌ماند.
+
+یادداشت، کد و داده
+• Markdown با نوار ابزار ساده، فهرست کارها، فرمول و نمودار
+• پیش‌نمایش LaTeX و AsciiDoc
+• رنگ‌آمیزی نحو برای JSON، XML، HTML، SQL، Python، JavaScript و قالب‌های بسیار دیگر
+• فایل‌های CSV، پایگاه‌دادهٔ SQLite و گزارش‌های Power BI (.pbix)
+
+و تقریباً هر چیز دیگر
+• تصویر، ویدیو، موسیقی و زیرنویس
+• کتاب الکترونیکی، ایمیل و بایگانی‌های ZIP، 7z یا RAR
+• نقشه‌های GPX و KML، مدل‌های سه‌بعدی، قلم‌ها، فایل‌های گذرواژهٔ KeePass
+• فایل‌های ناشناخته به‌صورت متن یا بایت خام باز می‌شوند
+
+حریم خصوصی در اولویت
+• فایل‌ها روی دستگاه خودتان باز و ویرایش می‌شوند، حتی بدون اینترنت
+• چیزی بارگذاری نمی‌شود. اگر سندی را زنده به اشتراک بگذارید، مستقیم به کسانی می‌رسد که دعوت کرده‌اید
+• تشخیص متن، ترجمه و کمک در نوشتن، پس از یک بار دانلود با اجازهٔ شما، روی گوشی اجرا می‌شوند
+• رایگان و متن‌باز
+
+همچنین
+• تاریخچهٔ نسخه‌ها، باز بودن چند سند هم‌زمان، پوستهٔ تیره
+• در دسترس به ۲۶ زبان
