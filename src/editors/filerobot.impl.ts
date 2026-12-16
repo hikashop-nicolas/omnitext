@@ -41,6 +41,45 @@ function dataUrlToBytes(dataUrl: string): Uint8Array {
   return out;
 }
 
+const TYPING_PAUSE = 400;
+
+/** The library answers each key in a number box late, with the old number, and turns an emptied box
+ *  into 1: replacing 14 by 60 gave 140 or 160. It now gets the number once typing pauses. */
+export function settleNumberBoxes(host: HTMLElement): void {
+  const number = (e: Event): HTMLInputElement | null => (e.target instanceof HTMLInputElement && e.target.type === "number" ? e.target : null);
+  let last = "";
+  let passing = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const pass = (box: HTMLInputElement): void => {
+    clearTimeout(timer);
+    timer = undefined;
+    if (box.value === "" || box.value === last) return;
+    last = box.value;
+    passing = true;
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+    passing = false;
+  };
+  host.addEventListener("focusin", (e) => {
+    const box = number(e);
+    if (!box) return;
+    last = box.value;
+    box.select(); // typing replaces the number
+  }, true);
+  host.addEventListener("input", (e) => {
+    const box = number(e);
+    if (!box || passing) return;
+    e.stopPropagation();
+    clearTimeout(timer);
+    timer = setTimeout(() => pass(box), TYPING_PAUSE);
+  }, true);
+  host.addEventListener("focusout", (e) => {
+    const box = number(e);
+    if (!box) return;
+    if (box.value === "") box.value = last;
+    if (timer) pass(box);
+  }, true);
+}
+
 class FilerobotInstance implements EditorInstance {
   private host: HTMLElement | null = null;
   private editor: FilerobotInstanceApi | null = null;
@@ -58,6 +97,7 @@ class FilerobotInstance implements EditorInstance {
     const host = document.createElement("div");
     host.style.cssText = "position:absolute;inset:0;";
     container.appendChild(host);
+    settleNumberBoxes(host);
     this.host = host;
     void this.init(host, ctx.onChange);
   }
