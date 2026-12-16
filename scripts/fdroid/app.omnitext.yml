@@ -16,9 +16,9 @@ Binaries:
   https://github.com/hikashop-nicolas/omnitext/releases/download/fdroid-%v/omnitext-fdroid-%v.apk
 
 Builds:
-  - versionName: '2.14'
-    versionCode: 21400
-    commit: b51859d28a42a799ff53aaa8bbe2777eea5cca2f
+  - versionName: '2.15'
+    versionCode: 21500
+    commit: 937ce42cc5994513e323ab4bc22e42ffa465351d
     subdir: android/app
     sudo:
       - apt-get update
@@ -44,5 +44,5 @@ AutoUpdateMode: Version
 UpdateCheckMode: Tags ^fdroid-
 UpdateCheckData: android/app/build.gradle|fdroidVersionCode = (\d+)|.|versionName
   "(.*)"
-CurrentVersion: '2.14'
-CurrentVersionCode: 21400
+CurrentVersion: '2.15'
+CurrentVersionCode: 21500
