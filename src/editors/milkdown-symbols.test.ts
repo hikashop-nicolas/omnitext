@@ -5,7 +5,7 @@ import { commonmark } from "@milkdown/kit/preset/commonmark";
 import { gfm } from "@milkdown/kit/preset/gfm";
 import { TextSelection } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
-import { symbolsKey, symbolsPlugin } from "./milkdown-symbols";
+import { backspaceSymbol, symbolsKey, symbolsPlugin } from "./milkdown-symbols";
 
 let editor: Editor | null = null;
 afterEach(async () => {
@@ -30,7 +30,13 @@ async function open(md: string): Promise<{ view: EditorView; markdown: () => str
   return { view, markdown: () => ed.action((ctx) => ctx.get(serializerCtx)(ctx.get(editorViewCtx).state.doc)) };
 }
 
-const shown = (view: EditorView): string[] => [...view.dom.children].map((c) => c.textContent ?? "");
+// The text with the symbols CSS draws from the attributes.
+const drawn = (n: Node): string => {
+  if (!(n instanceof HTMLElement)) return n.textContent ?? "";
+  const { mdLead = "", mdOpen = "", mdClose = "" } = n.dataset;
+  return mdLead + mdOpen + [...n.childNodes].map(drawn).join("") + mdClose;
+};
+const shown = (view: EditorView): string[] => [...view.dom.children].map(drawn);
 const toggle = (view: EditorView, on: boolean): void => view.dispatch(view.state.tr.setMeta(symbolsKey, on));
 
 describe("Markdown symbols", () => {
@@ -52,12 +58,15 @@ describe("Markdown symbols", () => {
     const { view } = await open("**bold *both*** end\n");
     toggle(view, true);
     expect(shown(view)[0]).toBe("**bold *both*** end");
+    const mixed = await open("**bold ~~gone~~** ~~x **y**~~ *a **b** c*\n");
+    toggle(mixed.view, true);
+    expect(shown(mixed.view)[0]).toBe("**bold ~~gone~~** ~~x **y**~~ *a **b** c*");
   });
 
   it("writes list markers, and leaves checkboxes to their box", async () => {
     const { view } = await open("- one\n- two\n\n1. first\n2. second\n\n- [ ] task\n");
     toggle(view, true);
-    const items = [...view.dom.querySelectorAll("li")].map((li) => li.textContent);
+    const items = [...view.dom.querySelectorAll("li")].map(drawn);
     expect(items).toEqual(["- one", "- two", "1. first", "2. second", "task"]);
   });
 
@@ -71,41 +80,66 @@ describe("Markdown symbols", () => {
     expect(shown(view)[0]).toBe("plain text");
   });
 
-  // the line as drawn, with | where the cursor stands among the symbols
-  const withCursor = (view: EditorView): string => {
-    const { from } = view.state.selection;
-    const here = symbolsKey.getState(view.state)!.set.find(from, from).sort((a, b) => a.spec.side - b.spec.side);
-    const text = (side: (n: number) => boolean): string =>
-      here.filter((d) => side(d.spec.side)).map((d) => d.spec.key.replace(/^[a-z][-\d.]*/, "")).join("");
-    return `${text((n) => n < 0)}|${text((n) => n >= 0)}`;
-  };
   const cursorAt = (view: EditorView, pos: number): void =>
     view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, pos)));
 
-  it("puts the cursor on the side of a symbol where typing lands", async () => {
-    const { view } = await open("**bold** x *it **both***\n");
+  it("puts no uneditable element in a line of text, where Android closes the keyboard", async () => {
+    const { view } = await open("# **bold** x *it **both***\n\n> - [a](https://x.test) `c`\n");
     toggle(view, true);
-    cursorAt(view, 5); // after "bold", still bold
-    expect(withCursor(view)).toBe("|**");
-    view.dispatch(view.state.tr.setStoredMarks([])); // bold turned off
-    expect(withCursor(view)).toBe("**|");
-    cursorAt(view, 1); // at the start of a line typing takes the marks that follow
-    expect(withCursor(view)).toBe("**|");
-    cursorAt(view, 8); // before "it", still plain
-    expect(withCursor(view)).toBe("|*");
-    cursorAt(view, view.state.doc.child(0).content.size + 1);
-    expect(withCursor(view)).toBe("|***");
+    expect(shown(view)[0]).toBe("# **bold** x *it **both***");
+    expect(view.dom.querySelectorAll("[contenteditable=false]").length).toBe(0);
   });
 
-  it("keeps the symbols' elements while typing next to them", async () => {
+  it("keeps the element and text node being typed in", async () => {
     const { view } = await open("**bold**\n");
     toggle(view, true);
     cursorAt(view, 5);
-    const before = [...view.dom.querySelectorAll(".ot-md-sym")];
+    const el = view.dom.querySelector(".ot-md-marked")!;
+    const text = el.firstChild;
     view.dispatch(view.state.tr.insertText("er"));
     expect(shown(view)[0]).toBe("**bolder**");
-    const after = [...view.dom.querySelectorAll(".ot-md-sym")];
-    expect(after.length).toBe(2);
-    expect(after.every((e, i) => e === before[i])).toBe(true);
+    expect(view.dom.querySelector(".ot-md-marked")).toBe(el);
+    expect(el.firstChild).toBe(text);
+  });
+
+  it.each([
+    ["**hello**", "**hello*"],
+    ["x *it*", "x *it"],
+    ["a `code`", "a `code"],
+    ["**bold *both***", "**bold *both**"],
+    ["[a](https://x.test)", "[a](https://x.test"],
+  ])("deletes the last symbol of %s with Backspace", async (md, left) => {
+    const { view } = await open(`${md}\n`);
+    const end = view.state.doc.child(0).content.size + 1;
+    const outside = (): void => {
+      cursorAt(view, end);
+      view.dispatch(view.state.tr.setStoredMarks([]));
+    };
+    outside();
+    expect(backspaceSymbol(view.state)).toBeNull(); // symbols off: the letter goes, as usual
+    toggle(view, true);
+    cursorAt(view, end);
+    if (!md.includes("`") && !md.includes("[")) expect(backspaceSymbol(view.state)).toBeNull(); // still inside: the letter goes
+    outside();
+    view.dispatch(backspaceSymbol(view.state)!);
+    expect(shown(view)[0]).toBe(left);
+    expect(view.state.selection.from).toBe(view.state.doc.child(0).content.size + 1);
+  });
+
+  it("does the same for a phone keyboard, which deletes the letter without a key", async () => {
+    const { view } = await open("**hello**\n");
+    toggle(view, true);
+    const deleteLetter = (): void => {
+      cursorAt(view, 6);
+      view.dispatch(view.state.tr.setStoredMarks([]));
+      view.dispatch(view.state.tr.delete(5, 6));
+    };
+    deleteLetter(); // someone else's edit
+    expect(shown(view)[0]).toBe("**hell**");
+    view.dispatch(view.state.tr.insertText("o", 5));
+    view.dom.dispatchEvent(new InputEvent("beforeinput", { inputType: "deleteContentBackward", bubbles: true }));
+    deleteLetter();
+    expect(shown(view)[0]).toBe("**hello*");
+    expect(view.state.selection.from).toBe(9);
   });
 });

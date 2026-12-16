@@ -87,7 +87,13 @@ function ensureStyles(): void {
     .ot-milkdown.ot-small-pictures .milkdown-image-block img,
     .ot-milkdown.ot-small-pictures .milkdown-image-inline img { height: auto !important; width: auto; max-height: 5em; max-width: 100%; }
     .ot-milkdown.ot-small-pictures .milkdown-image-block .image-resize-handle { display: none; }
-    .ot-milkdown .ot-md-sym { color: var(--muted, #888); opacity: .75; font-weight: normal; font-style: normal; text-decoration: none; user-select: none; }
+    .ot-milkdown .ot-md-marked::before, .ot-milkdown .ot-md-marked::after, .ot-milkdown .ot-md-led::before, .ot-milkdown .ot-md-fence { color: var(--muted, #888); opacity: .75; font-weight: normal; font-style: normal; user-select: none; }
+    .ot-milkdown .ot-md-marked::before { content: attr(data-md-open); }
+    .ot-milkdown .ot-md-marked::after { content: attr(data-md-close); }
+    .ot-milkdown del .ot-md-marked::before, .ot-milkdown del .ot-md-marked::after { display: inline-block; }
+    .ot-milkdown .ot-md-led::before { content: attr(data-md-lead); white-space: pre; }
+    .ot-milkdown .ot-md-led.crepe-placeholder::before { content: attr(data-md-lead) attr(data-placeholder); }
+    .ot-milkdown .prosemirror-virtual-cursor { translate: var(--ot-md-caret, 0) 0; }
     .ot-milkdown .ot-md-fence { display: block; font: 14px ui-monospace, monospace; margin: 4px 0; }
     /* the written marker replaces the drawn bullet, except on checkboxes */
     .ot-milkdown.ot-md-symbols .milkdown-list-item-block li:not(:has(> .label-wrapper .checked, > .label-wrapper .unchecked)) > .label-wrapper { display: none; }
