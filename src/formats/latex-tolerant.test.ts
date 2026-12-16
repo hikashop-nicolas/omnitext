@@ -55,7 +55,7 @@ describe("renderTolerant", () => {
   });
 
   it("skips a paragraph it cannot repair and keeps the rest", () => {
-    const r = show(doc("", "First paragraph.\n\nA & B stray.\n\nLast paragraph."));
+    const r = show(doc("", "First paragraph.\n\nA \\verb|B stray.\n\nLast paragraph."));
     expect(r.text).toContain("First paragraph.");
     expect(r.text).toContain("Last paragraph.");
     expect(r.text).not.toContain("stray");

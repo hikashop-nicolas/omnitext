@@ -1,5 +1,5 @@
-// Tables until LaTeX.js has tabular: the environment is parsed here into rows and cells, and
-// each cell is rendered by LaTeX.js on its own.
+// Tables LaTeX.js cannot draw (longtable, booktabs, \multirow...): the environment is parsed here into
+// rows and cells, and each cell is rendered by LaTeX.js on its own.
 
 export interface TableCell {
   source: string;
@@ -35,7 +35,7 @@ export function parseTabular(name: string, afterBegin: string): TableModel | nul
   const spec = arg("{", "}");
   if (spec === null) return null;
   const cols = columns(spec);
-  const body = afterBegin.slice(i);
+  const body = afterBegin.slice(i).replace(/\\tabularnewline(?![A-Za-z@])/g, "\\\\");
 
   const rows: TableModel["rows"] = [];
   let ruleAbove = false;

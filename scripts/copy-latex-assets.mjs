@@ -11,7 +11,8 @@ const OUT = "public/latexjs";
 mkdirSync(`${OUT}/css`, { recursive: true });
 mkdirSync(`${OUT}/fonts`, { recursive: true });
 
-for (const css of ["base.css", "article.css", "book.css", "katex.css"]) {
+const CSS = ["base", "article", "book", "size10", "size11", "size12", "katex"];
+for (const css of CSS.map((name) => `${name}.css`)) {
   copyFileSync(`${SRC}/css/${css}`, `${OUT}/css/${css}`);
 }
 let n = 0;
@@ -25,4 +26,4 @@ for (const f of readdirSync(`${SRC}/fonts`)) {
 copyFileSync(`${SRC}/fonts/katex.css`, `${OUT}/fonts/katex.css`);
 // Stub for base.css's `@import url("../fonts/cmu.css")` (we do not ship Computer Modern).
 writeFileSync(`${OUT}/fonts/cmu.css`, "/* Computer Modern body fonts omitted (woff-only, ~7MB); body falls back to a system serif. */\n");
-console.log(`latex assets: 4 css + ${n} woff2 fonts -> ${OUT}`);
+console.log(`latex assets: ${CSS.length} css + ${n} woff2 fonts -> ${OUT}`);

@@ -105,13 +105,14 @@ const STAND_INS: Macros = {
 const placeholderMacros = new WeakMap<Element, Macros>();
 const placeholderRefs = new WeakMap<Element, { anchors: Node[]; refs: (Node | undefined)[] }>();
 
-type Lengths = { applyLengthsAndGeometryToDom(el: HTMLElement): void };
+type Lengths = { applyLengthsAndGeometryToDom(el: HTMLElement): void; length(name: string): { px?: number; value: string } };
 
 function withMath(src: string, parseMath: MathFn): DocumentFragment {
   const g = new HtmlGenerator({ hyphenate: false });
   (g as unknown as { parseMath: MathFn }).parseMath = parseMath;
   const frag = parse(src, { generator: g }).domFragment();
   applyLengths(g as unknown as Lengths, frag);
+  boxWidths(g as unknown as Lengths, frag);
   return frag;
 }
 
@@ -124,6 +125,18 @@ function applyLengths(g: Lengths, frag: DocumentFragment): void {
   g.applyLengthsAndGeometryToDom(probe);
   for (const name of [...probe.style]) {
     if (!/^--(textwidth|margin(left|right|par)width)$/.test(name)) body.style.setProperty(name, probe.style.getPropertyValue(name));
+  }
+}
+
+// A box of "0.45\\textwidth" takes that share of the preview's column, not of the paper's.
+function boxWidths(g: Lengths, frag: DocumentFragment): void {
+  const full = parseFloat(g.length("textwidth").value);
+  if (!(full > 0)) return;
+  for (const box of frag.querySelectorAll<HTMLElement>(".parbox")) {
+    if (box.parentElement?.closest(".parbox, table, li, .frame, .multicols")) continue;
+    const share = parseFloat(box.style.width) / full;
+    // a width in cm hardly ever is a round share
+    if (Math.abs(share * 200 - Math.round(share * 200)) < 0.01 && share <= 1) box.style.width = `${+(share * 100).toFixed(1)}%`;
   }
 }
 

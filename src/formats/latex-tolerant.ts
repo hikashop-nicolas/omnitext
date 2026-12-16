@@ -144,8 +144,27 @@ export function repair(text: string, e: LatexError, skipped: Set<string>, marks:
     if (!SILENT.test(name)) skipped.add(name);
   };
 
-
+  // A table LaTeX.js cannot read (booktabs, \multirow, an unknown command in a cell) is read here instead
   let m = /^unknown environment: (\S+)/.exec(msg);
+  if (!inPreamble && !(m && DRAWING.test(m[1]))) {
+    const tables = replaceTablesAt(text, off, bodyStart, /^unknown macro: (\\[A-Za-z@]+)/.exec(msg)?.[1], mark);
+    if (tables !== null) return tables;
+  }
+
+  // A table that swallowed its own end: all of that kind are read here
+  const open = /^\\begin\{(tabular\*?)\} ended by/.exec(msg)?.[1];
+  if (open && !inPreamble) {
+    const tables = replaceTables(text, open, bodyStart, mark);
+    if (tables !== text) return tables;
+  }
+
+  // Table commands outside any table: the separators go, and a \multicolumn leaves its text
+  const stray = /^misplaced (\\[a-z]+|alignment tab)|^there is no table here/.exec(msg);
+  if (stray && off >= bodyStart && !inPreamble) {
+    const fixed = strayTableCommand(text, off, stray[1] ?? "\\tabularnewline");
+    if (fixed !== null) return fixed;
+  }
+
   if (m) {
     let name = m[1];
     // LaTeX.js names a starred environment without its star
@@ -896,9 +915,57 @@ function replaceTables(text: string, name: string, from: number, mark: (m: Mark)
 }
 
 // A table cell, rendered with the document's preamble so its macros are known.
+function strayTableCommand(text: string, off: number, command: string): string | null {
+  if (command === "alignment tab") {
+    const p = text.lastIndexOf("&", off);
+    if (p < 0 || off - p > 3) return null;
+    // the rest of its paragraph too, up to an environment: one parse per row, not per cell
+    const stop = /\n[ \t]*\n|\\begin\s*\{|\$/.exec(text.slice(p));
+    const end = stop ? p + stop.index : text.length;
+    return text.slice(0, p) + text.slice(p, end).replace(/(^|[^\\])&/g, "$1 ") + text.slice(end);
+  }
+  const p = text.lastIndexOf(command, off);
+  if (p < 0 || off - p > command.length + 3) return null;
+  let q = p + command.length;
+  if (command === "\\multicolumn") {
+    for (let n = 0; n < 2; n++) {
+      while (/\s/.test(text[q] ?? "")) q++;
+      const k = text[q] === "{" ? balanced(text, q) : null;
+      if (k === null) return cut(text, p, p + command.length);
+      q = k;
+    }
+  } else if (command !== "\\hline") q = skipCommand(text, p);
+  return text.slice(0, p) + " " + text.slice(q);
+}
+
+// The outermost tabular holding the position, and every other one using the same command.
+function replaceTablesAt(text: string, off: number, from: number, command: string | undefined, mark: (m: Mark) => string): string | null {
+  const uses = command ? new RegExp(`${command.replace("\\", "\\\\")}(?![A-Za-z@])`) : null;
+  const begins = /\\begin\s*\{(tabular\*?)\}/g;
+  begins.lastIndex = from;
+  let out = "", at = 0, found = false;
+  for (let b; (b = begins.exec(text)); ) {
+    const end = matchEnd(text, b.index, b[1]);
+    if (end === null) continue;
+    const here = b.index <= off && off <= end;
+    if (here || uses?.test(text.slice(b.index, end))) {
+      const model = parseTabular(b[1], text.slice(begins.lastIndex, text.lastIndexOf("\\end", end - 1)));
+      if (model) {
+        out += text.slice(at, b.index) + mark(model);
+        at = end;
+        found ||= here;
+      }
+    }
+    begins.lastIndex = end;
+  }
+  return found ? out + text.slice(at) : null;
+}
+
 function renderCell(text: string, cell: string, render: (src: string) => DocumentFragment): Node {
   const begin = /\\begin\s*\{document\}/.exec(text);
-  const preamble = begin ? text.slice(0, begin.index) : "";
+  let preamble = begin ? text.slice(0, begin.index) : "";
+  // a footnote in \author would show again in every cell
+  for (const name of ["\\title", "\\author", "\\date"]) preamble = dropCommands(preamble, name, 0);
   const src = begin ? `${preamble}\\begin{document}\n${cell}\n\\end{document}\n` : cell;
   try {
     const frag = renderTolerant(src, render, { budgetMs: 300, maxRepairs: 20 }).fragment;

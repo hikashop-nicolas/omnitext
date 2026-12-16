@@ -26,6 +26,11 @@
     --listparindent: 0px;
     --itemindent: 0px;
 
+    /* tables - a table sets those that differ in its style */
+    --tabcolsep: 6pt;
+    --arrayrulewidth: 0.4pt;
+    --doublerulesep: 2pt;
+
     /* multicols */
     --columnwidth: ;
     --columnseprulecolor: black;
@@ -126,21 +131,18 @@ body, .page {
     grid-column: margin-left;
     grid-row: 1;
     justify-self: end;
-
-    display: flex;
 }
 
 .margin-right {
     grid-column: margin-right;
     grid-row: 1;
     justify-self: start;
-
-    display: flex;
 }
 
+/* the margin that holds the marginpars, each a child of it */
 .marginpar {
-    width: var(--marginparwidth);           /* ideally in percent relative to margin */
-    min-width: var(--marginparwidth);       /* min-width if in grid/flex container, to force this width */
+    width: var(--marginparwidth);           /* in percent of the margin, which is its grid column */
+    min-width: var(--marginparwidth);       /* min-width because it is a grid item, to force this width */
 
     margin-left: var(--marginparsep);
     margin-right: var(--marginparsep);
@@ -537,10 +539,14 @@ h1, h2, h3, h4 {
     text-indent: 0;
 }
 
-/* a minipage holds paragraphs */
+/* a minipage holds paragraphs, which are not indented: \parindent is 0 in it */
 .minipage {
-    box-sizing: border-box;
-    vertical-align: top;
+    --parindent: 0pt;
+}
+
+.minipage > div {
+    flex: auto;
+    min-width: 0;
 }
 
 /* minipages side by side: a paragraph holding only the space between them stays on their line */
@@ -548,8 +554,8 @@ h1, h2, h3, h4 {
     display: inline;
 }
 
-/* \rule */
-.rule {
+/* \rule (.rule is also the cell of a \cline) */
+span.rule {
     display: inline-block;
     background: currentColor;
 }
@@ -941,6 +947,187 @@ dt {
 
 dd {
     margin-left: var(--labelsep);
+}
+
+
+
+/* tables (tabular)
+ *
+ * A table is an inline <table>. Its columns are those of the LaTeX table, and the @-expressions, the \extracolsep
+ * spaces, and the spaces between two vertical rules; the vertical rules are borders of the cells, the horizontal
+ * rules rows of their own. See createTable() in generator/html/table.ts.
+ */
+
+.tabular {
+    --arraystretch: 1;              /* set by the table; here, so that a table in a cell doesn't inherit them */
+    --rowsep: 0px;
+
+    display: inline-table;
+    vertical-align: middle;
+    border-collapse: separate;
+    border-spacing: 0;
+    text-indent: 0;
+    white-space: nowrap;
+}
+
+/* [t], [b]: align the first or the last row with the line */
+.tabular.top {
+    vertical-align: baseline;
+}
+
+.tabular.bottom {
+    vertical-align: text-bottom;
+}
+
+@supports (baseline-source: last) {
+    .tabular.bottom {
+        vertical-align: baseline;
+        baseline-source: last;
+    }
+}
+
+/* The cells are aligned at their baseline. A column is as wide as its widest cell, also in a table of a given
+ * width (tabular*): what is left of that width goes to the \extracolsep{\fill} spaces, or to an empty column at
+ * the end, which have a width in percent. */
+.tabular td {
+    width: 0;
+    padding: 0;
+    vertical-align: baseline;
+}
+
+/* cells
+ *
+ * LaTeX puts a strut in every row, 0.7 of the line above the baseline and 0.3 below: that is the line already,
+ * only \arraystretch and the space of \\[space] have to be added. Above the text, that is padding; below, it is
+ * the margin of a block after the text, since it may be negative.
+ */
+.tabular :is(.l, .c, .r, .p) {
+    padding: max(0px, (var(--arraystretch) - 1) * 0.7em * var(--line-height)) var(--tabcolsep) 0;
+}
+
+/* an empty cell still has the height of a line */
+.tabular :is(.l, .c, .r, .p)::before {
+    content: "";
+    display: inline-block;
+}
+
+.tabular :is(.l, .c, .r, .p)::after {
+    content: "";
+    display: block;
+    margin-top: calc((var(--arraystretch) - 1) * 0.3em * var(--line-height) + var(--rowsep));
+}
+
+.tabular .l {
+    text-align: left;
+}
+
+.tabular .c {
+    text-align: center;
+}
+
+.tabular .r {
+    text-align: right;
+}
+
+.tabular .p {
+    text-align: justify;
+    white-space: normal;
+}
+
+.tabular .centering {
+    text-align: center;
+}
+
+.tabular .raggedright {
+    text-align: left;
+}
+
+.tabular .raggedleft {
+    text-align: right;
+}
+
+/* an @-expression replaces the space between the columns, and the spaces in it count */
+.tabular .colsep {
+    white-space: pre;
+}
+
+.tabular .nolsep {
+    padding-left: 0;
+}
+
+.tabular .norsep {
+    padding-right: 0;
+}
+
+/* a \multicolumn cell with @-expressions or double rules of its own has them in a line with its text, so its rules
+ * are only as high as its text, not as its row */
+.tabular .multicolumn > div {
+    display: flex;
+    align-items: baseline;
+}
+
+.tabular .multicolumn > div > :is(.l, .c, .r, .p) {
+    flex: 1;
+}
+
+/* the text of a \multicolumn paragraph column: a box of the width of the column, since the cell is as wide as the
+ * columns it spans; an inline table has the baseline of its first line, like the \vtop of LaTeX */
+.tabular .pbox {
+    display: inline-table;
+}
+
+/* rules */
+
+/* \vline in text: as high as the strut of a row */
+.vline {
+    display: inline-block;
+    height: calc(1em * var(--line-height) * var(--arraystretch, 1));
+    vertical-align: calc(-0.3em * var(--line-height) * var(--arraystretch, 1));
+    border-left: var(--arrayrulewidth) solid;
+}
+
+.vline + .vline {
+    margin-left: var(--doublerulesep);
+}
+
+.tabular .multicolumn > div > .vline {
+    height: auto;
+    align-self: stretch;
+}
+
+/* the vertical rules of the columns: borders of the cells; a rule after another one has its own column, the space
+ * between them */
+.tabular .rule-l {
+    border-left: var(--arrayrulewidth) solid;
+}
+
+.tabular .rule-r {
+    border-right: var(--arrayrulewidth) solid;
+}
+
+.tabular .rulesep {
+    width: var(--doublerulesep);
+}
+
+/* \hline, and the space between two of them */
+.tabular .hline > td {
+    border-bottom: var(--arrayrulewidth) solid;
+}
+
+.tabular .hline + .hline > td {
+    padding-top: var(--doublerulesep);
+}
+
+/* \cline takes no space: the rule is at the top of the row below it */
+.tabular .cline > .rule {
+    position: relative;
+}
+
+.tabular .cline > .rule::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    border-top: var(--arrayrulewidth) solid;
 }
 
 

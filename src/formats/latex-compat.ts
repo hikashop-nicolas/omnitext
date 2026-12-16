@@ -480,11 +480,6 @@ function eqxample(text: string): string {
     .replace(/\\end\s*\{eqxample\}/g, "\\end{minipage}\\par ");
 }
 
-// parskip: no indent, half a line between paragraphs, set where it loads so later lengths win
-function parskip(text: string): string {
-  return text.replace(/\\usepackage\s*(\[[^\]]*\])?\s*\{[^}]*\bparskip\b[^}]*\}/, "$&\\setlength{\\parindent}{0pt}\\setlength{\\parskip}{0.5\\baselineskip}");
-}
-
 // A hook that opens an environment the end hook closes (\AfterEndPreamble{\begin{x}}): put both
 // into the body, since a tree cannot hold an environment that spans the hooks.
 export function splitHooks(text: string): string {
@@ -536,7 +531,7 @@ export function compat(text: string, cls = ""): string {
   if (!/\\(newcommand|providecommand|def)\s*\{?\\cmd(?![A-Za-z@])/.test(text)) {
     text = text.replace(/\\cmd\s*\{\\([A-Za-z@]+|.)\}|\\cmd\s*\\([A-Za-z@]+|.)/g, (_, a, b) => `\\texttt{\\textbackslash ${a ?? b}}`);
   }
-  text = parskip(siunitx(envAliases(splitHooks(tabbing(endInput(text))))));
+  text = siunitx(envAliases(splitHooks(tabbing(endInput(text)))));
   if (cls === "beamer") text = beamer(text);
   const begin = /\\begin\s*\{document\}/.exec(text);
   const body = begin ? text.slice(begin.index) : text;
