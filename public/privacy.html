@@ -18,20 +18,34 @@
   </head>
   <body>
     <h1>Omnitext Privacy Policy</h1>
-    <p class="muted">Last updated: 22 June 2026</p>
+    <p class="muted">Last updated: 16 December 2026</p>
 
     <p>
-      Omnitext is a text and document editor that runs entirely on your device, as a website
-      and as an Android app. <strong>It does not collect, store, transmit, or share any personal
-      data.</strong> There are no accounts and no servers that receive your content.
+      Omnitext is a text and document editor that runs on your device, as a website and as an
+      Android app. There are no accounts, and the developer receives no data from it: no files,
+      no usage statistics, no personal details. A few optional features use the network. They
+      are listed below, and each starts only when you use it or agree to it.
     </p>
 
     <h2>Your files</h2>
     <p>
-      Files you open are read and edited entirely on your device. They are never uploaded to any
-      server. When you save, the file is written through your device's own file or share dialog,
-      which you control. The developer never receives your files or their contents.
+      Files you open are read and edited on your device. When you save, the file is written
+      through your device's own file or share dialog, which you control. The developer never
+      receives your files or their contents. Part of a file leaves your device only in these
+      cases:
     </p>
+    <ul>
+      <li><strong>Live sharing.</strong> When you share a document, it goes directly to the
+        people who have your link, with the name you chose, encrypted between your devices.
+        Public relay and STUN servers, or the relay you set yourself, help the devices find
+        each other or pass the encrypted data on. They cannot read it, but they see your IP
+        address, as do the people you share with.</li>
+      <li><strong>Places on a Power BI map, in app versions before 2.15.</strong> If you agree,
+        the place names in the report are sent to nominatim.openstreetmap.org to find them on
+        the map. Newer versions find them on your device.</li>
+      <li><strong>PDF forms with a Send button.</strong> If you agree, the form's values are
+        sent to the address the form names, which is shown to you first.</li>
+    </ul>
 
     <h2>Local storage</h2>
     <p>
@@ -49,21 +63,24 @@
 
     <h2>Optional downloads</h2>
     <p>
-      Some features download extra resources, and only after you confirm a prompt: fonts from
-      Google Fonts ("Get more fonts" in the document editor), and the text-recognition and
-      translation engines and models from jsDelivr and Hugging Face. Those services receive the
-      request, including your IP address, as with any web download. Your documents are never sent.
+      Some features fetch something from the web: fonts from Google Fonts, the text
+      recognition, translation, writing and transcription models from jsDelivr and Hugging
+      Face, instrument sounds, the list of places for Power BI maps, map backgrounds from openstreetmap.org, web pictures and media
+      that a file or pasted text points to, web data that a spreadsheet's queries ask for, and the key that
+      checks a health card's signature. Those services receive the request, including your IP
+      address, as with any web download, and handle it under their own policies.
     </p>
 
     <h2>Permissions (Android)</h2>
     <p>
-      The Android app requests only the <code>INTERNET</code> permission, which the web runtime
-      requires; it is not used to send your data anywhere, and the app works offline. Saving uses
-      the standard Android share/save sheet that you control.
+      The Android app uses the <code>INTERNET</code> permission for the features above, and the
+      foreground service and wake lock permissions to keep playing audio and video with the
+      screen off. The editors work offline. Saving uses the standard Android share or save
+      sheet, which you control.
     </p>
 
     <h2>Children</h2>
-    <p>Omnitext is suitable for all ages and collects no data from anyone.</p>
+    <p>Omnitext is suitable for all ages. The developer receives no data from anyone, children included.</p>
 
     <h2>Changes</h2>
     <p>Any changes to this policy will be posted on this page.</p>

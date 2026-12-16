@@ -86,12 +86,12 @@ without a qualifier: live sharing sends the document to the people the user invi
 - Data safety: **no data collected, no data shared.** Encrypted in transit: not
   applicable. Data deletion: not applicable (local data is cleared by clearing app
   storage).
-  - **Needs re-declaring since 1.3.** A shared session moves the document off the device.
-    Google's form exempts a transfer the user themselves asked for to a recipient they
-    chose, so "no data shared" is arguable, but "encrypted in transit: not applicable" is
-    not: the session is WebRTC, which is encrypted end to end. The answer to check in the
-    console is that one. Nothing here is collected by us either way: no server of ours
-    ever holds the document.
+  - Checked 2026-12-16 against Google's definitions. Live sharing is end to end encrypted, which
+    Google exempts. A PDF form's Send button posts to the address in the form, after a question,
+    as a browser does. Power BI place names went to OpenStreetMap's search up to 2.14, which did
+    count as collected; since 2.15 they are found on the device, so the answer holds for 2.15.
+  - Anything new that sends part of a file to a server chosen by us breaks this answer. Consent
+    only exempts "shared", not "collected".
 - Ads: **no ads.**
 - Content rating: Utility/Productivity; no violence, sexual content, profanity,
   controlled substances, user-to-user content or data sharing. Rated Everyone / PEGI 3.
