@@ -1,6 +1,7 @@
 import { unzipSync, strFromU8 } from "fflate";
 import { EngineError, deckFontUrls, openDeck, type DeckSession, type Overlay, type SaveFormat, type SelectedShape } from "craftbridge/deck";
 import DeckWorker from "craftbridge/deck/worker?worker";
+import { scriptFaces } from "./pptxcraft-scripts";
 import type { EditorInstance, EditorMountContext, EditorModule, ExportTarget, HostAPI } from "../core/types";
 import { getLocale, t } from "../i18n";
 import { messageDialog } from "./ui/dialogs";
@@ -305,20 +306,17 @@ export class PptxCraftInstance implements EditorInstance {
     return true;
   }
 
-  /** Loads the Japanese, Korean or Simplified Chinese face the first time `text` needs it. */
+  /** Loads the faces `text` needs the first time it needs them: the engine itself only has Inter. */
   async needFonts(text: string): Promise<void> {
     const session = this.session;
     if (!session) return;
-    const want: [string, string][] = [];
-    if (/[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/.test(text)) want.push(["hangul", deckFontUrls.hangul]);
-    if (/[\u3040-\u30ff\u31f0-\u31ff\uff66-\uff9f]/.test(text) || (/[\u4e00-\u9fff]/.test(text) && !this.hansLikely)) want.push(["japanese", deckFontUrls.japanese]);
-    if (/[\u4e00-\u9fff]/.test(text) && this.hansLikely) want.push(["hans", deckFontUrls.hans]);
-    for (const [key, url] of want) {
+    for (const key of scriptFaces(text, this.hansLikely)) {
       if (this.fontsLoaded.has(key)) continue;
       this.fontsLoaded.add(key);
       try {
-        const r = await fetch(url);
-        if (r.ok) await session.addFont(new Uint8Array(await r.arrayBuffer()));
+        const r = await fetch(deckFontUrls[key]);
+        if (!r.ok) throw new Error(`font ${key}: ${r.status}`);
+        await session.addFont(new Uint8Array(await r.arrayBuffer()));
       } catch {
         this.fontsLoaded.delete(key);
       }
@@ -328,9 +326,9 @@ export class PptxCraftInstance implements EditorInstance {
   /** The slides' own text, read once to see which faces the file needs. */
   async scanFonts(bytes: Uint8Array): Promise<void> {
     try {
-      const files = unzipSync(bytes, { filter: (f) => /^ppt\/(slides|notesSlides)\/[^/]+\.xml$/.test(f.name) });
+      const files = unzipSync(bytes, { filter: (f) => /^ppt\/(slides|notesSlides|charts|diagrams)\/[^/]+\.xml$/.test(f.name) });
       const xml = Object.values(files).map((u) => strFromU8(u)).join("\n");
-      this.hansLikely = /lang="zh-(CN|SG|Hans)/i.test(xml) || !/[\u3040-\u30ff]/.test(xml);
+      this.hansLikely = /lang="zh/i.test(xml) || !/[\u3040-\u30ff]/.test(xml);
       await this.needFonts(xml);
     } catch {
       /* an unreadable archive is the engine's to report */

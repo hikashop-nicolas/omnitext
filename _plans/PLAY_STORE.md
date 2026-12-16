@@ -63,7 +63,7 @@ are in `strings.mjs`, so no real name, address or number appears. Regenerate the
 changes noticeably. In the console, name the files per language: an upload attaches to the open
 slot in the order the uploads finish, so detach them, tick 1 to 8 in order and attach again.
 Arabic, Hebrew, Persian and Traditional Chinese have 7: their PowerPoint screenshot (5) is left
-out until the slide editor draws those scripts (empty boxes as of 2.14).
+out as the slide editor did not draw those scripts (empty boxes in 2.14, fixed for 2.15: add screenshot 5 to those four with that release).
 
 Privacy policy URL: https://hikashop-nicolas.github.io/omnitext/privacy.html
 
