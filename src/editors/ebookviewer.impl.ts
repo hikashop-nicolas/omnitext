@@ -3,6 +3,7 @@ import type { EditorInstance, EditorModule, EditorMountContext } from "../core/t
 import { injectStyle } from "./ui/dom";
 import { hardenSections } from "./ebook-harden";
 import { bookKey, loadPosition, loadTextSize, savePosition, saveTextSize, stepTextSize } from "./ebook-prefs";
+import { scaleBookText, textSizeCss } from "./ebook-textsize";
 import { t } from "../i18n";
 
 // Read-only book reader for EPUB, MOBI, AZW3/KF8 and FB2, built on foliate-js: it paginates
@@ -84,7 +85,8 @@ function ensureStyles(): void {
 /** Book-page CSS: follow the document-page palette and keep long lines readable. */
 function pageCss(dark: boolean, size: number): string {
   return `
-    html { color-scheme: ${dark ? "dark" : "light"}; ${size !== 100 ? `font-size: ${size}% !important;` : ""} }
+    html { color-scheme: ${dark ? "dark" : "light"}; }
+    ${textSizeCss(size)}
     ${dark ? "a:link { color: #8ab4f8; }" : ""}
     pre { white-space: pre-wrap !important; }
   `;
@@ -279,6 +281,7 @@ class EbookInstance implements EditorInstance {
     view.addEventListener("load", (e) => {
       const doc = (e as CustomEvent<{ doc?: Document }>).detail?.doc;
       if (!doc) return;
+      if (!view.isFixedLayout) scaleBookText(doc);
       doc.addEventListener("keydown", onKey);
       // foliate pages vertical (Japanese) books with an up/down swipe; a sideways swipe,
       // as in other readers, turns the page too.
