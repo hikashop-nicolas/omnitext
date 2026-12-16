@@ -11,11 +11,17 @@ policy declarations, the first production submission) is done and archived in
 
 1. Bump `versionName` in `android/app/build.gradle`. The version code comes from CI
    (the run number), so it always increases on its own and never needs touching.
-2. Write `store-assets/whats-new-<version>.txt`, and add a row to the table below.
+2. Write the release notes and add a row to the table below. Bullet points only, no intro and no closing line.
+   - `store-assets/whats-new-<version>.txt`: English, also copied to
+     `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` for F-Droid.
+   - `store-assets/whats-new-<version>.play.txt`: always, the notes in all 28 store languages in the format the
+     console's text area takes (`<en-US>`, the bullets, `</en-US>`, then the next language), en-US first. At most 500
+     characters per language; `whats-new-2.15.play.txt` is the model. Check it with
+     `node store-assets/check-notes.mjs store-assets/whats-new-<version>.play.txt`.
 3. Push to `main`. The "Build, deploy and APK" workflow (android.yml) produces a signed AAB.
 4. `gh run download <run-id> -n play-aab` to get `omnitext.aab`.
-5. Upload it to the Play Console track, paste the matching `whats-new-*.txt` as the
-   release notes, and roll out.
+5. Upload it to the Play Console track, replace the whole content of the release notes text area with
+   `whats-new-<version>.play.txt`, and roll out.
 
 ## Releases
 

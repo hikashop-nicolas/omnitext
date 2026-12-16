@@ -1,0 +1,280 @@
+<en-US>
+• Font size fixed on phones: the size list opens in Word documents, and works before you type
+• Ebooks: A+ and A- resize every book
+• Spreadsheets: rows grow with large text
+• Pictures: the text size you type is the one you get
+• Subtitles: the font list opens
+• Slides draw Arabic, Hebrew, Thai and Traditional Chinese
+• Markdown: the keyboard stays open next to the symbols
+• Power BI maps find places on your device
+</en-US>
+<ar>
+• إصلاح حجم الخط على الهواتف: قائمة الأحجام تفتح في مستندات Word، ويمكن اختيار الحجم قبل الكتابة
+• الكتب الإلكترونية: الزران A+ وA- يغيران حجم النص في كل كتاب
+• الجداول: يزداد ارتفاع الصفوف مع النص الكبير
+• الصور: يُطبَّق حجم النص الذي تكتبه
+• الترجمات: قائمة الخطوط تفتح
+• الشرائح: عرض العربية والعبرية والتايلاندية والصينية التقليدية
+• Markdown: تبقى لوحة المفاتيح مفتوحة
+• خرائط Power BI: العثور على الأماكن على جهازك
+</ar>
+<bg>
+• Размерът на шрифта работи на телефони: списъкът се отваря в Word документи, може да се избере и преди писане
+• Е-книги: A+ и A- променят текста във всяка книга
+• Таблици: редовете растат с големия текст
+• Снимки: въведеният размер на текста се спазва
+• Субтитри: списъкът с шрифтове се отваря
+• Слайдове: арабски, иврит, тайски и традиционен китайски
+• Markdown: клавиатурата остава отворена
+• Power BI: местата на картата се намират на устройството
+</bg>
+<cs-CZ>
+• Velikost písma na telefonech opravena: seznam se v dokumentech Word otevře a velikost lze zvolit i před psaním
+• E-knihy: A+ a A- mění text v každé knize
+• Tabulky: řádky rostou s velkým textem
+• Obrázky: platí velikost textu, kterou zadáte
+• Titulky: seznam písem se otevře
+• Snímky: arabština, hebrejština, thajština a tradiční čínština
+• Markdown: klávesnice zůstává otevřená
+• Mapy Power BI: místa se hledají ve vašem zařízení
+</cs-CZ>
+<da-DK>
+• Skriftstørrelse rettet på telefoner: listen åbner i Word-dokumenter, og størrelsen kan vælges, før du skriver
+• E-bøger: A+ og A- ændrer teksten i alle bøger
+• Regneark: rækker vokser med stor tekst
+• Billeder: den tekststørrelse, du skriver, bruges
+• Undertekster: skrifttypelisten åbner
+• Slides viser arabisk, hebraisk, thai og traditionelt kinesisk
+• Markdown: tastaturet forbliver åbent
+• Power BI-kort finder steder på din enhed
+</da-DK>
+<de-DE>
+• Schriftgröße auf Handys korrigiert: Die Liste öffnet sich in Word-Dokumenten, auch vor dem Tippen wählbar
+• E-Books: A+ und A- ändern den Text in jedem Buch
+• Tabellen: Zeilen wachsen mit großem Text
+• Bilder: Die eingegebene Textgröße gilt
+• Untertitel: Die Schriftliste öffnet sich
+• Folien zeigen Arabisch, Hebräisch, Thai und traditionelles Chinesisch
+• Markdown: Die Tastatur bleibt offen
+• Power BI: Orte für Karten werden auf dem Gerät gefunden
+</de-DE>
+<es-419>
+• Tamaño de letra corregido en teléfonos: la lista se abre en documentos Word y puedes elegirlo antes de escribir
+• Libros: A+ y A- cambian el texto de cualquier libro
+• Hojas de cálculo: las filas crecen con el texto grande
+• Imágenes: se aplica el tamaño de texto que escribes
+• Subtítulos: la lista de fuentes se abre
+• Diapositivas en árabe, hebreo, tailandés y chino tradicional
+• Markdown: el teclado sigue abierto
+• Power BI: los lugares se buscan en tu dispositivo
+</es-419>
+<es-ES>
+• Tamaño de letra corregido en teléfonos: la lista se abre en documentos Word y puedes elegirlo antes de escribir
+• Libros: A+ y A- cambian el texto de cualquier libro
+• Hojas de cálculo: las filas crecen con el texto grande
+• Imágenes: se aplica el tamaño de texto que escribes
+• Subtítulos: la lista de fuentes se abre
+• Diapositivas en árabe, hebreo, tailandés y chino tradicional
+• Markdown: el teclado sigue abierto
+• Power BI: los lugares se buscan en tu dispositivo
+</es-ES>
+<fa>
+• اصلاح اندازهٔ قلم در گوشی: فهرست اندازه‌ها در اسناد Word باز می‌شود و پیش از نوشتن هم می‌توان اندازه را انتخاب کرد
+• کتاب‌ها: A+ و A- متن هر کتابی را تغییر می‌دهند
+• صفحه‌گسترده: ردیف‌ها با متن بزرگ بلندتر می‌شوند
+• تصاویر: اندازهٔ متنی که می‌نویسید اعمال می‌شود
+• زیرنویس: فهرست قلم‌ها باز می‌شود
+• اسلایدها: عربی، عبری، تایلندی و چینی سنتی
+• Markdown: صفحه‌کلید باز می‌ماند
+• نقشه‌های Power BI: مکان‌ها در دستگاه شما پیدا می‌شوند
+</fa>
+<fr-FR>
+• Taille du texte corrigée sur téléphone : la liste s'ouvre dans les documents Word, même avant d'écrire
+• Livres : A+ et A- agissent sur tous les livres
+• Tableurs : les lignes grandissent avec le texte
+• Images : la taille de texte saisie est respectée
+• Sous-titres : la liste des polices s'ouvre
+• Diapositives en arabe, hébreu, thaï et chinois traditionnel
+• Markdown : le clavier reste ouvert
+• Cartes Power BI : lieux trouvés sur votre appareil
+</fr-FR>
+<hr>
+• Ispravljena veličina fonta na telefonima: popis se otvara u Word dokumentima, a veličina se može odabrati i prije pisanja
+• E-knjige: A+ i A- mijenjaju tekst u svakoj knjizi
+• Tablice: reci rastu s velikim tekstom
+• Slike: vrijedi veličina teksta koju upišete
+• Titlovi: popis fontova se otvara
+• Slajdovi: arapski, hebrejski, tajski i tradicionalni kineski
+• Markdown: tipkovnica ostaje otvorena
+• Power BI karte: mjesta se pronalaze na uređaju
+</hr>
+<it-IT>
+• Dimensione del testo corretta sui telefoni: l'elenco si apre nei documenti Word, anche prima di scrivere
+• Ebook: A+ e A- funzionano con ogni libro
+• Fogli di calcolo: le righe crescono con il testo grande
+• Immagini: vale la dimensione del testo che scrivi
+• Sottotitoli: l'elenco dei caratteri si apre
+• Diapositive in arabo, ebraico, thai e cinese tradizionale
+• Markdown: la tastiera resta aperta
+• Mappe Power BI: luoghi trovati sul dispositivo
+</it-IT>
+<iw-IL>
+• גודל הגופן תוקן בטלפונים: רשימת הגדלים נפתחת במסמכי Word, ואפשר לבחור גודל לפני ההקלדה
+• ספרים: A+ ו-A- משנים את הטקסט בכל ספר
+• גיליונות: השורות גדלות עם טקסט גדול
+• תמונות: גודל הטקסט שהקלדת הוא הגודל שיתקבל
+• כתוביות: רשימת הגופנים נפתחת
+• שקופיות: ערבית, עברית, תאית וסינית מסורתית
+• Markdown: המקלדת נשארת פתוחה
+• מפות Power BI: המקומות נמצאים במכשיר שלך
+</iw-IL>
+<ja-JP>
+• スマートフォンでの文字サイズを修正：Word文書でサイズ一覧が開き、入力前にも選べます
+• 電子書籍：A+とA-がすべての本で使えます
+• 表計算：大きな文字に合わせて行が高くなります
+• 画像：入力した文字サイズがそのまま反映されます
+• 字幕：フォント一覧が開きます
+• スライド：アラビア語、ヘブライ語、タイ語、繁体字中国語を表示
+• Markdown：記号の横でもキーボードが閉じません
+• Power BIの地図：場所を端末内で検索
+</ja-JP>
+<ko-KR>
+• 휴대전화 글자 크기 수정: Word 문서에서 크기 목록이 열리고, 입력 전에도 선택할 수 있습니다
+• 전자책: A+와 A-가 모든 책에서 작동합니다
+• 스프레드시트: 큰 글자에 맞춰 행이 높아집니다
+• 그림: 입력한 글자 크기가 그대로 적용됩니다
+• 자막: 글꼴 목록이 열립니다
+• 슬라이드: 아랍어, 히브리어, 태국어, 중국어 번체 표시
+• Markdown: 기호 옆에서도 키보드가 닫히지 않습니다
+• Power BI 지도: 기기에서 장소를 찾습니다
+</ko-KR>
+<nl-NL>
+• Tekstgrootte op telefoons hersteld: de lijst opent in Word-documenten, ook voordat je typt
+• E-books: A+ en A- werken in elk boek
+• Spreadsheets: rijen groeien mee met grote tekst
+• Afbeeldingen: de ingevoerde tekstgrootte klopt
+• Ondertitels: de lijst met lettertypen opent
+• Dia's tonen Arabisch, Hebreeuws, Thai en traditioneel Chinees
+• Markdown: het toetsenbord blijft open
+• Power BI-kaarten vinden plaatsen op je apparaat
+</nl-NL>
+<no-NO>
+• Skriftstørrelse rettet på telefoner: listen åpnes i Word-dokumenter, og størrelsen kan velges før du skriver
+• E-bøker: A+ og A- endrer teksten i alle bøker
+• Regneark: rader vokser med stor tekst
+• Bilder: tekststørrelsen du skriver inn, brukes
+• Undertekster: skriftlisten åpnes
+• Lysbilder viser arabisk, hebraisk, thai og tradisjonell kinesisk
+• Markdown: tastaturet forblir åpent
+• Power BI-kart finner steder på enheten din
+</no-NO>
+<pl-PL>
+• Poprawiony rozmiar czcionki na telefonach: lista otwiera się w dokumentach Word, także przed pisaniem
+• E-booki: A+ i A- działają w każdej książce
+• Arkusze: wiersze rosną z dużym tekstem
+• Obrazy: obowiązuje wpisany rozmiar tekstu
+• Napisy: lista czcionek się otwiera
+• Slajdy: arabski, hebrajski, tajski i chiński tradycyjny
+• Markdown: klawiatura pozostaje otwarta
+• Mapy Power BI: miejsca wyszukiwane na urządzeniu
+</pl-PL>
+<pt-BR>
+• Tamanho da fonte corrigido no celular: a lista abre em documentos Word, mesmo antes de digitar
+• Livros: A+ e A- funcionam em todos os livros
+• Planilhas: as linhas crescem com o texto grande
+• Imagens: vale o tamanho de texto que você digita
+• Legendas: a lista de fontes abre
+• Slides em árabe, hebraico, tailandês e chinês tradicional
+• Markdown: o teclado continua aberto
+• Mapas do Power BI: locais encontrados no seu aparelho
+</pt-BR>
+<pt-PT>
+• Tamanho da letra corrigido no telemóvel: a lista abre em documentos Word, mesmo antes de escrever
+• Livros: A+ e A- funcionam em todos os livros
+• Folhas de cálculo: as linhas crescem com o texto grande
+• Imagens: conta o tamanho de texto que escreve
+• Legendas: a lista de tipos de letra abre
+• Diapositivos em árabe, hebraico, tailandês e chinês tradicional
+• Markdown: o teclado continua aberto
+• Mapas do Power BI: locais encontrados no dispositivo
+</pt-PT>
+<ru-RU>
+• Исправлен размер шрифта на телефонах: список открывается в документах Word, даже до ввода текста
+• Книги: A+ и A- работают в любой книге
+• Таблицы: строки растут вместе с крупным текстом
+• Картинки: применяется введённый размер текста
+• Субтитры: открывается список шрифтов
+• Слайды: арабский, иврит, тайский и традиционный китайский
+• Markdown: клавиатура не закрывается
+• Карты Power BI: места находятся на устройстве
+</ru-RU>
+<sk>
+• Veľkosť písma na telefónoch opravená: zoznam sa v dokumentoch Word otvorí a veľkosť možno zvoliť aj pred písaním
+• E-knihy: A+ a A- menia text v každej knihe
+• Tabuľky: riadky rastú s veľkým textom
+• Obrázky: platí veľkosť textu, ktorú zadáte
+• Titulky: zoznam písem sa otvorí
+• Snímky: arabčina, hebrejčina, thajčina a tradičná čínština
+• Markdown: klávesnica zostáva otvorená
+• Mapy Power BI: miesta sa hľadajú vo vašom zariadení
+</sk>
+<sr>
+• Исправљена величина фонта на телефонима: списак се отвара у Word документима, и пре писања
+• Е-књиге: A+ и A- раде у свакој књизи
+• Табеле: редови расту са великим текстом
+• Слике: важи величина текста коју унесете
+• Титлови: списак фонтова се отвара
+• Слајдови: арапски, хебрејски, тајландски и традиционални кинески
+• Markdown: тастатура остаје отворена
+• Power BI мапе: места се проналазе на уређају
+</sr>
+<sv-SE>
+• Teckenstorlek rättad på telefoner: listan öppnas i Word-dokument, och storleken kan väljas innan du skriver
+• E-böcker: A+ och A- ändrar texten i alla böcker
+• Kalkylblad: rader växer med stor text
+• Bilder: textstorleken du anger används
+• Undertexter: typsnittslistan öppnas
+• Bilder i presentationer visar arabiska, hebreiska, thai och traditionell kinesiska
+• Markdown: tangentbordet förblir öppet
+• Power BI-kartor hittar platser på din enhet
+</sv-SE>
+<tr-TR>
+• Telefonlarda yazı boyutu düzeltildi: liste Word belgelerinde açılıyor, yazmadan önce de seçilebiliyor
+• E-kitaplar: A+ ve A- her kitapta çalışıyor
+• Tablolar: satırlar büyük metinle birlikte yükseliyor
+• Resimler: yazdığınız metin boyutu uygulanıyor
+• Altyazılar: yazı tipi listesi açılıyor
+• Slaytlar: Arapça, İbranice, Tayca ve Geleneksel Çince
+• Markdown: klavye açık kalıyor
+• Power BI haritaları yerleri cihazınızda buluyor
+</tr-TR>
+<uk>
+• Виправлено розмір шрифту на телефонах: список відкривається в документах Word, навіть до введення тексту
+• Книги: A+ і A- працюють у будь-якій книзі
+• Таблиці: рядки ростуть разом із великим текстом
+• Зображення: діє введений розмір тексту
+• Субтитри: список шрифтів відкривається
+• Слайди: арабська, іврит, тайська й традиційна китайська
+• Markdown: клавіатура не закривається
+• Карти Power BI: місця знаходяться на пристрої
+</uk>
+<zh-CN>
+• 修复手机上的字号：Word 文档中的字号列表可以打开，输入前也可选择
+• 电子书：A+ 和 A- 适用于所有书籍
+• 电子表格：行高随大字号增加
+• 图片：输入的文字大小会如实生效
+• 字幕：字体列表可以打开
+• 幻灯片：可显示阿拉伯语、希伯来语、泰语和繁体中文
+• Markdown：在符号旁输入时键盘保持打开
+• Power BI 地图：在设备上查找地点
+</zh-CN>
+<zh-TW>
+• 修正手機上的字型大小：Word 文件中的大小清單可以開啟，輸入前也能選擇
+• 電子書：A+ 和 A- 適用於所有書籍
+• 試算表：列高隨大字增加
+• 圖片：輸入的文字大小會如實套用
+• 字幕：字型清單可以開啟
+• 投影片：可顯示阿拉伯文、希伯來文、泰文和繁體中文
+• Markdown：在符號旁輸入時鍵盤保持開啟
+• Power BI 地圖：在裝置上尋找地點
+</zh-TW>
