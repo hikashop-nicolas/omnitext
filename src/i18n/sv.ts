@@ -374,6 +374,7 @@ const sv: Dict = {
     passwordOpen: "Öppna",
     locked: "Den här arbetsboken är lösenordsskyddad.",
     unlock: "Ange lösenordet",
+    passwordNotKept: "Lösenordet behålls inte: den sparade arbetsboken öppnas utan lösenord.",
   },
   binary: {
     download: "Ladda ned",
@@ -1645,6 +1646,15 @@ const sv: Dict = {
       notShown: "Visas inte",
       error: "Den här LaTeX-koden kunde inte visas:",
     },
+  },
+  lock: {
+    title: "Lösenordsskyddad fil",
+    message: "{name} är skyddad med ett lösenord. Ange det för att öppna filen.",
+    label: "Lösenord",
+    open: "Öppna",
+    wrong: "Lösenordet stämmer inte.",
+    unlocking: "Låser upp…",
+    unsupported: "{name} är skyddad med ett lösenord, med en typ av kryptering som Omnitext inte kan öppna. Ta bort lösenordet i programmet som skapade filen och öppna den sedan igen.",
   },
 };
 

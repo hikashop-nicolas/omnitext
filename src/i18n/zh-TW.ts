@@ -359,6 +359,7 @@ const zhTW: Dict = {
     passwordOpen: "開啟",
     locked: "此活頁簿受密碼保護。",
     unlock: "輸入密碼",
+    passwordNotKept: "不會保留密碼：儲存後的活頁簿開啟時不需要密碼。",
   },
   binary: {
     download: "下載",
@@ -1630,6 +1631,15 @@ const zhTW: Dict = {
       notShown: "未顯示",
       error: "無法顯示此 LaTeX：",
     },
+  },
+  lock: {
+    title: "受密碼保護的檔案",
+    message: "{name} 受密碼保護。請輸入密碼以開啟檔案。",
+    label: "密碼",
+    open: "開啟",
+    wrong: "密碼不正確。",
+    unlocking: "正在解鎖…",
+    unsupported: "{name} 受密碼保護，但所用的加密方式 Omnitext 無法開啟。請在建立它的程式中移除密碼，然後重新開啟。",
   },
 };
 

@@ -1,5 +1,6 @@
 // The open document as the shell tracks it, and what survives a view switch.
 import type { LineEnding } from "../core/encoding";
+import type { ArchiveLock } from "../core/sevenzip";
 import type { EditorInstance, TextEncoding } from "../core/types";
 
 /** A browser file handle (File System Access API). */
@@ -14,6 +15,7 @@ export interface ArchiveContext {
   path: string; // this entry's path inside the archive
   parentName: string; // the archive's filename (for saving)
   parentHandle: FsHandle | null; // the archive's file handle, for in-place save on the web
+  lock?: ArchiveLock; // a password-protected archive: read and written back with its password
 }
 
 export interface Session {
@@ -47,6 +49,8 @@ export interface Session {
   nativeWritable?: boolean;
   /** Set when this document is an entry opened from an archive: saving writes back into it. */
   archive?: ArchiveContext;
+  /** Opened with its password: kept out of recovery copies and history, locked again on save. */
+  lock?: FileLock;
   /** The user agreed to save although the format drops part of the document (editor saveWarnings). */
   lossAccepted?: boolean;
   /** Binary documents: the bytes the editor was mounted with, reused when it is parked unedited. */
@@ -55,11 +59,17 @@ export interface Session {
   touched?: boolean;
 }
 
+/** A file opened with its password: saving locks it again with the same one. */
+export interface FileLock {
+  relock(plain: Uint8Array): Promise<Uint8Array>;
+}
+
 /** Where an opened document saves back to, known before it mounts. */
 export interface SessionLinks {
   archive?: ArchiveContext;
   nativeUri?: string | null;
   nativeWritable?: boolean;
+  lock?: FileLock;
 }
 
 /** What a view switch keeps from the outgoing session: every carried field is listed here. */
@@ -81,6 +91,7 @@ export function carryOver(s: Session): SessionCarry {
   return {
     id: s.id,
     archive: s.archive,
+    lock: s.lock,
     nativeUri: s.nativeUri ?? null,
     nativeWritable: !!s.nativeWritable,
     lossAccepted: s.lossAccepted,
@@ -150,4 +161,9 @@ export interface NavSnapshot {
   mime?: string;
   encoding: TextEncoding;
   fileHandle: FsHandle | null;
+}
+
+/** Opened with a password: no copy of it goes to storage or to the version history. */
+export function isPrivate(s: { lock?: FileLock; archive?: ArchiveContext; editor?: EditorInstance | null }): boolean {
+  return !!s.lock || !!s.archive?.lock || !!s.editor?.unlockedWithPassword?.();
 }

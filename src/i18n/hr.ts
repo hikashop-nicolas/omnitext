@@ -376,6 +376,7 @@ const hr: Dict = {
     passwordOpen: "Otvori",
     locked: "Ova radna knjiga zaštićena je lozinkom.",
     unlock: "Unesite lozinku",
+    passwordNotKept: "Lozinka se ne zadržava: spremljena radna knjiga otvara se bez nje.",
   },
   binary: {
     download: "Preuzmi",
@@ -1648,6 +1649,15 @@ const hr: Dict = {
       notShown: "Nije prikazano",
       error: "Ovaj LaTeX nije moguće prikazati:",
     },
+  },
+  lock: {
+    title: "Datoteka zaštićena lozinkom",
+    message: "{name} je zaštićena lozinkom. Upišite je za otvaranje datoteke.",
+    label: "Lozinka",
+    open: "Otvori",
+    wrong: "Ta lozinka nije točna.",
+    unlocking: "Otključavanje…",
+    unsupported: "{name} je zaštićena lozinkom s vrstom šifriranja koju Omnitext ne može otvoriti. Uklonite lozinku u programu u kojem je datoteka nastala, zatim je ponovno otvorite.",
   },
 };
 

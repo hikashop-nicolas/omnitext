@@ -374,6 +374,7 @@ const de: Dict = {
     passwordOpen: "Öffnen",
     locked: "Diese Arbeitsmappe ist passwortgeschützt.",
     unlock: "Passwort eingeben",
+    passwordNotKept: "Das Passwort wird nicht übernommen: Die gespeicherte Arbeitsmappe öffnet sich ohne Passwort.",
   },
   binary: {
     download: "Herunterladen",
@@ -1646,6 +1647,15 @@ const de: Dict = {
       notShown: "Nicht angezeigt",
       error: "Dieses LaTeX konnte nicht angezeigt werden:",
     },
+  },
+  lock: {
+    title: "Passwortgeschützte Datei",
+    message: "{name} ist mit einem Passwort geschützt. Geben Sie es ein, um die Datei zu öffnen.",
+    label: "Passwort",
+    open: "Öffnen",
+    wrong: "Dieses Passwort ist nicht richtig.",
+    unlocking: "Wird entsperrt…",
+    unsupported: "{name} ist mit einem Passwort geschützt, dessen Verschlüsselung Omnitext nicht öffnen kann. Entfernen Sie das Passwort in dem Programm, mit dem die Datei erstellt wurde, und öffnen Sie sie dann erneut.",
   },
 };
 

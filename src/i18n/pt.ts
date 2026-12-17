@@ -374,6 +374,7 @@ const pt: Dict = {
     passwordOpen: "Abrir",
     locked: "Este livro está protegido por palavra-passe.",
     unlock: "Introduzir a palavra-passe",
+    passwordNotKept: "A palavra-passe não é mantida: o livro guardado abre sem ela.",
   },
   binary: {
     download: "Transferir",
@@ -1646,6 +1647,15 @@ const pt: Dict = {
       notShown: "Não exibido",
       error: "Este LaTeX não pôde ser exibido:",
     },
+  },
+  lock: {
+    title: "Ficheiro protegido por palavra-passe",
+    message: "{name} está protegido por uma palavra-passe. Introduza-a para abrir o ficheiro.",
+    label: "Palavra-passe",
+    open: "Abrir",
+    wrong: "Essa palavra-passe não está correta.",
+    unlocking: "A desbloquear…",
+    unsupported: "{name} está protegido por uma palavra-passe, com um tipo de cifra que o Omnitext não consegue abrir. Remova a palavra-passe no programa que o criou e volte a abri-lo.",
   },
 };
 

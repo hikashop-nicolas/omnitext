@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { detectArchiveKind, readArchiveAsync, writeArchiveAsync } from "./archive";
-import { writeSevenZip } from "./sevenzip";
+import { ArchivePasswordError, extractWithPassword, hasHiddenNames, writeSevenZip } from "./sevenzip";
 
 // Saving a file edited from inside a .7z means rebuilding the archive, so what matters is
 // that everything else in it survives the round trip unchanged. These write with 7-Zip and
@@ -76,4 +76,30 @@ describe("editing a file inside a 7z and saving it back", () => {
     expect(text(back.get("note.txt")!)).toBe("edited in the browser\n");
     expect(text(back.get("src/data.json")!)).toBe('{"n":1}\n'); // untouched
   });
+});
+
+describe("password-protected archives", () => {
+  const PW = "open sesame";
+  for (const name of ["locked-zipcrypto.zip", "locked-aes.zip", "locked.7z", "locked-names.7z"]) {
+    it(`opens ${name} with its password, and refuses a wrong one`, async () => {
+      const bytes = fixture(name);
+      await expect(extractWithPassword(bytes, "nope")).rejects.toBeInstanceOf(ArchivePasswordError);
+      await expect(extractWithPassword(bytes, "")).rejects.toBeInstanceOf(ArchivePasswordError);
+      expect(text(byName(await extractWithPassword(bytes, PW)).get("inner.txt")!)).toBe("hello inside zip\n");
+    });
+  }
+
+  it("tells a 7z with hidden names from the others", () => {
+    expect(hasHiddenNames(fixture("locked-names.7z"))).toBe(true);
+    expect(hasHiddenNames(fixture("locked.7z"))).toBe(false);
+    expect(hasHiddenNames(fixture("sample.7z"))).toBe(false);
+  });
+
+  for (const lock of [{ type: "zip", aes: false }, { type: "zip", aes: true }, { type: "7z", hideNames: true }] as const) {
+    it(`writes a ${lock.type} back with the same password (${JSON.stringify(lock)})`, async () => {
+      const out = await writeSevenZip([{ name: "a/b.txt", data: enc("kept\n") }], { ...lock, password: PW });
+      await expect(extractWithPassword(out, "nope")).rejects.toBeInstanceOf(ArchivePasswordError);
+      expect(text(byName(await extractWithPassword(out, PW)).get("a/b.txt")!)).toBe("kept\n");
+    });
+  }
 });

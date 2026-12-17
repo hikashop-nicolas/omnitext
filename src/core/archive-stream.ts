@@ -15,6 +15,10 @@ export interface StreamEntry {
 
 export interface ArchiveHandle {
   entries: StreamEntry[];
+  /** Some entries need the archive's password; read() cannot open them. */
+  encrypted?: boolean;
+  /** A zip whose entries use AES rather than the old ZipCrypto (method 99). */
+  aes?: boolean;
   /** Decompress/extract a single entry by name. Throws if the name is unknown. */
   read(name: string): Promise<Uint8Array>;
 }
@@ -55,6 +59,7 @@ interface ZipEntry {
   size: number;
   localOffset: number;
   dir: boolean;
+  encrypted: boolean;
 }
 
 async function openZip(blob: Blob): Promise<ArchiveHandle> {
@@ -94,6 +99,7 @@ async function openZip(blob: Blob): Promise<ArchiveHandle> {
   let p = 0;
   for (let i = 0; i < count && p + 46 <= cd.length; i++) {
     if (u32(cv, p) !== CEN_SIG) break;
+    const encrypted = (u16(cv, p + 8) & 1) === 1;
     const method = u16(cv, p + 10);
     let compressedSize = u32(cv, p + 20);
     let size = u32(cv, p + 24);
@@ -121,13 +127,15 @@ async function openZip(blob: Blob): Promise<ArchiveHandle> {
       }
     }
 
-    entries.push({ name, method, compressedSize, size, localOffset, dir: name.endsWith("/") });
+    entries.push({ name, method, compressedSize, size, localOffset, dir: name.endsWith("/"), encrypted });
     p += 46 + nameLen + extraLen + commentLen;
   }
 
   const byName = new Map(entries.map((e) => [e.name, e]));
   return {
     entries: entries.map((e) => ({ name: e.name, size: e.size, dir: e.dir })),
+    encrypted: entries.some((e) => e.encrypted),
+    aes: entries.some((e) => e.encrypted && e.method === 99),
     async read(name) {
       const e = byName.get(name);
       if (!e) throw new Error(`zip: no entry ${name}`);

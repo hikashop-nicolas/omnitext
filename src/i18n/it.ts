@@ -374,6 +374,7 @@ const it: Dict = {
     passwordOpen: "Apri",
     locked: "Questa cartella di lavoro è protetta da password.",
     unlock: "Inserisci la password",
+    passwordNotKept: "La password non viene mantenuta: la cartella salvata si aprirà senza.",
   },
   binary: {
     download: "Scarica",
@@ -1646,6 +1647,15 @@ const it: Dict = {
       notShown: "Non mostrato",
       error: "Questo LaTeX non può essere mostrato:",
     },
+  },
+  lock: {
+    title: "File protetto da password",
+    message: "{name} è protetto da una password. Inseriscila per aprire il file.",
+    label: "Password",
+    open: "Apri",
+    wrong: "Questa password non è corretta.",
+    unlocking: "Sblocco…",
+    unsupported: "{name} è protetto da una password, con un tipo di cifratura che Omnitext non sa aprire. Rimuovi la password nel programma che l'ha creato, poi riaprilo.",
   },
 };
 

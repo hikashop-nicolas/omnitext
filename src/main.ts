@@ -35,6 +35,8 @@ import { forgetRecent, getRecent, listRecent, rememberRecent, type RecentEntry }
 import { type PaletteEntry } from "./core/palette";
 import { createPalette, shortcutLabel } from "./ui/palette";
 import { createToolUi } from "./ui/tool-ui";
+import { unlockOnOpen } from "./app/unlock";
+import { archiveLocks } from "./core/archive-locks";
 import { createWorkspace } from "./app/workspace";
 import { encodingPillLabel, initEncodingPill } from "./ui/encoding-pill";
 import { editorLabel, initViewSwitcher } from "./ui/view-switcher";
@@ -49,7 +51,7 @@ import { pdfScoreXml } from "./editors/score-pdf";
 import { sheetExportFormatFor } from "./formats/sheet-export";
 import { createEngine, NEW_FORMATS } from "./app/modules";
 import { state } from "./app/state";
-import { carryOver, dirtyAfterSwitch, type ArchiveContext, type FsHandle, type MountOpts, type NavSnapshot, type Session, type SessionLinks } from "./app/session";
+import { carryOver, dirtyAfterSwitch, isPrivate, type ArchiveContext, type FsHandle, type MountOpts, type NavSnapshot, type Session, type SessionLinks } from "./app/session";
 import { historyTool } from "./tools/history";
 import { collabTool } from "./tools/collab";
 import { blankTemplate, type Paper } from "./formats/blank-templates";
@@ -176,13 +178,14 @@ function park(prev: Session): boolean {
     mime: prev.mime,
     gzipName: prev.gzipName,
     srcBytes: prev.srcBytes,
-    links: { archive: prev.archive, nativeUri: prev.nativeUri ?? null, nativeWritable: !!prev.nativeWritable },
+    links: { archive: prev.archive, nativeUri: prev.nativeUri ?? null, nativeWritable: !!prev.nativeWritable, lock: prev.lock },
     lossAccepted: prev.lossAccepted,
     binary: prev.binary,
     dirty: prev.dirty,
     nav: keepNav,
     ready: Promise.resolve(),
     parkedAt: Date.now(),
+    private: isPrivate(prev),
   };
   const finish = (): void => {
     try {
@@ -230,7 +233,8 @@ function park(prev: Session): boolean {
 
 /** Unsaved work in a kept document survives the app being killed (Android does that to background apps). */
 async function saveParked(doc: ParkedDoc): Promise<void> {
-  if (!doc.dirty || !docList.has(doc.id)) return;
+  // A file opened with its password never lands unlocked in storage.
+  if (!doc.dirty || !docList.has(doc.id) || doc.private) return;
   const base: DocSnapshot = {
     id: doc.id,
     uri: doc.uri,
@@ -590,13 +594,14 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
     mime: opts.mime ?? descriptor?.manifest.mimeTypes?.[0] ?? null,
     readOnly: !!chosen.editor.manifest.readOnly || !!descriptor?.manifest.readOnly,
     unprintable: !!chosen.editor.manifest.unprintable,
-    secret: !!chosen.editor.manifest.secret,
+    secret: !!chosen.editor.manifest.secret || !!(opts.links?.lock ?? carry?.lock) || !!(opts.links?.archive ?? carry?.archive)?.lock,
     gzipName: opts.gzipName ?? carry?.gzipName ?? null,
     srcBytes: opts.srcBytes ?? carry?.srcBytes ?? null,
     blob: opts.blob ?? carry?.blob ?? null,
     nativeUri: opts.links?.nativeUri ?? carry?.nativeUri ?? null,
     nativeWritable: opts.links?.nativeWritable ?? carry?.nativeWritable ?? false,
     archive: opts.links?.archive ?? carry?.archive,
+    lock: opts.links?.lock ?? carry?.lock,
     lossAccepted: carry?.lossAccepted,
     srcBinary: isSwitch ? (previous?.srcBinary ?? null) : binary ? bytes : null,
     touched: isSwitch ? !!previous?.touched : false,
@@ -703,7 +708,7 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
 }
 
 async function snapshot(): Promise<DocSnapshot | null> {
-  if (!state.session?.editor) return null;
+  if (!state.session?.editor || isPrivate(state.session)) return null;
   const base = {
     id: state.session.id,
     uri: state.session.uri,
@@ -855,8 +860,16 @@ async function runOpenDecision(
     }
   }
   if (route.kind === "binary") {
+    let bytes: Uint8Array = new Uint8Array(buffer);
+    let opened = links;
+    const lock = await unlockOnOpen(bytes, filename, { error: (m) => engine.notificationSink.error(m), status: setStatus });
+    if (lock.kind === "stop") return false;
+    if (lock.kind === "unlocked") {
+      bytes = lock.bytes;
+      opened = { ...links, lock: lock.lock };
+    }
     const mounted = await mountDoc({
-      bytes: new Uint8Array(buffer),
+      bytes,
       binary: true,
       formatId: route.formatId,
       filename,
@@ -865,7 +878,7 @@ async function runOpenDecision(
       fileHandle: handle,
       mime: route.mime,
       gzipName: route.keepGzipName ? gzipName : null,
-      links,
+      links: opened,
     });
     if (mounted && route.tooLargeForText) setStatus(t("status.tooLargeForText"));
     return mounted;
@@ -1283,7 +1296,7 @@ async function saveFile(): Promise<void> {
         engine.notificationSink.error(t("notify.cannotSave"));
         return;
       }
-      bytes = b;
+      bytes = s.lock ? await s.lock.relock(b) : b;
     } else {
       savedText = s.editor.getText();
       const ctx = await engine.events.runHook("beforeSave", {
@@ -1446,9 +1459,11 @@ async function saveIntoArchive(a: ArchiveContext): Promise<void> {
   if (!state.session?.editor) return;
   let entryData: Uint8Array;
   try {
-    const entryBytes = state.session.binary
+    const lock = state.session.lock;
+    const plainEntry = state.session.binary
       ? ((await state.session.editor.getBytes?.()) ?? new Uint8Array())
       : encodeText(state.session.editor.getText(), state.session.encoding);
+    const entryBytes = lock && plainEntry.length ? await lock.relock(new Uint8Array(plainEntry)) : plainEntry;
     // A .gz entry was opened decompressed (openBuffer gunzips it): re-compress on the way
     // back in. .tar.gz/.tgz entries open as whole archives and stay compressed throughout.
     entryData =
@@ -1473,11 +1488,13 @@ async function saveIntoArchive(a: ArchiveContext): Promise<void> {
       engine.notificationSink.error(t("notify.archiveNotWritable", { name: a.parentName }));
       return;
     }
-    const entries = await readArchiveAsync(archiveBytes);
+    // A password-protected archive goes through 7-Zip, and is written back with its password.
+    const sz = a.lock ? await import("./core/sevenzip") : null;
+    const entries = sz && a.lock ? await sz.extractWithPassword(archiveBytes, a.lock.password) : await readArchiveAsync(archiveBytes);
     const idx = entries.findIndex((e) => e.name === a.path);
     if (idx >= 0) entries[idx]!.data = entryData;
     else entries.push({ name: a.path, data: entryData });
-    newArchive = await writeArchiveAsync(kind, entries);
+    newArchive = sz && a.lock ? await sz.writeSevenZip(entries, a.lock) : await writeArchiveAsync(kind, entries);
   } catch (e) {
     console.error("re-pack archive failed", e);
     engine.notificationSink.error(t("notify.saveFailed"));
@@ -1501,6 +1518,7 @@ async function saveIntoArchive(a: ArchiveContext): Promise<void> {
   // Keep the archive + the back-target current so a later edit or "back" sees it.
   const updated = new Blob([newArchive as BlobPart]);
   a.archiveBlob = updated;
+  if (a.lock) archiveLocks.set(updated, a.lock);
   const top = navStack[navStack.length - 1];
   if (top?.binary) {
     top.blob = updated;

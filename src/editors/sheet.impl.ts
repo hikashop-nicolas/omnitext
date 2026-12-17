@@ -67,6 +67,8 @@ class SheetInstance implements EditorInstance {
   /** A text document holding an XML or web page spreadsheet export, read by content. */
   private textExport = false;
   private disposed = false;
+  /** Opened with its password: the save does not keep it. */
+  private password = false;
   private fullscreen: ReadingFullscreen | null = null;
   /** Set while a session is running; every local cell edit is mirrored into it. */
   private shared: Y.Doc | null = null;
@@ -145,6 +147,7 @@ class SheetInstance implements EditorInstance {
   }
 
   private open(container: HTMLElement, ctx: EditorMountContext, password?: string): void {
+    this.password = password != null;
     const isTsv = (ctx.mime ?? "").includes("tab-separated") || /\.tsv$/i.test(ctx.filename ?? "");
     // Async factory inflates a zip-based workbook off the main thread before the parse.
     void createSheetEditorAsync(container, this.bytes, {
@@ -505,7 +508,11 @@ class SheetInstance implements EditorInstance {
 
   saveWarnings(): string[] {
     const notice = this.binary ? this.editor?.importNotice() : null;
-    return [...(this.editor?.saveWarnings() ?? []), ...(notice ? [notice] : [])];
+    return [...(this.editor?.saveWarnings() ?? []), ...(notice ? [notice] : []), ...(this.password ? [t("sheet.passwordNotKept")] : [])];
+  }
+
+  unlockedWithPassword(): boolean {
+    return this.password;
   }
 
   /** An export opened as text is never overwritten with a workbook: it is saved as a new .xlsx. */

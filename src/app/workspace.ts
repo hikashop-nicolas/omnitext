@@ -2,7 +2,7 @@
 import { decodeBytes } from "../core/encoding";
 import type { Workspace } from "../core/types";
 import { t } from "../i18n";
-import type { ArchiveContext, FsHandle, MountOpts, NavSnapshot, SessionLinks } from "./session";
+import { isPrivate, type ArchiveContext, type FsHandle, type MountOpts, type NavSnapshot, type SessionLinks } from "./session";
 import { state } from "./state";
 
 /** The shell operations the workspace is built on. */
@@ -36,7 +36,7 @@ export function createWorkspace(shell: Shell): Workspace {
         text: s.binary ? "" : s.editor.getText(),
         binary: s.binary,
         readOnly: s.readOnly,
-        secret: !!s.secret,
+        secret: !!s.secret || isPrivate(s),
         dirty: !!s.dirty,
         editorId: s.editorId ?? null,
       };
@@ -140,7 +140,7 @@ export function createWorkspace(shell: Shell): Workspace {
         shell.scheduleAutosave();
       });
     },
-    openFile(name, bytes, mime, archivePath) {
+    openFile(name, bytes, mime, archivePath, archiveLock) {
       // An archive entry remembers its archive: Save writes back into it, Back returns to it.
       const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
       void (async () => {
@@ -149,7 +149,7 @@ export function createWorkspace(shell: Shell): Workspace {
         if (archivePath && s?.editor && s.binary) {
           // Prefer the streaming source; an in-memory (nested) archive has only its bytes.
           const archiveBlob = s.blob ?? new Blob([((await s.editor.getBytes?.()) ?? new Uint8Array()) as BlobPart]);
-          archive = { archiveBlob, path: archivePath, parentName: s.filename ?? "archive", parentHandle: s.fileHandle };
+          archive = { archiveBlob, path: archivePath, parentName: s.filename ?? "archive", parentHandle: s.fileHandle, ...(archiveLock ? { lock: archiveLock } : {}) };
           shell.pushNav({ binary: true, blob: archiveBlob, filename: s.filename, formatId: s.formatId, encoding: s.encoding, fileHandle: s.fileHandle });
         }
         await shell.openBuffer(buf, name, "archive", null, mime, null, archive ? { archive } : undefined);

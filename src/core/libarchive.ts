@@ -87,12 +87,14 @@ export async function openLibarchiveStream(bytes: Uint8Array, fallbackName: stri
   const data = toArchiveData(bytes);
 
   const metas: { name: string; size: number; dir: boolean }[] = [];
+  let encrypted = false;
   let reader: ArchiveReader | null = null;
   try {
     reader = new ArchiveReader(mod, data);
     for (const entry of reader.entries()) {
       const name = entry.getPathname() || fallbackName;
       const dir = name.endsWith("/");
+      if (entry.isEncrypted()) encrypted = true;
       metas.push({ name, size: dir ? 0 : entry.getSize(), dir });
     }
   } catch {
@@ -117,6 +119,7 @@ export async function openLibarchiveStream(bytes: Uint8Array, fallbackName: stri
 
   return {
     entries: metas.map((m) => ({ name: m.name, size: m.size, dir: m.dir })),
+    encrypted,
     async read(name) {
       const r = new ArchiveReader(mod, data);
       try {

@@ -32,6 +32,8 @@ export interface ParkedDoc {
   /** Settles once the content is serialised (a binary export can take a moment). */
   ready: Promise<void>;
   parkedAt: number;
+  /** Opened with its password: never written to storage while kept. */
+  private?: boolean;
 }
 
 /** Most documents kept at once. Unsaved ones are never dropped to honour it. */

@@ -42,3 +42,13 @@ bzip2 -9 -c note.txt > ../note.txt.bz2
 the proprietary `rar` tool, and no free encoder exists. So the RAR path is covered as far
 as it honestly can be, by its signature, and the extraction itself is not. Adding a real
 `.rar` here later would close that gap.
+
+Password-protected archives, all with the password `open sesame`, made by 7-Zip (the zips
+also by Info-ZIP). They hold `inner.txt` ("hello inside zip\n"), the zips also `doc.txt`:
+
+| File | What it exercises |
+| --- | --- |
+| `locked-zipcrypto.zip` | a zip with the old ZipCrypto encryption |
+| `locked-aes.zip` | a zip with AES-256 encryption |
+| `locked.7z` | a 7z whose contents are encrypted, names visible |
+| `locked-names.7z` | a 7z whose list of files is encrypted too |

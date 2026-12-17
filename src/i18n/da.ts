@@ -376,6 +376,7 @@ const da: Dict = {
     passwordOpen: "Åbn",
     locked: "Denne projektmappe er beskyttet med adgangskode.",
     unlock: "Indtast adgangskoden",
+    passwordNotKept: "Adgangskoden bevares ikke: den gemte projektmappe åbnes uden adgangskode.",
   },
   binary: {
     download: "Download",
@@ -1648,6 +1649,15 @@ const da: Dict = {
       notShown: "Ikke vist",
       error: "Denne LaTeX kunne ikke vises:",
     },
+  },
+  lock: {
+    title: "Adgangskodebeskyttet fil",
+    message: "{name} er beskyttet med en adgangskode. Indtast den for at åbne filen.",
+    label: "Adgangskode",
+    open: "Åbn",
+    wrong: "Adgangskoden er ikke rigtig.",
+    unlocking: "Låser op…",
+    unsupported: "{name} er beskyttet med en adgangskode, med en type kryptering Omnitext ikke kan åbne. Fjern adgangskoden i det program, der lavede filen, og åbn den så igen.",
   },
 };
 

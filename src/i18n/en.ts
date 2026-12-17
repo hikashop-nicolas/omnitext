@@ -376,6 +376,7 @@ const en: Dict = {
     passwordOpen: "Open",
     locked: "This workbook is password-protected.",
     unlock: "Enter the password",
+    passwordNotKept: "The password is not kept: the saved workbook opens without one.",
   },
   binary: {
     download: "Download",
@@ -1649,6 +1650,15 @@ const en: Dict = {
       notShown: "Not shown",
       error: "This LaTeX could not be shown:",
     },
+  },
+  lock: {
+    title: "Password-protected file",
+    message: "{name} is protected by a password. Enter it to open the file.",
+    label: "Password",
+    open: "Open",
+    wrong: "That password is not right.",
+    unlocking: "Unlocking…",
+    unsupported: "{name} is protected by a password, with a kind of encryption Omnitext cannot open. Remove the password in the program that made it, then open it again.",
   },
 };
 

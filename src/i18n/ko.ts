@@ -376,6 +376,7 @@ const ko: Dict = {
     passwordOpen: "열기",
     locked: "이 통합 문서는 암호로 보호되어 있습니다.",
     unlock: "암호 입력",
+    passwordNotKept: "암호는 유지되지 않습니다. 저장된 통합 문서는 암호 없이 열립니다.",
   },
   binary: {
     download: "다운로드",
@@ -1648,6 +1649,15 @@ const ko: Dict = {
       notShown: "표시 안 됨",
       error: "이 LaTeX를 표시할 수 없습니다:",
     },
+  },
+  lock: {
+    title: "암호로 보호된 파일",
+    message: "{name} 파일은 암호로 보호되어 있습니다. 파일을 열려면 암호를 입력하세요.",
+    label: "암호",
+    open: "열기",
+    wrong: "암호가 올바르지 않습니다.",
+    unlocking: "잠금 해제 중…",
+    unsupported: "{name} 파일은 Omnitext가 열 수 없는 방식으로 암호화되어 있습니다. 파일을 만든 프로그램에서 암호를 제거한 다음 다시 여세요.",
   },
 };
 

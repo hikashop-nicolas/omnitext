@@ -396,6 +396,7 @@ const pl: Dict = {
     passwordOpen: "Otwórz",
     locked: "Ten skoroszyt jest chroniony hasłem.",
     unlock: "Wpisz hasło",
+    passwordNotKept: "Hasło nie zostaje zachowane: zapisany skoroszyt otworzy się bez hasła.",
   },
   binary: {
     download: "Pobierz",
@@ -1668,6 +1669,15 @@ const pl: Dict = {
       notShown: "Nie pokazano",
       error: "Nie udało się pokazać tego LaTeX-a:",
     },
+  },
+  lock: {
+    title: "Plik chroniony hasłem",
+    message: "{name} jest chroniony hasłem. Wpisz je, aby otworzyć plik.",
+    label: "Hasło",
+    open: "Otwórz",
+    wrong: "To hasło jest nieprawidłowe.",
+    unlocking: "Odblokowywanie…",
+    unsupported: "{name} jest chroniony hasłem z rodzajem szyfrowania, którego Omnitext nie potrafi otworzyć. Usuń hasło w programie, w którym plik powstał, i otwórz go ponownie.",
   },
 };
 

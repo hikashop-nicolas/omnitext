@@ -377,6 +377,7 @@ const fr: Dict = {
     passwordOpen: "Ouvrir",
     locked: "Ce classeur est protégé par un mot de passe.",
     unlock: "Saisir le mot de passe",
+    passwordNotKept: "Le mot de passe n'est pas conservé : le classeur enregistré s'ouvrira sans.",
   },
   binary: {
     download: "Télécharger",
@@ -1649,6 +1650,15 @@ const fr: Dict = {
       notShown: "Non affiché",
       error: "Ce LaTeX n'a pas pu être affiché :",
     },
+  },
+  lock: {
+    title: "Fichier protégé par mot de passe",
+    message: "{name} est protégé par un mot de passe. Saisissez-le pour ouvrir le fichier.",
+    label: "Mot de passe",
+    open: "Ouvrir",
+    wrong: "Ce mot de passe n'est pas le bon.",
+    unlocking: "Déverrouillage…",
+    unsupported: "{name} est protégé par un mot de passe, avec un chiffrement qu'Omnitext ne sait pas ouvrir. Retirez le mot de passe dans le programme qui l'a créé, puis ouvrez-le à nouveau.",
   },
 };
 

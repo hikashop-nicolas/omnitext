@@ -376,6 +376,7 @@ const tr: Dict = {
     passwordOpen: "Aç",
     locked: "Bu çalışma kitabı parola korumalı.",
     unlock: "Parolayı gir",
+    passwordNotKept: "Parola korunmaz: kaydedilen çalışma kitabı parolasız açılır.",
   },
   binary: {
     download: "İndir",
@@ -1648,6 +1649,15 @@ const tr: Dict = {
       notShown: "Gösterilmiyor",
       error: "Bu LaTeX gösterilemedi:",
     },
+  },
+  lock: {
+    title: "Parola korumalı dosya",
+    message: "{name} bir parolayla korunuyor. Dosyayı açmak için parolayı girin.",
+    label: "Parola",
+    open: "Aç",
+    wrong: "Bu parola doğru değil.",
+    unlocking: "Kilit açılıyor…",
+    unsupported: "{name} bir parolayla korunuyor ve Omnitext'in açamadığı bir şifreleme türü kullanıyor. Parolayı dosyayı oluşturan programda kaldırın, ardından dosyayı yeniden açın.",
   },
 };
 

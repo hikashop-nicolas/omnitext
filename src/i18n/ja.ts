@@ -376,6 +376,7 @@ const ja: Dict = {
     passwordOpen: "開く",
     locked: "このブックはパスワードで保護されています。",
     unlock: "パスワードを入力",
+    passwordNotKept: "パスワードは保持されません。保存したブックはパスワードなしで開きます。",
   },
   binary: {
     download: "ダウンロード",
@@ -1648,6 +1649,15 @@ const ja: Dict = {
       notShown: "非表示",
       error: "この LaTeX を表示できませんでした:",
     },
+  },
+  lock: {
+    title: "パスワードで保護されたファイル",
+    message: "{name} はパスワードで保護されています。ファイルを開くにはパスワードを入力してください。",
+    label: "パスワード",
+    open: "開く",
+    wrong: "パスワードが正しくありません。",
+    unlocking: "ロックを解除しています…",
+    unsupported: "{name} はパスワードで保護されていますが、Omnitext が開けない種類の暗号化です。作成したプログラムでパスワードを外してから、もう一度開いてください。",
   },
 };
 

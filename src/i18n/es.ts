@@ -374,6 +374,7 @@ const es: Dict = {
     passwordOpen: "Abrir",
     locked: "Este libro está protegido con contraseña.",
     unlock: "Introducir la contraseña",
+    passwordNotKept: "La contraseña no se conserva: el libro guardado se abrirá sin ella.",
   },
   binary: {
     download: "Descargar",
@@ -1646,6 +1647,15 @@ const es: Dict = {
       notShown: "No se muestra",
       error: "Este LaTeX no se ha podido mostrar:",
     },
+  },
+  lock: {
+    title: "Archivo protegido con contraseña",
+    message: "{name} está protegido con una contraseña. Escríbala para abrir el archivo.",
+    label: "Contraseña",
+    open: "Abrir",
+    wrong: "Esa contraseña no es correcta.",
+    unlocking: "Desbloqueando…",
+    unsupported: "{name} está protegido con una contraseña, con un tipo de cifrado que Omnitext no puede abrir. Quite la contraseña en el programa que lo creó y vuelva a abrirlo.",
   },
 };
 

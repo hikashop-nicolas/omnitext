@@ -378,6 +378,7 @@ const zh: Dict = {
     passwordOpen: "打开",
     locked: "此工作簿受密码保护。",
     unlock: "输入密码",
+    passwordNotKept: "不会保留密码：保存后的工作簿打开时不需要密码。",
   },
   binary: {
     download: "下载",
@@ -1650,6 +1651,15 @@ const zh: Dict = {
       notShown: "未显示",
       error: "无法显示此 LaTeX：",
     },
+  },
+  lock: {
+    title: "受密码保护的文件",
+    message: "{name} 受密码保护。请输入密码以打开文件。",
+    label: "密码",
+    open: "打开",
+    wrong: "密码不正确。",
+    unlocking: "正在解锁…",
+    unsupported: "{name} 受密码保护，但所用的加密方式 Omnitext 无法打开。请在创建它的程序中移除密码，然后重新打开。",
   },
 };
 

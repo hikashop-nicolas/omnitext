@@ -376,6 +376,7 @@ const cs: Dict = {
     passwordOpen: "Otevřít",
     locked: "Tento sešit je chráněn heslem.",
     unlock: "Zadat heslo",
+    passwordNotKept: "Heslo se nezachová: uložený sešit se otevře bez hesla.",
   },
   binary: {
     download: "Stáhnout",
@@ -1648,6 +1649,15 @@ const cs: Dict = {
       notShown: "Nezobrazeno",
       error: "Tento LaTeX nelze zobrazit:",
     },
+  },
+  lock: {
+    title: "Soubor chráněný heslem",
+    message: "{name} je chráněn heslem. Zadejte ho pro otevření souboru.",
+    label: "Heslo",
+    open: "Otevřít",
+    wrong: "Toto heslo není správné.",
+    unlocking: "Odemykání…",
+    unsupported: "{name} je chráněn heslem s druhem šifrování, který Omnitext neumí otevřít. Odstraňte heslo v programu, ve kterém soubor vznikl, a pak ho otevřete znovu.",
   },
 };
 

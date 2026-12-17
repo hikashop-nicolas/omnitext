@@ -1,3 +1,4 @@
+import type { ArchiveLock } from "./sevenzip";
 // Omnitext core contracts.
 //
 // These types ARE the structure the project commits to from day one: any text format
@@ -355,6 +356,8 @@ export interface EditorInstance {
   exports?(): ExportTarget[];
   /** What saving in the open format will not keep, one sentence each; the host confirms first. */
   saveWarnings?(): string[];
+  /** The document was opened with its password (an encrypted .xls): no copy of it is stored. */
+  unlockedWithPassword?(): boolean;
   /** Called before a save with the file as it now is on disk: the editor takes in what changed there.
    *  False stops the save (the editor has said why). */
   takeDisk?(disk: Uint8Array): Promise<boolean>;
@@ -522,7 +525,7 @@ export interface Workspace {
   /** Open a new document from in-memory bytes (e.g. an entry from an archive). When
    *  archivePath is set, the new document is an entry of the current archive at that path,
    *  so saving it writes back into the archive and a back button returns to it. */
-  openFile?(name: string, bytes: Uint8Array, mime?: string, archivePath?: string): void;
+  openFile?(name: string, bytes: Uint8Array, mime?: string, archivePath?: string, archiveLock?: ArchiveLock): void;
   /** Open a document an editor derived from the active one (e.g. a CSV converted to XLSX) as a
    *  new unsaved document, after the usual unsaved-changes check. */
   openDerived?(name: string, bytes: Uint8Array, mime?: string): void;

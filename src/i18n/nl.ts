@@ -376,6 +376,7 @@ const nl: Dict = {
     passwordOpen: "Openen",
     locked: "Deze werkmap is met een wachtwoord beveiligd.",
     unlock: "Voer het wachtwoord in",
+    passwordNotKept: "Het wachtwoord blijft niet behouden: de opgeslagen werkmap opent zonder wachtwoord.",
   },
   binary: {
     download: "Downloaden",
@@ -1648,6 +1649,15 @@ const nl: Dict = {
       notShown: "Niet getoond",
       error: "Deze LaTeX kon niet worden getoond:",
     },
+  },
+  lock: {
+    title: "Met wachtwoord beveiligd bestand",
+    message: "{name} is met een wachtwoord beveiligd. Voer het in om het bestand te openen.",
+    label: "Wachtwoord",
+    open: "Openen",
+    wrong: "Dat wachtwoord klopt niet.",
+    unlocking: "Ontgrendelen…",
+    unsupported: "{name} is met een wachtwoord beveiligd, met een soort versleuteling die Omnitext niet kan openen. Verwijder het wachtwoord in het programma waarmee het is gemaakt en open het daarna opnieuw.",
   },
 };
 
