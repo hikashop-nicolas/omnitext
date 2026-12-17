@@ -1,3 +1,7 @@
+// @vitest-environment jsdom
+// richdoc exports no .doc reader of its own: the test reaches into its build.
+import { docToHtml } from "../../../node_modules/richdoc/dist/adapters/doc/read.js";
+import { htmlToDoc } from "../../../node_modules/richdoc/dist/adapters/doc/write.js";
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
@@ -52,8 +56,36 @@ describe("password-protected files", () => {
     }, 60_000);
   }
 
-  it("says so for a Word 97 document with a password, which it cannot open", () => {
-    expect(lockedFile(fixture("doc.doc"))).toMatchObject({ kind: "word97", supported: false });
+  it("opens a Word 97 document with its password, and locks the saved one again", async () => {
+    const lock = lockedFile(fixture("doc.doc"))!;
+    expect(lock).toMatchObject({ kind: "word97", supported: true });
+    await expect(lock.unlock("nope")).rejects.toEqual(new LockError("wrong"));
+    const open = await lock.unlock(PW);
+    expect(lockedFile(open.bytes)).toBeNull();
+    expect(docToHtml(open.bytes)).toContain("Secret text line one.");
+    const saved = await open.relock(htmlToDoc("<p>Saved again with its password.</p>"));
+    const back = lockedFile(saved)!;
+    expect(back).toMatchObject({ kind: "word97", supported: true });
+    await expect(back.unlock("nope")).rejects.toEqual(new LockError("wrong"));
+    expect(docToHtml((await back.unlock(PW)).bytes)).toContain("Saved again with its password.");
+  }, 60_000);
+
+  it("says so for a PowerPoint 97 file with a password, and only for that", () => {
+    const ppt = (token: number) => {
+      const user = new Uint8Array(20);
+      new DataView(user.buffer).setUint32(12, token, true);
+      return writeCfb(new Map([["PowerPoint Document", new Uint8Array(64)], ["Current User", user]]));
+    };
+    expect(lockedFile(ppt(0xf3d1c4df))).toMatchObject({ kind: "powerpoint97", supported: false });
+    expect(lockedFile(ppt(0xe391c05f))).toBeNull();
+  });
+
+  it("leaves a Word 97 document with the old XOR obfuscation as unsupported", async () => {
+    const files = readCfb(fixture("doc.doc"));
+    const wd = files.get("WordDocument")!.slice();
+    wd[11] = wd[11]! | 0x80;
+    files.set("WordDocument", wd);
+    expect(lockedFile(writeCfb(files))).toMatchObject({ kind: "word97", supported: false });
   });
 
   it("reads back the compound files it writes, small and large streams alike", () => {

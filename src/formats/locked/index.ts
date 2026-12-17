@@ -4,12 +4,13 @@ import { unzipSync } from "fflate";
 import { isCfb, readCfb } from "./cfb";
 import { isEncryptedOdf, unlockOdf } from "./odf";
 import { isEncryptedOoxml, unlockOoxml } from "./ooxml";
+import { isEncryptedWord97, isObfuscatedWord97, unlockWord97 } from "./word97";
 import { LockError, type Unlocked } from "./types";
 
 export { LockError, type Unlocked } from "./types";
 
 export interface LockedFile {
-  kind: "office" | "opendocument" | "word97";
+  kind: "office" | "opendocument" | "word97" | "powerpoint97";
   /** False when the encryption is one this app cannot open: asking for the password is pointless. */
   supported: boolean;
   unlock(password: string): Promise<Unlocked>;
@@ -43,7 +44,8 @@ export function lockedFile(bytes: Uint8Array): LockedFile | null {
       const version = `${info[0]}.${info[2]}`;
       return { kind: "office", supported: ["4.4", "3.2", "4.2"].includes(version), unlock: (pw) => unlockOoxml(files, pw) };
     }
-    return hasName(bytes, "WordDocument") ? word97Locked(bytes) : null;
+    if (hasName(bytes, "WordDocument")) return word97Locked(bytes);
+    return hasName(bytes, "PowerPoint Document") ? powerpoint97Locked(bytes) : null;
   }
   // An OpenDocument package starts with its stored "mimetype" file.
   if (bytes[0] === 0x50 && bytes[1] === 0x4b && ascii(bytes, 30, 38) === "mimetype" && ascii(bytes, 38, 80).includes("opendocument")) {
@@ -61,7 +63,20 @@ export function lockedFile(bytes: Uint8Array): LockedFile | null {
   return null;
 }
 
-/** A Word 97-2003 document with its "encrypted" flag set: Omnitext cannot read those. */
+/** A PowerPoint 97-2003 file with a password (its CurrentUserAtom says so): not read here. */
+function powerpoint97Locked(bytes: Uint8Array): LockedFile | null {
+  let user: Uint8Array | undefined;
+  try {
+    user = readCfb(bytes).get("Current User");
+  } catch {
+    return null;
+  }
+  const token = user && user.length >= 16 ? (user[12]! | (user[13]! << 8) | (user[14]! << 16) | (user[15]! << 24)) >>> 0 : 0;
+  if (token !== 0xf3d1c4df) return null;
+  return { kind: "powerpoint97", supported: false, unlock: () => Promise.reject(new LockError("unsupported")) };
+}
+
+/** A Word 97-2003 document with its "encrypted" flag set; the old XOR scheme is not read. */
 function word97Locked(bytes: Uint8Array): LockedFile | null {
   let files: Map<string, Uint8Array>;
   try {
@@ -70,7 +85,7 @@ function word97Locked(bytes: Uint8Array): LockedFile | null {
     return null;
   }
   const fib = files.get("WordDocument");
-  if (!fib || fib.length < 12 || fib[0] !== 0xec || fib[1] !== 0xa5) return null;
-  if (!(fib[11]! & 0x01)) return null; // FibBase.fEncrypted
-  return { kind: "word97", supported: false, unlock: () => Promise.reject(new LockError("unsupported")) };
+  if (!fib || !isEncryptedWord97(fib)) return null;
+  if (isObfuscatedWord97(fib)) return { kind: "word97", supported: false, unlock: () => Promise.reject(new LockError("unsupported")) };
+  return { kind: "word97", supported: true, unlock: (pw) => unlockWord97(files, pw) };
 }
