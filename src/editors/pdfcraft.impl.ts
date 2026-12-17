@@ -165,7 +165,8 @@ export class PdfCraftInstance implements EditorInstance {
     this.scroller.addEventListener("pointercancel", (e) => this.onPointerEnd(e));
     this.scroller.addEventListener("wheel", (e) => this.onWheel(e), { passive: false });
     this.scroller.addEventListener("touchmove", (e) => this.touchSel && e.preventDefault(), { passive: false });
-    this.scroller.addEventListener("contextmenu", (e) => (this.reading || this.viewOnly) && e.preventDefault());
+    // Not in a field (the password box): its long-press menu is where Paste is on a phone.
+    this.scroller.addEventListener("contextmenu", (e) => (this.reading || this.viewOnly) && !(e.target as Element).closest?.("input, textarea, [contenteditable]") && e.preventDefault());
     window.addEventListener("resize", this.onResize);
     document.addEventListener("keydown", this.onKey);
     document.addEventListener("fullscreenchange", this.onFullscreen);
