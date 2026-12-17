@@ -374,7 +374,6 @@ const ar: Dict = {
     passwordOpen: "فتح",
     locked: "هذا المصنف محمي بكلمة مرور.",
     unlock: "أدخل كلمة المرور",
-    passwordNotKept: "لا تُحفَظ كلمة المرور: سيُفتح المصنف المحفوظ من دونها.",
   },
   binary: {
     download: "تنزيل",

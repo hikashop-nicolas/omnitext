@@ -376,7 +376,6 @@ const ko: Dict = {
     passwordOpen: "열기",
     locked: "이 통합 문서는 암호로 보호되어 있습니다.",
     unlock: "암호 입력",
-    passwordNotKept: "암호는 유지되지 않습니다. 저장된 통합 문서는 암호 없이 열립니다.",
   },
   binary: {
     download: "다운로드",

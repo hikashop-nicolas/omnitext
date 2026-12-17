@@ -376,7 +376,6 @@ const cs: Dict = {
     passwordOpen: "Otevřít",
     locked: "Tento sešit je chráněn heslem.",
     unlock: "Zadat heslo",
-    passwordNotKept: "Heslo se nezachová: uložený sešit se otevře bez hesla.",
   },
   binary: {
     download: "Stáhnout",

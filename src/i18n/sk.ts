@@ -376,7 +376,6 @@ const sk: Dict = {
     passwordOpen: "Otvoriť",
     locked: "Tento zošit je chránený heslom.",
     unlock: "Zadať heslo",
-    passwordNotKept: "Heslo sa nezachová: uložený zošit sa otvorí bez hesla.",
   },
   binary: {
     download: "Stiahnuť",

@@ -378,7 +378,6 @@ const zh: Dict = {
     passwordOpen: "打开",
     locked: "此工作簿受密码保护。",
     unlock: "输入密码",
-    passwordNotKept: "不会保留密码：保存后的工作簿打开时不需要密码。",
   },
   binary: {
     download: "下载",

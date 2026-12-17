@@ -376,7 +376,6 @@ const tr: Dict = {
     passwordOpen: "Aç",
     locked: "Bu çalışma kitabı parola korumalı.",
     unlock: "Parolayı gir",
-    passwordNotKept: "Parola korunmaz: kaydedilen çalışma kitabı parolasız açılır.",
   },
   binary: {
     download: "İndir",

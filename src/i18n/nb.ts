@@ -374,7 +374,6 @@ const nb: Dict = {
     passwordOpen: "Åpne",
     locked: "Denne arbeidsboken er passordbeskyttet.",
     unlock: "Skriv inn passordet",
-    passwordNotKept: "Passordet beholdes ikke: den lagrede arbeidsboken åpnes uten passord.",
   },
   binary: {
     download: "Last ned",

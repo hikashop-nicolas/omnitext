@@ -359,7 +359,6 @@ const zhTW: Dict = {
     passwordOpen: "開啟",
     locked: "此活頁簿受密碼保護。",
     unlock: "輸入密碼",
-    passwordNotKept: "不會保留密碼：儲存後的活頁簿開啟時不需要密碼。",
   },
   binary: {
     download: "下載",

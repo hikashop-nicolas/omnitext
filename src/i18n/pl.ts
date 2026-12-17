@@ -396,7 +396,6 @@ const pl: Dict = {
     passwordOpen: "Otwórz",
     locked: "Ten skoroszyt jest chroniony hasłem.",
     unlock: "Wpisz hasło",
-    passwordNotKept: "Hasło nie zostaje zachowane: zapisany skoroszyt otworzy się bez hasła.",
   },
   binary: {
     download: "Pobierz",

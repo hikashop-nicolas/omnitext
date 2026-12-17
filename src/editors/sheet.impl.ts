@@ -67,7 +67,7 @@ class SheetInstance implements EditorInstance {
   /** A text document holding an XML or web page spreadsheet export, read by content. */
   private textExport = false;
   private disposed = false;
-  /** Opened with its password: the save does not keep it. */
+  /** Opened with its password: kept out of storage (the save locks it again). */
   private password = false;
   private fullscreen: ReadingFullscreen | null = null;
   /** Set while a session is running; every local cell edit is mirrored into it. */
@@ -508,7 +508,7 @@ class SheetInstance implements EditorInstance {
 
   saveWarnings(): string[] {
     const notice = this.binary ? this.editor?.importNotice() : null;
-    return [...(this.editor?.saveWarnings() ?? []), ...(notice ? [notice] : []), ...(this.password ? [t("sheet.passwordNotKept")] : [])];
+    return [...(this.editor?.saveWarnings() ?? []), ...(notice ? [notice] : [])];
   }
 
   unlockedWithPassword(): boolean {

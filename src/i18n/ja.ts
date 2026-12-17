@@ -376,7 +376,6 @@ const ja: Dict = {
     passwordOpen: "開く",
     locked: "このブックはパスワードで保護されています。",
     unlock: "パスワードを入力",
-    passwordNotKept: "パスワードは保持されません。保存したブックはパスワードなしで開きます。",
   },
   binary: {
     download: "ダウンロード",

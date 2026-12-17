@@ -374,7 +374,6 @@ const sv: Dict = {
     passwordOpen: "Öppna",
     locked: "Den här arbetsboken är lösenordsskyddad.",
     unlock: "Ange lösenordet",
-    passwordNotKept: "Lösenordet behålls inte: den sparade arbetsboken öppnas utan lösenord.",
   },
   binary: {
     download: "Ladda ned",

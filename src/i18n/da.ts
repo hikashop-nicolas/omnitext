@@ -376,7 +376,6 @@ const da: Dict = {
     passwordOpen: "Åbn",
     locked: "Denne projektmappe er beskyttet med adgangskode.",
     unlock: "Indtast adgangskoden",
-    passwordNotKept: "Adgangskoden bevares ikke: den gemte projektmappe åbnes uden adgangskode.",
   },
   binary: {
     download: "Download",

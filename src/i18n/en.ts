@@ -376,7 +376,6 @@ const en: Dict = {
     passwordOpen: "Open",
     locked: "This workbook is password-protected.",
     unlock: "Enter the password",
-    passwordNotKept: "The password is not kept: the saved workbook opens without one.",
   },
   binary: {
     download: "Download",

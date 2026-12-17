@@ -374,7 +374,6 @@ const he: Dict = {
     passwordOpen: "פתיחה",
     locked: "חוברת עבודה זו מוגנת בסיסמה.",
     unlock: "הזנת הסיסמה",
-    passwordNotKept: "הסיסמה לא נשמרת: חוברת העבודה השמורה תיפתח בלעדיה.",
   },
   binary: {
     download: "הורדה",

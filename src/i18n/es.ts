@@ -374,7 +374,6 @@ const es: Dict = {
     passwordOpen: "Abrir",
     locked: "Este libro está protegido con contraseña.",
     unlock: "Introducir la contraseña",
-    passwordNotKept: "La contraseña no se conserva: el libro guardado se abrirá sin ella.",
   },
   binary: {
     download: "Descargar",

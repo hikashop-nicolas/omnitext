@@ -377,7 +377,6 @@ const fr: Dict = {
     passwordOpen: "Ouvrir",
     locked: "Ce classeur est protégé par un mot de passe.",
     unlock: "Saisir le mot de passe",
-    passwordNotKept: "Le mot de passe n'est pas conservé : le classeur enregistré s'ouvrira sans.",
   },
   binary: {
     download: "Télécharger",

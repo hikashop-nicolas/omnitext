@@ -376,7 +376,6 @@ const nl: Dict = {
     passwordOpen: "Openen",
     locked: "Deze werkmap is met een wachtwoord beveiligd.",
     unlock: "Voer het wachtwoord in",
-    passwordNotKept: "Het wachtwoord blijft niet behouden: de opgeslagen werkmap opent zonder wachtwoord.",
   },
   binary: {
     download: "Downloaden",

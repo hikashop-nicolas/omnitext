@@ -376,7 +376,6 @@ const hr: Dict = {
     passwordOpen: "Otvori",
     locked: "Ova radna knjiga zaštićena je lozinkom.",
     unlock: "Unesite lozinku",
-    passwordNotKept: "Lozinka se ne zadržava: spremljena radna knjiga otvara se bez nje.",
   },
   binary: {
     download: "Preuzmi",

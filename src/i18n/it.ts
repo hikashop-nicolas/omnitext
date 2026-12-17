@@ -374,7 +374,6 @@ const it: Dict = {
     passwordOpen: "Apri",
     locked: "Questa cartella di lavoro è protetta da password.",
     unlock: "Inserisci la password",
-    passwordNotKept: "La password non viene mantenuta: la cartella salvata si aprirà senza.",
   },
   binary: {
     download: "Scarica",

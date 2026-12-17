@@ -374,7 +374,6 @@ const de: Dict = {
     passwordOpen: "Öffnen",
     locked: "Diese Arbeitsmappe ist passwortgeschützt.",
     unlock: "Passwort eingeben",
-    passwordNotKept: "Das Passwort wird nicht übernommen: Die gespeicherte Arbeitsmappe öffnet sich ohne Passwort.",
   },
   binary: {
     download: "Herunterladen",
