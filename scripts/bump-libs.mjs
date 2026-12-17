@@ -23,6 +23,9 @@ const LIBS = ["richdoc", "geoedit", "sheetedit", "mediaplay", "subedit", "imagev
 // mediabunny: mediaplay's fork, pinned by commit in mediaplay and subedit. A stale lockfile entry kept an
 // older fork commit without ALAC demuxing, and Apple Lossless files stopped playing.
 const NESTED = ["mlang", "vbalang", "localml", "mediabunny", "daxlang"];
+/** Git dependencies moved by hand only. latex.js: our fork's omnitext branch, whose commit the
+ * document corpus pins too (scripts/doc-corpus.sources.json), so both move together. */
+const PINNED = ["latex.js"];
 /**
  * Run a step, and say which one failed rather than printing a stack trace from inside this
  * script. execSync throws an Error whose message is the command line and whose stack is all
@@ -40,14 +43,14 @@ const run = (cmd, what) => {
   }
 };
 
-// Every git dependency in the lockfile must be bumped by one list or the other.
+// Every git dependency in the lockfile must be in one of the lists.
 const lock = JSON.parse(readFileSync("package-lock.json", "utf8"));
 const gitLibs = Object.entries(lock.packages)
   .filter(([, p]) => p.resolved?.startsWith("git+"))
   .map(([path]) => path.split("node_modules/").pop());
-const missed = [...new Set(gitLibs)].filter((n) => !LIBS.includes(n) && !NESTED.includes(n));
+const missed = [...new Set(gitLibs)].filter((n) => !LIBS.includes(n) && !NESTED.includes(n) && !PINNED.includes(n));
 if (missed.length) {
-  console.error(`Git dependencies neither in LIBS nor in NESTED: ${missed.join(", ")}. Add them.`);
+  console.error(`Git dependencies in none of LIBS, NESTED and PINNED: ${missed.join(", ")}. Add them.`);
   process.exit(1);
 }
 
