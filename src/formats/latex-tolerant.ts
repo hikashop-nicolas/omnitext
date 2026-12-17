@@ -1,7 +1,7 @@
-import { TABLE_ENVS, buildTable, parseTabular, type TableModel } from "./latex-tables";
+import { TABLE_ENVS, buildTable, parseTabular, tableContext, type TableModel } from "./latex-tables";
 import { TIKZ_ENVS } from "./latex-tikz";
 import { chemistry, type ChemMark } from "./latex-chem";
-import { NO_ARGS, SILENT, compat } from "./latex-compat";
+import { NO_ARGS, SILENT, compat, verbatimSpans } from "./latex-compat";
 
 // LaTeX.js stops at the first thing it does not know. This renders anyway: on each error it
 // repairs the source at the reported spot (drops the command, unwraps or boxes the environment,
@@ -633,19 +633,6 @@ function inComment(text: string, p: number): boolean {
   return /(^|[^\\])%/.test(line);
 }
 
-// The [start, end) spans of verbatim-like environments, whose content is not LaTeX.
-function verbatimSpans(text: string): [number, number][] {
-  const spans: [number, number][] = [];
-  const re = /\\begin\s*\{(verbatim|lstlisting|minted|Verbatim|comment)(\*?)\}/g;
-  for (let m; (m = re.exec(text)); ) {
-    const close = text.indexOf(`\\end{${m[1]}${m[2]}}`, re.lastIndex);
-    const end = close < 0 ? text.length : close;
-    spans.push([m.index, end]);
-    re.lastIndex = end;
-  }
-  return spans;
-}
-
 // \def and \let, which LaTeX.js does not have, as \providecommand where the form is simple:
 // \def\x#1#2{body} (undelimited parameters) and \let\a\b / \let\a=\b.
 export function simpleDefs(text: string): string {
@@ -907,7 +894,7 @@ function replaceTables(text: string, name: string, from: number, mark: (m: Mark)
     const end = matchEnd(out, b, name);
     if (end === null) break;
     const close = out.lastIndexOf("\\end", end - 1);
-    const model = parseTabular(name, out.slice(b + tag.length, close));
+    const model = parseTabular(name, out.slice(b + tag.length, close), tableContext(out, b));
     if (!model) continue;
     const m = mark(model);
     out = out.slice(0, b) + m + out.slice(end);
@@ -951,7 +938,7 @@ function replaceTablesAt(text: string, off: number, from: number, command: strin
     if (end === null) continue;
     const here = b.index <= off && off <= end;
     if (here || uses?.test(text.slice(b.index, end))) {
-      const model = parseTabular(b[1], text.slice(begins.lastIndex, text.lastIndexOf("\\end", end - 1)));
+      const model = parseTabular(b[1], text.slice(begins.lastIndex, text.lastIndexOf("\\end", end - 1)), tableContext(text, b.index));
       if (model) {
         out += text.slice(at, b.index) + mark(model);
         at = end;

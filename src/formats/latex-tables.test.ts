@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { parse, HtmlGenerator } from "latex.js";
 import { renderLatex } from "./latex-render";
-import { parseTabular, splitTop } from "./latex-tables";
+import { cssColor, cssLength, parseTabular, splitTop, tableContext } from "./latex-tables";
 import { renderTolerant } from "./latex-tolerant";
 
 const render = (src: string) => parse(src, { generator: new HtmlGenerator({ hyphenate: false }) }).domFragment();
@@ -19,8 +19,8 @@ describe("parseTabular", () => {
     expect(m.rows.map((r) => r.cells.map((c) => c.source.trim()))).toEqual([["a", "b", "c"], ["wide", "z"]]);
     expect(m.rows[0].cells.map((c) => c.align)).toEqual(["left", "center", "right"]);
     expect(m.rows[1].cells[0]).toMatchObject({ colspan: 2, align: "center" });
-    expect(m.rows.map((r) => r.ruleAbove)).toEqual([true, true]);
-    expect(m.ruleBelow).toBe(true);
+    expect(m.rows.map((r) => r.ruleAbove.length)).toEqual([1, 1]);
+    expect(m.ruleBelow).toEqual([{ weight: "normal", from: 0, to: 2, spaced: false }]);
     expect(m.vrules).toEqual([true, true, false, true]);
   });
 
@@ -32,6 +32,48 @@ describe("parseTabular", () => {
   it("does not split inside groups, math or nested environments", () => {
     expect(splitTop("a & {b & c} & $x$ & \\begin{tabular}{c}d & e\\end{tabular}", "&").length).toBe(4);
     expect(splitTop("a \\& b & c", "&")).toEqual(["a \\& b ", " c"]);
+  });
+});
+
+describe("column types, widths, colours and rules", () => {
+  it("expands \\newcolumntype letters, with their arguments", () => {
+    const text = "\\newcolumntype{L}[1]{>{\\raggedleft\\arraybackslash}p{#1}}\\newcolumntype{Y}{m{2cm}}\n";
+    const m = parseTabular("tabular", "{L{3cm}Y}a&b\\\\", tableContext(text, text.length))!;
+    expect(m.rows[0].cells.map((c) => c.align)).toEqual(["right", "left"]);
+    expect(m.widths).toEqual(["3cm", "2cm"]);
+    expect(m.valign).toEqual(["top", "middle"]);
+  });
+
+  it("reads LaTeX lengths and xcolor colours", () => {
+    expect(cssLength(".3\\textwidth")).toBe("30%");
+    expect(cssLength("\\linewidth")).toBe("100%");
+    expect(cssLength("2.5 cm")).toBe("2.5cm");
+    expect(cssLength("\\fill")).toBeNull();
+    expect(cssColor("red!20")).toBe("rgb(255, 204, 204)");
+    expect(cssColor("red!50!blue")).toBe("rgb(128, 0, 128)");
+    expect(cssColor("336699", "HTML")).toBe("rgb(51, 102, 153)");
+    expect(cssColor("0.5", "gray")).toBe("rgb(128, 128, 128)");
+    expect(cssColor("1,0,0,0", "cmyk")).toBe("rgb(0, 255, 255)");
+    expect(cssColor("nosuch")).toBeNull();
+  });
+
+  it("joins the cells a \\multirow covers", () => {
+    const m = parseTabular("tabular", "{lc}\\multirow{3}{*}{Big} & 1\\\\ & 2\\\\ & 3\\\\")!;
+    expect(m.rows[0].cells[0]).toMatchObject({ source: "Big", rowspan: 3 });
+    expect(m.rows[1].cells.map((c) => c.col)).toEqual([1]);
+  });
+
+  it("stops a \\multirow at a cell that has text", () => {
+    const m = parseTabular("tabular", "{lc}\\multirow{3}{*}{Big} & 1\\\\ & 2\\\\ x & 3\\\\")!;
+    expect(m.rows[0].cells[0]!.rowspan).toBe(2);
+    expect(m.rows[2].cells.length).toBe(2);
+  });
+
+  it("gives booktabs rules their weight and \\cmidrule its columns", () => {
+    const m = parseTabular("tabular", "{lll}\\toprule a&b&c\\\\\\cmidrule(lr){2-3} d&e&f\\\\\\bottomrule")!;
+    expect(m.rows[0].ruleAbove).toEqual([{ weight: "heavy", from: 0, to: 2, spaced: true }]);
+    expect(m.rows[1].ruleAbove).toEqual([{ weight: "light", from: 1, to: 2, spaced: true }]);
+    expect(m.ruleBelow[0]!.weight).toBe("heavy");
   });
 });
 
@@ -94,5 +136,32 @@ describe("tables in the preview", () => {
     const div = document.createElement("div");
     div.append(renderLatex("\\documentclass{article}\\begin{document}\\begin{minipage}{0.45\\textwidth}a\\end{minipage}\\hfill\\begin{minipage}{5cm}b\\end{minipage}\\end{document}"));
     expect([...div.querySelectorAll<HTMLElement>(".minipage")].map((b) => b.style.width.replace(/[\d.]+px/, "px"))).toEqual(["45%", "px"]);
+  });
+
+  it("draws \\newcolumntype columns at their width", () => {
+    const { div } = show("\\begin{tabular}{L{3cm}c}a & b\\\\\\end{tabular}", "\\usepackage{array}\n\\newcolumntype{L}[1]{>{\\raggedright\\arraybackslash}p{#1}}");
+    expect((div.querySelector("table td") as HTMLElement).style.width).toBe("3cm");
+    expect(div.textContent).toContain("a");
+  });
+
+  it("colours cells, rows and columns, the row over the column", () => {
+    const { div, skipped } = show("\\rowcolors{2}{gray!10}{white}\\begin{tabular}{>{\\columncolor{yellow}}lc}\\rowcolor{hd}A & B\\\\ \\cellcolor{red!20}x & y\\\\ z & w\\\\\\end{tabular}", "\\usepackage[table]{xcolor}\n\\definecolor{hd}{HTML}{336699}");
+    const rows = [...div.querySelectorAll("table tr")] as HTMLTableRowElement[];
+    expect(rows.map((r) => r.style.backgroundColor)).toEqual(["rgb(51, 102, 153)", "rgb(242, 242, 242)", "rgb(255, 255, 255)"]);
+    expect((rows[0]!.cells[0] as HTMLElement).style.backgroundColor).toBe("");
+    expect((rows[1]!.cells[0] as HTMLElement).style.backgroundColor).toBe("rgb(255, 204, 204)");
+    expect(skipped).not.toContain("\\rowcolors");
+  });
+
+  it("sets a tabularx to its width", () => {
+    const { div } = show("\\begin{tabularx}{.8\\textwidth}{lX}a & b\\\\\\end{tabularx}", "\\usepackage{tabularx}");
+    expect((div.querySelector("table") as HTMLElement).style.width).toBe("80%");
+  });
+
+  it("shows a sidewaystable upright, with its caption", () => {
+    const { div, skipped } = show("\\begin{sidewaystable}\\centering\\begin{tabular}{ll}a & b\\\\\\end{tabular}\\caption{Wide}\\end{sidewaystable}", "\\usepackage{rotating}");
+    expect(div.querySelector("table td")?.textContent).toBe("a");
+    expect(div.querySelector("figcaption")?.textContent).toContain("Wide");
+    expect(skipped).not.toContain("sidewaystable");
   });
 });

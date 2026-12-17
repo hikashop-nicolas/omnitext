@@ -420,6 +420,8 @@ export function compatDefs(text: string): string {
 // Environments of CV and letter classes, as lists or plain blocks.
 const ENV_ALIASES: Record<string, string> = {
   cventries: "", cvhonors: "", cvskills: "", cvparagraph: "", cvitems: "itemize", cvletter: "", letter: "", decl: "quote",
+  // rotating's sideways floats, shown upright
+  sidewaystable: "table", sidewaysfigure: "figure",
 };
 
 // \begin{satz*} of a satz from \newtheorem, with no satz* anywhere: an unnumbered heading, as
@@ -437,6 +439,28 @@ function starredTheorems(text: string, defs: string): string {
       labels.has(name) && !defined(text, name + "*") ? "\\upshape\\par " : all);
 }
 
+// The [start, end) spans of verbatim-like environments, whose content is not LaTeX.
+export function verbatimSpans(text: string): [number, number][] {
+  const spans: [number, number][] = [];
+  const re = /\\begin\s*\{(verbatim|lstlisting|minted|Verbatim|comment)(\*?)\}/g;
+  for (let m; (m = re.exec(text)); ) {
+    const close = text.indexOf(`\\end{${m[1]}${m[2]}}`, re.lastIndex);
+    const end = close < 0 ? text.length : close;
+    spans.push([m.index, end]);
+    re.lastIndex = end;
+  }
+  return spans;
+}
+
+/** Replaces outside verbatim environments only. */
+function replaceOutsideVerbatim(text: string, re: RegExp, to: (all: string, ...groups: string[]) => string): string {
+  const spans = verbatimSpans(text);
+  return text.replace(re, (all: string, ...rest: unknown[]) => {
+    const at = rest[rest.length - 2] as number;
+    return spans.some(([a, b]) => at > a && at < b) ? all : to(all, ...(rest.slice(0, -2) as string[]));
+  });
+}
+
 export function envAliases(text: string): string {
   // no such environment in LaTeX, which goes on with a plain minipage
   if (!defined(text, "minipage*")) text = text.replace(/\\(begin|end)\s*\{minipage\*\}/g, "\\$1{minipage}");
@@ -445,13 +469,30 @@ export function envAliases(text: string): string {
   // CJK of CJKutf8 only picks fonts, which the browser has: the text shows as it is
   if (!defined(text, "CJK")) text = text.replace(/\\begin\s*\{CJK\*?\}\s*(\[[^\]]*\])?\s*\{[^{}]*\}\s*\{[^{}]*\}|\\end\s*\{CJK\*?\}/g, "");
   text = text.replace(/\\(begin|end)\s*\{(subfigure|subtable)\}/g, (all, be: string, name: string) => (defined(text, name) ? all : `\\${be}{minipage}`));
-  return text.replace(/\\(begin|end)\s*\{(cventries|cvhonors|cvskills|cvparagraph|cvitems|cvletter|letter|decl)\}/g, (all, be: string, name: string) => {
+  return replaceOutsideVerbatim(text, /\\(begin|end)\s*\{(cventries|cvhonors|cvskills|cvparagraph|cvitems|cvletter|letter|decl|sidewaystable|sidewaysfigure)\}/g, (all, be, name) => {
     if (defined(text, name)) return all;
     const to = ENV_ALIASES[name];
     if (to) return `\\${be}{${to}}`;
     // \begin{letter}{recipient}: the recipient stays as a paragraph
     return be === "begin" && name === "letter" ? "\\par\\noindent" : "\\par ";
   });
+}
+
+// \newcolumntype and \rowcolors mean nothing to LaTeX.js: kept as comments, where the table
+// reader finds them (a comment ends at its line, so text after it moves to the next line).
+function tableSettings(text: string): string {
+  let out = "", last = 0;
+  const verbatim = verbatimSpans(text);
+  for (const m of text.matchAll(/\\newcolumntype\s*\{?\s*[A-Za-z]\s*\}?\s*(?:\[\d\])?\s*(?=\{)|\\rowcolors\*?\s*(?:\[[^\]]*\])?\s*(?=\{)/g)) {
+    if (m.index < last || verbatim.some(([a, b]) => m.index > a && m.index < b)) continue;
+    let k: number | null = m.index + m[0].length;
+    for (let n = m[0].startsWith("\\rowcolors") ? 3 : 1; n > 0 && k !== null; n--) k = closeOf(text, k + (/^\s*/.exec(text.slice(k))![0].length));
+    if (k === null) continue;
+    const rest = /^[ \t]*(\n|$)/.test(text.slice(k)) ? "" : "\n";
+    out += text.slice(last, m.index) + "%" + text.slice(m.index, k).replace(/\s*\n\s*/g, " ") + rest;
+    last = k;
+  }
+  return out + text.slice(last);
 }
 
 // amsldoc's error messages: \begin{error}{\begin{split} won't work here.} holds code as its title
@@ -532,6 +573,7 @@ export function compat(text: string, cls = ""): string {
     text = text.replace(/\\cmd\s*\{\\([A-Za-z@]+|.)\}|\\cmd\s*\\([A-Za-z@]+|.)/g, (_, a, b) => `\\texttt{\\textbackslash ${a ?? b}}`);
   }
   text = siunitx(envAliases(splitHooks(tabbing(endInput(text)))));
+  if (!defined(text, "rowcolors")) text = tableSettings(text);
   if (cls === "beamer") text = beamer(text);
   const begin = /\\begin\s*\{document\}/.exec(text);
   const body = begin ? text.slice(begin.index) : text;
