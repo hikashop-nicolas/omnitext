@@ -46,7 +46,10 @@ export interface TableContext {
   ruleColor?: string | null;
 }
 
-export const TABLE_ENVS = /^(tabular\*?|tabularx|tabulary|longtable\*?|tabu|supertabular|xtabular)$/;
+export const TABLE_ENVS = /^(tabular\*?|tabularx|tabulary|longtable\*?|tabu|supertabular|xtabular|ottabular\*?)$/;
+
+/** A tabular LaTeX.js would draw but without what only this reader knows (\rowcolors): renamed to this. */
+export const OWN_TABULAR = "ottabular";
 
 const RULES = /^\\(hline|toprule|midrule|bottomrule|cline\s*\{([^}]*)\}|cmidrule\s*(\([^)]*\))?\s*\{([^}]*)\}|hhline\s*\{[^}]*\}|specialrule\s*\{[^}]*\}\s*\{[^}]*\}\s*\{[^}]*\}|addlinespace(\s*\[[^\]]*\])?|arrayrulecolor\s*(\[[^\]]*\])?\s*\{[^}]*\}|endhead|endfirsthead|endfoot|endlastfoot)\s*/;
 
@@ -62,7 +65,7 @@ export function parseTabular(name: string, afterBegin: string, ctx: TableContext
     i = end + 1;
     return v;
   };
-  const width = /^(tabular\*|tabularx|tabulary)$/.test(name) ? arg("{", "}") : null;
+  const width = /^(tabular\*|tabularx|tabulary|ottabular\*)$/.test(name) ? arg("{", "}") : null;
   arg("[", "]"); // position
   const spec = arg("{", "}");
   if (spec === null) return null;
@@ -211,17 +214,35 @@ export function tableContext(text: string, at: number): TableContext {
     const c = cssColor(m[3]!, m[2], colors);
     if (c) colors.set(m[1]!.trim(), c);
   }
-  // Settings given just before the table, in its paragraph.
-  const before = text.slice(Math.max(0, at - 400), at);
-  const near = before.slice(Math.max(0, before.search(/\n[ \t]*\n(?![\s\S]*\n[ \t]*\n)/)));
-  const rcm = [...near.matchAll(/\\rowcolors\*?\s*\{\s*(\d+)\s*\}\s*\{([^}]*)\}\s*\{([^}]*)\}/g)].pop();
-  const arc = [...near.matchAll(/\\arrayrulecolor\s*(?:\[([^\]]*)\])?\s*\{([^}]*)\}/g)].pop();
+  // The last setting before the table still in force there: TeX drops it at the end of its group.
+  const before = text.slice(0, at);
+  const inForce = (m: RegExpMatchArray | undefined) => (m && inScope(text, m.index! + m[0].length, at) ? m : undefined);
+  const rcm = inForce([...before.matchAll(/\\rowcolors\*?\s*(?:\[[^\]]*\])?\s*\{\s*(\d+)\s*\}\s*\{([^}]*)\}\s*\{([^}]*)\}/g)].pop());
+  const arc = inForce([...before.matchAll(/\\arrayrulecolor\s*(?:\[([^\]]*)\])?\s*\{([^}]*)\}/g)].pop());
   return {
     types,
     colors,
     rowColors: rcm ? { start: Number(rcm[1]), odd: cssColor(rcm[2]!, undefined, colors), even: cssColor(rcm[3]!, undefined, colors) } : null,
     ruleColor: arc ? cssColor(arc[2]!, arc[1], colors) : null,
   };
+}
+
+/** Whether a setting made at `from` is still in force at `to`: no group or environment it was in closed between. */
+function inScope(text: string, from: number, to: number): boolean {
+  let depth = 0;
+  for (let k = from; k < to; k++) {
+    const c = text[k];
+    if (c === "%") {
+      const nl = text.indexOf("\n", k);
+      k = nl < 0 ? to : nl;
+    } else if (c === "\\") {
+      if (text.startsWith("\\begin", k)) depth++;
+      else if (text.startsWith("\\end", k) && --depth < 0) return false;
+      k++;
+    } else if (c === "{") depth++;
+    else if (c === "}" && --depth < 0) return false;
+  }
+  return true;
 }
 
 function columns(spec: string, named?: Map<string, string>): { aligns: TableCell["align"][]; vrules: boolean[]; widths: (string | null)[]; valign: TableModel["valign"]; colors: (string | null)[] } {

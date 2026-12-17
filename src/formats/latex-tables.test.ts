@@ -164,4 +164,20 @@ describe("tables in the preview", () => {
     expect(div.querySelector("figcaption")?.textContent).toContain("Wide");
     expect(skipped).not.toContain("sidewaystable");
   });
+
+  it("colours the rows of a plain tabular after \\rowcolors, while the setting is in force", () => {
+    const table = "\\begin{tabular}{lc}A & B\\\\ x & y\\\\\\end{tabular}";
+    const { div } = show(`{\\rowcolors{1}{gray!10}{white}${table}}\n\n${table}`, "\\usepackage[table]{xcolor}");
+    const tables = [...div.querySelectorAll("table")];
+    expect(tables.length).toBe(2);
+    expect([...tables[0]!.rows].map((r) => r.style.backgroundColor)).toEqual(["rgb(242, 242, 242)", "rgb(255, 255, 255)"]);
+    expect(tables[1]!.className).toBe("tabular"); // the group closed: LaTeX.js draws it
+    expect(div.textContent).not.toContain("rowcolors");
+  });
+
+  it("applies a \\rowcolors of the preamble to every table", () => {
+    const { div } = show("\\begin{tabular}{l}a\\\\b\\\\\\end{tabular}", "\\usepackage[table]{xcolor}\n\\rowcolors{1}{}{blue!10}");
+    const rows = [...div.querySelector("table")!.rows];
+    expect(rows.map((r) => r.style.backgroundColor)).toEqual(["", "rgb(230, 230, 255)"]);
+  });
 });

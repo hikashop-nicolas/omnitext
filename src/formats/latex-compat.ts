@@ -2,6 +2,7 @@
 // known outcome, theorem environments from a missing class or .sty, and common package macros
 // given as plain definitions. Applied once, before the first parse.
 import { siunitx } from "./latex-siunitx";
+import { OWN_TABULAR, tableContext } from "./latex-tables";
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -495,6 +496,31 @@ function tableSettings(text: string): string {
   return out + text.slice(last);
 }
 
+// A tabular with \rowcolors in force goes to Omnitext's table reader, LaTeX.js not knowing it.
+function rowColorTables(text: string): string {
+  if (!/\\rowcolors/.test(text)) return text;
+  const verbatim = verbatimSpans(text);
+  const spans: [number, number, string][] = [];
+  const re = /\\begin\s*\{(tabular\*?)\}/g;
+  for (let m; (m = re.exec(text)); ) {
+    if (verbatim.some(([a, b]) => m!.index > a && m!.index < b) || !tableContext(text, m.index).rowColors) continue;
+    // its own \end, past any tabular nested in it
+    const ends = new RegExp(`\\\\(begin|end)\\s*\\{${m[1]!.replace("*", "\\*")}\\}`, "g");
+    ends.lastIndex = re.lastIndex;
+    let depth = 1, end: RegExpExecArray | null = null;
+    for (let e; depth > 0 && (e = ends.exec(text)); ) if ((depth += e[1] === "begin" ? 1 : -1) === 0) end = e;
+    if (!end) continue;
+    spans.push([m.index, m.index + m[0].length, m[1]!], [end.index, end.index + end[0].length, m[1]!]);
+    re.lastIndex = end.index + end[0].length;
+  }
+  let out = "", last = 0;
+  for (const [a, b, name] of spans.sort((x, y) => x[0] - y[0])) {
+    out += text.slice(last, a) + text.slice(a, b).replace(name, name.replace("tabular", OWN_TABULAR));
+    last = b;
+  }
+  return out + text.slice(last);
+}
+
 // amsldoc's error messages: \begin{error}{\begin{split} won't work here.} holds code as its title
 function errorEntries(text: string): string {
   if (defined(text, "error")) return text;
@@ -573,7 +599,7 @@ export function compat(text: string, cls = ""): string {
     text = text.replace(/\\cmd\s*\{\\([A-Za-z@]+|.)\}|\\cmd\s*\\([A-Za-z@]+|.)/g, (_, a, b) => `\\texttt{\\textbackslash ${a ?? b}}`);
   }
   text = siunitx(envAliases(splitHooks(tabbing(endInput(text)))));
-  if (!defined(text, "rowcolors")) text = tableSettings(text);
+  if (!defined(text, "rowcolors")) text = rowColorTables(tableSettings(text));
   if (cls === "beamer") text = beamer(text);
   const begin = /\\begin\s*\{document\}/.exec(text);
   const body = begin ? text.slice(begin.index) : text;
