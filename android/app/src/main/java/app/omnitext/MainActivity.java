@@ -30,6 +30,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SecretPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        if (getBridge() != null) getBridge().getWebView().setWebChromeClient(new FileChooserClient(getBridge()));
         // Android kills the WebView's renderer on low memory; unhandled, that ends the whole app.
         // Restart the activity with a new WebView instead: autosave brings back unsaved work.
         if (getBridge() != null) getBridge().addWebViewListener(new WebViewListener() {
