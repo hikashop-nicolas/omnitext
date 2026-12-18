@@ -188,12 +188,16 @@ body {
 .btn.icon.doc-close svg { width: 15px; height: 15px; }
 /* Previous / next file of the archive or folder the document came from. */
 .sibling-nav { display: inline-flex; align-items: center; gap: 2px; flex: none; }
-.sibling-nav[hidden] { display: none; }
+.sibling-nav[hidden], .sibling-nav.sib-nofit { display: none; }
 .btn.icon.sib-btn { padding: 4px; border-color: transparent; background: transparent; color: var(--muted); }
 .btn.icon.sib-btn:hover:not(:disabled) { color: var(--text); border-color: var(--border); }
 .btn.icon.sib-btn:disabled { opacity: 0.35; cursor: default; }
 .btn.icon.sib-btn svg { width: 16px; height: 16px; }
 .sib-pos { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* No room beside the name on narrow screens: the command palette has Previous / Next file there. */
+@media (max-width: 480px) {
+  .sibling-nav { display: none; }
+}
 .ot-tip {
   position: fixed; z-index: 20; pointer-events: none; white-space: nowrap;
   background: var(--text); color: var(--bg); font-size: 12px;
@@ -582,11 +586,6 @@ body.ot-own-bar #status { display: none; }
   /* Hide the Format / View group on phones: it overflows the toolbar off-screen. */
   .field { display: none; }
   #filename { max-width: 110px; }
-  /* The position stays in the group's accessible name; the arrows are enough on screen. */
-  .sib-pos { display: none; }
-  .sibling-nav { gap: 0; }
-  .btn.icon.sib-btn { padding: 3px 1px; }
-  .btn.icon.sib-btn svg { width: 15px; height: 15px; }
   /* With a document open its controls need the room more than the name does; the logo stays. */
   #app:not(.ot-starting) .brand span { display: none; }
   #toolbar { gap: 8px; }

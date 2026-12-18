@@ -432,7 +432,22 @@ function updateSiblingNav(): void {
   nextFileBtn.title = `${t("app.nextFile")} (${shortcutLabel("Ctrl+Alt+]")})`;
   prevFileBtn.disabled = link.at <= 0;
   nextFileBtn.disabled = link.at >= count - 1;
+  fitSiblingNav();
 }
+
+/** Hides the arrows when they would squeeze the file name or push the toolbar off-screen; the palette has them too. */
+function fitSiblingNav(): void {
+  siblingNavEl.classList.remove("sib-nofit");
+  if (siblingNavEl.hidden || getComputedStyle(siblingNavEl).display === "none") return;
+  const bar = $("toolbar");
+  const measure = (): [number, number] => [filenameEl.getBoundingClientRect().width, bar.scrollWidth - bar.clientWidth];
+  const [nameWith, overWith] = measure();
+  siblingNavEl.hidden = true;
+  const [nameWithout, overWithout] = measure();
+  siblingNavEl.hidden = false;
+  if (nameWith < nameWithout - 0.5 || overWith > overWithout) siblingNavEl.classList.add("sib-nofit");
+}
+window.addEventListener("resize", fitSiblingNav);
 
 function setStatus(msg: string): void {
   statusTextEl.textContent = msg;
@@ -2201,9 +2216,11 @@ function paletteEntries(): PaletteEntry[] {
     { label: t("app.openFolder"), hint: shortcutLabel("Ctrl+Alt+F"), run: () => void openFolderAsPlaylist() },
   ];
   if (activeQueue()) out.push({ label: t("app.savePlaylist"), run: () => void savePlaylist() });
-  if (state.session?.siblings) {
-    out.push({ label: t("app.prevFile"), hint: shortcutLabel("Ctrl+Alt+["), run: () => void stepSibling(-1) });
-    out.push({ label: t("app.nextFile"), hint: shortcutLabel("Ctrl+Alt+]"), run: () => void stepSibling(1) });
+  const sib = state.session?.siblings;
+  if (sib) {
+    const pos = `(${sib.at + 1} / ${sib.set.names.length})`;
+    if (sib.at > 0) out.push({ label: `${t("app.prevFile")} ${pos}`, hint: shortcutLabel("Ctrl+Alt+["), run: () => void stepSibling(-1) });
+    if (sib.at < sib.set.names.length - 1) out.push({ label: `${t("app.nextFile")} ${pos}`, hint: shortcutLabel("Ctrl+Alt+]"), run: () => void stepSibling(1) });
   }
   for (const d of docList.list()) out.push({ label: `${t("app.previousDocs")} : ${d.filename ?? t("app.untitled")}`, run: () => void switchToDoc(d.id) });
   out.push(...exportTargets().map(exportEntry));
