@@ -105,7 +105,7 @@ export async function woff2ToSfnt(input: Uint8Array): Promise<ArrayBuffer> {
     tables.push({ tag, flags: transformed ? 1 : 0, origLength, length });
   }
 
-  const { default: decompress } = await import("brotli/decompress");
+  const { decompress } = await import("brotli/decompress");
   const data: Uint8Array = decompress(r.bytes(compressedSize), total);
   if (data.length < total) throw new Error("truncated WOFF2 data");
   let at = 0;
