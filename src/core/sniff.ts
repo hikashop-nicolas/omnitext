@@ -11,6 +11,9 @@ const ascii = (b: Uint8Array, from: number, len: number): string =>
 const starts = (b: Uint8Array, sig: number[], at = 0): boolean =>
   b.length >= at + sig.length && sig.every((v, i) => b[at + i] === v);
 
+/** Portable Markdown is text whose first line is `%PMD-<version>`; the binary PageMaker .pmd never starts so. */
+export const isPmdText = (sample: string): boolean => /^\uFEFF?%PMD-\d+\.\d+[ \t]*\r?(\n|$)/.test(sample);
+
 /** Format id recognised from the first bytes alone (no zip inspection). */
 export function sniffHead(b: Uint8Array): string | null {
   if (b.length < 4) return null;
@@ -46,6 +49,7 @@ export function sniffHead(b: Uint8Array): string | null {
   if (ascii(b, 128, 4) === "DICM") return "dicom";
   if (ascii(b, 60, 8) === "BOOKMOBI") return "ebook";
   if (ascii(b, 0, 5) === "{\\rtf") return "rtf";
+  if (isPmdText(ascii(b, 0, 32))) return "pmd";
   if (/^AC10\d\d/.test(ascii(b, 0, 6))) return "dwg";
   if (s4 === "glTF") return "model3d";
   if (starts(b, [0, 0, 0x27, 0x0a]) && starts(b, [0xe8, 0x03, 0, 0], 28)) return "shp";

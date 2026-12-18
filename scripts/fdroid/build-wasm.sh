@@ -21,6 +21,7 @@
 #   scripts/fdroid/build-wasm.sh sqljs      # just one
 #   scripts/fdroid/build-wasm.sh restore    # put the npm files back after a local run
 # The PDF engine (pdfengine) builds into vendor/craftbridge; build Omnitext after it with CRAFTBRIDGE_DIR=$PWD/vendor/craftbridge.
+# The Portable Markdown engine (pmd) builds into vendor/pmd, which the build picks up by itself.
 # Needs git, python3, perl, make, patch, gcc, clang + lld + wasi-libc (wasm32 target), curl,
 # unzip, pkg-config, libatomic1, node, sha3sum
 # (Debian: libdigest-sha3-perl), cmake (libass, libheif, tesseract), ninja + g++ +
@@ -495,6 +496,14 @@ build_pdfengine() {
   PATH="$binaryen/bin:$PATH" INSTALL_WASM_BINDGEN=1 sh "$ROOT/scripts/build-craftbridge.sh"
 }
 
+# The experimental Portable Markdown engine: pmd-rs's pmd-web crate (MIT) at the commit in pmd.rev,
+# plain cargo to wasm32 (no wasm-bindgen, no wasm-opt) into vendor/pmd, where vite finds it.
+build_pmd() {
+  echo "Portable Markdown engine"
+  rust_use
+  sh "$ROOT/scripts/build-pmd.sh"
+}
+
 # binaryen's release build, checksum pinned: Debian's 120 is older than what the engines need.
 BINARYEN_VERSION="133"
 BINARYEN_SHA256="2dc9c7813f5375db93d96ead4b78222fcc3e2677bbb832297af4797782a37489"
@@ -555,7 +564,7 @@ build_restore() {
   (cd "$WORK/npm-originals" && find . -type f) | while read -r f; do cp "$WORK/npm-originals/$f" "$ROOT/$f"; echo "  $f"; done
 }
 
-ALL="alac sqljs libav 7zip libarchive libass hysnappy xzwasm psd libheif tesseract onnxruntime pdfengine mp3 stbvorbis"
+ALL="alac sqljs libav 7zip libarchive libass hysnappy xzwasm psd libheif tesseract onnxruntime pdfengine pmd mp3 stbvorbis"
 for target in ${*:-$ALL}; do
   "build_$target"
 done

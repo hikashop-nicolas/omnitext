@@ -159,6 +159,7 @@ const he: Dict = {
       geoeditor: "מפה",
       heicviewer: "תמונה",
       ipynbviewer: "מחברת",
+      pmdviewer: "עמודים",
       model3dviewer: "תלת־ממד",
       parquetviewer: "נתונים",
       chemviewer: "מבנה",
@@ -1634,6 +1635,20 @@ const he: Dict = {
     },
     ipynb: {
       failed: "לא ניתן היה להציג מחברת זו:\n{message}",
+    },
+    pmd: {
+      experimental: "ניסיוני",
+      experimentalHint: "התמיכה ב-Portable Markdown היא ניסיונית: הפורמט הוא טיוטה 0.1 וייתכן שהעמודים עדיין לא ייראו נכון.",
+      loading: "מעמד את העמודים…",
+      pages: "עמודים: {n}",
+      page: "עמוד {n} מתוך {total}",
+      contents: "תוכן עניינים",
+      line: "שורה {n}",
+      invalid: "לא ניתן היה לעמד את הקובץ כ-Portable Markdown. המנוע מדווח:",
+      warnings: "הערות ממנוע Portable Markdown:",
+      stale: "הפריסה השמורה בקובץ אינה תואמת לתוכן שלו; העמודים מציגים את הפריסה השמורה.",
+      failed: "מנוע Portable Markdown לא הצליח לפתוח את הקובץ:\n{message}",
+      tooLarge: "הקובץ גדול מ-{mb} MB.",
     },
     previewDoc: {
       footnotes: "הערות שוליים",

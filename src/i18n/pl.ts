@@ -160,6 +160,7 @@ const pl: Dict = {
       geoeditor: "Mapa",
       heicviewer: "Obraz",
       ipynbviewer: "Notatnik",
+      pmdviewer: "Strony",
       model3dviewer: "3D",
       parquetviewer: "Dane",
       chemviewer: "Struktura",
@@ -1657,6 +1658,20 @@ const pl: Dict = {
     },
     ipynb: {
       failed: "Nie udało się wyświetlić tego notatnika:\n{message}",
+    },
+    pmd: {
+      experimental: "Eksperymentalne",
+      experimentalHint: "Obsługa Portable Markdown jest eksperymentalna: format jest wersją roboczą 0.1 i strony mogą jeszcze nie wyglądać poprawnie.",
+      loading: "Składanie stron…",
+      pages: "Strony: {n}",
+      page: "Strona {n} z {total}",
+      contents: "Spis treści",
+      line: "Wiersz {n}",
+      invalid: "Nie udało się złożyć tego pliku jako Portable Markdown. Silnik zgłasza:",
+      warnings: "Uwagi silnika Portable Markdown:",
+      stale: "Układ zapisany w tym pliku nie odpowiada jego treści; strony pokazują zapisany układ.",
+      failed: "Silnik Portable Markdown nie mógł otworzyć tego pliku:\n{message}",
+      tooLarge: "Plik jest większy niż {mb} MB.",
     },
     previewDoc: {
       footnotes: "Przypisy",

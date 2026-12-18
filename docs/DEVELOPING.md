@@ -162,13 +162,13 @@ src/editors/   editing surfaces (codemirror, table, tree, preview, quill, milkdo
                pptxcraft, docx, odt, doc, sheet, score, subtitle, svgeditor, geoeditor,
                latexpreview, filerobot image editor) and read-only viewers (rtf, epub,
                ebookviewer, image, media, archive, psdviewer, aiviewer, fontviewer,
-               sqliteviewer, parquetviewer, ipynbviewer, emailviewer, pimviewer, walletviewer,
+               sqliteviewer, parquetviewer, ipynbviewer, pmdviewer, emailviewer, pimviewer, walletviewer,
                tiffviewer, heicviewer, rawviewer, torrentviewer, model3dviewer, dxfviewer,
                dicomviewer, traceviewer, profileviewer, recordsviewer, binary/hex)
 src/formats/   format modules (json/json5/yaml/xml/toml/ini/markdown/html/css/js/ts/python/
                sql/shell/dotenv/properties, latex, svg, geojson/kml/kmz/gpx/topojson/wkt/shp,
                pdf, docx/odt/doc, xlsx/xlsm/ods/xls, pptx/ppt/odp, epub and ebooks, rtf, psd, ai, font,
-               sqlite, parquet/arrow, ipynb, eml/msg, ics/vcf, pkpass/healthcard/bcbp, subtitles
+               sqlite, parquet/arrow, ipynb, pmd, eml/msg, ics/vcf, pkpass/healthcard/bcbp, subtitles
                (srt/vtt/ass/ssa/lrc/sbv/sami/ttml/microdvd/mpl2/ttxt/YouTube), music
                (musicxml/mxl/mscz/mscx/abc/Guitar Pro/midi), tiff, heic, raw, torrent, model3d,
                dxf/dwg, dicom, traces (Perfetto, Chrome JSON, systrace), CPU profiles (pprof, perf,
@@ -246,6 +246,12 @@ stylesheets `index.html` references.
   [apache-arrow](https://github.com/apache/arrow)); Jupyter notebooks render markdown, code and
   output cells ([notebookjs](https://github.com/jsvine/notebookjs)) and stay editable as raw
   JSON.
+- **Portable Markdown** (experimental, read-only): `.pmd` files whose first line is `%PMD-`
+  are laid out into fixed pages by the reference engine of
+  [pmd-rs](https://github.com/portable-markdown/pmd-rs), compiled to wasm by
+  `scripts/build-pmd.sh` at the commit in `pmd.rev` (CI and the F-Droid build run it; a build
+  without `vendor/pmd/pmd.wasm` leaves the viewer out). Each page is the engine's SVG in an
+  `<img>`, so nothing in a file runs; the text editor edits the file losslessly.
 - **3D and CAD** (read-only): STL, PLY, OBJ, glTF and GLB in a WebGL viewer
   ([three.js](https://github.com/mrdoob/three.js)); DXF and DWG drawings in a 2D CAD viewer
   with layers, pan and zoom ([cadview](https://github.com/hikashop-nicolas/cadview), a fork

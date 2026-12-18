@@ -159,6 +159,7 @@ const zhTW: Dict = {
       geoeditor: "地圖",
       heicviewer: "影像",
       ipynbviewer: "筆記本",
+      pmdviewer: "頁面",
       model3dviewer: "3D",
       parquetviewer: "資料",
       chemviewer: "結構式",
@@ -1619,6 +1620,20 @@ const zhTW: Dict = {
     },
     ipynb: {
       failed: "無法顯示此筆記本：\n{message}",
+    },
+    pmd: {
+      experimental: "實驗性",
+      experimentalHint: "Portable Markdown 支援為實驗性功能：此格式為 0.1 草案，頁面可能暫時無法正確顯示。",
+      loading: "正在排版頁面…",
+      pages: "頁數：{n}",
+      page: "第 {n} 頁，共 {total} 頁",
+      contents: "目錄",
+      line: "第 {n} 行",
+      invalid: "無法將此檔案以 Portable Markdown 排版。引擎回報：",
+      warnings: "Portable Markdown 引擎的提示：",
+      stale: "此檔案中記錄的版面與其內容不符；頁面顯示的是記錄的版面。",
+      failed: "Portable Markdown 引擎無法開啟此檔案：\n{message}",
+      tooLarge: "檔案超過 {mb} MB。",
     },
     previewDoc: {
       footnotes: "註腳",

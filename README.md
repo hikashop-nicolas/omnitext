@@ -243,6 +243,10 @@ Graphviz graphs by [Graphviz](https://graphviz.org/) (EPL-1.0, source at
 [gitlab.com/graphviz/graphviz](https://gitlab.com/graphviz/graphviz)) compiled to WebAssembly by
 [viz-js](https://github.com/mdaines/viz-js) (MIT).
 
+Portable Markdown files (.pmd, experimental) are laid out by the reference engine of
+[pmd-rs](https://github.com/portable-markdown/pmd-rs) (MIT) built to WebAssembly, through a
+wrapper modelled on [pmd-web](https://github.com/portable-markdown/pmd-web) (MIT).
+
 Fonts are read with [opentype.js](https://github.com/opentypejs/opentype.js) (MIT); WOFF2 fonts
 are first decompressed with Google's [Brotli](https://github.com/google/brotli) decoder
 (Apache-2.0) as ported to JavaScript by [brotli.js](https://github.com/devongovett/brotli.js) (MIT).

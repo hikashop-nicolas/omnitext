@@ -159,6 +159,7 @@ const fr: Dict = {
       geoeditor: "Carte",
       heicviewer: "Image",
       ipynbviewer: "Notebook",
+      pmdviewer: "Pages",
       model3dviewer: "3D",
       parquetviewer: "Données",
       chemviewer: "Structure",
@@ -1638,6 +1639,20 @@ const fr: Dict = {
     },
     ipynb: {
       failed: "Impossible d'afficher ce notebook :\n{message}",
+    },
+    pmd: {
+      experimental: "Expérimental",
+      experimentalHint: "La prise en charge de Portable Markdown est expérimentale : le format est un brouillon 0.1 et les pages peuvent encore mal s'afficher.",
+      loading: "Mise en page…",
+      pages: "Pages : {n}",
+      page: "Page {n} sur {total}",
+      contents: "Sommaire",
+      line: "Ligne {n}",
+      invalid: "Ce fichier n'a pas pu être mis en page comme Portable Markdown. Le moteur signale :",
+      warnings: "Remarques du moteur Portable Markdown :",
+      stale: "La mise en page enregistrée dans ce fichier ne correspond pas à son contenu ; les pages montrent la mise en page enregistrée.",
+      failed: "Le moteur Portable Markdown n'a pas pu ouvrir ce fichier :\n{message}",
+      tooLarge: "Le fichier dépasse {mb} Mo.",
     },
     previewDoc: {
       footnotes: "Notes de bas de page",

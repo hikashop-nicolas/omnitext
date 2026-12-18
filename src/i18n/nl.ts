@@ -160,6 +160,7 @@ const nl: Dict = {
       geoeditor: "Kaart",
       heicviewer: "Afbeelding",
       ipynbviewer: "Notebook",
+      pmdviewer: "Pagina's",
       model3dviewer: "3D",
       parquetviewer: "Gegevens",
       chemviewer: "Structuur",
@@ -1637,6 +1638,20 @@ const nl: Dict = {
     },
     ipynb: {
       failed: "Dit notebook kon niet worden weergegeven:\n{message}",
+    },
+    pmd: {
+      experimental: "Experimenteel",
+      experimentalHint: "Ondersteuning voor Portable Markdown is experimenteel: het formaat is een concept 0.1 en pagina's zien er mogelijk nog niet goed uit.",
+      loading: "Pagina's opmaken…",
+      pages: "Pagina's: {n}",
+      page: "Pagina {n} van {total}",
+      contents: "Inhoud",
+      line: "Regel {n}",
+      invalid: "Dit bestand kon niet als Portable Markdown worden opgemaakt. De engine meldt:",
+      warnings: "Opmerkingen van de Portable Markdown-engine:",
+      stale: "De opmaak die in dit bestand is vastgelegd, past niet bij de inhoud; de pagina's tonen de vastgelegde opmaak.",
+      failed: "De Portable Markdown-engine kon dit bestand niet openen:\n{message}",
+      tooLarge: "Het bestand is groter dan {mb} MB.",
     },
     previewDoc: {
       footnotes: "Voetnoten",

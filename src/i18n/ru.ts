@@ -162,6 +162,7 @@ const ru: Dict = {
       geoeditor: "Карта",
       heicviewer: "Изображение",
       ipynbviewer: "Блокнот",
+      pmdviewer: "Страницы",
       model3dviewer: "3D",
       parquetviewer: "Данные",
       chemviewer: "Структура",
@@ -1658,6 +1659,20 @@ const ru: Dict = {
     },
     ipynb: {
       failed: "Не удалось показать этот блокнот:\n{message}",
+    },
+    pmd: {
+      experimental: "Экспериментально",
+      experimentalHint: "Поддержка Portable Markdown экспериментальная: формат является черновиком 0.1, и страницы пока могут выглядеть неправильно.",
+      loading: "Вёрстка страниц…",
+      pages: "Страниц: {n}",
+      page: "Страница {n} из {total}",
+      contents: "Содержание",
+      line: "Строка {n}",
+      invalid: "Не удалось сверстать этот файл как Portable Markdown. Движок сообщает:",
+      warnings: "Замечания движка Portable Markdown:",
+      stale: "Вёрстка, сохранённая в этом файле, не соответствует его содержимому; страницы показывают сохранённую вёрстку.",
+      failed: "Движку Portable Markdown не удалось открыть этот файл:\n{message}",
+      tooLarge: "Файл больше {mb} МБ.",
     },
     previewDoc: {
       footnotes: "Сноски",

@@ -126,6 +126,8 @@ const bundleTesseractEngine: Plugin = {
  * with their licences too, under third-party/fonts/.
  */
 const THIRD_PARTY_NOTICES = { "third-party/richdoc-wordcraft.LICENSE.md": "richdoc/dist/adapters/docx/wordcraft.LICENSE.md" };
+/** Notices that ship from a built engine rather than node_modules (absolute paths). */
+const THIRD_PARTY_NOTICES_FROM_DIR: Record<string, string> = {};
 // Milkdown's image views start from the document's own address and only then ask proxyDomURL,
 // so a web picture is fetched before Omnitext can hold it (src/editors/web-pictures.ts). With a
 // proxy configured they now start empty; our proxy answers at once. Dev's prebundle skips this.
@@ -189,6 +191,9 @@ const emitThirdPartyNotices: Plugin = {
     for (const [fileName, src] of Object.entries(THIRD_PARTY_NOTICES)) {
       if (existsSync(`node_modules/${src}`)) this.emitFile({ type: "asset", fileName, source: readFileSync(`node_modules/${src}`) });
     }
+    for (const [fileName, src] of Object.entries(THIRD_PARTY_NOTICES_FROM_DIR)) {
+      if (existsSync(src)) this.emitFile({ type: "asset", fileName, source: readFileSync(src) });
+    }
     const fonts = `${craftDir}/wasm/fonts`;
     for (const name of existsSync(fonts) ? readdirSync(fonts).filter((n) => n.endsWith(".OFL.txt")) : []) {
       this.emitFile({ type: "asset", fileName: `third-party/fonts/${name}`, source: readFileSync(`${fonts}/${name}`) });
@@ -235,6 +240,17 @@ if (!craftReady && process.argv.includes("build") && !process.env.OMNITEXT_NO_PD
   throw new Error("The PDF engine is not built: run scripts/build-craftbridge.sh and set CRAFTBRIDGE_DIR=$PWD/vendor/craftbridge (OMNITEXT_NO_PDF_ENGINE=1 builds without a PDF editor).");
 }
 
+/**
+ * The experimental Portable Markdown viewer runs on pmd-rs's engine, compiled to wasm by scripts/build-pmd.sh
+ * (PMD_DIR overrides where). Without it the build leaves the viewer out and .pmd opens as text.
+ */
+const pmdDir = resolve(process.env.PMD_DIR ?? "vendor/pmd");
+const pmdReady = existsSync(`${pmdDir}/pmd.wasm`);
+const pmdAlias = pmdReady
+  ? { find: /^pmd-engine\/pmd\.wasm/, replacement: `${pmdDir}/pmd.wasm` }
+  : { find: /^pmd-engine\/pmd\.wasm\?url$/, replacement: new URL("./src/stubs/pmd-wasm-url.ts", import.meta.url).pathname };
+if (pmdReady) THIRD_PARTY_NOTICES_FROM_DIR["third-party/pmd-rs.LICENSE"] = `${pmdDir}/LICENSE`;
+
 export default defineConfig({
   base: "./",
   plugins: [dropTikzkitFontData, holdMilkdownImages, fixAsciidoctor, dropUnusedOrtWasm, bundleTesseractEngine, emitThirdPartyNotices, pointOnnxruntimeAtPackage, bundleOnnxruntimeEngine],
@@ -243,6 +259,7 @@ export default defineConfig({
     __BUILD_ID__: JSON.stringify(buildId()),
     __CRAFT_PDF__: JSON.stringify(craftReady),
     __CRAFT_DECK__: JSON.stringify(deckReady),
+    __PMD_ENGINE__: JSON.stringify(pmdReady),
     __TESSERACT_ENGINE_DIR__: JSON.stringify(bundleTesseract ? TESSERACT_ENGINE_DIR : ""),
     __ORT_ENGINE_DIR__: JSON.stringify(bundleOnnxruntime ? ORT_ENGINE_DIR : ""),
     // Only the F-Droid recipe sets this flag: Google Fonts is a non-free network service F-Droid flags.
@@ -267,9 +284,10 @@ export default defineConfig({
       ...craftAliases,
       ...deckAliases,
       ...scanEngineAlias,
+      pmdAlias,
     ],
   },
-  server: { fs: { allow: [".", craftDir] } },
+  server: { fs: { allow: [".", craftDir, pmdDir] } },
   // esbuild's dep pre-bundling mangles temml (richdoc's equation editor), making it error on every
   // LaTeX command; serve its raw ESM instead.
   // traceview starts its parser with new Worker(new URL(...)), which pre-bundling would break.

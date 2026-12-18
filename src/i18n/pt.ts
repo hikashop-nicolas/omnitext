@@ -159,6 +159,7 @@ const pt: Dict = {
       geoeditor: "Mapa",
       heicviewer: "Imagem",
       ipynbviewer: "Notebook",
+      pmdviewer: "Páginas",
       model3dviewer: "3D",
       parquetviewer: "Dados",
       chemviewer: "Estrutura",
@@ -1635,6 +1636,20 @@ const pt: Dict = {
     },
     ipynb: {
       failed: "Não foi possível exibir este notebook:\n{message}",
+    },
+    pmd: {
+      experimental: "Experimental",
+      experimentalHint: "O suporte a Portable Markdown é experimental: o formato é um rascunho 0.1 e as páginas podem ainda não aparecer corretamente.",
+      loading: "Paginando…",
+      pages: "Páginas: {n}",
+      page: "Página {n} de {total}",
+      contents: "Sumário",
+      line: "Linha {n}",
+      invalid: "Não foi possível paginar este arquivo como Portable Markdown. O motor informa:",
+      warnings: "Observações do motor Portable Markdown:",
+      stale: "O layout gravado neste arquivo não corresponde ao conteúdo; as páginas mostram o layout gravado.",
+      failed: "O motor Portable Markdown não conseguiu abrir este arquivo:\n{message}",
+      tooLarge: "O arquivo tem mais de {mb} MB.",
     },
     previewDoc: {
       footnotes: "Notas de rodapé",

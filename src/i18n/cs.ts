@@ -160,6 +160,7 @@ const cs: Dict = {
       geoeditor: "Mapa",
       heicviewer: "Obrázek",
       ipynbviewer: "Notebook",
+      pmdviewer: "Stránky",
       model3dviewer: "3D",
       parquetviewer: "Data",
       chemviewer: "Struktura",
@@ -1637,6 +1638,20 @@ const cs: Dict = {
     },
     ipynb: {
       failed: "Tento notebook nelze zobrazit:\n{message}",
+    },
+    pmd: {
+      experimental: "Experimentální",
+      experimentalHint: "Podpora Portable Markdown je experimentální: formát je koncept 0.1 a stránky zatím nemusí vypadat správně.",
+      loading: "Sazba stránek…",
+      pages: "Stránky: {n}",
+      page: "Stránka {n} z {total}",
+      contents: "Obsah",
+      line: "Řádek {n}",
+      invalid: "Tento soubor nelze vysázet jako Portable Markdown. Jádro hlásí:",
+      warnings: "Poznámky jádra Portable Markdown:",
+      stale: "Rozvržení uložené v tomto souboru neodpovídá jeho obsahu; stránky ukazují uložené rozvržení.",
+      failed: "Jádro Portable Markdown nemohlo tento soubor otevřít:\n{message}",
+      tooLarge: "Soubor je větší než {mb} MB.",
     },
     previewDoc: {
       footnotes: "Poznámky pod čarou",

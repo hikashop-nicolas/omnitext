@@ -159,6 +159,7 @@ const fa: Dict = {
       geoeditor: "نقشه",
       heicviewer: "تصویر",
       ipynbviewer: "نوت‌بوک",
+      pmdviewer: "صفحه‌ها",
       model3dviewer: "سه‌بعدی",
       parquetviewer: "داده",
       chemviewer: "ساختار",
@@ -1619,6 +1620,20 @@ const fa: Dict = {
     },
     ipynb: {
       failed: "این نوت‌بوک نمایش داده نشد:\n{message}",
+    },
+    pmd: {
+      experimental: "آزمایشی",
+      experimentalHint: "پشتیبانی از Portable Markdown آزمایشی است: این قالب پیش‌نویس 0.1 است و ممکن است صفحه‌ها هنوز درست نمایش داده نشوند.",
+      loading: "در حال صفحه‌آرایی…",
+      pages: "صفحه‌ها: {n}",
+      page: "صفحهٔ {n} از {total}",
+      contents: "فهرست مطالب",
+      line: "خط {n}",
+      invalid: "این پرونده را نمی‌توان به‌صورت Portable Markdown صفحه‌آرایی کرد. موتور گزارش می‌دهد:",
+      warnings: "یادداشت‌های موتور Portable Markdown:",
+      stale: "چیدمان ثبت‌شده در این پرونده با محتوای آن مطابقت ندارد؛ صفحه‌ها چیدمان ثبت‌شده را نشان می‌دهند.",
+      failed: "موتور Portable Markdown نتوانست این پرونده را باز کند:\n{message}",
+      tooLarge: "حجم پرونده بیش از {mb} مگابایت است.",
     },
     previewDoc: {
       footnotes: "پانوشت‌ها",

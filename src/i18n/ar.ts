@@ -159,6 +159,7 @@ const ar: Dict = {
       geoeditor: "خريطة",
       heicviewer: "صورة",
       ipynbviewer: "دفتر ملاحظات",
+      pmdviewer: "الصفحات",
       model3dviewer: "ثلاثي الأبعاد",
       parquetviewer: "بيانات",
       chemviewer: "بنية",
@@ -1634,6 +1635,20 @@ const ar: Dict = {
     },
     ipynb: {
       failed: "تعذر عرض دفتر الملاحظات هذا:\n{message}",
+    },
+    pmd: {
+      experimental: "تجريبي",
+      experimentalHint: "دعم Portable Markdown تجريبي: الصيغة مسودة 0.1 وقد لا تظهر الصفحات بشكل صحيح بعد.",
+      loading: "جارٍ تنسيق الصفحات…",
+      pages: "الصفحات: {n}",
+      page: "الصفحة {n} من {total}",
+      contents: "المحتويات",
+      line: "السطر {n}",
+      invalid: "تعذّر تنسيق هذا الملف بصيغة Portable Markdown. أفاد المحرك:",
+      warnings: "ملاحظات من محرك Portable Markdown:",
+      stale: "التنسيق المسجّل في هذا الملف لا يطابق محتواه؛ تعرض الصفحات التنسيق المسجّل.",
+      failed: "تعذّر على محرك Portable Markdown فتح هذا الملف:\n{message}",
+      tooLarge: "حجم الملف أكبر من {mb} ميغابايت.",
     },
     previewDoc: {
       footnotes: "الحواشي السفلية",

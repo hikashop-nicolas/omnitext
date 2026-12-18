@@ -1,0 +1,6 @@
+%PMD-0.1
+%PMD:meta
+title: Invalid sample
+%PMD:body
+![Remote](https://example.com/a.png)
+%PMD:end

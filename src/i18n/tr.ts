@@ -160,6 +160,7 @@ const tr: Dict = {
       geoeditor: "Harita",
       heicviewer: "Görsel",
       ipynbviewer: "Not defteri",
+      pmdviewer: "Sayfalar",
       model3dviewer: "3B",
       parquetviewer: "Veri",
       chemviewer: "Yapı",
@@ -1637,6 +1638,20 @@ const tr: Dict = {
     },
     ipynb: {
       failed: "Bu not defteri görüntülenemedi:\n{message}",
+    },
+    pmd: {
+      experimental: "Deneysel",
+      experimentalHint: "Portable Markdown desteği deneyseldir: biçim 0.1 taslağıdır ve sayfalar henüz doğru görünmeyebilir.",
+      loading: "Sayfalar diziliyor…",
+      pages: "Sayfa: {n}",
+      page: "Sayfa {n} / {total}",
+      contents: "İçindekiler",
+      line: "Satır {n}",
+      invalid: "Bu dosya Portable Markdown olarak dizilemedi. Motorun bildirdiği:",
+      warnings: "Portable Markdown motorunun notları:",
+      stale: "Bu dosyada kayıtlı düzen içeriğiyle uyuşmuyor; sayfalar kayıtlı düzeni gösteriyor.",
+      failed: "Portable Markdown motoru bu dosyayı açamadı:\n{message}",
+      tooLarge: "Dosya {mb} MB'tan büyük.",
     },
     previewDoc: {
       footnotes: "Dipnotlar",

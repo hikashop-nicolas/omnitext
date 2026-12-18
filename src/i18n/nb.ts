@@ -159,6 +159,7 @@ const nb: Dict = {
       geoeditor: "Kart",
       heicviewer: "Bilde",
       ipynbviewer: "Notatbok",
+      pmdviewer: "Sider",
       model3dviewer: "3D",
       parquetviewer: "Data",
       chemviewer: "Struktur",
@@ -1634,6 +1635,20 @@ const nb: Dict = {
     },
     ipynb: {
       failed: "Denne notatboken kunne ikke vises:\n{message}",
+    },
+    pmd: {
+      experimental: "Eksperimentell",
+      experimentalHint: "Støtten for Portable Markdown er eksperimentell: formatet er et utkast 0.1, og sidene ser kanskje ikke riktige ut ennå.",
+      loading: "Setter sidene…",
+      pages: "Sider: {n}",
+      page: "Side {n} av {total}",
+      contents: "Innhold",
+      line: "Linje {n}",
+      invalid: "Filen kunne ikke settes som Portable Markdown. Motoren melder:",
+      warnings: "Merknader fra Portable Markdown-motoren:",
+      stale: "Oppsettet som er lagret i filen, stemmer ikke med innholdet; sidene viser det lagrede oppsettet.",
+      failed: "Portable Markdown-motoren kunne ikke åpne filen:\n{message}",
+      tooLarge: "Filen er større enn {mb} MB.",
     },
     previewDoc: {
       footnotes: "Fotnoter",

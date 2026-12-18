@@ -160,6 +160,7 @@ const bg: Dict = {
       geoeditor: "Карта",
       heicviewer: "Изображение",
       ipynbviewer: "Бележник",
+      pmdviewer: "Страници",
       model3dviewer: "3D",
       parquetviewer: "Данни",
       chemviewer: "Структура",
@@ -1637,6 +1638,20 @@ const bg: Dict = {
     },
     ipynb: {
       failed: "Този бележник не можа да бъде показан:\n{message}",
+    },
+    pmd: {
+      experimental: "Експериментално",
+      experimentalHint: "Поддръжката на Portable Markdown е експериментална: форматът е чернова 0.1 и страниците може още да не изглеждат правилно.",
+      loading: "Страниране…",
+      pages: "Страници: {n}",
+      page: "Страница {n} от {total}",
+      contents: "Съдържание",
+      line: "Ред {n}",
+      invalid: "Този файл не можа да бъде страниран като Portable Markdown. Двигателят съобщава:",
+      warnings: "Бележки от двигателя на Portable Markdown:",
+      stale: "Оформлението, записано в този файл, не съответства на съдържанието му; страниците показват записаното оформление.",
+      failed: "Двигателят на Portable Markdown не можа да отвори този файл:\n{message}",
+      tooLarge: "Файлът е по-голям от {mb} MB.",
     },
     previewDoc: {
       footnotes: "Бележки под линия",

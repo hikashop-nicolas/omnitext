@@ -160,6 +160,7 @@ const ja: Dict = {
       geoeditor: "地図",
       heicviewer: "画像",
       ipynbviewer: "ノートブック",
+      pmdviewer: "ページ",
       model3dviewer: "3D",
       parquetviewer: "データ",
       chemviewer: "構造式",
@@ -1637,6 +1638,20 @@ const ja: Dict = {
     },
     ipynb: {
       failed: "このノートブックを表示できませんでした:\n{message}",
+    },
+    pmd: {
+      experimental: "試験的",
+      experimentalHint: "Portable Markdown への対応は試験的です。形式は 0.1 の草案で、ページが正しく表示されない場合があります。",
+      loading: "ページを組版しています…",
+      pages: "ページ数: {n}",
+      page: "{total} ページ中 {n} ページ",
+      contents: "目次",
+      line: "{n} 行目",
+      invalid: "このファイルを Portable Markdown として組版できませんでした。エンジンの報告:",
+      warnings: "Portable Markdown エンジンからの注記:",
+      stale: "このファイルに記録されたレイアウトは内容と一致しません。ページは記録されたレイアウトで表示しています。",
+      failed: "Portable Markdown エンジンでこのファイルを開けませんでした:\n{message}",
+      tooLarge: "ファイルが {mb} MB を超えています。",
     },
     previewDoc: {
       footnotes: "脚注",

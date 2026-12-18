@@ -56,6 +56,7 @@ import { aiViewer } from "../editors/aiviewer";
 import { fontViewer } from "../editors/fontviewer";
 import { sqliteViewer } from "../editors/sqliteviewer";
 import { ipynbViewer } from "../editors/ipynbviewer";
+import { pmdViewer } from "../editors/pmdviewer";
 import { emailViewer } from "../editors/emailviewer";
 import { vaultEditor } from "../editors/vault";
 import { kdbxFormat } from "../formats/kdbx";
@@ -117,6 +118,7 @@ import { healthCardFormat } from "../formats/healthcard";
 import { boardingPassFormat } from "../formats/boardingpass";
 import { sqliteFormat } from "../formats/sqlite";
 import { ipynbFormat } from "../formats/ipynb";
+import { pmdFormat } from "../formats/pmd";
 import { emlFormat } from "../formats/eml";
 import { msgFormat } from "../formats/msg";
 import { icsFormat } from "../formats/ics";
@@ -234,6 +236,8 @@ export function createEngine(): OmnitextEngine {
   engine.registerEditor(fontViewer);
   engine.registerEditor(sqliteViewer);
   engine.registerEditor(ipynbViewer);
+  // Experimental; a build without the engine opens .pmd in the text editor.
+  if (__PMD_ENGINE__) engine.registerEditor(pmdViewer);
   engine.registerEditor(emailViewer);
   engine.registerEditor(pimViewer);
   engine.registerEditor(vaultEditor);
@@ -285,6 +289,7 @@ export function createEngine(): OmnitextEngine {
   engine.registerFormat(boardingPassFormat);
   engine.registerFormat(sqliteFormat);
   engine.registerFormat(ipynbFormat);
+  engine.registerFormat(pmdFormat);
   engine.registerFormat(emlFormat);
   engine.registerFormat(msgFormat);
   engine.registerFormat(tiffFormat);

@@ -163,6 +163,7 @@ const sr: Dict = {
       geoeditor: "Мапа",
       heicviewer: "Слика",
       ipynbviewer: "Свеска",
+      pmdviewer: "Странице",
       model3dviewer: "3D",
       parquetviewer: "Подаци",
       chemviewer: "Структура",
@@ -1640,6 +1641,20 @@ const sr: Dict = {
     },
     ipynb: {
       failed: "Ова свеска није могла да се прикаже:\n{message}",
+    },
+    pmd: {
+      experimental: "Експериментално",
+      experimentalHint: "Подршка за Portable Markdown је експериментална: формат је нацрт 0.1 и странице можда још не изгледају исправно.",
+      loading: "Прелом страница…",
+      pages: "Странице: {n}",
+      page: "Страница {n} од {total}",
+      contents: "Садржај",
+      line: "Ред {n}",
+      invalid: "Ова датотека није могла да се преломи као Portable Markdown. Мотор пријављује:",
+      warnings: "Напомене мотора за Portable Markdown:",
+      stale: "Прелом сачуван у овој датотеци не одговара њеном садржају; странице приказују сачувани прелом.",
+      failed: "Мотор за Portable Markdown није могао да отвори ову датотеку:\n{message}",
+      tooLarge: "Датотека је већа од {mb} MB.",
     },
     previewDoc: {
       footnotes: "Фусноте",

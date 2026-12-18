@@ -428,7 +428,6 @@
           ".cmake",
           ".cob",
           ".coffee",
-          ".collapsed",
           ".conf",
           ".cpuprofile",
           ".dart",
@@ -568,6 +567,9 @@
         "text/x-perl": [
           ".pl",
           ".pm"
+        ],
+        "text/x-pmd": [
+          ".pmd"
         ],
         "text/x-python": [
           ".py"

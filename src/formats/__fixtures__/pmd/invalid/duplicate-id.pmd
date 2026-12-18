@@ -1,0 +1,8 @@
+%PMD-0.1
+%PMD:meta
+title: Invalid sample
+%PMD:body
+# One {#same}
+
+# Two {#same}
+%PMD:end

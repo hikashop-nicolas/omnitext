@@ -10,6 +10,9 @@ interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
 
+// Whether this build has the Portable Markdown engine (scripts/build-pmd.sh).
+declare const __PMD_ENGINE__: boolean;
+
 // Vite "?url" imports return the asset URL as a string.
 declare module "*?url" {
   const url: string;

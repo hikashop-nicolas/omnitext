@@ -160,6 +160,7 @@ const ko: Dict = {
       geoeditor: "지도",
       heicviewer: "이미지",
       ipynbviewer: "노트북",
+      pmdviewer: "페이지",
       model3dviewer: "3D",
       parquetviewer: "데이터",
       chemviewer: "구조식",
@@ -1637,6 +1638,20 @@ const ko: Dict = {
     },
     ipynb: {
       failed: "이 노트북을 표시할 수 없습니다:\n{message}",
+    },
+    pmd: {
+      experimental: "실험적",
+      experimentalHint: "Portable Markdown 지원은 실험적입니다. 이 형식은 0.1 초안이며 페이지가 아직 올바르게 보이지 않을 수 있습니다.",
+      loading: "페이지를 배치하는 중…",
+      pages: "페이지: {n}",
+      page: "{total}페이지 중 {n}페이지",
+      contents: "목차",
+      line: "{n}행",
+      invalid: "이 파일을 Portable Markdown으로 배치할 수 없습니다. 엔진 보고:",
+      warnings: "Portable Markdown 엔진의 참고 사항:",
+      stale: "이 파일에 기록된 레이아웃이 내용과 맞지 않습니다. 페이지는 기록된 레이아웃으로 표시됩니다.",
+      failed: "Portable Markdown 엔진이 이 파일을 열 수 없습니다:\n{message}",
+      tooLarge: "파일이 {mb}MB보다 큽니다.",
     },
     previewDoc: {
       footnotes: "각주",

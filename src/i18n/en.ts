@@ -160,6 +160,7 @@ const en: Dict = {
       geoeditor: "Map",
       heicviewer: "Image",
       ipynbviewer: "Notebook",
+      pmdviewer: "Pages",
       model3dviewer: "3D",
       parquetviewer: "Data",
       chemviewer: "Structure",
@@ -1638,6 +1639,20 @@ const en: Dict = {
     },
     ipynb: {
       failed: "This notebook could not be displayed:\n{message}",
+    },
+    pmd: {
+      experimental: "Experimental",
+      experimentalHint: "Portable Markdown support is experimental: the format is a 0.1 draft and pages may not look right yet.",
+      loading: "Laying out the pages…",
+      pages: "Pages: {n}",
+      page: "Page {n} of {total}",
+      contents: "Contents",
+      line: "Line {n}",
+      invalid: "This file could not be laid out as Portable Markdown. The engine reported:",
+      warnings: "Notes from the Portable Markdown engine:",
+      stale: "The layout recorded in this file does not match its content; the pages show the recorded layout.",
+      failed: "The Portable Markdown engine could not open this file:\n{message}",
+      tooLarge: "The file is larger than {mb} MB.",
     },
     previewDoc: {
       footnotes: "Footnotes",

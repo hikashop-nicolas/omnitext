@@ -163,6 +163,7 @@ const zh: Dict = {
       geoeditor: "地图",
       heicviewer: "图片",
       ipynbviewer: "笔记本",
+      pmdviewer: "页面",
       model3dviewer: "3D",
       parquetviewer: "数据",
       chemviewer: "结构式",
@@ -1639,6 +1640,20 @@ const zh: Dict = {
     },
     ipynb: {
       failed: "无法显示此笔记本：\n{message}",
+    },
+    pmd: {
+      experimental: "实验性",
+      experimentalHint: "Portable Markdown 支持为实验性功能：该格式是 0.1 草案，页面可能暂时显示不正确。",
+      loading: "正在排版页面…",
+      pages: "页数：{n}",
+      page: "第 {n} 页，共 {total} 页",
+      contents: "目录",
+      line: "第 {n} 行",
+      invalid: "无法将此文件作为 Portable Markdown 排版。引擎报告：",
+      warnings: "Portable Markdown 引擎的提示：",
+      stale: "此文件中记录的版面与其内容不符；页面显示的是记录的版面。",
+      failed: "Portable Markdown 引擎无法打开此文件：\n{message}",
+      tooLarge: "文件超过 {mb} MB。",
     },
     previewDoc: {
       footnotes: "脚注",

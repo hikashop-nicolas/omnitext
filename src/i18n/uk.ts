@@ -163,6 +163,7 @@ const uk: Dict = {
       geoeditor: "Мапа",
       heicviewer: "Зображення",
       ipynbviewer: "Блокнот",
+      pmdviewer: "Сторінки",
       model3dviewer: "3D",
       parquetviewer: "Дані",
       chemviewer: "Структура",
@@ -1665,6 +1666,20 @@ const uk: Dict = {
     },
     ipynb: {
       failed: "Не вдалося показати цей блокнот:\n{message}",
+    },
+    pmd: {
+      experimental: "Експериментально",
+      experimentalHint: "Підтримка Portable Markdown експериментальна: формат є чернеткою 0.1, і сторінки поки можуть виглядати неправильно.",
+      loading: "Верстання сторінок…",
+      pages: "Сторінок: {n}",
+      page: "Сторінка {n} з {total}",
+      contents: "Зміст",
+      line: "Рядок {n}",
+      invalid: "Не вдалося зверстати цей файл як Portable Markdown. Рушій повідомляє:",
+      warnings: "Зауваження рушія Portable Markdown:",
+      stale: "Верстка, збережена в цьому файлі, не відповідає його вмісту; сторінки показують збережену верстку.",
+      failed: "Рушію Portable Markdown не вдалося відкрити цей файл:\n{message}",
+      tooLarge: "Файл більший за {mb} МБ.",
     },
     previewDoc: {
       footnotes: "Виноски",
