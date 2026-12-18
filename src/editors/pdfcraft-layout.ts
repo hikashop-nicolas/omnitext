@@ -166,3 +166,20 @@ export const MAX_HELD_STEP = 30;
 export function stepInside(step: number, from: number, to: number, size: number): number {
   return step < 0 ? -Math.min(-step, Math.max(0, from)) : Math.min(step, Math.max(0, size - to));
 }
+
+/** Pipeline independent worker queries without flooding the queue for huge documents. */
+export async function readPageSizes(
+  doc: { pageCount: number; pageSize(page: number): Promise<[number, number] | null> },
+  current: () => boolean,
+): Promise<PageSize[] | null> {
+  const count = doc.pageCount;
+  const sizes: PageSize[] = [];
+  const batch = 32;
+  for (let first = 0; first < count; first += batch) {
+    const length = Math.min(batch, count - first);
+    const results = await Promise.all(Array.from({ length }, (_, i) => doc.pageSize(first + i)));
+    if (!current()) return null;
+    for (const s of results) sizes.push(s ? { w: s[0], h: s[1] } : { w: 612, h: 792 });
+  }
+  return sizes;
+}

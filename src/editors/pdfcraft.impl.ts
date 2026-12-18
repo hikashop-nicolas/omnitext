@@ -13,7 +13,7 @@ import { t } from "../i18n";
 import { el } from "./ui/dom";
 import type { MenuHandle } from "./ui/menu";
 import { hideToFit } from "./ui/overflow";
-import { currentPage, fitPageZoom, fitZoom, type Layout, type PageSize } from "./pdfcraft-layout";
+import { currentPage, fitPageZoom, fitZoom, readPageSizes, type Layout, type PageSize } from "./pdfcraft-layout";
 import { pdfFonts, MIN_ZOOM, MAX_ZOOM, GAP, ensureStyles, type IconName, icon, message, type Tool, type Placing, type Slot, type Selection, type Extras, type TextSel } from "./pdfcraft-shared";
 import { renderMethods } from "./pdfcraft-render";
 import { mediaMethods } from "./pdfcraft-media";
@@ -833,7 +833,7 @@ export class PdfCraftInstance implements EditorInstance {
       this.doc.close();
       return;
     }
-    await this.loadPages();
+    if (!(await this.loadPages())) return;
     void this.loadMedia();
     // the width of the view, whatever the height; the layout may still be settling, so fit again a few times
     this.fit("width");
@@ -864,13 +864,11 @@ export class PdfCraftInstance implements EditorInstance {
     input.focus();
   }
 
-  async loadPages(): Promise<void> {
-    if (!this.doc) return;
-    const sizes: PageSize[] = [];
-    for (let i = 0; i < this.doc.pageCount; i++) {
-      const s = await this.doc.pageSize(i);
-      sizes.push(s ? { w: s[0], h: s[1] } : { w: 612, h: 792 });
-    }
+  async loadPages(): Promise<boolean> {
+    const doc = this.doc;
+    if (!doc) return false;
+    const sizes = await readPageSizes(doc, () => !this.disposed && this.doc === doc);
+    if (!sizes) return false;
     this.sizes = sizes;
     this.objectCache.clear();
     this.extraCache.clear();
@@ -878,6 +876,7 @@ export class PdfCraftInstance implements EditorInstance {
     this.matchIndex = -1;
     this.updateFindCount();
     this.buildSlots();
+    return true;
   }
 
   /** Fits the whole page, or only its width, to the view, and remembers which until the person zooms. */
@@ -950,7 +949,7 @@ export class PdfCraftInstance implements EditorInstance {
   async reloadPages(page: number): Promise<void> {
     const before = this.scroller.scrollTop;
     this.sel = null;
-    await this.loadPages();
+    if (!(await this.loadPages())) return;
     // A turned page can be wider than the view: fit again unless the person chose a zoom.
     if (this.fitKind) this.setZoom(Math.min(this.fitCap, this.fitKind === "page" ? fitPageZoom(this.scroller.clientWidth || 360, this.scroller.clientHeight || 640, this.sizes[Math.min(page, this.sizes.length - 1)] ?? { w: 612, h: 792 }) : fitZoom(this.scroller.clientWidth || 360, this.sizes)), false);
     this.afterEdit("all");

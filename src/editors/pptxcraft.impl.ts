@@ -68,6 +68,7 @@ export class PptxCraftInstance implements EditorInstance {
   dpr = 1;
   renderToken = 0;
   renderedKey = "";
+  pendingKey = "";
   lastRenderMs = 0;
   lastRevision = -1;
   chain: Promise<unknown> = Promise.resolve();
@@ -82,6 +83,8 @@ export class PptxCraftInstance implements EditorInstance {
   masterItems: { master: number; layout: number }[] = [];
   banner!: HTMLElement;
   masterTools!: HTMLElement;
+  thumbObserver?: IntersectionObserver;
+  visibleThumbs = new Set<number>();
   thumbDirty = new Set<number>();
   thumbPump = false;
   thumbSlides = 0;
@@ -175,7 +178,7 @@ export class PptxCraftInstance implements EditorInstance {
       },
       redraw: () => {
         if (this.disposed) return;
-        this.renderedKey = "";
+        this.invalidateRender();
         this.syncSlides(true);
         void this.enqueue(() => this.refresh());
       },
@@ -443,7 +446,9 @@ export class PptxCraftInstance implements EditorInstance {
 
   buildBottom(): HTMLElement {
     const bottom = el("div", "ot-px-bottom");
-    this.button("slides", t("pptxcraft.slides"), () => this.side.classList.toggle("closed"), bottom);
+    this.button("slides", t("pptxcraft.slides"), () => {
+      if (!this.side.classList.toggle("closed")) this.pumpThumbs();
+    }, bottom);
     this.button("sliders", t("pptxcraft.inspector"), () => {
       this.inspector.el.hidden = !this.inspector.el.hidden;
       if (!this.inspector.el.hidden) void this.inspector.refresh();
@@ -549,7 +554,7 @@ export class PptxCraftInstance implements EditorInstance {
       const r = await session.execute(id, params);
       // Slides reused from another file or pasted in can bring pictures the engine can't decode.
       if ((id === "slide.reuse" || id === "edit.paste") && (await this.convertPictures())) {
-        this.renderedKey = "";
+        this.invalidateRender();
         slides = true;
       }
       if (slides) this.syncSlides(true);
@@ -568,7 +573,7 @@ export class PptxCraftInstance implements EditorInstance {
     if (mm !== this.masterMode) {
       this.masterMode = mm;
       this.banner.hidden = !mm;
-      this.renderedKey = "";
+      this.invalidateRender();
       this.syncSlides(true);
     }
     const slideChanged = ov.slide !== this.ov.slide;
@@ -610,7 +615,7 @@ export class PptxCraftInstance implements EditorInstance {
     }
     this.focusInput();
     const key = `${ov.slide}:${ov.revision}:${this.zoom.toFixed(3)}`;
-    if (key !== this.renderedKey) void this.renderMain(key);
+    if (key !== this.renderedKey || this.pendingKey) void this.renderMain(key);
     if (slideChanged) {
       this.markActiveThumb();
       void this.loadNotes();
@@ -630,9 +635,16 @@ export class PptxCraftInstance implements EditorInstance {
     this.svg.setAttribute("viewBox", `0 0 ${this.slideW} ${this.slideH}`);
   }
 
+  invalidateRender(): void {
+    this.renderToken++;
+    this.pendingKey = this.renderedKey = "";
+  }
+
   async renderMain(key: string): Promise<void> {
     const session = this.session;
     if (!session) return;
+    if (this.pendingKey === key) return;
+    this.pendingKey = key;
     const token = ++this.renderToken;
     const started = performance.now();
     this.applySize();
@@ -647,6 +659,8 @@ export class PptxCraftInstance implements EditorInstance {
       this.lastRenderMs = performance.now() - started;
     } catch (e) {
       if (!this.disposed) this.host.notifications.error(t("pptxcraft.editFailed", { message: message(e) }));
+    } finally {
+      if (token === this.renderToken) this.pendingKey = "";
     }
   }
 
@@ -764,17 +778,44 @@ export class PptxCraftInstance implements EditorInstance {
 
   // ------------------------------------------------------------------ the slide strip
 
+  resetThumbs(): void {
+    this.thumbs = [];
+    this.thumbDirty.clear();
+    this.visibleThumbs.clear();
+    this.thumbObserver?.disconnect();
+    if (typeof IntersectionObserver === "undefined") return;
+    this.thumbObserver = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        const index = Number((entry.target as HTMLElement).dataset.index);
+        if (this.thumbs[index] !== entry.target) continue;
+        if (entry.isIntersecting) this.visibleThumbs.add(index);
+        else this.visibleThumbs.delete(index);
+      }
+      this.pumpThumbs();
+    }, { root: this.side, rootMargin: "150px 0px" });
+  }
+
+  addThumb(row: HTMLElement): void {
+    const index = this.thumbs.length;
+    row.dataset.index = String(index);
+    const canvas = row.querySelector("canvas");
+    if (canvas) canvas.style.aspectRatio = `${this.slideW} / ${this.slideH}`;
+    this.side.appendChild(row);
+    this.thumbs.push(row);
+    this.thumbDirty.add(index);
+    this.thumbObserver?.observe(row);
+  }
+
   syncMasterStrip(): void {
     const session = this.session;
     if (!session) return;
     this.side.replaceChildren(this.masterTools);
-    this.thumbs = [];
+    this.resetThumbs();
     this.masterItems = [];
     void this.enqueue(() => session.masters()).then((masters) => {
       if (!this.masterMode || !masters) return;
       masters.forEach((m, mi) => {
         const add = (label: string, layout: number): void => {
-          const idx = this.masterItems.length;
           this.masterItems.push({ master: mi, layout });
           if (layout < 0) this.side.appendChild(el("div", "ot-px-mh", m.name));
           const row = el("div", "ot-px-thumb");
@@ -784,9 +825,7 @@ export class PptxCraftInstance implements EditorInstance {
           row.appendChild(frame);
           row.title = label;
           row.addEventListener("click", () => void this.cmd("view.slideMaster", layout < 0 ? { master: mi } : { master: mi, layout }));
-          this.side.appendChild(row);
-          this.thumbs.push(row);
-          this.thumbDirty.add(idx);
+          this.addThumb(row);
         };
         add(m.name, -1);
         m.layouts.forEach((l, li) => add(l.name, li));
@@ -805,7 +844,7 @@ export class PptxCraftInstance implements EditorInstance {
     if (all || n !== this.thumbSlides || this.thumbs.length !== n) {
       this.thumbSlides = n;
       this.side.replaceChildren(this.sideTools);
-      this.thumbs = [];
+      this.resetThumbs();
       for (let i = 0; i < n; i++) {
         const row = el("div", "ot-px-thumb");
         row.draggable = true;
@@ -832,9 +871,7 @@ export class PptxCraftInstance implements EditorInstance {
           const from = Number(e.dataTransfer?.getData("text/plain"));
           if (Number.isFinite(from) && from !== i) void this.cmd("slide.move", { from, to: i }, true);
         });
-        this.side.appendChild(row);
-        this.thumbs.push(row);
-        this.thumbDirty.add(i);
+        this.addThumb(row);
       }
       this.side.appendChild(this.addSlideButton("ot-px-addslide", n));
       this.markActiveThumb();
@@ -942,7 +979,13 @@ export class PptxCraftInstance implements EditorInstance {
     const step = async (): Promise<void> => {
       const session = this.session;
       const cur = this.ov.slide ?? 0;
-      const next = this.thumbDirty.has(cur) ? cur : [...this.thumbDirty].sort((a, b) => Math.abs(a - cur) - Math.abs(b - cur))[0];
+      let next: number | undefined;
+      if (!this.side.classList.contains("closed")) {
+        for (const i of this.thumbObserver ? this.visibleThumbs : this.thumbDirty) {
+          if (!this.thumbDirty.has(i)) continue;
+          if (next === undefined || Math.abs(i - cur) < Math.abs(next - cur)) next = i;
+        }
+      }
       if (!session || next === undefined || this.disposed) {
         this.thumbPump = false;
         return;
@@ -1520,6 +1563,7 @@ export class PptxCraftInstance implements EditorInstance {
   }
 
   dispose(): void {
+    this.thumbObserver?.disconnect();
     this.disposed = true;
     // Lets go of the soft keyboard before the next document opens.
     this.input?.blur();

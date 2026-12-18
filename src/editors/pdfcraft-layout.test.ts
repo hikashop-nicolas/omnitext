@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boxBetween, currentPage, fitPageZoom, fitZoom, heldDistance, hitBlock, layoutPages, newTextBox, renderScale, resizeBox, stepInside, visibleRange } from "./pdfcraft-layout";
+import { boxBetween, currentPage, fitPageZoom, fitZoom, heldDistance, hitBlock, layoutPages, readPageSizes, newTextBox, renderScale, resizeBox, stepInside, visibleRange } from "./pdfcraft-layout";
 
 const pages = [
   { w: 200, h: 300 },
@@ -101,4 +101,27 @@ describe("pdfcraft layout", () => {
     expect(Math.abs(stepInside(-5, -3, 50, 200))).toBe(0);
     expect(stepInside(5, -3, 50, 200)).toBe(5);
   });
+});
+
+it("pipelines PDF queries in bounded batches and preserves order and missing sizes", async () => {
+  let active = 0, peak = 0;
+  const sizes = await readPageSizes({
+    pageCount: 70,
+    async pageSize(i) {
+      peak = Math.max(peak, ++active);
+      if (i % 2 === 0) await Promise.resolve();
+      await Promise.resolve();
+      active--;
+      return i === 32 ? null : [i, 200];
+    },
+  }, () => true);
+  expect(peak).toBeGreaterThan(1);
+  expect(peak).toBeLessThanOrEqual(32);
+  expect(sizes).toEqual(Array.from({ length: 70 }, (_, i) => i === 32 ? { w: 612, h: 792 } : { w: i, h: 200 }));
+});
+
+it("stops scheduling PDF queries on close", async () => {
+  let calls = 0;
+  expect(await readPageSizes({ pageCount: 1000, async pageSize() { calls++; return null; } }, () => false)).toBeNull();
+  expect(calls).toBeLessThanOrEqual(32);
 });
