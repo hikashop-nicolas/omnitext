@@ -319,6 +319,9 @@ export interface ExportTarget {
   build(progress?: (fraction: number) => void): Promise<Uint8Array | string | null>;
 }
 
+/** An editor's own reading-position data, kept with the recent file. Only that editor reads it. */
+export type ViewPosition = Record<string, unknown>;
+
 export interface EditorInstance {
   mount(container: HTMLElement, ctx: EditorMountContext): void;
   /** Current content as canonical text (used for save and editor switching). */
@@ -379,6 +382,10 @@ export interface EditorInstance {
   statusItems?(): HTMLElement | null;
   /** One Android Back step inside the editor (a form over its list); false when there is none left. */
   back?(): boolean;
+  /** Where the reader is (a page, a line, a scroll fraction) as small JSON, or null before it is known. */
+  getPosition?(): ViewPosition | null;
+  /** Go back to a getPosition() result; the editor waits for its first render itself. */
+  setPosition?(pos: ViewPosition): void;
   dispose(): void;
 }
 

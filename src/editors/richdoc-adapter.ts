@@ -1,6 +1,7 @@
 import { createEditorAsync, fodtToOdt, inspectDocument, odtToFodt, setLocale, type EditorOptions, type RichEditor } from "richdoc";
 import { richdocFonts } from "./richdoc-fonts";
-import type { CollabBinding, EditorInstance, EditorModule, EditorMountContext, ExportTarget, HostAPI } from "../core/types";
+import type { CollabBinding, EditorInstance, EditorModule, EditorMountContext, ExportTarget, HostAPI, ViewPosition } from "../core/types";
+import { ScrollPosition } from "./ui/position";
 import { ReadingFullscreen } from "./reading-fullscreen";
 import { richdocBinding } from "./richdoc-binding";
 import { getLocale, t } from "../i18n";
@@ -26,11 +27,15 @@ class RichdocInstance implements EditorInstance {
   private binding: CollabBinding | null = null;
   /** Resolves once the editor exists. A session may start before it does. */
   private ready: Promise<void> = Promise.resolve();
+  private container: HTMLElement | null = null;
+  /** richdoc has no position API: its scrolling element stands in (see ui/position). */
+  private place = new ScrollPosition(() => this.container);
 
   constructor(private host: HostAPI, private kind: RichdocKind) {}
 
   mount(container: HTMLElement, ctx: EditorMountContext): void {
     this.bytes = ctx.bytes ?? new Uint8Array();
+    this.container = container;
     const s = getSettings();
     // A document under the wrong name (a .docx called .doc) opens as what it is. Files that
     // are none of the three keep their editor, which says why it cannot open them.
@@ -121,6 +126,14 @@ class RichdocInstance implements EditorInstance {
   collab(): CollabBinding {
     // The editor may still be inflating when a session starts; the binding checks.
     return (this.binding ??= richdocBinding({ handle: () => this.editor, ready: () => this.ready }));
+  }
+
+  getPosition(): ViewPosition | null {
+    return this.place.get();
+  }
+
+  setPosition(pos: ViewPosition): void {
+    this.place.set(pos);
   }
 
   focus(): void {

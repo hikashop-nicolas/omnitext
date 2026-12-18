@@ -14,9 +14,18 @@ export interface RecentHandle {
   requestPermission?(o: { mode: "read" | "readwrite" }): Promise<PermissionState>;
 }
 
+/** Where the reader left a file: the editor that saved it, its own position data, and the
+    file's fingerprint then (a changed file is not restored). */
+export interface StoredPosition {
+  editor: string;
+  at: Record<string, unknown>;
+  fp: string;
+  savedAt: number;
+}
+
 export type RecentEntry =
-  | { id: string; name: string; openedAt: number; kind: "handle"; handle: RecentHandle }
-  | { id: string; name: string; openedAt: number; kind: "android"; uri: string; key?: string };
+  | { id: string; name: string; openedAt: number; kind: "handle"; handle: RecentHandle; position?: StoredPosition }
+  | { id: string; name: string; openedAt: number; kind: "android"; uri: string; key?: string; position?: StoredPosition };
 
 /**
  * Put `entry` first, dropping any older entry for the same file, and keep at most `cap`.
@@ -87,6 +96,9 @@ export async function rememberRecent(entry: NewRecent): Promise<void> {
     const full = { ...entry, id: crypto.randomUUID(), openedAt: entry.openedAt ?? Date.now() } as RecentEntry;
     const dupes = await sameFileIds(list, full);
     const same = (e: RecentEntry): boolean => dupes.has(e.id);
+    // The reading position belongs to the file, not to this one listing of it.
+    const kept = full.position ?? list.find((e) => same(e) && e.position)?.position;
+    if (kept) full.position = kept;
     const next = mergeRecent(list, full, same);
     const keep = new Set(next.map((e) => e.id));
     await run("readwrite", (s) => {
@@ -95,6 +107,49 @@ export async function rememberRecent(entry: NewRecent): Promise<void> {
     });
   } catch (e) {
     console.warn("[omnitext] recent files not saved", e);
+  }
+}
+
+/** The stored entry for the same file as `entry`, if the list has one. */
+async function findSame(entry: NewRecent): Promise<RecentEntry | undefined> {
+  const list = await listRecent();
+  const ids = await sameFileIds(list, { ...entry, id: "", openedAt: 0 } as RecentEntry);
+  return list.find((e) => ids.has(e.id));
+}
+
+/** Where the reader left this file, or undefined. Never throws. */
+export async function recentPosition(entry: NewRecent): Promise<StoredPosition | undefined> {
+  try {
+    return (await findSame(entry))?.position;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Store where the reader is in a file the recent list holds; a file it does not hold is ignored. */
+export async function saveRecentPosition(entry: NewRecent, position: StoredPosition): Promise<void> {
+  try {
+    const found = await findSame(entry);
+    if (!found) return;
+    // Read and write in one transaction, so an entry replaced meanwhile is not brought back.
+    const db = await open();
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(STORE, "readwrite");
+        const store = tx.objectStore(STORE);
+        const req = store.get(found.id);
+        req.onsuccess = () => {
+          if (req.result) store.put({ ...(req.result as RecentEntry), position });
+        };
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+      });
+    } finally {
+      db.close();
+    }
+  } catch (e) {
+    console.warn("[omnitext] reading position not saved", e);
   }
 }
 

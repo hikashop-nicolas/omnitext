@@ -1,6 +1,7 @@
 import { EngineError, openPdf, type PdfMediaInfo, type Box, type EditCall, type FieldInfo, type StampInfo, type FindMatch, type PageObject, type PdfDocument } from "craftbridge/pdf";
 import PdfWorker from "craftbridge/pdf/worker?worker";
-import type { CollabBinding, EditorInstance, HostAPI, EditorModule, EditorMountContext } from "../core/types";
+import type { CollabBinding, EditorInstance, HostAPI, EditorModule, EditorMountContext, ViewPosition } from "../core/types";
+import { whenReady } from "./ui/position";
 import { PdfLog } from "./pdfcraft-collab";
 import { documentFaces } from "./pdfcraft-fonts";
 import { PdfFontPicker } from "./pdfcraft-picker";
@@ -1010,6 +1011,31 @@ export class PdfCraftInstance implements EditorInstance {
 
   selection(): unknown {
     return null;
+  }
+
+  /** The page at the top of the view and how far down it, as a share of its height. */
+  getPosition(): ViewPosition | null {
+    const { tops, heights } = this.layout;
+    if (!tops.length || !this.scroller?.clientHeight) return null;
+    const y = this.scroller.scrollTop;
+    let page = 0;
+    while (page + 1 < tops.length && tops[page + 1]! <= y) page++;
+    const off = heights[page] ? Math.max(0, (y - tops[page]!) / heights[page]!) : 0;
+    return { page, off: Math.round(off * 1e4) / 1e4 };
+  }
+
+  setPosition(pos: ViewPosition): void {
+    const page = typeof pos.page === "number" ? pos.page : -1;
+    const off = typeof pos.off === "number" ? Math.min(1, Math.max(0, pos.off)) : 0;
+    if (page < 0) return;
+    whenReady(
+      () => this.layout.tops.length > page && this.scroller.clientHeight > 0,
+      () => {
+        const { tops, heights } = this.layout;
+        this.scroller.scrollTop = tops[page]! + off * (heights[page] ?? 0);
+      },
+      () => this.disposed,
+    );
   }
 
   focus(): void {}

@@ -13,7 +13,9 @@ import type {
   EditorModule,
   EditorMountContext,
   HostAPI,
+  ViewPosition,
 } from "../core/types";
+import { whenReady } from "./ui/position";
 import {
   changedCells,
   isEmpty,
@@ -67,6 +69,7 @@ class SheetInstance implements EditorInstance {
   /** A text document holding an XML or web page spreadsheet export, read by content. */
   private textExport = false;
   private disposed = false;
+  private root: HTMLElement | null = null;
   /** Opened with its password: kept out of storage (the save locks it again). */
   private password = false;
   private fullscreen: ReadingFullscreen | null = null;
@@ -93,6 +96,7 @@ class SheetInstance implements EditorInstance {
   mount(container: HTMLElement, ctx: EditorMountContext): void {
     // The format could not read this file: fail, so the app shows its read-failure box.
     if (ctx.binary && ctx.format && (!ctx.model || typeof ctx.model !== "object")) throw new Error("unreadable workbook");
+    this.root = container;
     this.binary = ctx.binary;
     // The sheet has its own bottom bar on the phone, which takes the status bar's place.
     if (isNative()) document.body.classList.add("ot-own-bar");
@@ -524,6 +528,41 @@ class SheetInstance implements EditorInstance {
 
   selection(): unknown {
     return null;
+  }
+
+  // sheetedit has no API to read or set the active sheet and scroll, so these go through its DOM:
+  // the selected tab (by name, which is unique) and the grid's scroll offsets.
+  private grid(): HTMLElement | null {
+    return this.root?.querySelector<HTMLElement>(".sheetedit-grid") ?? null;
+  }
+
+  private activeTab(): HTMLElement | null {
+    return this.root?.querySelector<HTMLElement>('.sheetedit-tab[aria-selected="true"]') ?? null;
+  }
+
+  getPosition(): ViewPosition | null {
+    const grid = this.grid();
+    if (!this.editor || !grid || !grid.clientHeight) return null;
+    return { sheet: this.activeTab()?.textContent ?? "", top: Math.round(grid.scrollTop), left: Math.round(grid.scrollLeft) };
+  }
+
+  setPosition(pos: ViewPosition): void {
+    const top = typeof pos.top === "number" ? pos.top : 0;
+    const left = typeof pos.left === "number" ? pos.left : 0;
+    const sheet = typeof pos.sheet === "string" ? pos.sheet : "";
+    whenReady(() => !!this.editor && !!this.grid()?.clientHeight, () => {
+      if (sheet && this.activeTab()?.textContent !== sheet) {
+        const tabs = this.root?.querySelectorAll<HTMLElement>(".sheetedit-tab") ?? [];
+        [...tabs].find((b) => b.textContent === sheet)?.click();
+      }
+      // The grid is redrawn for the new sheet first.
+      requestAnimationFrame(() => {
+        const grid = this.grid();
+        if (!grid || this.disposed) return;
+        grid.scrollTop = top;
+        grid.scrollLeft = left;
+      });
+    }, () => this.disposed);
   }
 
   focus(): void {}

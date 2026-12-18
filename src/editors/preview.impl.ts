@@ -3,8 +3,10 @@ import type {
   EditorModule,
   EditorMountContext,
   PreviewView,
+  ViewPosition,
 } from "../core/types";
 import { injectStyle } from "./ui/dom";
+import { ScrollPosition } from "./ui/position";
 import { DomTextZoom } from "./text-zoom";
 import { t } from "../i18n";
 import { openExternal } from "../core/external";
@@ -212,6 +214,8 @@ class PreviewInstance implements EditorInstance {
   private text = "";
   private wrap: HTMLElement | null = null;
   private outer: HTMLElement | null = null;
+  /** A sandboxed page scrolls inside its frame, out of reach: only inline previews keep a position. */
+  private place = new ScrollPosition(() => this.outer);
   private zoom: DomTextZoom | null = null;
   private onMessage: ((e: MessageEvent) => void) | null = null;
 
@@ -294,6 +298,14 @@ class PreviewInstance implements EditorInstance {
 
   selection(): unknown {
     return null;
+  }
+
+  getPosition(): ViewPosition | null {
+    return this.place.get();
+  }
+
+  setPosition(pos: ViewPosition): void {
+    this.place.set(pos);
   }
 
   focus(): void {

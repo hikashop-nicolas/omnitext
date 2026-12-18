@@ -31,7 +31,8 @@ import {
   type PickedDocument,
 } from "./core/platform";
 import { renderWelcome, welcomeWanted, type QuickNew, type RecentView } from "./core/welcome";
-import { forgetRecent, getRecent, listRecent, rememberRecent, type RecentEntry } from "./core/recent-files";
+import { forgetRecent, getRecent, listRecent, recentPosition, rememberRecent, saveRecentPosition, type NewRecent, type RecentEntry } from "./core/recent-files";
+import { fingerprint, PositionTracker } from "./core/reading-position";
 import { type PaletteEntry } from "./core/palette";
 import { createPalette, shortcutLabel } from "./ui/palette";
 import { createToolUi } from "./ui/tool-ui";
@@ -347,6 +348,34 @@ const $ = <T extends HTMLElement>(id: string): T => {
   return el as T;
 };
 const editorEl = $("editor");
+
+// Where the reader is in a file opened from disk, kept on its recent entry (see openedFromDisk).
+const positions = new PositionTracker<NewRecent>({
+  current: () => {
+    const s = state.session;
+    return s?.editor && s.editorId ? { sessionId: s.id, editorId: s.editorId, getPosition: () => s.editor?.getPosition?.() ?? null } : null;
+  },
+  load: recentPosition,
+  save: saveRecentPosition,
+});
+// Scroll does not bubble, so listen in the capture phase; keys and taps turn slides and pages.
+for (const type of ["scroll", "keyup", "pointerup"]) editorEl.addEventListener(type, () => positions.poke(), { capture: true, passive: true });
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") positions.flush();
+});
+window.addEventListener("pagehide", () => positions.flush());
+
+/** A file from disk is on screen: list it as recent, and go back to where the reader left it. */
+function openedFromDisk(entry: NewRecent, file: File, remember = true): void {
+  if (remember) void rememberRecent(entry);
+  const s = state.session;
+  if (!s?.editor || ![s.filename, s.gzipName].some((n) => n === file.name || n === entry.name)) return;
+  const sid = s.id;
+  void (async () => {
+    const pos = await positions.track(sid, entry, await fingerprint(file));
+    if (pos && state.session?.id === sid) state.session.editor?.setPosition?.(pos);
+  })().catch((e: unknown) => console.warn("[omnitext] reading position not restored", e));
+}
 const printSheetEl = $("printsheet");
 const filenameEl = $("filename");
 const dirtyEl = $("dirty");
@@ -554,6 +583,7 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
   if (!isSwitch && size > 100_000) await paintLoading(opts.filename ?? null);
   // The last await: from here on this open owns the session and the screen.
   if (superseded()) return false;
+  positions.flush(); // the outgoing editor's last position, while it is still on screen
   const targetId = chosen.editor.manifest.id;
   // Before the outgoing editor is hidden or disposed: the button must not go with it.
   viewSwitcher.release();
@@ -1125,7 +1155,7 @@ async function pickAndOpen(): Promise<void> {
       if (!handles.length) return;
       const picked = await Promise.all(handles.map(async (handle) => ({ file: await handle.getFile(), handle })));
       const opened = await openSelection(picked, "fs");
-      if (opened?.handle) void rememberRecent({ kind: "handle", name: opened.file.name, handle: opened.handle });
+      if (opened?.handle) openedFromDisk({ kind: "handle", name: opened.file.name, handle: opened.handle }, opened.file);
     } catch (e) {
       if ((e as DOMException)?.name !== "AbortError") console.error(e);
     }
@@ -1178,7 +1208,7 @@ window.addEventListener("drop", async (e) => {
   await keepingCurrent(async () => {
     if (handles.length === files.length && handles.every((h) => h?.kind === "file")) {
       const opened = await openSelection(files.map((file, i) => ({ file, handle: handles[i] })), "fs");
-      if (opened?.handle) void rememberRecent({ kind: "handle", name: opened.file.name, handle: opened.handle });
+      if (opened?.handle) openedFromDisk({ kind: "handle", name: opened.file.name, handle: opened.handle }, opened.file);
       return;
     }
     await openSelection(files.map((file) => ({ file, handle: null })), "upload");
@@ -1218,7 +1248,7 @@ const i18nReady = initI18n();
       await i18nReady; // before the read, so a failure is reported in the user's language
       const picked = await Promise.all(handles.map(async (h) => ({ file: await h.getFile(), handle: h })));
       const opened = await keepingCurrent(() => openSelection(picked, "fs"));
-      if (opened?.handle) void rememberRecent({ kind: "handle", name: opened.file.name, handle: opened.handle });
+      if (opened?.handle) openedFromDisk({ kind: "handle", name: opened.file.name, handle: opened.handle }, opened.file);
       return true;
     } catch (e) {
       // The OS did ask us to open something. Say that it failed rather than showing a
@@ -1406,6 +1436,8 @@ async function saveFile(): Promise<void> {
       if (back && (back.length !== bytes.length || back.some((x, i) => x !== bytes[i]))) throw new Error("the saved file does not match");
       s.editor.savedToDisk(bytes);
     }
+    // The file on disk changed: the reading position now goes with the new content.
+    if (s.fileHandle || s.nativeUri) void fingerprint(new Blob([bytes as BlobPart])).then((fp) => positions.contentSaved(s.id, fp));
   } catch (e) {
     console.error("save failed", e);
     engine.notificationSink.error(t("notify.saveFailed"));
@@ -1876,9 +1908,7 @@ async function refreshWelcomeRecent(): Promise<void> {
 async function openPicked(picked: PickedDocument, opts: { source?: string; remember?: boolean } = {}): Promise<void> {
   await openLocalFile(picked.file, opts.source ?? "content", null, { nativeUri: picked.uri, nativeWritable: picked.writable });
   // A grant that dies with this run would leave a recent entry that cannot be reopened.
-  if (opts.remember !== false) {
-    void rememberRecent({ kind: "android", name: picked.name, uri: picked.uri, key: picked.key });
-  }
+  openedFromDisk({ kind: "android", name: picked.name, uri: picked.uri, key: picked.key }, picked.file, opts.remember !== false);
 }
 
 async function openRecent(id: string): Promise<void> {
@@ -1905,7 +1935,7 @@ async function reopenRecent(id: string): Promise<void> {
     if (perm !== "granted") return; // the user said no: leave the entry for another time
     const file = await h.getFile();
     await openLocalFile(file, "fs", h as unknown as FsHandle);
-    void rememberRecent({ kind: "handle", name: file.name, handle: h });
+    openedFromDisk({ kind: "handle", name: file.name, handle: h }, file);
   } catch (e) {
     console.error("recent file reopen failed", e);
     await gone();
@@ -2361,6 +2391,7 @@ async function maybeOpenPendingFile(): Promise<boolean> {
     } else {
       // Read-only: the link cannot save, but it tells a second open of the same file.
       await openLocalFile(opened.file, "intent", null, opened.uri ? { nativeUri: opened.uri, nativeWritable: false } : undefined);
+      if (opened.uri) openedFromDisk({ kind: "android", name: opened.name, uri: opened.uri, key: opened.key || opened.uri }, opened.file, false);
     }
   });
   return true;

@@ -12,6 +12,7 @@ import type {
   EditorInstance,
   EditorModule,
   EditorMountContext,
+  ViewPosition,
 } from "../core/types";
 import { clampZoom, followZoom, iconButton, listenZoomGestures, savedZoom, storeZoom, ZoomBar } from "./text-zoom";
 import { t } from "../i18n";
@@ -268,6 +269,25 @@ class CodeMirrorInstance implements EditorInstance {
         this.view?.dispatch({ effects: this.collabSlot.reconfigure([]) });
       },
     };
+  }
+
+  /** The first line at the top of the view, so a different window size still lands on it. */
+  getPosition(): ViewPosition | null {
+    const view = this.view;
+    if (!view || view.scrollDOM.clientHeight === 0) return null; // hidden: nothing to measure
+    const top = view.lineBlockAtHeight(view.scrollDOM.getBoundingClientRect().top - view.documentTop);
+    return { line: view.state.doc.lineAt(top.from).number };
+  }
+
+  setPosition(pos: ViewPosition): void {
+    const line = typeof pos.line === "number" ? pos.line : 0;
+    const view = this.view;
+    if (!view || line < 1) return;
+    const at = view.state.doc.line(Math.min(line, view.state.doc.lines)).from;
+    // After the first measure, so the line heights the scroll uses are real ones.
+    requestAnimationFrame(() => {
+      if (this.view === view) view.dispatch({ effects: EditorView.scrollIntoView(at, { y: "start" }) });
+    });
   }
 
   focus(): void {

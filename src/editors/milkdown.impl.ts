@@ -10,7 +10,9 @@ import type {
   EditorInstance,
   EditorModule,
   EditorMountContext,
+  ViewPosition,
 } from "../core/types";
+import { ScrollPosition } from "./ui/position";
 import { DomTextZoom, iconButton } from "./text-zoom";
 import { t } from "../i18n";
 import { diagramEngine, diagramMarkup } from "./preview-diagrams";
@@ -125,6 +127,7 @@ class MilkdownInstance implements EditorInstance {
   private baseline: string | null = null;
   private root: HTMLElement | null = null;
   private wrap: HTMLElement | null = null;
+  private place = new ScrollPosition(() => this.wrap);
   private zoom: DomTextZoom | null = null;
   private unTopBar: (() => void) | null = null;
   private pictureWatch: MutationObserver | null = null;
@@ -289,6 +292,14 @@ class MilkdownInstance implements EditorInstance {
 
   selection(): unknown {
     return null;
+  }
+
+  getPosition(): ViewPosition | null {
+    return this.place.get();
+  }
+
+  setPosition(pos: ViewPosition): void {
+    this.place.set(pos);
   }
 
   focus(): void {

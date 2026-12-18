@@ -2,7 +2,8 @@ import { unzipSync, strFromU8 } from "fflate";
 import { EngineError, deckFontUrls, openDeck, type DeckSession, type Overlay, type SaveFormat, type SelectedShape } from "craftbridge/deck";
 import DeckWorker from "craftbridge/deck/worker?worker";
 import { scriptFaces } from "./pptxcraft-scripts";
-import type { EditorInstance, EditorMountContext, EditorModule, ExportTarget, HostAPI } from "../core/types";
+import type { EditorInstance, EditorMountContext, EditorModule, ExportTarget, HostAPI, ViewPosition } from "../core/types";
+import { whenReady } from "./ui/position";
 import { getLocale, t } from "../i18n";
 import { messageDialog } from "./ui/dialogs";
 import { SlideFonts } from "./pptxcraft-fonts";
@@ -1502,6 +1503,16 @@ export class PptxCraftInstance implements EditorInstance {
 
   selection(): unknown {
     return { slide: this.ov.slide ?? 0 };
+  }
+
+  getPosition(): ViewPosition | null {
+    return this.ov.open && this.ov.slide !== undefined ? { slide: this.ov.slide } : null;
+  }
+
+  setPosition(pos: ViewPosition): void {
+    const slide = typeof pos.slide === "number" ? pos.slide : -1;
+    if (slide < 1) return; // the first slide is where a deck opens anyway
+    whenReady(() => !!this.session && (this.ov.slides ?? 0) > slide, () => void this.cmd("slide.go", { index: slide }), () => this.disposed);
   }
 
   focus(): void {

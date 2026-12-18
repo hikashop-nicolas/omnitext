@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
-import { forgetRecent, listRecent, mergeRecent, RECENT_CAP, rememberRecent, sameFileIds, type RecentEntry, type RecentHandle } from "./recent-files";
+import { forgetRecent, listRecent, mergeRecent, RECENT_CAP, recentPosition, rememberRecent, saveRecentPosition, sameFileIds, type RecentEntry, type RecentHandle } from "./recent-files";
 
 const android = (uri: string, openedAt: number): RecentEntry => ({ id: uri, name: uri.split("/").pop()!, openedAt, kind: "android", uri });
 
@@ -64,6 +64,32 @@ describe("the stored recent list", () => {
     await rememberRecent({ kind: "android", name: "a.pdf", uri: "content://docs/a", openedAt: 1 });
     const [entry] = await listRecent();
     expect((await forgetRecent(entry!.id))?.name).toBe("a.pdf");
+    expect(await listRecent()).toHaveLength(0);
+  });
+});
+
+describe("the reading position on a recent entry", () => {
+  const doc = (uri: string, key?: string) => ({ kind: "android" as const, name: "book.pdf", uri, ...(key ? { key } : {}) });
+  const pos = (page: number) => ({ editor: "pdfcraft", at: { page, off: 0.5 }, fp: "10:abc", savedAt: page });
+
+  it("stores it on the entry for that file and reads it back", async () => {
+    await rememberRecent(doc("content://docs/book"));
+    await saveRecentPosition(doc("content://docs/book"), pos(7));
+    expect((await recentPosition(doc("content://docs/book")))?.at).toEqual({ page: 7, off: 0.5 });
+    expect(await recentPosition(doc("content://docs/other")), "another file has none").toBeUndefined();
+  });
+
+  it("keeps it when the file is opened again, even under another URI with the same identity", async () => {
+    await rememberRecent(doc("content://a/1", "path:Download/book.pdf"));
+    await saveRecentPosition(doc("content://a/1", "path:Download/book.pdf"), pos(3));
+    await rememberRecent(doc("content://b/2", "path:Download/book.pdf"));
+    const list = await listRecent();
+    expect(list).toHaveLength(1);
+    expect(list[0]!.position?.at).toEqual({ page: 3, off: 0.5 });
+  });
+
+  it("ignores a file the list does not hold (an Open with that was not remembered)", async () => {
+    await saveRecentPosition(doc("content://tmp/x"), pos(1));
     expect(await listRecent()).toHaveLength(0);
   });
 });
