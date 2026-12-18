@@ -320,6 +320,7 @@ const ar: Dict = {
     open: "فتح",
     extract: "استخراج",
     extractedHint: "تم تنزيل {name}. استخدم \"فتح\" لقراءته داخل Omnitext.",
+    nameEncoding: "ترميز أسماء الملفات",
   },
   consent: {
     title: "يلزم التنزيل",

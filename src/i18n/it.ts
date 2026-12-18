@@ -320,6 +320,7 @@ const it: Dict = {
     open: "Apri",
     extract: "Estrai",
     extractedHint: "{name} è stato scaricato. Usare Apri per leggerlo in Omnitext.",
+    nameEncoding: "Codifica dei nomi dei file",
   },
   consent: {
     title: "Download necessario",

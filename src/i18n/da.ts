@@ -322,6 +322,7 @@ const da: Dict = {
     open: "Åbn",
     extract: "Udpak",
     extractedHint: "{name} er downloadet. Brug Åbn for at læse den i Omnitext.",
+    nameEncoding: "Tegnkodning af filnavne",
   },
   consent: {
     title: "Download påkrævet",

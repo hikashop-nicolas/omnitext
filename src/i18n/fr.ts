@@ -323,6 +323,7 @@ const fr: Dict = {
     open: "Ouvrir",
     extract: "Extraire",
     extractedHint: "{name} a été téléchargé. Utilisez Ouvrir pour le lire dans Omnitext.",
+    nameEncoding: "Encodage des noms de fichiers",
   },
   consent: {
     title: "Téléchargement nécessaire",

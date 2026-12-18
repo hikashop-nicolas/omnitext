@@ -320,6 +320,7 @@ const nb: Dict = {
     open: "Åpne",
     extract: "Pakk ut",
     extractedHint: "{name} er lastet ned. Bruk Åpne for å lese den i Omnitext.",
+    nameEncoding: "Tegnkoding for filnavn",
   },
   consent: {
     title: "Nedlasting kreves",

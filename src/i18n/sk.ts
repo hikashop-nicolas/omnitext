@@ -322,6 +322,7 @@ const sk: Dict = {
     open: "Otvoriť",
     extract: "Extrahovať",
     extractedHint: "{name} sa stiahol. Pomocou Otvoriť ho prečítate priamo v aplikácii Omnitext.",
+    nameEncoding: "Kódovanie názvov súborov",
   },
   consent: {
     title: "Je potrebné sťahovanie",

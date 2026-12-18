@@ -1,4 +1,5 @@
 import { Gunzip, inflateSync } from "fflate";
+import { decodeLegacy, guessLegacyEncoding, isValidUtf8 } from "./encoding";
 
 // Streaming archive reader: keeps the archive as its on-disk Blob and reads only the bytes
 // it needs (via Blob.slice), so listing a large archive never decompresses every entry into
@@ -19,6 +20,8 @@ export interface ArchiveHandle {
   encrypted?: boolean;
   /** A zip whose entries use AES rather than the old ZipCrypto (method 99). */
   aes?: boolean;
+  /** Zip only: the code page legacy (non-UTF-8) entry names were decoded with, if any. */
+  nameEncoding?: string;
   /** Decompress/extract a single entry by name. Throws if the name is unknown. */
   read(name: string): Promise<Uint8Array>;
 }
@@ -62,7 +65,47 @@ interface ZipEntry {
   encrypted: boolean;
 }
 
-async function openZip(blob: Blob): Promise<ArchiveHandle> {
+export interface RawZipName {
+  bytes: Uint8Array;
+  /** General-purpose flag bit 11: the name is UTF-8. */
+  utf8: boolean;
+  /** Info-ZIP Unicode Path extra field (0x7075), when its CRC matches the name. */
+  unicode: string | null;
+}
+
+let crcTable: Uint32Array | null = null;
+function crc32(b: Uint8Array): number {
+  if (!crcTable) {
+    crcTable = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      crcTable[n] = c >>> 0;
+    }
+  }
+  let c = 0xffffffff;
+  for (const x of b) c = crcTable[(c ^ x) & 0xff]! ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+/** Turn raw central-directory names into strings: flag or 0x7075 field first, then UTF-8 when
+    the bytes are valid, else one legacy code page guessed over all such names (or `forced`). */
+export function decodeZipNames(raws: RawZipName[], forced?: string): { names: string[]; encoding?: string } {
+  const isLegacy = (r: RawZipName) => !r.utf8 && r.unicode === null && r.bytes.some((x) => x >= 0x80);
+  const legacy = raws.filter(isLegacy);
+  if (!legacy.length) return { names: raws.map((r) => r.unicode ?? new TextDecoder().decode(r.bytes)) };
+  const unsure = legacy.filter((r) => !isValidUtf8(r.bytes)).map((r) => r.bytes);
+  const encoding = forced ?? (unsure.length ? guessLegacyEncoding(unsure) : "utf-8");
+  const names = raws.map((r) => {
+    if (r.unicode !== null) return r.unicode;
+    if (r.utf8 || !isLegacy(r)) return new TextDecoder().decode(r.bytes);
+    if (encoding === "utf-8" || (!forced && isValidUtf8(r.bytes))) return new TextDecoder().decode(r.bytes);
+    return decodeLegacy(r.bytes, encoding);
+  });
+  return { names, encoding };
+}
+
+async function openZip(blob: Blob, nameEncoding?: string): Promise<ArchiveHandle> {
   // The EOCD is within the last 22 + 65535 (max comment) bytes.
   const tailLen = Math.min(blob.size, 22 + 0xffff);
   const tail = await sliceBytes(blob, blob.size - tailLen, blob.size);
@@ -96,10 +139,12 @@ async function openZip(blob: Blob): Promise<ArchiveHandle> {
   const cd = await sliceBytes(blob, cdOffset, cdOffset + cdSize);
   const cv = new DataView(cd.buffer, cd.byteOffset, cd.byteLength);
   const entries: ZipEntry[] = [];
+  const raws: RawZipName[] = [];
   let p = 0;
   for (let i = 0; i < count && p + 46 <= cd.length; i++) {
     if (u32(cv, p) !== CEN_SIG) break;
-    const encrypted = (u16(cv, p + 8) & 1) === 1;
+    const flags = u16(cv, p + 8);
+    const encrypted = (flags & 1) === 1;
     const method = u16(cv, p + 10);
     let compressedSize = u32(cv, p + 20);
     let size = u32(cv, p + 24);
@@ -107,33 +152,41 @@ async function openZip(blob: Blob): Promise<ArchiveHandle> {
     const extraLen = u16(cv, p + 30);
     const commentLen = u16(cv, p + 32);
     let localOffset = u32(cv, p + 42);
-    const name = new TextDecoder().decode(cd.subarray(p + 46, p + 46 + nameLen));
+    const nameBytes = cd.subarray(p + 46, p + 46 + nameLen);
+    let unicode: string | null = null;
 
-    // Pull 64-bit values from the ZIP64 extra field for any 32-bit field left as a sentinel.
-    if (size === 0xffffffff || compressedSize === 0xffffffff || localOffset === 0xffffffff) {
-      let ep = p + 46 + nameLen;
-      const extraEnd = ep + extraLen;
-      while (ep + 4 <= extraEnd) {
-        const id = u16(cv, ep);
-        const len = u16(cv, ep + 2);
-        let fp = ep + 4;
-        if (id === 0x0001) {
-          if (size === 0xffffffff) { size = u64(cv, fp); fp += 8; }
-          if (compressedSize === 0xffffffff) { compressedSize = u64(cv, fp); fp += 8; }
-          if (localOffset === 0xffffffff) { localOffset = u64(cv, fp); fp += 8; }
-          break;
-        }
-        ep += 4 + len;
+    // Extra fields: ZIP64 sizes for any 32-bit field left as a sentinel, and the Unicode Path.
+    let ep = p + 46 + nameLen;
+    const extraEnd = Math.min(ep + extraLen, cd.length);
+    while (ep + 4 <= extraEnd) {
+      const id = u16(cv, ep);
+      const len = u16(cv, ep + 2);
+      let fp = ep + 4;
+      if (id === 0x0001) {
+        if (size === 0xffffffff) { size = u64(cv, fp); fp += 8; }
+        if (compressedSize === 0xffffffff) { compressedSize = u64(cv, fp); fp += 8; }
+        if (localOffset === 0xffffffff) { localOffset = u64(cv, fp); fp += 8; }
+      } else if (id === 0x7075 && len >= 5 && fp + len <= extraEnd && cd[fp] === 1 && u32(cv, fp + 1) === crc32(nameBytes)) {
+        unicode = new TextDecoder().decode(cd.subarray(fp + 5, fp + len));
       }
+      ep += 4 + len;
     }
 
-    entries.push({ name, method, compressedSize, size, localOffset, dir: name.endsWith("/"), encrypted });
+    raws.push({ bytes: nameBytes, utf8: (flags & 0x0800) !== 0, unicode });
+    entries.push({ name: "", method, compressedSize, size, localOffset, dir: false, encrypted });
     p += 46 + nameLen + extraLen + commentLen;
   }
 
+  // Listing and read() share these names, so a re-decoded name still extracts its entry.
+  const decoded = decodeZipNames(raws, nameEncoding);
+  entries.forEach((e, i) => {
+    e.name = decoded.names[i]!;
+    e.dir = e.name.endsWith("/");
+  });
   const byName = new Map(entries.map((e) => [e.name, e]));
   return {
     entries: entries.map((e) => ({ name: e.name, size: e.size, dir: e.dir })),
+    ...(decoded.encoding ? { nameEncoding: decoded.encoding } : {}),
     encrypted: entries.some((e) => e.encrypted),
     aes: entries.some((e) => e.encrypted && e.method === 99),
     async read(name) {
@@ -253,14 +306,14 @@ async function openTgz(blob: Blob): Promise<ArchiveHandle> {
 /** Open an archive for streaming listing/extraction, or null if the format isn't supported
     here (the caller then falls back to loading the whole archive). `filename` disambiguates
     a gzip stream (a .tar.gz/.tgz tarball vs a bare single-file .gz). */
-export async function openArchiveStream(blob: Blob, filename?: string): Promise<ArchiveHandle | null> {
+export async function openArchiveStream(blob: Blob, filename?: string, opts?: { nameEncoding?: string }): Promise<ArchiveHandle | null> {
   if (blob.size < 4) return null;
   // 512 bytes covers the zip/gzip magic at the start and the ustar magic at offset 257.
   const head = await sliceBytes(blob, 0, Math.min(blob.size, 512));
 
   // zip: "PK" then a local-file (03 04), empty-archive (05 06), or spanned (07 08) marker.
   if (head[0] === 0x50 && head[1] === 0x4b && (head[2] === 0x03 || head[2] === 0x05 || head[2] === 0x07)) {
-    return openZip(blob);
+    return openZip(blob, opts?.nameEncoding);
   }
   // tar: "ustar" magic at offset 257 (ustar / gnu / pax all carry it).
   if (head.length >= 262 && cstr(head, 257, 5) === "ustar") {

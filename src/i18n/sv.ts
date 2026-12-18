@@ -320,6 +320,7 @@ const sv: Dict = {
     open: "Öppna",
     extract: "Extrahera",
     extractedHint: "{name} har laddats ned. Använd Öppna för att läsa den i Omnitext.",
+    nameEncoding: "Teckenkodning för filnamn",
   },
   consent: {
     title: "Nedladdning krävs",

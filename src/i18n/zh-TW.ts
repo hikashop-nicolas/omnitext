@@ -305,6 +305,7 @@ const zhTW: Dict = {
     open: "開啟",
     extract: "解壓縮",
     extractedHint: "已下載 {name}。使用「開啟」即可在 Omnitext 中閱讀。",
+    nameEncoding: "檔案名稱編碼",
   },
   consent: {
     title: "需要下載",

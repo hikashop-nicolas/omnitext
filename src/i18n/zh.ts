@@ -324,6 +324,7 @@ const zh: Dict = {
     open: "打开",
     extract: "解压",
     extractedHint: "{name} 已下载。点击“打开”可在 Omnitext 中查看。",
+    nameEncoding: "文件名编码",
   },
   consent: {
     title: "需要下载",

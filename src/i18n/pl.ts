@@ -342,6 +342,7 @@ const pl: Dict = {
     open: "Otwórz",
     extract: "Wyodrębnij",
     extractedHint: "Pobrano {name}. Użyj polecenia Otwórz, aby odczytać go w Omnitext.",
+    nameEncoding: "Kodowanie nazw plików",
   },
   consent: {
     title: "Wymagane pobieranie",

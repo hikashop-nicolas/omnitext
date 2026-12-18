@@ -322,6 +322,7 @@ const hr: Dict = {
     open: "Otvori",
     extract: "Raspakiraj",
     extractedHint: "{name} je preuzeta. Koristite Otvori da biste je pročitali u Omnitextu.",
+    nameEncoding: "Kodiranje naziva datoteka",
   },
   consent: {
     title: "Potrebno je preuzimanje",

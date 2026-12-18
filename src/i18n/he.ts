@@ -320,6 +320,7 @@ const he: Dict = {
     open: "פתיחה",
     extract: "חילוץ",
     extractedHint: "{name} הורד. יש להשתמש ב״פתיחה״ כדי לקרוא אותו בתוך Omnitext.",
+    nameEncoding: "קידוד שמות הקבצים",
   },
   consent: {
     title: "נדרשת הורדה",

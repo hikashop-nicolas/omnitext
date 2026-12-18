@@ -1,6 +1,7 @@
 import { archiveOrder, readArchiveAsync, type ArchiveEntry } from "../core/archive";
 import { openArchiveStream, type ArchiveHandle } from "../core/archive-stream";
 import { archiveLocks } from "../core/archive-locks";
+import { LEGACY_NAME_ENCODINGS } from "../core/encoding";
 import { extractWithLibarchive, isLibarchiveArchive } from "../core/libarchive";
 import type { ArchiveLock } from "../core/sevenzip";
 import type { EditorInstance, EditorModule, EditorMountContext, HostAPI } from "../core/types";
@@ -28,6 +29,8 @@ function ensureStyles(): void {
       border-radius:6px; background:var(--surface); color:var(--text); cursor:pointer; }
     .ot-arc-btn:hover { border-color:var(--accent); }
     .ot-arc-msg { padding:24px; color:var(--muted); }
+    .ot-arc-enc { display:flex; align-items:center; gap:8px; padding:6px 16px; color:var(--muted); border-bottom:1px solid var(--border); }
+    .ot-arc-enc select { font:inherit; font-size:12px; background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:6px; }
   `);
 }
 
@@ -56,10 +59,10 @@ class ArchiveInstance implements EditorInstance {
     void this.load(wrap, blob, ctx.filename);
   }
 
-  private async load(wrap: HTMLElement, blob: Blob | null, filename?: string): Promise<void> {
+  private async load(wrap: HTMLElement, blob: Blob | null, filename?: string, nameEncoding?: string): Promise<void> {
     let handle: ArchiveHandle | null = null;
     try {
-      if (blob) handle = (await openArchiveStream(blob, filename)) ?? (await fullReadFallback(blob, filename));
+      if (blob) handle = (await openArchiveStream(blob, filename, { nameEncoding })) ?? (await fullReadFallback(blob, filename));
     } catch {
       handle = null;
     }
@@ -83,6 +86,7 @@ class ArchiveInstance implements EditorInstance {
     head.className = "ot-arc-head";
     head.textContent = t("archive.count", { n: files.length, count: files.length });
     wrap.append(head);
+    if (handle.nameEncoding && blob) wrap.append(this.encodingPicker(handle.nameEncoding, (enc) => void this.load(wrap, blob, filename, enc)));
     for (const { name, size } of files) {
       const row = document.createElement("div");
       row.className = "ot-arc-row";
@@ -119,6 +123,24 @@ class ArchiveInstance implements EditorInstance {
       wrap.append(row);
     }
     if (files.length === 0) wrap.append(msg(t("archive.empty")));
+  }
+
+  /** Zip names without a UTF-8 marker: lets the user correct the guessed code page. */
+  private encodingPicker(current: string, reload: (enc: string) => void): HTMLElement {
+    const label = document.createElement("label");
+    label.className = "ot-arc-enc";
+    label.append(t("archive.nameEncoding"));
+    const sel = document.createElement("select");
+    for (const enc of ["utf-8", ...LEGACY_NAME_ENCODINGS]) {
+      const o = document.createElement("option");
+      o.value = enc;
+      o.textContent = enc === "ibm437" ? "ibm437 (DOS)" : enc;
+      o.selected = enc === current;
+      sel.append(o);
+    }
+    sel.addEventListener("change", () => reload(sel.value));
+    label.append(sel);
+    return label;
   }
 
   /** Asks for the password until it opens the archive; on cancel, offers to ask again. */

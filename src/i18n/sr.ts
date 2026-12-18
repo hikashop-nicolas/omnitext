@@ -325,6 +325,7 @@ const sr: Dict = {
     open: "Отвори",
     extract: "Издвоји",
     extractedHint: "{name} је преузета. Употребите Отвори да бисте је прочитали у Omnitext-у.",
+    nameEncoding: "Кодирање назива датотека",
   },
   consent: {
     title: "Потребно је преузимање",

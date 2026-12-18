@@ -322,6 +322,7 @@ const ko: Dict = {
     open: "열기",
     extract: "압축 풀기",
     extractedHint: "{name}을(를) 다운로드했습니다. Omnitext 안에서 읽으려면 열기를 사용하세요.",
+    nameEncoding: "파일 이름 인코딩",
   },
   consent: {
     title: "다운로드 필요",

@@ -322,6 +322,7 @@ const en: Dict = {
     open: "Open",
     extract: "Extract",
     extractedHint: "{name} was downloaded. Use Open to read it inside Omnitext.",
+    nameEncoding: "File name encoding",
   },
   consent: {
     title: "Download needed",

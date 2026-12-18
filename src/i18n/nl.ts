@@ -322,6 +322,7 @@ const nl: Dict = {
     open: "Openen",
     extract: "Uitpakken",
     extractedHint: "{name} is gedownload. Gebruik Openen om het in Omnitext te lezen.",
+    nameEncoding: "Codering van bestandsnamen",
   },
   consent: {
     title: "Download nodig",

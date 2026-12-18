@@ -322,6 +322,7 @@ const ja: Dict = {
     open: "開く",
     extract: "取り出す",
     extractedHint: "{name} をダウンロードしました。Omnitext 内で読むには「開く」を使ってください。",
+    nameEncoding: "ファイル名のエンコーディング",
   },
   consent: {
     title: "ダウンロードが必要です",

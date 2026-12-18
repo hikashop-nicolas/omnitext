@@ -345,6 +345,7 @@ const uk: Dict = {
     open: "Відкрити",
     extract: "Видобути",
     extractedHint: "{name} завантажено. Скористайтеся «Відкрити», щоб прочитати його в Omnitext.",
+    nameEncoding: "Кодування назв файлів",
   },
   consent: {
     title: "Потрібне завантаження",

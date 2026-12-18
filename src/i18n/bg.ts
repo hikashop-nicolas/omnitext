@@ -322,6 +322,7 @@ const bg: Dict = {
     open: "Отваряне",
     extract: "Извличане",
     extractedHint: "{name} беше изтеглен. Използвайте „Отваряне“, за да го прочетете в Omnitext.",
+    nameEncoding: "Кодиране на имената на файловете",
   },
   consent: {
     title: "Необходимо е изтегляне",

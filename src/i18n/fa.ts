@@ -305,6 +305,7 @@ const fa: Dict = {
     open: "باز کردن",
     extract: "استخراج",
     extractedHint: "{name} بارگیری شد. برای خواندن آن در Omnitext از «باز کردن» استفاده کنید.",
+    nameEncoding: "رمزگذاری نام فایل‌ها",
   },
   consent: {
     title: "بارگیری لازم است",

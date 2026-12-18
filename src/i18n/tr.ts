@@ -322,6 +322,7 @@ const tr: Dict = {
     open: "Aç",
     extract: "Ayıkla",
     extractedHint: "{name} indirildi. Omnitext içinde okumak için Aç'ı kullanın.",
+    nameEncoding: "Dosya adı kodlaması",
   },
   consent: {
     title: "İndirme gerekiyor",

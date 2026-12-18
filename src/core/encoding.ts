@@ -176,3 +176,123 @@ export function encodeText(text: string, encoding: TextEncoding): Uint8Array {
   }
   return body;
 }
+
+// --- legacy (pre-Unicode) byte strings, e.g. zip entry names written by DOS/Windows tools ---
+
+/** Code pages a legacy zip name may be in; "ibm437" is decoded from our own table. */
+export const LEGACY_NAME_ENCODINGS = ["ibm437", "shift_jis", "gbk", "big5", "euc-kr", "ibm866", "windows-1252"] as const;
+
+// CP437 upper half (0x80-0xFF), the DOS code page zip names default to (APPNOTE appendix D).
+const CP437_HIGH =
+  "ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜ¢£¥₧ƒáíóúñÑªº¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■\u00a0";
+
+function decodeCp437(bytes: Uint8Array): string {
+  let s = "";
+  for (const b of bytes) s += b < 0x80 ? String.fromCharCode(b) : CP437_HIGH[b - 0x80];
+  return s;
+}
+
+/** Decode bytes in a legacy code page; CP437 works even where TextDecoder lacks it. */
+export function decodeLegacy(bytes: Uint8Array, encoding: string): string {
+  if (encoding === "ibm437" || encoding === "cp437") return decodeCp437(bytes);
+  try {
+    return new TextDecoder(encoding).decode(bytes);
+  } catch {
+    return decodeCp437(bytes);
+  }
+}
+
+export function isValidUtf8(bytes: Uint8Array): boolean {
+  try {
+    new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const inR = (v: number, lo: number, hi: number): boolean => v >= lo && v <= hi;
+const isAsciiAlnum = (b: number | undefined): boolean =>
+  b !== undefined && (inR(b, 0x30, 0x39) || inR(b, 0x41, 0x5a) || inR(b, 0x61, 0x7a));
+
+// Plausibility of one string in a code page, from its byte structure: common letters score
+// up, rare or symbol areas score down. Returns null when the bytes cannot be that code page.
+function legacyScore(b: Uint8Array, enc: string): number | null {
+  let score = 0;
+  if (enc === "ibm437" || enc === "ibm866" || enc === "windows-1252") {
+    for (let i = 0; i < b.length; i++) {
+      const c = b[i]!;
+      if (c < 0x80) continue;
+      if (enc === "ibm437") score += c <= 0xa5 ? 0.5 : -0.5;
+      else if (enc === "windows-1252") score += c >= 0xc0 ? 0.4 : -0.5;
+      // Cyrillic letters sit among other letters, not glued to ASCII ones as a CJK trail is.
+      else if (inR(c, 0x80, 0xaf) || inR(c, 0xe0, 0xf1)) score += isAsciiAlnum(b[i - 1]) || isAsciiAlnum(b[i + 1]) ? -1 : 1;
+      else score -= 1;
+    }
+    return score;
+  }
+  try {
+    new TextDecoder(enc, { fatal: true }).decode(b);
+  } catch {
+    return null;
+  }
+  for (let i = 0; i < b.length; i++) {
+    const c = b[i]!;
+    if (c < 0x80) continue;
+    if (enc === "shift_jis" && inR(c, 0xa1, 0xdf)) {
+      score -= 0.2; // half-width katakana: one byte
+      continue;
+    }
+    const t = b[++i] ?? 0;
+    const pair = (c << 8) | t;
+    let per = 0; // points per byte of this two-byte character
+    if (enc === "shift_jis") {
+      if (inR(pair, 0x829f, 0x82f1) || inR(pair, 0x8340, 0x8396)) per = 1; // kana
+      else if (inR(pair, 0x889f, 0x9872)) per = 1; // JIS level 1 kanji
+      else if (inR(c, 0x98, 0x9f) || inR(c, 0xe0, 0xea)) per = 0.5; // level 2 kanji
+      else if (c === 0x81) per = 0.25; // punctuation
+    } else if (enc === "gbk") {
+      if (inR(c, 0xb0, 0xf7) && inR(t, 0xa1, 0xfe)) per = 1; // GB2312 hanzi
+      else if (inR(c, 0xa1, 0xa9) && inR(t, 0xa1, 0xfe)) per = 0.25; // GB2312 symbols
+      else per = -0.25; // GBK extension: rare characters
+    } else if (enc === "big5") {
+      if (inR(pair, 0xa440, 0xc67e)) per = 1; // common hanzi
+      else if (inR(pair, 0xc940, 0xf9d5)) per = 0.5; // less common hanzi
+      else if (inR(c, 0xa1, 0xa3)) per = 0.25;
+      else per = -0.25;
+    } else if (enc === "euc-kr") {
+      if (inR(c, 0xb0, 0xc8) && inR(t, 0xa1, 0xfe)) per = 1; // hangul syllables
+      else if (inR(c, 0xca, 0xfd) && inR(t, 0xa1, 0xfe)) per = 0.25; // hanja
+      else per = -0.25; // UHC extension
+    }
+    score += per * 2;
+  }
+  return score;
+}
+
+/**
+ * Guess the one code page a set of non-UTF-8 byte strings were written in, judged over all
+ * of them together. Ties go to the earlier candidate; CP437 when nothing fits.
+ */
+export function guessLegacyEncoding(strings: Uint8Array[]): string {
+  const order = ["shift_jis", "gbk", "euc-kr", "big5", "ibm866", "windows-1252", "ibm437"];
+  let best = "ibm437";
+  let bestScore = 0;
+  for (const enc of order) {
+    let total = 0;
+    let ok = true;
+    for (const s of strings) {
+      const sc = legacyScore(s, enc);
+      if (sc === null) {
+        ok = false;
+        break;
+      }
+      total += sc;
+    }
+    if (ok && total > bestScore) {
+      best = enc;
+      bestScore = total;
+    }
+  }
+  return best;
+}
