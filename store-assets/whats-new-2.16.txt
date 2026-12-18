@@ -1,0 +1,13 @@
+New in this update:
+
+• Spreadsheets: what you type stays when you tap another cell
+• Spreadsheets: .xlsb files open, and Excel and LibreOffice files save more faithfully
+• Files reopen where you left off
+• Dark pages keep pictures in their own colours
+• Archives: step to the next file; Windows zip names read correctly
+• WMF and EMF pictures open
+• Password-protected files ask for the password
+• LaTeX tables: booktabs, \multirow and coloured rows
+• Portable Markdown (.pmd) files open (experimental)
+
+Still offline unless you choose to share or get fonts.

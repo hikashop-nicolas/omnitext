@@ -1,0 +1,308 @@
+<en-US>
+• Spreadsheets: what you type stays when you tap another cell
+• Spreadsheets: .xlsb files open, and Excel and LibreOffice files save more faithfully
+• Files reopen where you left off
+• Dark pages keep pictures in their own colours
+• Archives: step to the next file; Windows zip names read correctly
+• WMF and EMF pictures open
+• Password-protected files ask for the password
+• LaTeX tables: booktabs, \multirow and coloured rows
+• Portable Markdown (.pmd) files open (experimental)
+</en-US>
+<fr-FR>
+• Tableurs : la saisie reste en touchant une autre cellule
+• Tableurs : .xlsb s'ouvre, Excel et LibreOffice s'enregistrent plus fidèlement
+• Les fichiers se rouvrent où vous en étiez
+• Pages sombres : les images gardent leurs couleurs
+• Archives : fichier suivant ; noms des zip Windows lisibles
+• Les images WMF et EMF s'ouvrent
+• Fichiers protégés : demande du mot de passe
+• Tableaux LaTeX : booktabs, \multirow et lignes colorées
+• Les fichiers Portable Markdown (.pmd) s'ouvrent (expérimental)
+</fr-FR>
+<ja-JP>
+• 表計算：別のセルをタップしても入力した内容が残ります
+• 表計算：.xlsb ファイルを開けるようになり、Excel と LibreOffice のファイルをより忠実に保存
+• 前回読んでいた位置からファイルを再開
+• 暗いページでも画像は本来の色のまま
+• アーカイブ：次のファイルへ移動でき、Windows で作った zip のファイル名も正しく表示
+• WMF と EMF の画像を開けます
+• パスワード付きファイルでパスワードを入力できます
+• LaTeX の表：booktabs、\multirow、色付きの行
+• Portable Markdown (.pmd) ファイルを開けます（試験的）
+</ja-JP>
+<de-DE>
+• Tabellen: Eingaben bleiben beim Antippen einer anderen Zelle
+• Tabellen: .xlsb öffnet sich, Excel- und LibreOffice-Dateien speichern treuer
+• Dateien öffnen dort, wo Sie aufgehört haben
+• Dunkle Seiten: Bilder behalten ihre Farben
+• Archive: zur nächsten Datei; Namen aus Windows-Zips stimmen
+• WMF- und EMF-Bilder öffnen sich
+• Geschützte Dateien fragen nach dem Passwort
+• LaTeX-Tabellen: booktabs, \multirow und farbige Zeilen
+• Portable-Markdown-Dateien (.pmd) öffnen sich (experimentell)
+</de-DE>
+<es-ES>
+• Hojas de cálculo: lo escrito se mantiene al tocar otra celda
+• Hojas de cálculo: abre .xlsb y guarda Excel y LibreOffice con más fidelidad
+• Reabre los archivos donde los dejó
+• Páginas oscuras: las imágenes conservan su color
+• Archivos comprimidos: ir al siguiente; nombres de zip de Windows correctos
+• Abre imágenes WMF y EMF
+• Los archivos protegidos piden la contraseña
+• Tablas LaTeX: booktabs, \multirow y filas de color
+• Los archivos Portable Markdown (.pmd) se abren (experimental)
+</es-ES>
+<es-419>
+• Hojas de cálculo: lo escrito se mantiene al tocar otra celda
+• Hojas de cálculo: abre .xlsb y guarda Excel y LibreOffice con más fidelidad
+• Reabre los archivos donde los dejaste
+• Páginas oscuras: las imágenes conservan su color
+• Archivos comprimidos: ir al siguiente; nombres de zip de Windows correctos
+• Abre imágenes WMF y EMF
+• Los archivos protegidos piden la contraseña
+• Tablas LaTeX: booktabs, \multirow y filas de color
+• Los archivos Portable Markdown (.pmd) se abren (experimental)
+</es-419>
+<pt-BR>
+• Planilhas: o que você digita fica ao tocar em outra célula
+• Planilhas: arquivos .xlsb abrem, e os do Excel e do LibreOffice salvam com mais fidelidade
+• Os arquivos reabrem onde você parou
+• Páginas escuras: as imagens mantêm suas cores
+• Arquivos compactados: vá para o próximo; nomes em zips do Windows aparecem certos
+• Imagens WMF e EMF abrem
+• Arquivos protegidos pedem a senha
+• Tabelas LaTeX: booktabs, \multirow e linhas coloridas
+• Arquivos Portable Markdown (.pmd) abrem (experimental)
+</pt-BR>
+<pt-PT>
+• Folhas de cálculo: o que escreve mantém-se ao tocar noutra célula
+• Folhas de cálculo: .xlsb abre, e Excel e LibreOffice guardam com mais fidelidade
+• Os ficheiros reabrem onde parou
+• Páginas escuras: as imagens mantêm as suas cores
+• Arquivos: ficheiro seguinte; nomes em zips do Windows corretos
+• Imagens WMF e EMF abrem
+• Ficheiros protegidos pedem a palavra-passe
+• Tabelas LaTeX: booktabs, \multirow e linhas coloridas
+• Ficheiros Portable Markdown (.pmd) abrem (experimental)
+</pt-PT>
+<it-IT>
+• Fogli di calcolo: ciò che scrivi resta quando tocchi un'altra cella
+• Fogli di calcolo: .xlsb si apre, Excel e LibreOffice si salvano più fedelmente
+• I file si riaprono dove eri rimasto
+• Pagine scure: le immagini mantengono i loro colori
+• Archivi: file successivo; nomi negli zip di Windows corretti
+• Le immagini WMF ed EMF si aprono
+• I file protetti chiedono la password
+• Tabelle LaTeX: booktabs, \multirow e righe colorate
+• I file Portable Markdown (.pmd) si aprono (sperimentale)
+</it-IT>
+<nl-NL>
+• Spreadsheets: wat u typt blijft staan als u een andere cel aantikt
+• Spreadsheets: .xlsb opent, Excel- en LibreOffice-bestanden slaan getrouwer op
+• Bestanden openen waar u was gebleven
+• Donkere pagina's: afbeeldingen houden hun kleuren
+• Archieven: volgend bestand; namen in Windows-zips kloppen
+• WMF- en EMF-afbeeldingen openen
+• Beveiligde bestanden vragen om het wachtwoord
+• LaTeX-tabellen: booktabs, \multirow en gekleurde rijen
+• Portable Markdown-bestanden (.pmd) openen (experimenteel)
+</nl-NL>
+<pl-PL>
+• Arkusze: wpisany tekst zostaje po dotknięciu innej komórki
+• Arkusze: .xlsb się otwiera, a Excel i LibreOffice zapisują się wierniej
+• Pliki otwierają się tam, gdzie przerwano czytanie
+• Ciemne strony: obrazy zachowują swoje kolory
+• Archiwa: następny plik; nazwy w zipach z Windows poprawne
+• Obrazy WMF i EMF się otwierają
+• Pliki chronione hasłem pytają o hasło
+• Tabele LaTeX: booktabs, \multirow i kolorowe wiersze
+• Pliki Portable Markdown (.pmd) się otwierają (eksperymentalnie)
+</pl-PL>
+<ru-RU>
+• Таблицы: введённое значение сохраняется при нажатии на другую ячейку
+• Таблицы: открываются .xlsb, а Excel и LibreOffice сохраняются точнее
+• Файлы открываются там, где вы остановились
+• Тёмные страницы: изображения сохраняют свои цвета
+• Архивы: следующий файл; имена в zip из Windows верны
+• Открываются изображения WMF и EMF
+• Защищённые паролем файлы запрашивают пароль
+• Таблицы LaTeX: booktabs, \multirow и цветные строки
+• Открываются файлы Portable Markdown (.pmd) (экспериментально)
+</ru-RU>
+<uk>
+• Таблиці: введене значення зберігається, коли торкаєтеся іншої клітинки
+• Таблиці: відкриваються .xlsb, а Excel і LibreOffice зберігаються точніше
+• Файли відкриваються там, де ви зупинилися
+• Темні сторінки: зображення зберігають кольори
+• Архіви: наступний файл; імена в zip з Windows правильні
+• Відкриваються зображення WMF і EMF
+• Захищені паролем файли запитують пароль
+• Таблиці LaTeX: booktabs, \multirow і кольорові рядки
+• Відкриваються файли Portable Markdown (.pmd) (експериментально)
+</uk>
+<cs-CZ>
+• Tabulky: co napíšete, zůstane i po klepnutí na jinou buňku
+• Tabulky: .xlsb se otevře, Excel a LibreOffice se ukládají věrněji
+• Soubory se otevřou tam, kde jste skončili
+• Tmavé stránky: obrázky si zachovají své barvy
+• Archivy: další soubor; názvy v zipech z Windows správně
+• Obrázky WMF a EMF se otevřou
+• Soubory chráněné heslem se na heslo zeptají
+• Tabulky LaTeX: booktabs, \multirow a barevné řádky
+• Soubory Portable Markdown (.pmd) se otevřou (experimentální)
+</cs-CZ>
+<sk>
+• Tabuľky: čo napíšete, zostane aj po ťuknutí na inú bunku
+• Tabuľky: .xlsb sa otvorí, Excel a LibreOffice sa ukladajú vernejšie
+• Súbory sa otvoria tam, kde ste skončili
+• Tmavé stránky: obrázky si zachovajú svoje farby
+• Archívy: ďalší súbor; názvy v zipoch z Windows správne
+• Obrázky WMF a EMF sa otvoria
+• Súbory chránené heslom si heslo vypýtajú
+• Tabuľky LaTeX: booktabs, \multirow a farebné riadky
+• Súbory Portable Markdown (.pmd) sa otvoria (experimentálne)
+</sk>
+<bg>
+• Таблици: въведеното остава, когато докоснете друга клетка
+• Таблици: .xlsb се отваря, а Excel и LibreOffice се записват по-точно
+• Файловете се отварят там, където сте спрели
+• Тъмни страници: картинките запазват цветовете си
+• Архиви: следващ файл; имената в zip от Windows са верни
+• Картинките WMF и EMF се отварят
+• Защитени с парола файлове искат паролата
+• Таблици в LaTeX: booktabs, \multirow и цветни редове
+• Файловете Portable Markdown (.pmd) се отварят (експериментално)
+</bg>
+<sr>
+• Табеле: оно што откуцате остаје када додирнете другу ћелију
+• Табеле: .xlsb се отвара, а Excel и LibreOffice се верније чувају
+• Датотеке се отварају тамо где сте стали
+• Тамне странице: слике задржавају своје боје
+• Архиве: следећа датотека; имена у zip-овима из Windows-а су исправна
+• WMF и EMF слике се отварају
+• Датотеке заштићене лозинком траже лозинку
+• LaTeX табеле: booktabs, \multirow и обојени редови
+• Portable Markdown (.pmd) датотеке се отварају (експериментално)
+</sr>
+<hr>
+• Tablice: ono što upišete ostaje kad dodirnete drugu ćeliju
+• Tablice: .xlsb se otvara, a Excel i LibreOffice vjernije se spremaju
+• Datoteke se otvaraju ondje gdje ste stali
+• Tamne stranice: slike zadržavaju svoje boje
+• Arhive: sljedeća datoteka; nazivi u zipovima iz Windowsa su ispravni
+• WMF i EMF slike se otvaraju
+• Datoteke zaštićene lozinkom traže lozinku
+• LaTeX tablice: booktabs, \multirow i obojeni retci
+• Portable Markdown (.pmd) datoteke se otvaraju (eksperimentalno)
+</hr>
+<sv-SE>
+• Kalkylblad: det du skriver finns kvar när du trycker på en annan cell
+• Kalkylblad: .xlsb-filer öppnas, och Excel- och LibreOffice-filer sparas troget
+• Filer öppnas där du slutade
+• Mörka sidor: bilder behåller sina egna färger
+• Arkiv: gå till nästa fil; namn i zip från Windows visas rätt
+• WMF- och EMF-bilder öppnas
+• Lösenordsskyddade filer frågar efter lösenordet
+• LaTeX-tabeller: booktabs, \multirow och färgade rader
+• Portable Markdown-filer (.pmd) öppnas (experimentellt)
+</sv-SE>
+<da-DK>
+• Regneark: det du skriver, bliver stående, når du trykker på en anden celle
+• Regneark: .xlsb kan åbnes, og Excel og LibreOffice gemmes mere trofast
+• Filer åbnes, hvor du slap
+• Mørke sider: billeder beholder deres egne farver
+• Arkiver: gå til næste fil; navne i zip fra Windows vises korrekt
+• WMF- og EMF-billeder kan åbnes
+• Adgangskodebeskyttede filer beder om adgangskoden
+• LaTeX-tabeller: booktabs, \multirow og farvede rækker
+• Portable Markdown-filer (.pmd) kan åbnes (eksperimentelt)
+</da-DK>
+<no-NO>
+• Regneark: det du skriver, blir stående når du trykker på en annen celle
+• Regneark: .xlsb-filer kan åpnes, og Excel- og LibreOffice-filer lagres mer trofast
+• Filer åpnes der du slapp
+• Mørke sider: bilder beholder sine egne farger
+• Arkiver: gå til neste fil; navn i zip fra Windows vises riktig
+• WMF- og EMF-bilder kan åpnes
+• Passordbeskyttede filer ber om passordet
+• LaTeX-tabeller: booktabs, \multirow og fargede rader
+• Portable Markdown-filer (.pmd) kan åpnes (eksperimentelt)
+</no-NO>
+<tr-TR>
+• Tablolar: başka bir hücreye dokunduğunuzda yazdığınız kalır
+• Tablolar: .xlsb dosyaları açılır, Excel ve LibreOffice dosyaları daha doğru kaydedilir
+• Dosyalar kaldığınız yerden açılır
+• Koyu sayfalar: resimler kendi renklerini korur
+• Arşivler: sonraki dosyaya geçin; Windows zip'lerindeki adlar doğru görünür
+• WMF ve EMF resimleri açılır
+• Parola korumalı dosyalar parolayı sorar
+• LaTeX tabloları: booktabs, \multirow ve renkli satırlar
+• Portable Markdown (.pmd) dosyaları açılır (deneysel)
+</tr-TR>
+<ko-KR>
+• 스프레드시트: 다른 셀을 눌러도 입력한 내용이 유지됩니다
+• 스프레드시트: .xlsb 파일을 열 수 있고, Excel과 LibreOffice 파일을 더 정확하게 저장
+• 파일을 마지막으로 읽던 위치에서 다시 엽니다
+• 어두운 페이지에서도 그림은 원래 색상 유지
+• 압축 파일: 다음 파일로 이동, Windows에서 만든 zip의 파일 이름이 올바르게 표시
+• WMF 및 EMF 그림 열기
+• 암호로 보호된 파일에서 암호를 묻습니다
+• LaTeX 표: booktabs, \multirow, 색이 있는 행
+• Portable Markdown (.pmd) 파일 열기 (실험적)
+</ko-KR>
+<zh-CN>
+• 电子表格：点按其他单元格时，输入的内容会保留
+• 电子表格：可打开 .xlsb 文件，Excel 与 LibreOffice 文件保存更忠实
+• 文件从上次停下的位置重新打开
+• 深色页面中图片保持原有颜色
+• 压缩包：可跳到下一个文件；Windows 制作的 zip 文件名正确显示
+• 可打开 WMF 和 EMF 图片
+• 受密码保护的文件会要求输入密码
+• LaTeX 表格：booktabs、\multirow 和彩色行
+• 可打开 Portable Markdown (.pmd) 文件（实验性）
+</zh-CN>
+<zh-TW>
+• 試算表：點選其他儲存格時，輸入的內容會保留
+• 試算表：可開啟 .xlsb 檔案，Excel 和 LibreOffice 檔案儲存更忠實
+• 檔案從上次停下的位置重新開啟
+• 深色頁面中圖片保持原有顏色
+• 壓縮檔：可跳到下一個檔案；Windows 建立的 zip 檔名正確顯示
+• 可開啟 WMF 和 EMF 圖片
+• 受密碼保護的檔案會要求輸入密碼
+• LaTeX 表格：booktabs、\multirow 和彩色列
+• 可開啟 Portable Markdown (.pmd) 檔案（實驗性）
+</zh-TW>
+<ar>
+• الجداول: يبقى ما تكتبه عند لمس خلية أخرى
+• الجداول: فتح ملفات ‎.xlsb، وحفظ ملفات Excel وLibreOffice بدقة أكبر
+• تُفتح الملفات حيث توقفت
+• الصفحات الداكنة: تحتفظ الصور بألوانها الأصلية
+• الأرشيفات: الانتقال إلى الملف التالي، وأسماء ملفات zip من Windows تظهر بشكل صحيح
+• فتح صور WMF وEMF
+• الملفات المحمية تطلب كلمة المرور
+• جداول LaTeX: ‏booktabs و‎\multirow والصفوف الملوّنة
+• فتح ملفات Portable Markdown ‏(.pmd) (تجريبي)
+</ar>
+<iw-IL>
+• גיליונות: מה שהקלדת נשמר כשנוגעים בתא אחר
+• גיליונות: קובצי ‎.xlsb נפתחים, וקובצי Excel ו-LibreOffice נשמרים בנאמנות רבה יותר
+• קבצים נפתחים במקום שבו הפסקת
+• דפים כהים: התמונות שומרות על הצבעים שלהן
+• ארכיונים: מעבר לקובץ הבא; שמות בקובצי zip מ-Windows מוצגים נכון
+• תמונות WMF ו-EMF נפתחות
+• קבצים מוגנים בסיסמה מבקשים את הסיסמה
+• טבלאות LaTeX: ‏booktabs,‏ ‎\multirow ושורות צבעוניות
+• קובצי Portable Markdown ‏(.pmd) נפתחים (ניסיוני)
+</iw-IL>
+<fa>
+• صفحه‌گسترده: آنچه تایپ می‌کنید با لمس سلول دیگر می‌ماند
+• صفحه‌گسترده: ‎.xlsb باز می‌شود و Excel و LibreOffice دقیق‌تر ذخیره می‌شوند
+• فایل‌ها از جایی که ماندید باز می‌شوند
+• صفحه‌های تیره: تصاویر رنگ‌های خود را حفظ می‌کنند
+• بایگانی‌ها: فایل بعدی؛ نام‌های zip ویندوزی درست نمایش داده می‌شوند
+• تصاویر WMF و EMF باز می‌شوند
+• فایل‌های دارای گذرواژه، گذرواژه را می‌خواهند
+• جدول‌های LaTeX: ‏booktabs،‏ ‎\multirow و ردیف‌های رنگی
+• فایل‌های Portable Markdown ‏(.pmd) باز می‌شوند (آزمایشی)
+</fa>
