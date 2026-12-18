@@ -40,25 +40,25 @@ describe("encoding", () => {
     expect([...encodeText(d.text, d.encoding)]).toEqual([0x61, 0x62, 0x63]);
   });
 
-  it("flags UTF-16 as lossy-on-save", () => {
+  it("preserves UTF-16 on save", () => {
     const d = decodeBytes(bytesOf(0xff, 0xfe, 0x61, 0x00));
     expect(d.text).toBe("a");
     expect(d.encoding.label).toBe("utf-16le");
-    expect(d.lossyOnSave).toBe(true);
+    expect(d.lossyOnSave).toBe(false);
   });
 
   it("falls back to windows-1252 for invalid UTF-8 instead of corrupting", () => {
     const d = decodeBytes(bytesOf(0x63, 0x61, 0x66, 0xe9)); // "café" in Latin-1
     expect(d.text).toBe("caf\u00e9");
     expect(d.encoding.label).toBe("windows-1252");
-    expect(d.lossyOnSave).toBe(true);
+    expect(d.lossyOnSave).toBe(false);
   });
 
   it("decodes with a forced encoding from the picker", () => {
     const d = decodeBytes(bytesOf(0x82, 0xa0), "shift_jis"); // hiragana A
     expect(d.text).toBe("\u3042");
     expect(d.encoding.label).toBe("shift_jis");
-    expect(d.lossyOnSave).toBe(true);
+    expect(d.lossyOnSave).toBe(false);
     const u = decodeBytes(new TextEncoder().encode("plain").buffer as ArrayBuffer, "utf-8");
     expect(u.lossyOnSave).toBe(false);
   });
@@ -157,5 +157,40 @@ describe("BOM-less UTF-16", () => {
     expect(looksUtf16(new TextEncoder().encode(csv).buffer)).toBeNull();
     const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     expect(looksUtf16(png.buffer)).toBeNull();
+  });
+});
+
+describe("edit and re-encode", () => {
+  it.each(["utf-16le", "utf-16be", "utf-8"])("keeps %s byte order, BOM and supplementary characters", label => {
+    for (const bom of [false, true]) {
+      const text = "sample data here\r\n" + "🎻";
+      const bytes = encodeText(text, { label, bom });
+      const decoded = decodeBytes(bytes.buffer);
+      expect(decoded.text).toBe(text);
+      expect(decoded.encoding).toEqual({ label, bom });
+      expect(encodeText(decoded.text, decoded.encoding)).toEqual(bytes);
+      expect(new TextDecoder(label).decode(encodeText(text + "é", decoded.encoding))).toBe(text + "é");
+    }
+  });
+
+  it.each([
+    ["windows-1252", "€é", [128, 233]], ["windows-1251", "Я", [223]],
+    ["iso-8859-15", "€", [164]], ["koi8-r", "я", [209]],
+    ["shift_jis", "あ", [130, 160]], ["euc-jp", "あ", [164, 162]],
+    ["gbk", "中", [214, 208]], ["big5", "中", [164, 164]],
+  ] as const)("writes edited %s without replacing unrepresentable characters", (label, text, bytes) => {
+    const d = decodeBytes(buf([...bytes]), label);
+    expect(d.text).toBe(text);
+    expect([...encodeText(text + "!", d.encoding)]).toEqual([...bytes, 33]);
+    expect(() => encodeText(text + "🎻", d.encoding)).toThrow();
+  });
+
+  it("keeps a second BOM as content and flags malformed input", () => {
+    const d = decodeBytes(buf([239,187,191,239,187,191,65]), "utf-8");
+    expect(d.text).toBe("\ufeffA");
+    expect(d.encoding.bom).toBe(true);
+    const broken = decodeBytes(buf([255,254,1]));
+    expect(broken.lossyOnSave).toBe(true);
+    expect(() => encodeText(broken.text, broken.encoding)).toThrow();
   });
 });

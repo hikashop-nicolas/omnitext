@@ -111,8 +111,10 @@ a page for each one, generated from the app itself.
 | **Archives** | ZIP, TAR, 7z, RAR and friends: browse them, open a file inside and step to the next one, or edit and put it back. Zip names written by older Windows tools (Shift_JIS, GBK, CP437...) read correctly |
 | **Everything else** | Unknown text opens as text, unknown binary opens as a hex view. Nothing ever fails to open. |
 
-Files that can be edited are saved back in place: the parts you did not touch keep their
-original bytes, down to the encoding and the line endings. Password-protected Word, Excel,
+The text and code editor keeps the original line endings, even when a file mixes Windows,
+Unix and classic Mac conventions. It preserves the byte-order mark and the selected encoding
+when possible, and asks before switching to UTF-8. Structured editors may rewrite formatting
+when they regenerate a file. Password-protected Word, Excel,
 PowerPoint and OpenDocument files, zip and 7z archives ask for the password and save locked
 with it again. A few formats are shown but not
 edited (RTF, ebooks, camera RAW and the other viewers above), and the app says so

@@ -1,10 +1,5 @@
 import type { TextEncoding } from "./types";
 
-// Encoding + BOM handling. Line endings are NOT normalized here: they stay inside the
-// canonical text so format models round-trip them byte-for-byte. UTF-8 is handled
-// fully (with and without BOM). UTF-16 is decoded on read; re-encoding UTF-16 is a
-// known v1 limitation (we re-encode as UTF-8, surfaced to the caller).
-
 export interface DecodedText {
   text: string;
   encoding: TextEncoding;
@@ -80,7 +75,7 @@ export function looksBinary(buffer: ArrayBuffer): boolean {
 }
 
 /** Encodings offered by the "reopen with encoding" picker (TextDecoder built-ins). */
-export const ENCODINGS = ["utf-8", "windows-1252", "iso-8859-15", "shift_jis", "euc-jp", "gbk", "big5", "windows-1251", "koi8-r"] as const;
+export const ENCODINGS = ["utf-8", "utf-16le", "utf-16be", "windows-1252", "iso-8859-15", "shift_jis", "euc-jp", "gbk", "big5", "windows-1251", "koi8-r"] as const;
 
 /** Above this size, decoding the whole file into one JS string (roughly doubled in memory
     as UTF-16) and parsing it on the main thread risks freezing or OOM-ing the tab, so the
@@ -122,59 +117,106 @@ export function detectLineEnding(bytes: Uint8Array): LineEnding {
   return "lf";
 }
 
+/** Inspect decoded characters so a UTF-16 CRLF counts as one break. */
+export function textLineEnding(text: string): LineEnding {
+  const lf = text.indexOf("\n");
+  const cr = text.indexOf("\r");
+  if (cr < 0) return lf < 0 ? "none" : "lf";
+  if (lf < 0) return "cr";
+  return /\r(?!\n)|(?:^|[^\r])\n/.test(text) ? "mixed" : "crlf";
+}
+
 export function decodeBytes(buffer: ArrayBuffer, forced?: string): DecodedText {
   const bytes = new Uint8Array(buffer);
-
-  // An explicit pick from the encoding menu wins over detection.
+  const mark = bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf ? "utf-8"
+    : hasUtf16Bom(buffer) ? (bytes[0] === 0xff ? "utf-16le" : "utf-16be") : null;
+  let label = mark ?? looksUtf16(buffer) ?? "utf-8";
   if (forced) {
-    try {
-      const text = new TextDecoder(forced).decode(bytes);
-      return { text, encoding: { label: forced, bom: false }, lossyOnSave: forced !== "utf-8" };
-    } catch {
-      /* unknown codec: fall through to detection */
-    }
+    try { label = new TextDecoder(forced).encoding; } catch { /* use detection */ }
   }
-
-  if (bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
-    const text = new TextDecoder("utf-8").decode(bytes.subarray(3));
-    return { text, encoding: { label: "utf-8", bom: true }, lossyOnSave: false };
-  }
-  if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) {
-    const text = new TextDecoder("utf-16le").decode(bytes.subarray(2));
-    return { text, encoding: { label: "utf-16le", bom: true }, lossyOnSave: true };
-  }
-  if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
-    const text = new TextDecoder("utf-16be").decode(bytes.subarray(2));
-    return { text, encoding: { label: "utf-16be", bom: true }, lossyOnSave: true };
-  }
-  // No BOM, but the bytes alternate with NUL: UTF-16 all the same.
-  const wide = looksUtf16(buffer);
-  if (wide) {
-    return { text: new TextDecoder(wide).decode(bytes), encoding: { label: wide, bom: false }, lossyOnSave: true };
-  }
-
-  // Strict UTF-8 first; anything invalid falls back to windows-1252 (which cannot
-  // fail) instead of silently corrupting Latin-1/cp1252 text into U+FFFD.
+  // Decode the entire input once. Stripping the BOM by hand first would lose
+  // a real U+FEFF at the start of the document.
   try {
-    const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-    return { text, encoding: { label: "utf-8", bom: false }, lossyOnSave: false };
+    const text = new TextDecoder(label, { fatal: true }).decode(bytes);
+    return { text, encoding: { label, bom: label === mark }, lossyOnSave: false };
   } catch {
-    const text = new TextDecoder("windows-1252").decode(bytes);
-    return { text, encoding: { label: "windows-1252", bom: false }, lossyOnSave: true };
+    if (!forced && !mark && label === "utf-8") return decodeBytes(buffer, "windows-1252");
+    const text = new TextDecoder(label).decode(bytes);
+    return { text, encoding: { label, bom: label === mark, malformed: true }, lossyOnSave: true };
   }
 }
 
-export function encodeText(text: string, encoding: TextEncoding): Uint8Array {
-  const body = new TextEncoder().encode(text); // always UTF-8 in v1
-  if (encoding.bom && encoding.label.startsWith("utf-8")) {
-    const out = new Uint8Array(body.length + 3);
-    out[0] = 0xef;
-    out[1] = 0xbb;
-    out[2] = 0xbf;
-    out.set(body, 3);
-    return out;
+/** No replacement characters or silent transcoding on save. */
+export class EncodingLoss extends Error {}
+
+// Invert the browser's own mappings only when saving a legacy document. Most
+// encodings in the menu need just 128 entries. Cache the last alphabet only.
+let alphabet: { label: string; codes: Map<string, number> } | undefined;
+function legacyAlphabet(label: string): Map<string, number> {
+  if (alphabet?.label === label) return alphabet.codes;
+  const decoder = new TextDecoder(label);
+  const codes = new Map<string, number>();
+  const buf = new Uint8Array(2);
+  const one = buf.subarray(0, 1);
+  function add(bytes: Uint8Array, value: number) {
+    const char = decoder.decode(bytes);
+    if (char && char !== "\ufffd" && char.length === (char.codePointAt(0)! > 0xffff ? 2 : 1)
+        && !codes.has(char)) codes.set(char, value);
   }
-  return body;
+  for (let i = 128; i <= 255; i++) {
+    one[0] = i;
+    add(one, i);
+  }
+  if (["shift_jis", "gbk", "big5", "euc-jp"].includes(label)) {
+    for (let i = 0x81; i <= 0xfe; i++) {
+      if (label === "shift_jis" && i > 0x9f && i < 0xe0) continue;
+      buf[0] = i;
+      for (let j = 0x40; j <= 0xfe; j++) {
+        buf[1] = j;
+        add(buf, i * 256 + j);
+      }
+    }
+    if (label === "euc-jp") {
+      const triple = new Uint8Array([0x8f, 0, 0]);
+      for (let i = 0xa1; i <= 0xfe; i++) {
+        triple[1] = i;
+        for (let j = 0xa1; j <= 0xfe; j++) {
+          triple[2] = j;
+          add(triple, 0x8f0000 + i * 256 + j);
+        }
+      }
+    }
+  }
+  alphabet = { label, codes };
+  return codes;
+}
+
+export function encodeText(text: string, encoding: TextEncoding): Uint8Array<ArrayBuffer> {
+  const { label, bom } = encoding;
+  if (encoding.malformed || /[\ud800-\udfff]/u.test(text)) throw new EncodingLoss(label);
+  if (label === "utf-8") return new TextEncoder().encode(bom ? "\ufeff" + text : text);
+  if (label === "utf-16le" || label === "utf-16be") {
+    const bytes = new Uint8Array((text.length + Number(bom)) * 2);
+    const view = new DataView(bytes.buffer);
+    const le = label === "utf-16le";
+    if (bom) view.setUint16(0, 0xfeff, le);
+    for (let i = 0, p = bom ? 2 : 0; i < text.length; i++, p += 2) view.setUint16(p, text.charCodeAt(i), le);
+    return bytes;
+  }
+  if (!ENCODINGS.some(enc => enc === label)) throw new EncodingLoss(label);
+  const width = label === "euc-jp" ? 3 : ["shift_jis", "gbk", "big5"].includes(label) ? 2 : 1;
+  const out = new Uint8Array(text.length * width);
+  let p = 0;
+  let codes: Map<string, number> | undefined;
+  for (const char of text) {
+    const ascii = char.charCodeAt(0);
+    const code = ascii < 128 ? ascii : (codes ??= legacyAlphabet(label)).get(char);
+    if (code === undefined) throw new EncodingLoss(label);
+    if (code > 65535) out[p++] = code >>> 16;
+    if (code > 255) out[p++] = code >>> 8;
+    out[p++] = code;
+  }
+  return p === out.length ? out : out.slice(0, p);
 }
 
 // --- legacy (pre-Unicode) byte strings, e.g. zip entry names written by DOS/Windows tools ---

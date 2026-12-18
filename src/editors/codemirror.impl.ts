@@ -1,3 +1,4 @@
+import { codeLines } from "./code-lines";
 import { basicSetup } from "codemirror";
 import { Compartment, EditorState, type Extension, type StateEffect } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
@@ -74,6 +75,10 @@ const prefersDark = (): boolean =>
   window.matchMedia("(prefers-color-scheme: dark)").matches;
 
 class CodeMirrorInstance implements EditorInstance {
+  private lines = codeLines("");
+  // Opening history and parking both need the text. Reuse its original string
+  // until the first edit instead of flattening the CodeMirror document twice.
+  private initialText: string | null = null;
   private view: EditorView | null = null;
   /** Holds the collaboration extension, so a session can start and end after mount. */
   private readonly collabSlot = new Compartment();
@@ -86,8 +91,11 @@ class CodeMirrorInstance implements EditorInstance {
   private wrap: HTMLElement | null = null;
 
   mount(container: HTMLElement, ctx: EditorMountContext): void {
+    this.initialText = ctx.text;
+    this.lines = codeLines(ctx.text);
     const extensions: Extension[] = [
       basicSetup,
+      this.lines.extension,
       findBar(),
       baseTheme,
       EditorView.lineWrapping,
@@ -97,7 +105,10 @@ class CodeMirrorInstance implements EditorInstance {
       EditorView.updateListener.of((u) => {
         // Remote edits arrive as ordinary document changes, which is what we want: they
         // mark the document dirty and drive autosave exactly as typing does.
-        if (u.docChanged) ctx.onChange();
+        if (u.docChanged) {
+          this.initialText = null;
+          ctx.onChange();
+        }
         if (u.docChanged || u.selectionSet) this.showPosition();
       }),
     ];
@@ -216,8 +227,12 @@ class CodeMirrorInstance implements EditorInstance {
     return c ? { at, off: y - c.top } : null;
   }
 
+  matchesText(saved: string): boolean {
+    return this.view ? this.lines.matches(this.view.state, saved) : saved === "";
+  }
+
   getText(): string {
-    return this.view ? this.view.state.doc.toString() : "";
+    return this.initialText ?? (this.view ? this.lines.read(this.view.state) : "");
   }
 
   /**
@@ -303,6 +318,7 @@ class CodeMirrorInstance implements EditorInstance {
     this.wrap = null;
     this.view?.destroy();
     this.view = null;
+    this.initialText = null;
   }
 }
 

@@ -320,8 +320,17 @@ stylesheets `index.html` references.
   architecture above); unknown text opens in the code editor, truly binary files in the hex
   viewer, so nothing ever fails to open.
 
-**Local-first**: IndexedDB autosave and crash recovery; UTF-8 and BOM handling and line endings
-preserved so text round-trips byte for byte.
+**Local-first**. IndexedDB stores recovery snapshots. The save path in `src/app/save.ts`
+keeps the editor baseline separate from the encoded bytes. CodeMirror uses one internal
+position per newline. `src/editors/code-lines.ts` restores disk separators on read and
+tracks mixed separators through edits and history. Structured editors that produce LF
+can save with the source CRLF or CR convention. They may normalize mixed endings.
+An edited legacy file may use a different byte sequence for a character with duplicate
+mappings. Untouched text can reuse the source bytes.
+
+For a reproducible text benchmark, follow the commands in `scripts/bench-text.ts`.
+The result measures the CodeMirror state update and dirty check, excluding rendering,
+lint and autosave. Run on a quiet machine and compare several runs.
 
 ## Android
 

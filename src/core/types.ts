@@ -20,6 +20,8 @@ export interface TextEncoding {
   label: string;
   /** Whether the original bytes began with a byte-order mark. */
   bom: boolean;
+  /** Invalid source bytes were replaced while decoding. Require consent before writing. */
+  malformed?: boolean;
 }
 
 export interface Diagnostic {
@@ -117,6 +119,8 @@ export interface FormatManifest {
  * detect and resolve without importing the implementation.
  */
 export interface FormatModule {
+  /** The model is the source string. Mount can skip validation when the view parses it itself. */
+  textModel?: boolean;
   /** Canonical text to an opaque model. For text-model formats, model === text. */
   parse(text: string): ParseResult;
   /** Opaque model back to canonical text. Must be byte-exact for untouched regions. */
@@ -326,6 +330,10 @@ export interface EditorInstance {
   mount(container: HTMLElement, ctx: EditorMountContext): void;
   /** Current content as canonical text (used for save and editor switching). */
   getText(): string;
+  /** Optional fast comparison against the saved text without serializing the document. */
+  matchesText?(saved: string): boolean;
+  /** Expensive structured serializers compare the saved text at the autosave boundary. */
+  readonly deferTextComparison?: boolean;
   /** Current content as bytes (binary editors); may be async; undefined if N/A. */
   getBytes?(): Uint8Array | Promise<Uint8Array> | undefined;
   /** A serialisable editing-session snapshot for lossless history (editors whose export is
@@ -431,9 +439,9 @@ export interface CommandDescriptor {
 // ---------------------------------------------------------------------------
 
 export interface CoreEvents {
-  documentOpened: { sessionId: string; uri: string | null; formatId: string | null };
+  documentOpened: { sessionId: string; uri: string | null; formatId: string | null; historyBytes?: Uint8Array };
   contentChanged: { sessionId: string };
-  documentSaved: { sessionId: string; uri: string };
+  documentSaved: { sessionId: string; uri: string; historyBytes?: Uint8Array };
 }
 
 export interface CoreHooks {
