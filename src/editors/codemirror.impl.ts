@@ -284,9 +284,10 @@ class CodeMirrorInstance implements EditorInstance {
     const view = this.view;
     if (!view || line < 1) return;
     const at = view.state.doc.line(Math.min(line, view.state.doc.lines)).from;
-    // After the first measure, so the line heights the scroll uses are real ones.
+    // After the first measure, so line heights are real; the cursor moves too, or the keyboard
+    // opening on a phone scrolls back to it.
     requestAnimationFrame(() => {
-      if (this.view === view) view.dispatch({ effects: EditorView.scrollIntoView(at, { y: "start" }) });
+      if (this.view === view) view.dispatch({ selection: { anchor: at }, effects: EditorView.scrollIntoView(at, { y: "start" }) });
     });
   }
 
