@@ -18,7 +18,7 @@ Binaries:
 Builds:
   - versionName: '2.16'
     versionCode: 21600
-    commit: c8131829ce3bd02efd5cfb91ce07d69963d14a10
+    commit: 1d44dcbe5700cfd0e4fffd11043c8a95c9622fcd
     subdir: android/app
     scandelete:
       - src/core/__fixtures__/locked-aes.zip
