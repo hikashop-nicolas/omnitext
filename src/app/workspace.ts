@@ -3,6 +3,7 @@ import { decodeBytes } from "../core/encoding";
 import type { Workspace } from "../core/types";
 import { t } from "../i18n";
 import { isPrivate, type ArchiveContext, type FsHandle, type MountOpts, type NavSnapshot, type SessionLinks } from "./session";
+import { archiveSiblings, type SiblingLink } from "./siblings";
 import { state } from "./state";
 
 /** The shell operations the workspace is built on. */
@@ -140,19 +141,21 @@ export function createWorkspace(shell: Shell): Workspace {
         shell.scheduleAutosave();
       });
     },
-    openFile(name, bytes, mime, archivePath, archiveLock) {
+    openFile(name, bytes, mime, archivePath, archiveLock, entries) {
       // An archive entry remembers its archive: Save writes back into it, Back returns to it.
       const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
       void (async () => {
         let archive: ArchiveContext | undefined;
+        let siblings: SiblingLink | undefined;
         const s = state.session;
         if (archivePath && s?.editor && s.binary) {
           // Prefer the streaming source; an in-memory (nested) archive has only its bytes.
           const archiveBlob = s.blob ?? new Blob([((await s.editor.getBytes?.()) ?? new Uint8Array()) as BlobPart]);
           archive = { archiveBlob, path: archivePath, parentName: s.filename ?? "archive", parentHandle: s.fileHandle, ...(archiveLock ? { lock: archiveLock } : {}) };
           shell.pushNav({ binary: true, blob: archiveBlob, filename: s.filename, formatId: s.formatId, encoding: s.encoding, fileHandle: s.fileHandle });
+          if (entries) siblings = archiveSiblings(entries.names, entries.read, archivePath);
         }
-        await shell.openBuffer(buf, name, "archive", null, mime, null, archive ? { archive } : undefined);
+        await shell.openBuffer(buf, name, "archive", null, mime, null, archive ? { archive, ...(siblings ? { siblings } : {}) } : undefined);
       })();
     },
     // An editor produced a derived document (e.g. sheetedit's CSV-to-XLSX conversion).

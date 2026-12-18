@@ -64,6 +64,15 @@
         </div>
         <span id="tools" class="group"></span>
         <div class="doc">
+          <span id="sibling-nav" class="sibling-nav" role="group" hidden>
+            <button id="btn-prev-file" class="btn icon sib-btn" type="button" data-i18n-title="app.prevFile" data-i18n-aria="app.prevFile" title="Previous file" aria-label="Previous file">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+            <span id="sibling-pos" class="sib-pos"></span>
+            <button id="btn-next-file" class="btn icon sib-btn" type="button" data-i18n-title="app.nextFile" data-i18n-aria="app.nextFile" title="Next file" aria-label="Next file">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          </span>
           <span id="filename" role="button" tabindex="0" data-i18n="app.untitled" data-i18n-title="app.renameTitle" title="Rename">untitled</span>
           <button id="dirty" class="dirty" type="button" data-i18n-aria="app.saveStatus" aria-label="Save status"></button>
           <button id="btn-close" class="btn icon doc-close" type="button" data-i18n-title="app.close" data-i18n-aria="app.close" title="Close" aria-label="Close">

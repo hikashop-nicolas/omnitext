@@ -48,6 +48,11 @@ export function detectArchiveKind(bytes: Uint8Array): ArchiveKind | null {
   return null;
 }
 
+/** The archive viewer's rows: files only, folders skipped, by name. Stepping between entries follows it too. */
+export function archiveOrder<E extends { name: string; dir: boolean }>(entries: readonly E[]): E[] {
+  return entries.filter((e) => !e.dir).sort((a, b) => a.name.localeCompare(b.name));
+}
+
 /** List an archive's entries (zip, tar, or gzip-wrapped tar). */
 export function readArchive(bytes: Uint8Array): ArchiveEntry[] {
   if (isZip(bytes)) return Object.entries(unzipSync(bytes)).map(([name, data]) => ({ name, data }));

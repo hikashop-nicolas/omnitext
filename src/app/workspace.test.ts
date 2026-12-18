@@ -55,6 +55,18 @@ describe("workspace", () => {
     const [, name, scheme, , mime, , links] = vi.mocked(sh.openBuffer).mock.calls[0]!;
     expect([name, scheme, mime]).toEqual(["b.txt", "archive", "text/plain"]);
     expect(links?.archive).toMatchObject({ archiveBlob: blob, path: "dir/b.txt", parentName: "a.zip" });
+    expect(links?.siblings).toBeUndefined();
+  });
+
+  it("gives an archive entry its place in the listing, without reading the others", async () => {
+    const sh = shell();
+    open({ blob: new Blob(["zip"]) });
+    const read = vi.fn(async () => new Uint8Array());
+    createWorkspace(sh).openFile!("b.txt", new Uint8Array([1]), undefined, "dir/b.txt", undefined, { names: ["a.txt", "dir/b.txt", "z.txt"], read });
+    await vi.waitFor(() => expect(sh.openBuffer).toHaveBeenCalled());
+    const links = vi.mocked(sh.openBuffer).mock.calls[0]![6];
+    expect(links?.siblings).toMatchObject({ at: 1, set: { kind: "archive", names: ["a.txt", "dir/b.txt", "z.txt"] } });
+    expect(read).not.toHaveBeenCalled();
   });
 
   it("opens a derived document only after the unsaved-changes check", () => {

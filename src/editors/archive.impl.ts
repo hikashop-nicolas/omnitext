@@ -1,4 +1,4 @@
-import { readArchiveAsync, type ArchiveEntry } from "../core/archive";
+import { archiveOrder, readArchiveAsync, type ArchiveEntry } from "../core/archive";
 import { openArchiveStream, type ArchiveHandle } from "../core/archive-stream";
 import { archiveLocks } from "../core/archive-locks";
 import { extractWithLibarchive, isLibarchiveArchive } from "../core/libarchive";
@@ -76,7 +76,9 @@ class ArchiveInstance implements EditorInstance {
     }
     wrap.textContent = "";
 
-    const files = handle.entries.filter((e) => !e.dir).sort((a, b) => a.name.localeCompare(b.name));
+    const files = archiveOrder(handle.entries);
+    // The opened entry steps through the same rows, read only when it gets there.
+    const listed = { names: files.map((f) => f.name), read: (n: string) => handle.read(n) };
     const head = document.createElement("div");
     head.className = "ot-arc-head";
     head.textContent = t("archive.count", { n: files.length, count: files.length });
@@ -100,7 +102,7 @@ class ArchiveInstance implements EditorInstance {
           /* a single unreadable entry shouldn't break the listing */
         }
       };
-      const open = btn(t("archive.open"), withData((data) => this.host.workspace.openFile?.(base, data, undefined, name, this.lock ?? undefined)));
+      const open = btn(t("archive.open"), withData((data) => this.host.workspace.openFile?.(base, data, undefined, name, this.lock ?? undefined, listed)));
       // Extract hands the file to the system (Android then offers its "Open with" chooser,
       // which cannot open it here): say once that Open is the way to read it in the app.
       const extract = btn(

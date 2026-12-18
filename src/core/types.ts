@@ -504,6 +504,12 @@ export interface ActiveDocument {
   editorId: string | null;
 }
 
+/** An archive listing's files in order, each read on demand. */
+export interface ArchiveEntryList {
+  names: readonly string[];
+  read(name: string): Promise<Uint8Array>;
+}
+
 export interface Workspace {
   getActiveDocument(): ActiveDocument | null;
   /** Replace the active document's content (e.g. restore a version). */
@@ -524,8 +530,9 @@ export interface Workspace {
   countActiveStateChanges?(state: unknown): number | null;
   /** Open a new document from in-memory bytes (e.g. an entry from an archive). When
    *  archivePath is set, the new document is an entry of the current archive at that path,
-   *  so saving it writes back into the archive and a back button returns to it. */
-  openFile?(name: string, bytes: Uint8Array, mime?: string, archivePath?: string, archiveLock?: ArchiveLock): void;
+   *  so saving it writes back into the archive and a back button returns to it. `entries` is the
+   *  listing's files in order, so the opened entry can step to the previous / next one. */
+  openFile?(name: string, bytes: Uint8Array, mime?: string, archivePath?: string, archiveLock?: ArchiveLock, entries?: ArchiveEntryList): void;
   /** Open a document an editor derived from the active one (e.g. a CSV converted to XLSX) as a
    *  new unsaved document, after the usual unsaved-changes check. */
   openDerived?(name: string, bytes: Uint8Array, mime?: string): void;

@@ -51,6 +51,7 @@ import { pdfScoreXml } from "./editors/score-pdf";
 import { sheetExportFormatFor } from "./formats/sheet-export";
 import { createEngine, NEW_FORMATS } from "./app/modules";
 import { state } from "./app/state";
+import { fileOrder, fileSiblings, guardedStep, readSibling, stepKey, stepTarget, type SiblingSet } from "./app/siblings";
 import { carryOver, dirtyAfterSwitch, isPrivate, type ArchiveContext, type FsHandle, type MountOpts, type NavSnapshot, type Session, type SessionLinks } from "./app/session";
 import { historyTool } from "./tools/history";
 import { collabTool } from "./tools/collab";
@@ -178,7 +179,7 @@ function park(prev: Session): boolean {
     mime: prev.mime,
     gzipName: prev.gzipName,
     srcBytes: prev.srcBytes,
-    links: { archive: prev.archive, nativeUri: prev.nativeUri ?? null, nativeWritable: !!prev.nativeWritable, lock: prev.lock },
+    links: { archive: prev.archive, nativeUri: prev.nativeUri ?? null, nativeWritable: !!prev.nativeWritable, lock: prev.lock, siblings: prev.siblings },
     lossAccepted: prev.lossAccepted,
     binary: prev.binary,
     dirty: prev.dirty,
@@ -354,6 +355,10 @@ const newBtn = $("btn-new");
 const printBtn = $("btn-print");
 const exportBtn = $("btn-export");
 const backBtn = $<HTMLButtonElement>("btn-back");
+const siblingNavEl = $("sibling-nav");
+const prevFileBtn = $<HTMLButtonElement>("btn-prev-file");
+const nextFileBtn = $<HTMLButtonElement>("btn-next-file");
+const siblingPosEl = $("sibling-pos");
 // Tool buttons that asked to be hidden on a read-only document (see addToolbarButton).
 const toolUi = createToolUi(() => !!state.session?.readOnly);
 const reasonEl = $("reason");
@@ -401,6 +406,7 @@ function updateUI(): void {
   dirtyEl.classList.toggle("is-modified", modified);
   dirtyEl.title = modified ? t("app.unsavedChanges") : t("app.allSaved");
   setFormatLabel(state.session?.formatId ?? null);
+  updateSiblingNav();
   if (state.session?.editorId) viewLabelEl.textContent = editorLabel(state.session.editorId);
   // Encoding pill: only for text documents whose original bytes are re-decodable. Shows
   // the decode plus the file's BOM and line ending; clicking still reopens with an encoding.
@@ -412,6 +418,20 @@ function updateUI(): void {
     encBtnEl.textContent = "";
   }
   refreshStatusBar();
+}
+
+/** The previous / next buttons and "3 / 12", for a document opened from an archive or a file set. */
+function updateSiblingNav(): void {
+  const link = state.session?.siblings;
+  siblingNavEl.hidden = !link;
+  if (!link) return;
+  const count = link.set.names.length;
+  siblingPosEl.textContent = `${link.at + 1} / ${count}`;
+  siblingNavEl.setAttribute("aria-label", t("app.filePosition", { index: link.at + 1, count }));
+  prevFileBtn.title = `${t("app.prevFile")} (${shortcutLabel("Ctrl+Alt+[")})`;
+  nextFileBtn.title = `${t("app.nextFile")} (${shortcutLabel("Ctrl+Alt+]")})`;
+  prevFileBtn.disabled = link.at <= 0;
+  nextFileBtn.disabled = link.at >= count - 1;
 }
 
 function setStatus(msg: string): void {
@@ -602,6 +622,7 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
     nativeWritable: opts.links?.nativeWritable ?? carry?.nativeWritable ?? false,
     archive: opts.links?.archive ?? carry?.archive,
     lock: opts.links?.lock ?? carry?.lock,
+    siblings: opts.links?.siblings ?? carry?.siblings,
     lossAccepted: carry?.lossAccepted,
     srcBinary: isSwitch ? (previous?.srcBinary ?? null) : binary ? bytes : null,
     touched: isSwitch ? !!previous?.touched : false,
@@ -963,8 +984,16 @@ async function openSelection(picked: Picked[], scheme: string): Promise<Picked |
   const sides = picked.some((p) => isSidecarName(p.file.name));
   const first = picked.length > 1 ? (playlist ?? (media.length > 1 || sides ? media[0] : undefined)) : undefined;
   if (!first) {
-    await openLocalFile(only.file, scheme, only.handle);
-    return only;
+    // Files that came together (a dropped folder) step from one to the next, in path order.
+    const ordered = fileOrder(picked);
+    const set = fileSiblings(ordered);
+    if (!set) {
+      await openLocalFile(only.file, scheme, only.handle);
+      return only;
+    }
+    const start = ordered[0]!;
+    await openLocalFile(start.file, scheme, start.handle, { siblings: { set, at: 0 } });
+    return start;
   }
   handOverFiles(picked.map((p) => p.file));
   try {
@@ -1518,6 +1547,8 @@ async function saveIntoArchive(a: ArchiveContext): Promise<void> {
   // Keep the archive + the back-target current so a later edit or "back" sees it.
   const updated = new Blob([newArchive as BlobPart]);
   a.archiveBlob = updated;
+  // The listing read the old archive: stepping back to this entry must show what was saved.
+  if (state.session.siblings?.set.kind === "archive") state.session.siblings.set.written.set(a.path, entryData);
   if (a.lock) archiveLocks.set(updated, a.lock);
   const top = navStack[navStack.length - 1];
   if (top?.binary) {
@@ -1528,6 +1559,51 @@ async function saveIntoArchive(a: ArchiveContext): Promise<void> {
   state.session.dirty = false;
   updateUI();
   setStatus(t("status.savedToArchive", { name: a.parentName }));
+}
+
+let stepping = false;
+/** Open the previous (-1) or next (+1) file of the archive or file set the document came from. */
+async function stepSibling(delta: -1 | 1): Promise<void> {
+  const s = state.session;
+  const link = s?.siblings;
+  if (!s || !link || stepping) return;
+  const to = stepTarget(link, delta);
+  if (to === null) return;
+  stepping = true;
+  try {
+    await guardedStep(!!s.dirty, keepingCurrent, () => openSibling(s, link.set, to));
+  } finally {
+    stepping = false;
+    updateSiblingNav();
+  }
+}
+
+/** Mount one file of a set; an archive entry is read only now, and keeps its archive for Save and Back. */
+async function openSibling(from: Session, set: SiblingSet, at: number): Promise<boolean> {
+  const siblings = { set, at };
+  // Its edited copy, kept when the user stepped away from it, comes back rather than the original.
+  const kept = docList.list().find((d) => d.dirty && d.links.siblings?.set === set && d.links.siblings.at === at);
+  if (kept) {
+    await switchToDoc(kept.id);
+    return true;
+  }
+  if (set.kind === "files") {
+    const p = set.files[at]!;
+    return openLocalFile(p.file, p.handle ? "fs" : "upload", p.handle, { siblings });
+  }
+  const a = from.archive;
+  const name = set.names[at]!;
+  if (!a) return false;
+  let data: Uint8Array;
+  try {
+    data = await readSibling(set, name);
+  } catch (e) {
+    console.error("reading the archive entry failed", e);
+    engine.notificationSink.error(t("notify.readFailed", { what: name }));
+    return false;
+  }
+  const buf = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer;
+  return openBuffer(buf, name.split("/").pop() || name, "archive", null, undefined, null, { archive: { ...a, path: name }, siblings });
 }
 
 // Return to the archive (or other document) the current entry was opened from.
@@ -1913,6 +1989,12 @@ const HOST_ALT_KEYS: Record<string, () => void> = {
 // Global editor shortcuts. Cmd/Ctrl+S saves and Cmd/Ctrl+O opens, overriding the browser's
 // "save page"/"open file" so the app owns them (richdoc leaves save to the host).
 document.addEventListener("keydown", (e) => {
+  const step = state.session?.siblings ? stepKey(e) : 0;
+  if (step) {
+    e.preventDefault();
+    void stepSibling(step);
+    return;
+  }
   if (!(e.metaKey || e.ctrlKey) || e.shiftKey) return;
   // Plain Cmd/Ctrl+N belongs to the browser (new window), so New document adds Alt.
   // Editors ignore every Alt combination, so Cmd/Ctrl+Alt is the host's own namespace.
@@ -2045,6 +2127,8 @@ printBtn.addEventListener("click", printDoc);
 // (richdoc in the app: its print opens a window and calls window.print(), which a WebView
 // does not implement). One print path, whichever button was pressed.
 backBtn.addEventListener("click", () => void goBack());
+prevFileBtn.addEventListener("click", () => void stepSibling(-1));
+nextFileBtn.addEventListener("click", () => void stepSibling(1));
 $("btn-close").addEventListener("click", () => void closeDocument());
 // --- encoding pill: shows the decode in use; click re-decodes the original bytes ----
 initEncodingPill(encBtnEl, () => (state.session?.srcBytes && !state.session.binary ? state.session.encoding.label : null), (enc) => void reopenWithEncoding(enc));
@@ -2117,6 +2201,10 @@ function paletteEntries(): PaletteEntry[] {
     { label: t("app.openFolder"), hint: shortcutLabel("Ctrl+Alt+F"), run: () => void openFolderAsPlaylist() },
   ];
   if (activeQueue()) out.push({ label: t("app.savePlaylist"), run: () => void savePlaylist() });
+  if (state.session?.siblings) {
+    out.push({ label: t("app.prevFile"), hint: shortcutLabel("Ctrl+Alt+["), run: () => void stepSibling(-1) });
+    out.push({ label: t("app.nextFile"), hint: shortcutLabel("Ctrl+Alt+]"), run: () => void stepSibling(1) });
+  }
   for (const d of docList.list()) out.push({ label: `${t("app.previousDocs")} : ${d.filename ?? t("app.untitled")}`, run: () => void switchToDoc(d.id) });
   out.push(...exportTargets().map(exportEntry));
   for (const cmd of engine.commands.list()) out.push({ label: cmd.title, hint: cmd.keybinding ? shortcutLabel(cmd.keybinding) : undefined, run: () => void cmd.run() });

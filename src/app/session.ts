@@ -2,6 +2,7 @@
 import type { LineEnding } from "../core/encoding";
 import type { ArchiveLock } from "../core/sevenzip";
 import type { EditorInstance, TextEncoding } from "../core/types";
+import type { SiblingLink } from "./siblings";
 
 /** A browser file handle (File System Access API). */
 export interface FsHandle {
@@ -51,6 +52,8 @@ export interface Session {
   archive?: ArchiveContext;
   /** Opened with its password: kept out of recovery copies and history, locked again on save. */
   lock?: FileLock;
+  /** The archive or file set it came from, for stepping to the previous / next file. */
+  siblings?: SiblingLink;
   /** The user agreed to save although the format drops part of the document (editor saveWarnings). */
   lossAccepted?: boolean;
   /** Binary documents: the bytes the editor was mounted with, reused when it is parked unedited. */
@@ -70,6 +73,7 @@ export interface SessionLinks {
   nativeUri?: string | null;
   nativeWritable?: boolean;
   lock?: FileLock;
+  siblings?: SiblingLink;
 }
 
 /** What a view switch keeps from the outgoing session: every carried field is listed here. */
@@ -92,6 +96,7 @@ export function carryOver(s: Session): SessionCarry {
     id: s.id,
     archive: s.archive,
     lock: s.lock,
+    siblings: s.siblings,
     nativeUri: s.nativeUri ?? null,
     nativeWritable: !!s.nativeWritable,
     lossAccepted: s.lossAccepted,
