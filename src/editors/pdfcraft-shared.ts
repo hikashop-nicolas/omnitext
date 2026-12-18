@@ -272,8 +272,8 @@ export const EDIT_BUTTONS = ["text", "image", "cover", "textsel", "pages", "comm
 export interface Slot {
   box: HTMLElement;
   canvas: HTMLCanvasElement | null;
-  /** Zoom and edit generation the canvas was drawn at; `tile` is the part of the page it covers (CSS px), when only a part was drawn. */
-  drawn: { zoom: number; gen: number; tile?: Box } | null;
+  /** Zoom and edit generation the canvas was drawn at, whether dark; `tile` is the part of the page it covers (CSS px), when only a part was drawn. */
+  drawn: { zoom: number; gen: number; dark?: boolean; tile?: Box } | null;
 }
 
 export interface Selection {

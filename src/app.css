@@ -882,7 +882,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
 @media screen {
   :root[data-doc-canvas="dark"] .docxedit-page,
   :root[data-doc-canvas="dark"] :is(.docxedit-ruler, .docxedit-tabtype),
-  :root[data-doc-canvas="dark"] .ot-pc-slot canvas { filter: invert(1) hue-rotate(180deg) contrast(0.86); }
+  :root[data-doc-canvas="dark"] .ot-pc-slot canvas:not([data-dark]) { filter: invert(1) hue-rotate(180deg) contrast(0.86); }
   :root[data-doc-canvas="dark"] .docxedit-page :is(img, video, canvas) { filter: contrast(1.163) hue-rotate(180deg) invert(1); }
   :root[data-doc-canvas="dark"] .docxedit-page { box-shadow: none; }
 }

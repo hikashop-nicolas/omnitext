@@ -64,6 +64,7 @@ export class PdfCraftInstance implements EditorInstance {
   moreBtn!: HTMLButtonElement;
   barObserver: ResizeObserver | null = null;
   tipObserver: MutationObserver | null = null;
+  darkObserver: MutationObserver | null = null;
   mac = isMac();
   subButtons: Record<string, HTMLButtonElement> = {};
   zoomRow!: HTMLElement;
@@ -176,6 +177,9 @@ export class PdfCraftInstance implements EditorInstance {
     this.tipObserver = new MutationObserver(() => this.addTooltips());
     this.tipObserver.observe(this.root, { childList: true, subtree: true });
     this.addTooltips();
+    // Dark pages are drawn dark (pdfcraft-dark), so turning them on or off redraws the pages in view.
+    this.darkObserver = new MutationObserver(() => this.scheduleRender());
+    this.darkObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-doc-canvas"] });
     void this.open();
   }
 
@@ -1023,6 +1027,7 @@ export class PdfCraftInstance implements EditorInstance {
     if (document.fullscreenElement === this.root) void document.exitFullscreen().catch(() => undefined);
     this.barObserver?.disconnect();
     this.tipObserver?.disconnect();
+    this.darkObserver?.disconnect();
     this.closeMenu();
     this.cancelEdit();
     this.cancelRubber();

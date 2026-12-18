@@ -5,6 +5,7 @@ import { t } from "../i18n";
 import { el } from "./ui/dom";
 import { currentPage, fitPageZoom, fitZoom, layoutPages, renderScale, visibleRange } from "./pdfcraft-layout";
 import { MIN_ZOOM, MAX_ZOOM, GAP, icon } from "./pdfcraft-shared";
+import { darkenPixels, darkPagesOn, pictureBoxes } from "./pdfcraft-dark";
 
 // Page layout, zoom and drawing the visible pages.
 export const renderMethods = {
@@ -119,7 +120,7 @@ export const renderMethods = {
         if (!range) return;
         const stale = (i: number) => {
           const d = this.slots[i]?.drawn;
-          if (!d || d.zoom !== this.zoom || d.gen !== this.gen) return true;
+          if (!d || d.zoom !== this.zoom || d.gen !== this.gen || !!d.dark !== darkPagesOn()) return true;
           if (!d.tile) return false;
           const need = this.visibleRegion(i, 0);
           return need[0] < d.tile[0] - 1 || need[1] < d.tile[1] - 1 || need[2] > d.tile[2] + 1 || need[3] > d.tile[3] + 1;
@@ -186,14 +187,23 @@ export const renderMethods = {
         const h = Math.max(1, Math.min(4096, Math.ceil((area[3] - area[1]) * dpr), Math.floor(size.h * wanted) - y));
         tile = [x, y, w, h];
       }
-      const r = await doc.render(page, tiled ? wanted : renderScale(zoom, dpr, size), tile);
+      const scale = tiled ? wanted : renderScale(zoom, dpr, size);
+      const dark = darkPagesOn();
+      const [r, objects] = await Promise.all([doc.render(page, scale, tile), dark ? this.objects(page).catch(() => []) : []]);
       if (this.disposed || zoom !== this.zoom || gen !== this.gen || this.slots[page] !== slot) return true;
       const canvas = el("canvas");
       canvas.width = r.width;
       canvas.height = r.height;
       const c2d = canvas.getContext("2d");
       if (!c2d) return false;
-      c2d.putImageData(new ImageData(new Uint8ClampedArray(r.rgba.buffer as ArrayBuffer), r.width, r.height), 0, 0);
+      const px = new Uint8ClampedArray(r.rgba.buffer as ArrayBuffer);
+      if (dark) {
+        // The page's own scale: a whole page may be drawn a little smaller than asked, to fit the pixel budget.
+        const k = tile ? scale : r.width / size.w;
+        darkenPixels(px, r.width, r.height, pictureBoxes(objects, size, k, tile?.[0] ?? 0, tile?.[1] ?? 0));
+        canvas.dataset.dark = "";
+      }
+      c2d.putImageData(new ImageData(px, r.width, r.height), 0, 0);
       let covered: Box | undefined;
       if (tile) {
         const [x, y] = tile;
@@ -203,14 +213,14 @@ export const renderMethods = {
       slot.canvas?.remove();
       slot.box.prepend(canvas);
       slot.canvas = canvas;
-      slot.drawn = { zoom, gen, ...(covered ? { tile: covered } : {}) };
+      slot.drawn = { zoom, gen, dark, ...(covered ? { tile: covered } : {}) };
       this.paintOverlays(page);
       void this.extras(page).then(() => this.paintOverlays(page));
       return true;
     } catch (e) {
       if (!this.disposed) console.warn("pdfcraft: page", page + 1, "did not draw", e);
       // Do not retry this page until something changes, or a bad page would spin forever.
-      slot.drawn = { zoom, gen };
+      slot.drawn = { zoom, gen, dark: darkPagesOn() };
       return true;
     }
   },
