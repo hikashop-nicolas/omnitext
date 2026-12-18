@@ -20,6 +20,9 @@ Builds:
     versionCode: 21600
     commit: c8131829ce3bd02efd5cfb91ce07d69963d14a10
     subdir: android/app
+    scandelete:
+      - src/core/__fixtures__/locked-aes.zip
+      - src/core/__fixtures__/locked-zipcrypto.zip
     sudo:
       - apt-get update
       - apt-get install -y --no-install-recommends python3 make patch gcc libc6-dev
