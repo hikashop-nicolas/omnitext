@@ -7,7 +7,7 @@ import { printDocument, printPdfBytes } from "./core/print";
 import { installBundledOcrEngine } from "./ocr-engine";
 import { installRemoteConsent } from "./remote-consent";
 import { applyDocumentCanvas, initSettingsDialog } from "./settings-dialog";
-import { decodeBytes, detectLineEnding, encodeText } from "./core/encoding";
+import { decodeBytes, textLineEnding } from "./core/encoding";
 import {
   createDocumentNative,
   NoDocumentCreatorError,
@@ -54,6 +54,7 @@ import { sheetExportFormatFor } from "./formats/sheet-export";
 import { createEngine, NEW_FORMATS } from "./app/modules";
 import { state } from "./app/state";
 import { fileOrder, fileSiblings, guardedStep, readSibling, stepKey, stepTarget, type SiblingSet } from "./app/siblings";
+import { captureSave, pickDestination, serializedSave } from "./app/save";
 import { carryOver, dirtyAfterSwitch, isPrivate, type ArchiveContext, type FsHandle, type MountOpts, type NavSnapshot, type Session, type SessionLinks } from "./app/session";
 import { historyTool } from "./tools/history";
 import { collabTool } from "./tools/collab";
@@ -544,7 +545,7 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
     try {
       model = binary
         ? (formatModule.parseBinary?.(bytes ?? new Uint8Array())?.model ?? null)
-        : formatModule.parse(text).model;
+        : formatModule.textModel ? text : formatModule.parse(text).model;
     } catch (e) {
       console.error("parse failed", e);
       parseError = e;
@@ -666,8 +667,7 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
   };
   // The opened file's line ending, for the status-bar indicator (text documents only).
   if (!binary) {
-    const eol = state.session.srcBytes ? new Uint8Array(state.session.srcBytes) : new TextEncoder().encode(text);
-    state.session.lineEnding = detectLineEnding(eol);
+    state.session.lineEnding = textLineEnding(text);
   }
 
   if (mountEl) {
@@ -687,15 +687,16 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
       docOptions: opts.docOptions,
       created: !!opts.created,
       onChange: () => {
-        if (!state.session) return;
-        state.session.touched = true;
-        // A spreadsheet read from an export keeps its source text as is, so its edits count by themselves.
-        state.session.dirty = state.session.binary || state.session.editor!.saveConverts?.()
-          ? true
-          : state.session.editor!.getText() !== state.session.lastSavedText;
-        // Keep the active editor's cache entry current so a later switch-and-return reuses it.
-        const live = liveEditors.get(state.session.editorId!);
-        if (live && !state.session.binary) live.text = state.session.editor!.getText();
+        if (state.session?.editor !== instance) return;
+        const s = state.session;
+        s.touched = true;
+        s.revision = (s.revision ?? 0) + 1;
+        s.dirty = true;
+        // View switching already snapshots the outgoing editor before hiding it.
+        // An imported spreadsheet can change without changing its source text.
+        if (!s.binary && !instance.deferTextComparison && !instance.saveConverts?.()) {
+          s.dirty = !(instance.matchesText?.(s.lastSavedText) ?? (instance.getText() === s.lastSavedText));
+        }
         hideWelcome(); // typed straight into the blank start: the start screen has done its job
         updateUI();
         scheduleAutosave();
@@ -747,7 +748,11 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
   viewSwitcher.populate(choices, chosen.editor.manifest.id);
   viewSwitcher.place(instance);
   updateUI();
-  engine.events.emit("documentOpened", { sessionId: state.session.id, uri: state.session.uri, formatId });
+  const opened = state.session;
+  engine.events.emit("documentOpened", {
+    sessionId: opened.id, uri: opened.uri, formatId,
+    historyBytes: freshDoc && !opened.dirty && !opened.touched ? officeHistoryBytes(opened, opened.srcBinary) : undefined,
+  });
   const where = isNative() ? t("status.onThisDevice") : t("status.inThisBrowser");
   // A viewer keeps no edits and is never autosaved, so promising that edits are kept and
   // offering Save (which is hidden) describes a document the user does not have.
@@ -777,7 +782,19 @@ async function snapshot(): Promise<DocSnapshot | null> {
     nativeUri: state.session.nativeUri ?? null,
     nativeWritable: !!state.session.nativeWritable,
   };
-  if (!state.session.binary) return { ...base, text: state.session.editor.getText() };
+  if (!state.session.binary) {
+    const s = state.session;
+    const text = s.editor!.getText();
+    // Edits are immediately dirty. A revert in a large tree can clear the dot
+    // here, when we already have the text for recovery, instead of on each key.
+    if (s.editor!.deferTextComparison && s.touched && text === s.lastSavedText) {
+      s.dirty = false;
+      updateUI();
+      await store.remove(s.id);
+      return null;
+    }
+    return { ...base, text };
+  }
   const bytes = await state.session.editor.getBytes?.();
   if (!bytes) return null;
   return { ...base, text: "", bytes, binary: true, mime: state.session.mime };
@@ -821,10 +838,12 @@ function scheduleAutosave(): void {
 
 const mediaFormatForFile = (name: string, mime?: string): string | null => mediaFormatForIn(engine.formats, name, mime);
 
+const needsBytes = (name: string, mime?: string): boolean => !streamFormatFor(engine.formats, name, mime);
+
 // Open a File from disk. Archives and media stream from the Blob (listed / played on demand
 // without loading the whole file); everything else reads its bytes as before.
 // False when a later open superseded this one (see mountDoc).
-async function openLocalFile(file: File, scheme: string, handle: FsHandle | null, links?: SessionLinks): Promise<boolean> {
+async function openLocalFile(file: File, scheme: string, handle: FsHandle | null, links?: SessionLinks, buffer?: ArrayBuffer): Promise<boolean> {
   // The same Android document with unsaved edits: show that copy rather than a second one.
   if (links?.nativeUri && state.session?.dirty && state.session.nativeUri === links.nativeUri) return true;
   const kept = docList.dirtyCopy(links?.nativeUri);
@@ -846,7 +865,7 @@ async function openLocalFile(file: File, scheme: string, handle: FsHandle | null
       links,
     });
   }
-  return openBuffer(await file.arrayBuffer(), file.name, scheme, handle, file.type, null, links);
+  return openBuffer(buffer ?? await file.arrayBuffer(), file.name, scheme, handle, file.type, null, links);
 }
 
 /** Opens a score PDF in the score editor (mountDoc's result); null (with a notice when reading
@@ -1050,7 +1069,7 @@ async function openNativeSelection(docs: NativeDoc[]): Promise<void> {
   const [only] = docs;
   if (!only) return;
   if (docs.length === 1) {
-    await openPicked(await stageDocumentNative(only.uri));
+    await openPicked(await stageDocumentNative(only.uri, needsBytes));
     return;
   }
   const isPlaylist = (d: NativeDoc): boolean => isPlaylistFile(engine.formats, d.name);
@@ -1060,12 +1079,12 @@ async function openNativeSelection(docs: NativeDoc[]): Promise<void> {
   const sides = docs.some((d) => isSidecarName(d.name));
   const first = docs.find((d) => isPlaylist(d) && !isSidecarName(d.name)) ?? (media.length > 1 || sides ? media[0] : undefined);
   if (!first) {
-    await openPicked(await stageDocumentNative(only.uri));
+    await openPicked(await stageDocumentNative(only.uri, needsBytes));
     return;
   }
   handOverFiles(docs.map((d) => ({ name: d.name, type: d.mime, load: () => stagedBlob(d.uri) })));
   try {
-    await openPicked(await stageDocumentNative(first.uri), { remember: false });
+    await openPicked(await stageDocumentNative(first.uri, needsBytes), { remember: false });
   } finally {
     handOverFiles(null);
   }
@@ -1308,10 +1327,22 @@ async function saveAsNative(s: Session, bytes: Uint8Array, name: string): Promis
   return true;
 }
 
+// Opening or saving an Office file already supplies the exact bytes for history.
+// Leave protected documents and formats with different export semantics alone.
+function officeHistoryBytes(s: Session, bytes?: Uint8Array | null): Uint8Array | undefined {
+  if (!s.binary || s.secret || s.readOnly || !bytes?.length || isPrivate(s)) return;
+  if (s.formatId === "xlsx" || s.formatId === "docx" || s.formatId === "pptx") return bytes;
+}
+
 async function saveFile(): Promise<void> {
   // The session this save is for, whatever opens while it awaits.
   const s = state.session;
   if (!s?.editor) return;
+  await serializedSave(s, () => writeSession(s));
+}
+
+async function writeSession(s: Session): Promise<void> {
+  if (s !== state.session || !s.editor) return;
   const convert = s.editor.saveConverts?.() ?? null;
   if (convert) {
     await saveConverted(convert);
@@ -1330,21 +1361,23 @@ async function saveFile(): Promise<void> {
   let chosen: FsHandle | null = null;
   if (!isNative() && !s.fileHandle?.createWritable && window.showSaveFilePicker) {
     try {
-      chosen = await window.showSaveFilePicker({ suggestedName: s.filename || suggestedName() });
+      chosen = await pickDestination(
+        () => window.showSaveFilePicker!({ suggestedName: s.filename || suggestedName() }),
+        (name) => refuseWrongType(s, name),
+      );
+      if (!chosen) return;
     } catch (e) {
       if ((e as DOMException)?.name === "AbortError") return; // dismissed: not a save
       console.error("save-as picker failed, falling back to a download", e);
     }
-    if (chosen && refuseWrongType(s, chosen.name)) {
-      void (chosen as unknown as { remove?: () => Promise<void> }).remove?.().catch(() => undefined); // the picker made it empty
-      return;
-    }
+    if (s !== state.session) return;
   }
 
   // Serializing the document (getBytes / getText / encodeText / gzip) and writing it out
   // both run under one try: an editor whose export throws must surface an error, not fail
   // silently and leave the user re-clicking Save on a document that never gets written.
-  let savedText = "";
+  let snapshot: ReturnType<typeof captureSave>;
+  let historyBytes: Uint8Array | undefined;
   try {
     let bytes: Uint8Array;
     // A vault that changed on disk meanwhile (a synced folder) is merged, never written over.
@@ -1356,22 +1389,27 @@ async function saveFile(): Promise<void> {
       const disk = await onDisk();
       if (disk?.length && !(await s.editor.takeDisk(disk))) return;
     }
+    if (s !== state.session) return;
+    snapshot = captureSave(s);
     if (s.binary) {
-      const b = await s.editor.getBytes?.();
+      const b = await snapshot.binaryBytes();
       if (!b) {
         engine.notificationSink.error(t("notify.cannotSave"));
         return;
       }
+      historyBytes = officeHistoryBytes(s, b);
       bytes = s.lock ? await s.lock.relock(b) : b;
     } else {
-      savedText = s.editor.getText();
+      const savedText = snapshot.text;
       const ctx = await engine.events.runHook("beforeSave", {
         sessionId: s.id,
         text: savedText,
         cancel: false,
       });
       if (ctx.cancel) return;
-      bytes = encodeText(savedText, s.encoding);
+      const encoded = snapshot.textBytes(() => confirmUtf8(s.encoding.label));
+      if (!encoded) return;
+      bytes = encoded;
     }
 
     // A document that never had a name: ask for one (with the format's extension), so a
@@ -1436,13 +1474,12 @@ async function saveFile(): Promise<void> {
     return;
   }
 
-  if (!s.binary) s.lastSavedText = savedText;
-  s.dirty = false;
-  engine.events.emit("documentSaved", { sessionId: s.id, uri: s.uri ?? "download" });
-  if (s !== state.session) return; // another document is on screen now
-  scheduleAutosave(); // now clean: drops the recovery snapshot through the same queue as a save
+  if (s !== state.session) return;
+  snapshot.finish();
+  if (!s.dirty) engine.events.emit("documentSaved", { sessionId: s.id, uri: s.uri ?? "download", historyBytes });
+  scheduleAutosave();
   updateUI();
-  setStatus(t("status.saved"));
+  setStatus(t(s.dirty ? "app.unsavedChanges" : "status.saved"));
 }
 
 /**
@@ -1468,6 +1505,8 @@ async function saveConverted(target: { ext: string; mime: string; notice: string
       console.error("save-as picker failed, falling back to a download", e);
     }
   }
+  if (current !== state.session) return;
+  const revision = current.revision;
   let bytes: Uint8Array | undefined;
   let picked: PickedDocument | null = null;
   try {
@@ -1498,6 +1537,8 @@ async function saveConverted(target: { ext: string; mime: string; notice: string
     engine.notificationSink.error(t("notify.saveFailed"));
     return;
   }
+  // Never replace newer work with the exported copy.
+  if (current !== state.session || current.revision !== revision) return;
   const savedName = picked?.name ?? chosen?.name ?? name;
   const copy = bytes.slice();
   const links = picked ? { nativeUri: picked.uri, nativeWritable: true } : undefined;
@@ -1508,6 +1549,12 @@ async function saveConverted(target: { ext: string; mime: string; notice: string
     void rememberRecent({ kind: "handle", name: chosen.name, handle: chosen });
   }
   setStatus(t("status.savedAs", { name: savedName }));
+}
+
+function confirmUtf8(label: string): boolean {
+  const warning = t("status.encodingUtf8");
+  if (label === "utf-8") return window.confirm(t("app.lossySaveConfirm", { warnings: warning }));
+  return window.confirm(warning + "\n\n" + t("app.save") + " (" + label + " → UTF-8)?");
 }
 
 /** Before an edited document is written in a format that drops some of it: ask, once per document. */
@@ -1524,13 +1571,22 @@ function confirmLossySave(): boolean {
 // Saving an archive entry rebuilds the archive with the edited entry and writes the whole
 // archive back (in place via the handle on the web, else share/download).
 async function saveIntoArchive(a: ArchiveContext): Promise<void> {
-  if (!state.session?.editor) return;
+  const s = state.session;
+  if (!s?.editor) return;
+  const top = navStack[navStack.length - 1];
+  let snapshot: ReturnType<typeof captureSave>;
   let entryData: Uint8Array;
   try {
-    const lock = state.session.lock;
-    const plainEntry = state.session.binary
-      ? ((await state.session.editor.getBytes?.()) ?? new Uint8Array())
-      : encodeText(state.session.editor.getText(), state.session.encoding);
+    snapshot = captureSave(s);
+    const lock = s.lock;
+    const plainEntry = s.binary
+      ? await snapshot.binaryBytes()
+      : snapshot.textBytes(() => confirmUtf8(s.encoding.label));
+    if (plainEntry === null) return;
+    if (!plainEntry) {
+      engine.notificationSink.error(t("notify.cannotSave"));
+      return;
+    }
     const entryBytes = lock && plainEntry.length ? await lock.relock(new Uint8Array(plainEntry)) : plainEntry;
     // A .gz entry was opened decompressed (openBuffer gunzips it): re-compress on the way
     // back in. .tar.gz/.tgz entries open as whole archives and stay compressed throughout.
@@ -1570,7 +1626,7 @@ async function saveIntoArchive(a: ArchiveContext): Promise<void> {
   }
   try {
     if (isNative()) {
-      await saveBytesNative(newArchive, a.parentName);
+      if (!(await saveBytesNative(newArchive, a.parentName))) return;
     } else if (a.parentHandle?.createWritable) {
       const w = await a.parentHandle.createWritable();
       await w.write(newArchive);
@@ -1587,17 +1643,17 @@ async function saveIntoArchive(a: ArchiveContext): Promise<void> {
   const updated = new Blob([newArchive as BlobPart]);
   a.archiveBlob = updated;
   // The listing read the old archive: stepping back to this entry must show what was saved.
-  if (state.session.siblings?.set.kind === "archive") state.session.siblings.set.written.set(a.path, entryData);
+  if (s.siblings?.set.kind === "archive") s.siblings.set.written.set(a.path, entryData);
   if (a.lock) archiveLocks.set(updated, a.lock);
-  const top = navStack[navStack.length - 1];
   if (top?.binary) {
     top.blob = updated;
     top.bytes = undefined;
   }
-  if (!state.session.binary) state.session.lastSavedText = state.session.editor.getText();
-  state.session.dirty = false;
+  if (s !== state.session) return;
+  snapshot.finish();
+  scheduleAutosave();
   updateUI();
-  setStatus(t("status.savedToArchive", { name: a.parentName }));
+  setStatus(s.dirty ? t("app.unsavedChanges") : t("status.savedToArchive", { name: a.parentName }));
 }
 
 let stepping = false;
@@ -1898,7 +1954,7 @@ async function refreshWelcomeRecent(): Promise<void> {
 }
 
 async function openPicked(picked: PickedDocument, opts: { source?: string; remember?: boolean } = {}): Promise<void> {
-  await openLocalFile(picked.file, opts.source ?? "content", null, { nativeUri: picked.uri, nativeWritable: picked.writable });
+  await openLocalFile(picked.file, opts.source ?? "content", null, { nativeUri: picked.uri, nativeWritable: picked.writable }, picked.buffer);
   // A grant that dies with this run would leave a recent entry that cannot be reopened.
   openedFromDisk({ kind: "android", name: picked.name, uri: picked.uri, key: picked.key }, picked.file, opts.remember !== false);
 }
@@ -1915,7 +1971,7 @@ async function reopenRecent(id: string): Promise<void> {
   };
   try {
     if (entry.kind === "android") {
-      const picked = await reopenDocumentNative(entry.uri);
+      const picked = await reopenDocumentNative(entry.uri, needsBytes);
       if (!picked) return gone();
       await openPicked(picked);
       return;
@@ -2181,6 +2237,7 @@ async function reopenWithEncoding(enc: string): Promise<void> {
     formatId: state.session.formatId,
     gzipName: state.session.gzipName,
     srcBytes: src,
+    links: carryOver(state.session),
   });
   if (mounted && dec.lossyOnSave) setStatus(t("status.encodingUtf8"));
 }
@@ -2351,7 +2408,7 @@ let startupDone = false;
 async function maybeOpenPendingFile(): Promise<boolean> {
   let opened;
   try {
-    opened = await getOpenedFile();
+    opened = await getOpenedFile(needsBytes);
   } catch (e) {
     // The OS did ask us to open something. Say that it failed rather than showing a blank
     // document and letting it look as though nothing had been asked for.
@@ -2380,7 +2437,7 @@ async function maybeOpenPendingFile(): Promise<boolean> {
       await openPicked({ ...opened, uri: opened.uri, key, writable: true }, { source: "intent", remember: opened.persisted });
     } else {
       // Read-only: the link cannot save, but it tells a second open of the same file.
-      await openLocalFile(opened.file, "intent", null, opened.uri ? { nativeUri: opened.uri, nativeWritable: false } : undefined);
+      await openLocalFile(opened.file, "intent", null, opened.uri ? { nativeUri: opened.uri, nativeWritable: false } : undefined, opened.buffer);
       if (opened.uri) openedFromDisk({ kind: "android", name: opened.name, uri: opened.uri, key: opened.key || opened.uri }, opened.file, false);
     }
   });

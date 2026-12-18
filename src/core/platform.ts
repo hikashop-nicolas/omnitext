@@ -180,7 +180,11 @@ export async function printNative(name: string): Promise<boolean> {
   }
 }
 
+type NeedsBytes = (name: string, mime?: string) => boolean;
+
 export interface OpenedFile {
+  /** Already read from the WebView response for a non-streaming editor. */
+  buffer?: ArrayBuffer;
   /** The file itself, streamed from the staged copy rather than copied through the bridge. */
   file: File;
   name: string;
@@ -205,7 +209,7 @@ export class OpenedFileError extends Error {
  * Throws OpenedFileError when one WAS pending and could not be read, so the caller can say so
  * instead of quietly showing a blank document.
  */
-export async function getOpenedFile(): Promise<OpenedFile | null> {
+export async function getOpenedFile(needsBytes?: NeedsBytes): Promise<OpenedFile | null> {
   if (!isNative()) return null;
   let p: OpenedPayload;
   try {
@@ -219,7 +223,7 @@ export async function getOpenedFile(): Promise<OpenedFile | null> {
     return null;
   }
   if (!p?.name) return null;
-  return fetchStaged(p);
+  return fetchStaged(p, needsBytes);
 }
 
 let sharedSelection: NativeDoc[] | null = null;
@@ -244,10 +248,10 @@ export async function pickFolderNative(): Promise<NativeDoc[]> {
 }
 
 /** Copy one described document to the app and hand it back, as a picked one would be. */
-export async function stageDocumentNative(uri: string): Promise<PickedDocument> {
+export async function stageDocumentNative(uri: string, needsBytes?: NeedsBytes): Promise<PickedDocument> {
   const p = await FileOpener.stageDocument({ uri });
   if (!p?.name) throw new OpenedFileError(uri);
-  return { ...(await fetchStaged(p)), uri, key: p.key || uri, writable: !!p.writable };
+  return { ...(await fetchStaged(p, needsBytes)), uri, key: p.key || uri, writable: !!p.writable };
 }
 
 /** A staged document's bytes as a Blob, for a queue entry that plays it later. */
@@ -256,16 +260,21 @@ export async function stagedBlob(uri: string): Promise<Blob> {
 }
 
 /** Turn a staged payload into a File the app can open (it streams from the cache copy). */
-async function fetchStaged(p: OpenedPayload): Promise<OpenedFile> {
+async function fetchStaged(p: OpenedPayload, needsBytes?: NeedsBytes): Promise<OpenedFile> {
   const name = p.name ?? "file";
   if (!p.url) throw new OpenedFileError(name);
   try {
     const res = await fetch(p.url);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const blob = await res.blob();
-    const mime = p.mime || blob.type || undefined;
+    // Avoid response -> Blob -> arrayBuffer on Android. Keep a File for
+    // fingerprinting. Bound the temporary copy and leave streams alone.
+    const size = Number(res.headers.get("content-length"));
+    const mime = p.mime || res.headers.get("content-type")?.split(";")[0]?.trim() || undefined;
+    const direct = size > 0 && size <= 32 * 1024 * 1024 && needsBytes?.(name, mime);
+    const body = direct ? await res.arrayBuffer() : await res.blob();
     return {
-      file: new File([blob], name, mime ? { type: mime } : {}),
+      ...(body instanceof ArrayBuffer ? { buffer: body } : {}),
+      file: new File([body], name, mime ? { type: mime } : {}),
       name,
       ...(mime ? { mime } : {}),
       ...(p.uri ? { uri: p.uri, key: p.key || p.uri, writable: !!p.writable, persisted: !!p.persisted } : {}),
@@ -307,7 +316,7 @@ export async function pickDocumentNative(): Promise<PickedDocument | null> {
 }
 
 /** Reopen a document picked earlier. Null when its permission is gone (moved, deleted, or revoked). */
-export async function reopenDocumentNative(uri: string): Promise<PickedDocument | null> {
+export async function reopenDocumentNative(uri: string, needsBytes?: NeedsBytes): Promise<PickedDocument | null> {
   let p: OpenedPayload;
   try {
     p = await FileOpener.reopenDocument({ uri });
@@ -315,7 +324,7 @@ export async function reopenDocumentNative(uri: string): Promise<PickedDocument 
     return null;
   }
   if (!p?.name) return null;
-  return { ...(await fetchStaged(p)), uri, key: p.key || uri, writable: !!p.writable };
+  return { ...(await fetchStaged(p, needsBytes)), uri, key: p.key || uri, writable: !!p.writable };
 }
 
 /** Write bytes back to a picked document, through a cache file so no bytes cross the bridge twice. */
@@ -363,6 +372,10 @@ export async function writeCacheFile(path: string, bytes: Uint8Array, recursive 
 }
 
 function bytesToBase64(bytes: Uint8Array): string {
+  // Recent WebViews encode the typed-array slice directly, avoiding a large
+  // spread and a temporary binary string for each Android bridge message.
+  const view = bytes as Uint8Array & { toBase64?(): string };
+  if (typeof view.toBase64 === "function") return view.toBase64();
   let binary = "";
   const chunk = 0x8000; // chunk to avoid String.fromCharCode arg limits on big files
   for (let i = 0; i < bytes.length; i += chunk) {
@@ -375,8 +388,7 @@ function bytesToBase64(bytes: Uint8Array): string {
  * Native "Save": a WebView ignores the blob-download trick, so write the bytes to
  * a temp file and hand it to the Android share/save sheet, letting the user place
  * it (Files, Drive, email, ...). The plugins load lazily so the web bundle is
- * unaffected. Returns true when it handled the save (native), false on the web so
- * the caller falls back to the File System Access API / download.
+ * unaffected. A rejected share (including dismissal) leaves the document unsaved.
  */
 export async function saveBytesNative(bytes: Uint8Array, filename: string): Promise<boolean> {
   if (!isNative()) return false;
@@ -387,8 +399,9 @@ export async function saveBytesNative(bytes: Uint8Array, filename: string): Prom
   const { uri } = await Filesystem.getUri({ path, directory: Directory.Cache });
   try {
     await Share.share({ title: path, url: uri });
-  } catch {
-    // The user dismissing the share sheet rejects; that is not a save failure.
+  } catch (error) {
+    if ((error as Error)?.message !== "Share canceled") console.error("share failed", error);
+    return false;
   }
   return true;
 }

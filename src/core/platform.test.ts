@@ -99,3 +99,25 @@ describe("getOpenedFile", () => {
     expect(opened.writable).toBeUndefined();
   });
 });
+
+describe("direct Android document reads", () => {
+  it("uses the response bytes once and keeps a File for reading position", async () => {
+    pending.mockResolvedValue({ name: "sample.txt", url: "http://localhost/staged" });
+    const res = new Response("abc", { headers: { "Content-Type": "text/plain; charset=utf-8", "Content-Length": "3" } });
+    const blob = vi.spyOn(res, "blob");
+    globalThis.fetch = vi.fn(async () => res) as typeof fetch;
+    const opened = await getOpenedFile((name, mime) => name === "sample.txt" && mime === "text/plain");
+    expect(blob).not.toHaveBeenCalled();
+    expect(new TextDecoder().decode(opened?.buffer)).toBe("abc");
+    expect(await opened?.file.text()).toBe("abc");
+  });
+
+  it.each([["video.mp4", "3"], ["archive.zip", "3"], ["large.txt", "33554433"], ["unknown.txt", ""]])(
+    "keeps %s on the Blob path", async (name, size) => {
+      pending.mockResolvedValue({ name, url: "http://localhost/staged" });
+      globalThis.fetch = vi.fn(async () => new Response("abc", { headers: { "Content-Length": size } })) as typeof fetch;
+      const opened = await getOpenedFile(filename => filename.endsWith(".txt"));
+      expect(opened?.buffer).toBeUndefined();
+      expect(await opened?.file.text()).toBe("abc");
+    });
+});

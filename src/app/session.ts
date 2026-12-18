@@ -60,6 +60,8 @@ export interface Session {
   srcBinary?: Uint8Array | null;
   /** The editor reported a change since mount (saved or not): parking must export its bytes. */
   touched?: boolean;
+  /** Content changes since this editor mounted, including remote edits. */
+  revision?: number;
 }
 
 /** A file opened with its password: saving locks it again with the same one. */

@@ -48,6 +48,24 @@ describe("history bytesEqual", () => {
 });
 
 describe("history snapshot for binary documents", () => {
+  it("keeps the original and saved bytes without re-exporting, but still exports a manual snapshot", async () => {
+    const store = fakeStore();
+    const getActiveBytes = vi.fn(async () => new Uint8Array([3]));
+    const host = fakeHost({
+      getActiveDocument: () => ({
+        sessionId: "s1", key: "a.xlsx", uri: null, filename: "a.xlsx", formatId: "xlsx",
+        text: "", binary: true, readOnly: false, dirty: false, editorId: "sheet",
+      }),
+      getActiveBytes,
+    });
+    await snapshot(host, store, "Opened", new Uint8Array([1]));
+    await snapshot(host, store, "Saved", new Uint8Array([2]));
+    expect(getActiveBytes).not.toHaveBeenCalled();
+    await snapshot(host, store, "Manual");
+    expect(getActiveBytes).toHaveBeenCalledOnce();
+    expect(store.rows.map(v => v.bytes?.[0])).toEqual([3, 2, 1]);
+  });
+
   it("snapshots the bytes of a binary document (text-based guard would skip it)", async () => {
     const store = fakeStore();
     const bytes = new Uint8Array([0x25, 0x50, 0x44, 0x46]); // "%PDF"

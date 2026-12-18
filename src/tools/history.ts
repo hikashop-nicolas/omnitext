@@ -85,7 +85,7 @@ export function stateSig(state: unknown): string {
   }
 }
 
-export async function snapshot(host: HostAPI, store: VersionStore, label: string): Promise<void> {
+export async function snapshot(host: HostAPI, store: VersionStore, label: string, historyBytes?: Uint8Array): Promise<void> {
   const doc = host.workspace.getActiveDocument();
   if (!doc) return;
   // A viewer's document cannot change, so every snapshot would be the file itself: for a
@@ -106,7 +106,7 @@ export async function snapshot(host: HostAPI, store: VersionStore, label: string
       return;
     }
     // Other binary editors (XLSX/ODS/DOCX/ODT) edit in place; their bytes re-import cleanly.
-    const bytes = await host.workspace.getActiveBytes();
+    const bytes = historyBytes ?? await host.workspace.getActiveBytes();
     if (!bytes || bytes.length === 0) return;
     const latest = await store.latestByKey(doc.key);
     if (bytesEqual(latest?.bytes, bytes)) return; // unchanged since last snapshot
@@ -288,11 +288,11 @@ export const historyTool: ToolModule = {
     const auto = new AutoSnapshotTimer(() => void snapshot(host, store, "Auto"));
     const disposables = [
       // Baseline: snapshot the pristine document on open so the original is always restorable.
-      host.events.on("documentOpened", ({ sessionId }) => {
+      host.events.on("documentOpened", ({ sessionId, historyBytes }) => {
         auto.reset(sessionId);
-        void snapshot(host, store, "Opened");
+        void snapshot(host, store, "Opened", historyBytes);
       }),
-      host.events.on("documentSaved", () => void snapshot(host, store, "Saved")),
+      host.events.on("documentSaved", ({ historyBytes }) => void snapshot(host, store, "Saved", historyBytes)),
       host.events.on("contentChanged", ({ sessionId }) => auto.noteChange(sessionId)),
       host.commands.register({
         id: "history.open",

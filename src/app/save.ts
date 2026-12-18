@@ -1,0 +1,70 @@
+import { encodeText, EncodingLoss, textLineEnding } from "../core/encoding";
+import type { FsHandle, Session } from "./session";
+
+/** A picker can return an existing file. Rejecting its name must leave it untouched. */
+export async function pickDestination(
+  pick: () => Promise<FsHandle>,
+  rejectName: (name: string) => boolean,
+): Promise<FsHandle | null> {
+  const handle = await pick();
+  return rejectName(handle.name) ? null : handle;
+}
+
+/** Capture the revision before even an asynchronous binary export starts. */
+export function captureSave(s: Session) {
+  const revision = s.revision;
+  const text = s.binary ? "" : s.editor!.getText();
+  // Some structured editors regenerate LF-only text (e.g. Markdown). Keep the
+  // on-disk convention while comparing edits against the editor's own string.
+  let diskText = text;
+  let encoding = s.encoding;
+  let source: ArrayBuffer | undefined;
+  return {
+    text,
+    textBytes(allowUtf8: () => boolean) {
+      // Preserve even ambiguous byte sequences on an untouched file.
+      if (s.srcBytes && text === s.lastSavedText && !s.dirty) return new Uint8Array(s.srcBytes);
+      if (s.editorId !== "codemirror" && (s.lineEnding === "crlf" || s.lineEnding === "cr")
+          && textLineEnding(text) === "lf") {
+        diskText = text.replace(/\n/g, s.lineEnding === "crlf" ? "\r\n" : "\r");
+      }
+      let bytes: Uint8Array<ArrayBuffer>;
+      try {
+        bytes = encodeText(diskText, encoding);
+      } catch (error) {
+        if (!(error instanceof EncodingLoss)) throw error;
+        if (!allowUtf8()) return null;
+        encoding = { label: "utf-8", bom: encoding.bom };
+        bytes = encodeText(diskText, encoding);
+      }
+      source = bytes.buffer;
+      return bytes;
+    },
+    // An unavailable export must never become an empty archive entry.
+    binaryBytes: () => s.editor!.getBytes?.(),
+    // Compare with the bytes actually sent. Undo during a write can even leave
+    // the old baseline on screen, which now counts as an unsaved change.
+    finish() {
+      if (!s.binary) {
+        s.lastSavedText = text;
+        s.encoding = encoding;
+        s.lineEnding = textLineEnding(diskText);
+        if (source && s.srcBytes) s.srcBytes = source;
+      }
+      s.dirty = revision !== s.revision && (s.binary || s.editor!.getText() !== text);
+    },
+  };
+}
+
+/** A second Save during a slow write must never race the first write to disk. */
+const pending = new WeakMap<Session, Promise<void>>();
+export async function serializedSave(s: Session, write: () => Promise<void>): Promise<void> {
+  const previous = pending.get(s);
+  const next = previous ? previous.then(() => { if (s.dirty) return write(); }) : write();
+  pending.set(s, next);
+  try {
+    await next;
+  } finally {
+    if (pending.get(s) === next) pending.delete(s);
+  }
+}

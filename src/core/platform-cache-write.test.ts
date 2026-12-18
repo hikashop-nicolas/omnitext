@@ -33,3 +33,21 @@ describe("writeCacheFile", () => {
     expect(decode(calls[1].data)).toEqual(new Uint8Array([1, 2, 3]));
   });
 });
+
+it("passes just the requested slice to the WebView encoder, with an older-WebView fallback", async () => {
+  const descriptor = Object.getOwnPropertyDescriptor(Uint8Array.prototype, "toBase64");
+  const direct = vi.fn(function (this: Uint8Array) { return btoa(String.fromCharCode(...this)); });
+  try {
+    calls.length = 0;
+    const bytes = new Uint8Array([99, 0, 255, 88]).subarray(1, 3);
+    Object.defineProperty(Uint8Array.prototype, "toBase64", { configurable: true, value: direct });
+    await writeCacheFile("native.bin", bytes);
+    expect(direct).toHaveBeenCalledOnce();
+    Object.defineProperty(Uint8Array.prototype, "toBase64", { configurable: true, value: undefined });
+    await writeCacheFile("fallback.bin", bytes);
+    expect(calls.map(c => c.data)).toEqual(["AP8=", "AP8="]);
+  } finally {
+    if (descriptor) Object.defineProperty(Uint8Array.prototype, "toBase64", descriptor);
+    else Reflect.deleteProperty(Uint8Array.prototype, "toBase64");
+  }
+});
