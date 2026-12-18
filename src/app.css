@@ -188,13 +188,19 @@ body {
 .btn.icon.doc-close svg { width: 15px; height: 15px; }
 /* Previous / next file of the archive or folder the document came from. */
 .sibling-nav { display: inline-flex; align-items: center; gap: 2px; flex: none; }
-.sibling-nav[hidden], .sibling-nav.sib-nofit { display: none; }
+.sibling-nav[hidden] { display: none; }
+/* The same controls in the bottom bar, when the toolbar has no room for them. */
+.status-sibling { display: inline-flex; align-items: center; gap: 0; flex: none; }
+.status-sibling[hidden] { display: none; }
+.sib-bar-btn { width: 26px; color: var(--muted); }
+.sib-bar-btn:disabled { opacity: 0.35; cursor: default; }
+.sib-bar-btn:disabled:hover { background: none; }
 .btn.icon.sib-btn { padding: 4px; border-color: transparent; background: transparent; color: var(--muted); }
 .btn.icon.sib-btn:hover:not(:disabled) { color: var(--text); border-color: var(--border); }
 .btn.icon.sib-btn:disabled { opacity: 0.35; cursor: default; }
 .btn.icon.sib-btn svg { width: 16px; height: 16px; }
 .sib-pos { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-/* No room beside the name on narrow screens: the command palette has Previous / Next file there. */
+/* No room beside the name on narrow screens: the bottom bar has the arrows there. */
 @media (max-width: 480px) {
   .sibling-nav { display: none; }
 }

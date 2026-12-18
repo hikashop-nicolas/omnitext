@@ -36,6 +36,7 @@ import { fingerprint, PositionTracker } from "./core/reading-position";
 import { type PaletteEntry } from "./core/palette";
 import { createPalette, shortcutLabel } from "./ui/palette";
 import { createToolUi } from "./ui/tool-ui";
+import { createSiblingNav, toolbarFits } from "./ui/sibling-nav";
 import { unlockOnOpen } from "./app/unlock";
 import { archiveLocks } from "./core/archive-locks";
 import { createWorkspace } from "./app/workspace";
@@ -385,9 +386,17 @@ const printBtn = $("btn-print");
 const exportBtn = $("btn-export");
 const backBtn = $<HTMLButtonElement>("btn-back");
 const siblingNavEl = $("sibling-nav");
-const prevFileBtn = $<HTMLButtonElement>("btn-prev-file");
-const nextFileBtn = $<HTMLButtonElement>("btn-next-file");
-const siblingPosEl = $("sibling-pos");
+const statusSiblingEl = $("status-sibling");
+const siblingNav = createSiblingNav({
+  toolbar: { group: siblingNavEl, prev: $<HTMLButtonElement>("btn-prev-file"), next: $<HTMLButtonElement>("btn-next-file"), pos: $("sibling-pos") },
+  bar: { group: statusSiblingEl, prev: $<HTMLButtonElement>("bar-prev-file"), next: $<HTMLButtonElement>("bar-next-file"), pos: $("bar-sibling-pos") },
+  t,
+  shortcutLabel,
+  step: (delta) => void stepSibling(delta),
+  fitsToolbar: () => toolbarFits(siblingNavEl, filenameEl, $("toolbar")),
+  // Beside the view button, which a viewer with a bar of its own (sheets) adopts.
+  placeBar: () => document.getElementById("view-btn")?.before(statusSiblingEl),
+});
 // Tool buttons that asked to be hidden on a read-only document (see addToolbarButton).
 const toolUi = createToolUi(() => !!state.session?.readOnly);
 const reasonEl = $("reason");
@@ -449,34 +458,15 @@ function updateUI(): void {
   refreshStatusBar();
 }
 
-/** The previous / next buttons and "3 / 12", for a document opened from an archive or a file set. */
+/** The previous / next controls, for a document opened from an archive or a file set. */
 function updateSiblingNav(): void {
-  const link = state.session?.siblings;
-  siblingNavEl.hidden = !link;
-  if (!link) return;
-  const count = link.set.names.length;
-  siblingPosEl.textContent = `${link.at + 1} / ${count}`;
-  siblingNavEl.setAttribute("aria-label", t("app.filePosition", { index: link.at + 1, count }));
-  prevFileBtn.title = `${t("app.prevFile")} (${shortcutLabel("Ctrl+Alt+[")})`;
-  nextFileBtn.title = `${t("app.nextFile")} (${shortcutLabel("Ctrl+Alt+]")})`;
-  prevFileBtn.disabled = link.at <= 0;
-  nextFileBtn.disabled = link.at >= count - 1;
-  fitSiblingNav();
+  siblingNav.update(state.session?.siblings);
+  refreshStatusBar();
 }
-
-/** Hides the arrows when they would squeeze the file name or push the toolbar off-screen; the palette has them too. */
-function fitSiblingNav(): void {
-  siblingNavEl.classList.remove("sib-nofit");
-  if (siblingNavEl.hidden || getComputedStyle(siblingNavEl).display === "none") return;
-  const bar = $("toolbar");
-  const measure = (): [number, number] => [filenameEl.getBoundingClientRect().width, bar.scrollWidth - bar.clientWidth];
-  const [nameWith, overWith] = measure();
-  siblingNavEl.hidden = true;
-  const [nameWithout, overWithout] = measure();
-  siblingNavEl.hidden = false;
-  if (nameWith < nameWithout - 0.5 || overWith > overWithout) siblingNavEl.classList.add("sib-nofit");
-}
-window.addEventListener("resize", fitSiblingNav);
+window.addEventListener("resize", () => {
+  siblingNav.refit();
+  refreshStatusBar();
+});
 
 function setStatus(msg: string): void {
   statusTextEl.textContent = msg;
@@ -491,7 +481,9 @@ function setStatus(msg: string): void {
  * row off the picture to say so.
  */
 function refreshStatusBar(): void {
-  const empty = !statusTextEl.textContent && encBtnEl.hidden && viewBtn.hidden && !statusEl.querySelector(".status-items");
+  // A viewer may have adopted the view button into a bar of its own: the arrows follow it.
+  if (!statusSiblingEl.hidden) document.getElementById("view-btn")?.before(statusSiblingEl);
+  const empty = !statusTextEl.textContent && encBtnEl.hidden && viewBtn.hidden && statusSiblingEl.hidden && !statusEl.querySelector(".status-items");
   statusEl.hidden = empty;
 }
 
@@ -2172,8 +2164,6 @@ printBtn.addEventListener("click", printDoc);
 // (richdoc in the app: its print opens a window and calls window.print(), which a WebView
 // does not implement). One print path, whichever button was pressed.
 backBtn.addEventListener("click", () => void goBack());
-prevFileBtn.addEventListener("click", () => void stepSibling(-1));
-nextFileBtn.addEventListener("click", () => void stepSibling(1));
 $("btn-close").addEventListener("click", () => void closeDocument());
 // --- encoding pill: shows the decode in use; click re-decodes the original bytes ----
 initEncodingPill(encBtnEl, () => (state.session?.srcBytes && !state.session.binary ? state.session.encoding.label : null), (enc) => void reopenWithEncoding(enc));

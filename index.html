@@ -97,6 +97,15 @@
         <span class="status-dot"></span>
         <span id="status-text" aria-live="polite">Ready. Your edits are kept on this device; use Save to write out the file.</span>
         <button id="enc-btn" class="status-view" type="button" data-i18n-title="app.encodingTitle" title="Reopen with a different encoding" data-i18n-aria="app.encodingTitle" aria-label="Reopen with a different encoding" aria-haspopup="menu" hidden></button>
+        <span id="status-sibling" class="status-sibling" role="group" hidden>
+          <button id="bar-prev-file" class="cm-statusbar-btn sib-bar-btn" type="button" data-i18n-title="app.prevFile" data-i18n-aria="app.prevFile" title="Previous file" aria-label="Previous file">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <span id="bar-sibling-pos" class="sib-pos"></span>
+          <button id="bar-next-file" class="cm-statusbar-btn sib-bar-btn" type="button" data-i18n-title="app.nextFile" data-i18n-aria="app.nextFile" title="Next file" aria-label="Next file">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </span>
         <button id="view-btn" class="status-view" type="button" data-i18n-title="app.view" title="View" aria-label="View" aria-haspopup="menu" aria-expanded="false" hidden>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
           <span id="view-label"></span>
