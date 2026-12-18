@@ -82,6 +82,7 @@
                 <data android:mimeType="application/vnd.comicbook+zip" />
                 <data android:mimeType="application/vnd.google-earth.kml+xml" />
                 <data android:mimeType="application/vnd.google-earth.kmz" />
+                <data android:mimeType="application/vnd.ms-excel.sheet.binary.macroenabled.12" />
                 <data android:mimeType="application/vnd.ms-outlook" />
                 <data android:mimeType="application/vnd.ms-powerbi.pbix" />
                 <data android:mimeType="application/vnd.ms-powerpoint" />
@@ -192,6 +193,7 @@
                 <data android:mimeType="application/vnd.comicbook+zip" />
                 <data android:mimeType="application/vnd.google-earth.kml+xml" />
                 <data android:mimeType="application/vnd.google-earth.kmz" />
+                <data android:mimeType="application/vnd.ms-excel.sheet.binary.macroenabled.12" />
                 <data android:mimeType="application/vnd.ms-outlook" />
                 <data android:mimeType="application/vnd.ms-powerbi.pbix" />
                 <data android:mimeType="application/vnd.ms-powerpoint" />

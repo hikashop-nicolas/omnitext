@@ -175,6 +175,7 @@
           ".pptx"
         ],
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [
+          ".xlsb",
           ".xlsm",
           ".xlsx",
           ".xltx"
@@ -210,8 +211,7 @@
           ".torrent"
         ],
         "application/x-bzip2": [
-          ".bz2",
-          ".tbz2"
+          ".bz2"
         ],
         "application/x-guitar-pro": [
           ".gp",

@@ -9,6 +9,7 @@ import { strFromU8, unzipSync } from "fflate";
 import { lockedFile, LockError } from "./index";
 import { readCfb, writeCfb } from "./cfb";
 import { encryptOoxml } from "./ooxml";
+import { getCell, readWorkbook, setCellInput, writeWorkbook } from "sheetedit";
 
 // The fixtures were saved by LibreOffice 26.2 with the password "open sesame".
 const PW = "open sesame";
@@ -100,5 +101,21 @@ describe("password-protected files", () => {
     const plain = new Uint8Array(20_000).map((_, i) => (i * 7) % 256);
     const lock = lockedFile(await encryptOoxml(plain, "pw"))!;
     expect((await lock.unlock("pw")).bytes).toEqual(plain);
+  }, 30_000);
+
+  it("opens a .xlsb with its password, keeps an edit, and locks the saved one again", async () => {
+    // sheet.xlsb is built by sheetedit's own .xlsb fixture builder; Excel encrypts .xlsb the same way as .xlsx.
+    const lock = lockedFile(await encryptOoxml(fixture("sheet.xlsb"), PW))!;
+    expect(lock).toMatchObject({ kind: "office", supported: true });
+    await expect(lock.unlock("nope")).rejects.toEqual(new LockError("wrong"));
+    const open = await lock.unlock(PW);
+    const wb = readWorkbook(open.bytes);
+    expect(wb.sheets.map((s) => s.name)).toEqual(["Data", "Other"]);
+    setCellInput(wb.sheets[0]!, 9, 1, "Ada");
+    const saved = writeWorkbook(wb);
+    expect(strFromU8(unzipSync(saved)["[Content_Types].xml"]!)).toContain("sheet.binary.macroEnabled.main");
+    const back = lockedFile(await open.relock(saved))!;
+    const reopened = readWorkbook((await back.unlock(PW)).bytes);
+    expect(getCell(reopened.sheets[0]!, 9, 1)?.value).toBe("Ada");
   }, 30_000);
 });

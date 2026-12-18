@@ -112,7 +112,7 @@ export function sniffZip(bytes: Uint8Array): string {
   const types = dec("[Content_Types].xml");
   if (types) {
     if (/wordprocessingml\.(document|template)\.main|ms-word\.(document|template)\.macroEnabled/.test(types)) return "docx";
-    if (/spreadsheetml\.(sheet|template)\.main|ms-excel\.(sheet|template)\.macroEnabled/.test(types)) return "xlsx";
+    if (/spreadsheetml\.(sheet|template)\.main|ms-excel\.(sheet|template|sheet\.binary)\.macroEnabled/.test(types)) return "xlsx";
     if (/presentationml\.(presentation|slideshow|template)\.main|ms-powerpoint\.(presentation|slideshow|template)\.macroEnabled/.test(types)) return "pptx";
   }
   if (names.some((n) => /(^|\/)[^/]+\.Report\/definition\.pbir$/i.test(n))) return "pbix";
