@@ -30,6 +30,7 @@ function validate(text: string): Diagnostic[] {
 // JSON5 reuses the JSON CodeMirror language for highlighting (close enough; it adds
 // comments and unquoted keys, which highlight acceptably).
 export const json5Impl: FormatModule = {
+  textModel: true,
   parse(text): ParseResult {
     const diagnostics = validate(text);
     return { ok: diagnostics.length === 0, model: text, diagnostics };

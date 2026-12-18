@@ -29,6 +29,7 @@ function validate(text: string): Diagnostic[] {
 }
 
 export const yamlImpl: FormatModule = {
+  textModel: true,
   parse(text): ParseResult {
     const diagnostics = validate(text);
     return { ok: diagnostics.length === 0, model: text, diagnostics };

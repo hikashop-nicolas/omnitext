@@ -18,6 +18,10 @@ import { injectStyle } from "./ui/dom";
 const STYLE_ID = "omnitext-tree-style";
 /** Entries shown per object/array before a "Show more" button; the rest stay in the data. */
 export const PAGE = 100;
+// A single record can have many editable fields. Limit the first screen's
+// controls across the tree, not just the number of entries in one container.
+const FIRST_PAGE = 20;
+const AUTO_ROWS = 60;
 /** Nodes deeper than this start folded and build their entries only when opened. */
 export const OPEN_DEPTH = 30;
 
@@ -117,7 +121,18 @@ export function convertKind(v: unknown, to: Kind): { value: unknown } | null {
   return entries.length === 0 ? { value: [] } : null; // object -> list would drop the keys
 }
 
+function canConvertKind(value: unknown, to: Kind): boolean {
+  if (!isContainer(value) || kindOf(value) === to || to === "object") return true;
+  if (Array.isArray(value)) return value.length === 0 || (value.length === 1 && !isContainer(value[0]));
+  const keys = Object.keys(value);
+  return keys.length === 0 || (to === "value" && keys.length === 1 && !isContainer(value[keys[0]!]));
+}
+
 class TreeInstance implements EditorInstance {
+  private remaining = AUTO_ROWS;
+  private serialized: string | null = null;
+  get deferTextComparison(): boolean { return this.originalText.length >= 100_000; }
+  private appended = new WeakMap<object, number>();
   private value: unknown = null;
   private stringify: (v: unknown) => string = (v) => JSON.stringify(v, null, 2);
   private originalText = "";
@@ -140,7 +155,7 @@ class TreeInstance implements EditorInstance {
       return;
     }
     try {
-      const view = fmt.toView(fmt.parse(ctx.text).model, "tree") as TreeView;
+      const view = fmt.toView(ctx.model, "tree") as TreeView;
       this.value = view.value;
       this.stringify = view.stringify;
     } catch (err) {
@@ -161,6 +176,7 @@ class TreeInstance implements EditorInstance {
 
   private render(): void {
     if (!this.wrap) return;
+    this.remaining = AUTO_ROWS;
     this.wrap.textContent = "";
     this.wrap.appendChild(
       isContainer(this.value)
@@ -176,7 +192,10 @@ class TreeInstance implements EditorInstance {
    *  down to OPEN_DEPTH; a large one shows PAGE entries at a time, so a huge file stays usable. */
   private buildNode(obj: Record<string, unknown>, lead: HTMLElement[], trail: HTMLElement[], depth: number): HTMLElement {
     const isArray = Array.isArray(obj);
-    const keys = Object.keys(obj);
+    const keys = isArray ? null : Object.keys(obj);
+    const n = isArray ? obj.length : keys!.length;
+    const limit = this.shown.get(obj) ?? (n > AUTO_ROWS ? FIRST_PAGE : PAGE);
+    this.shown.set(obj, limit);
     const node = document.createElement("div");
     const head = document.createElement("div");
     head.className = "ot-head";
@@ -191,7 +210,7 @@ class TreeInstance implements EditorInstance {
       this.opened.set(obj, open);
       if (open && !filled) {
         filled = true;
-        this.fillKids(kids, obj, keys, isArray, depth);
+        this.fillKids(kids, obj, keys, n, limit, depth);
       }
       kids.hidden = !open;
       toggle.textContent = open ? "▼" : "▶";
@@ -199,11 +218,12 @@ class TreeInstance implements EditorInstance {
       toggle.setAttribute("aria-label", open ? t("tree.collapse") : t("tree.expand"));
     };
     toggle.addEventListener("click", () => setOpen(kids.hidden === true));
-    setOpen(this.opened.get(obj) ?? depth < OPEN_DEPTH);
+    const auto = depth < OPEN_DEPTH && (depth === 0 || Math.min(limit, n) <= this.remaining);
+    setOpen(this.opened.get(obj) ?? auto);
 
     const type = document.createElement("span");
     type.className = "ot-type";
-    const n = keys.length;
+
     type.textContent = isArray
       ? n === 1 ? t("tree.itemsOne") : t("tree.items", { n })
       : n === 1 ? t("tree.keysOne") : t("tree.keys", { n });
@@ -213,9 +233,13 @@ class TreeInstance implements EditorInstance {
     return node;
   }
 
-  private fillKids(kids: HTMLElement, obj: Record<string, unknown>, keys: string[], isArray: boolean, depth: number): void {
-    const limit = Math.max(PAGE, this.shown.get(obj) ?? 0);
-    for (const key of keys.slice(0, limit)) {
+  private fillKids(kids: HTMLElement, obj: Record<string, unknown>, keys: string[] | null, n: number, limit: number, depth: number): void {
+    const isArray = keys === null;
+    const end = Math.min(n, limit);
+    const tail = Math.max(end, n - (this.appended.get(obj) ?? 0));
+    this.remaining -= end + (n - tail);
+    const append = (i: number) => {
+      const key = keys ? keys[i]! : String(i);
       const keyEls: HTMLElement[] = [];
       if (isArray) {
         const idx = document.createElement("span");
@@ -251,9 +275,10 @@ class TreeInstance implements EditorInstance {
         row.append(spacer, ...keyEls, this.buildKind(obj, key), this.buildLeaf(child, (v) => (obj[key] = v)), del);
         kids.appendChild(row);
       }
-    }
+    };
+    for (let i = 0; i < end; i++) append(i);
 
-    if (keys.length > limit) {
+    if (tail > end) {
       const moreRow = document.createElement("div");
       moreRow.className = "ot-row";
       const pad = document.createElement("span");
@@ -261,7 +286,7 @@ class TreeInstance implements EditorInstance {
       const more = document.createElement("button");
       more.type = "button";
       more.className = "ot-add";
-      const hidden = keys.length - limit;
+      const hidden = tail - end;
       more.textContent = t("tree.showMore", { n: Math.min(PAGE, hidden), hidden });
       more.addEventListener("click", () => {
         this.shown.set(obj, limit + PAGE);
@@ -271,6 +296,8 @@ class TreeInstance implements EditorInstance {
       kids.appendChild(moreRow);
     }
 
+    // Adding to a long list must not materialize every hidden row.
+    for (let i = tail; i < n; i++) append(i);
     const addRow = document.createElement("div");
     addRow.className = "ot-row";
     const spacer = document.createElement("span");
@@ -298,7 +325,9 @@ class TreeInstance implements EditorInstance {
       opt.value = kind;
       opt.textContent = labels[kind];
       opt.selected = kind === kindOf(current);
-      if (!convertKind(current, kind)) {
+      // Converting an array to an object would copy the entire array just
+      // to enable this option. Do that work only when actually selected.
+      if (!canConvertKind(current, kind)) {
         opt.disabled = true;
         opt.title = t("tree.kindLocked");
       }
@@ -352,7 +381,7 @@ class TreeInstance implements EditorInstance {
   }
 
   private addEntry(obj: Record<string, unknown>, isArray: boolean): void {
-    this.shown.set(obj, Object.keys(obj).length + 1); // the new entry lands at the end: show it
+    this.appended.set(obj, (this.appended.get(obj) ?? 0) + 1);
     if (isArray) {
       (obj as unknown as unknown[]).push("");
     } else {
@@ -366,12 +395,13 @@ class TreeInstance implements EditorInstance {
   }
 
   private markDirty(): void {
+    this.serialized = null;
     this.dirty = true;
     this.notifyChange();
   }
 
   getText(): string {
-    return this.dirty ? this.stringify(this.value) : this.originalText;
+    return this.dirty ? (this.serialized ??= this.stringify(this.value)) : this.originalText;
   }
 
   selection(): unknown {
