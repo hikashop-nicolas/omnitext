@@ -183,10 +183,7 @@ const sv: Dict = {
     reason: { native: "inbyggd", view: "visning", fallback: "reserv" },
   },
   status: {
-    ready: "Klar. Dina ändringar sparas {where}; använd Spara för att skriva filen.",
     readOnly: "Skrivskyddad: filen visas som den är, och inget lagras.",
-    onThisDevice: "på den här enheten",
-    inThisBrowser: "i den här webbläsaren",
     recovered: "Osparat arbete från en tidigare session har återställts. Använd Spara för att skriva filen.",
     saved: "Sparat.",
     savedAs: "Sparat som {name}.",

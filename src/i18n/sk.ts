@@ -185,10 +185,7 @@ const sk: Dict = {
     reason: { native: "natívny", view: "zobrazenie", fallback: "náhradný" },
   },
   status: {
-    ready: "Pripravené. Vaše úpravy sa uchovávajú {where}; súbor zapíšete príkazom Uložiť.",
     readOnly: "Iba na čítanie: súbor sa zobrazuje tak, ako je, a nič sa neukladá.",
-    onThisDevice: "v tomto zariadení",
-    inThisBrowser: "v tomto prehliadači",
     recovered: "Obnovila sa neuložená práca z predchádzajúcej relácie. Súbor zapíšete príkazom Uložiť.",
     saved: "Uložené.",
     savedAs: "Uložené ako {name}.",

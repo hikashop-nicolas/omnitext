@@ -185,10 +185,7 @@ const cs: Dict = {
     reason: { native: "nativní", view: "zobrazení", fallback: "náhradní" },
   },
   status: {
-    ready: "Připraveno. Vaše úpravy se uchovávají {where}; soubor zapíšete příkazem Uložit.",
     readOnly: "Jen pro čtení: soubor se zobrazuje tak, jak je, a nic se neukládá.",
-    onThisDevice: "v tomto zařízení",
-    inThisBrowser: "v tomto prohlížeči",
     recovered: "Obnovena neuložená práce z předchozí relace. Soubor zapíšete příkazem Uložit.",
     saved: "Uloženo.",
     savedAs: "Uloženo jako {name}.",

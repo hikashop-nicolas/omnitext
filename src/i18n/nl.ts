@@ -185,10 +185,7 @@ const nl: Dict = {
     reason: { native: "eigen", view: "weergave", fallback: "terugval" },
   },
   status: {
-    ready: "Klaar. Je bewerkingen worden {where} bewaard; gebruik Opslaan om het bestand weg te schrijven.",
     readOnly: "Alleen-lezen: dit bestand wordt getoond zoals het is, en er wordt niets bewaard.",
-    onThisDevice: "op dit apparaat",
-    inThisBrowser: "in deze browser",
     recovered: "Niet-opgeslagen werk uit een vorige sessie hersteld. Gebruik Opslaan om het bestand weg te schrijven.",
     saved: "Opgeslagen.",
     savedAs: "Opgeslagen als {name}.",

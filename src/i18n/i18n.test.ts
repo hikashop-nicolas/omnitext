@@ -119,7 +119,7 @@ describe("i18n", () => {
   it("interpolates params and falls back to English / the key", () => {
     // Default locale is English in the test env (jsdom navigator.languages).
     expect(t("app.save")).toBe("Save");
-    expect(t("status.ready", { where: "in this browser" })).toContain("in this browser");
+    expect(t("app.closeNamed", { name: "notes.txt" })).toBe("Close notes.txt");
     expect(t("nope.missing")).toBe("nope.missing"); // unknown key returns itself
   });
 

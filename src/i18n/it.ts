@@ -183,10 +183,7 @@ const it: Dict = {
     reason: { native: "nativo", view: "vista", fallback: "riserva" },
   },
   status: {
-    ready: "Pronto. Le modifiche vengono conservate {where}; usare Salva per scrivere il file.",
     readOnly: "Sola lettura: il file viene mostrato così com'è e non viene memorizzato nulla.",
-    onThisDevice: "su questo dispositivo",
-    inThisBrowser: "in questo browser",
     recovered: "Recuperato il lavoro non salvato di una sessione precedente. Usare Salva per scrivere il file.",
     saved: "Salvato.",
     savedAs: "Salvato come {name}.",

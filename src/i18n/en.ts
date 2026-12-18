@@ -185,10 +185,7 @@ const en: Dict = {
     reason: { native: "native", view: "view", fallback: "fallback" },
   },
   status: {
-    ready: "Ready. Your edits are kept {where}; use Save to write out the file.",
     readOnly: "Read-only: this file is shown as it is, and nothing is stored.",
-    onThisDevice: "on this device",
-    inThisBrowser: "in this browser",
     recovered: "Recovered unsaved work from a previous session. Use Save to write out the file.",
     saved: "Saved.",
     savedAs: "Saved as {name}.",

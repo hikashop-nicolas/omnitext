@@ -753,9 +753,7 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
     sessionId: opened.id, uri: opened.uri, formatId,
     historyBytes: freshDoc && !opened.dirty && !opened.touched ? officeHistoryBytes(opened, opened.srcBinary) : undefined,
   });
-  const where = isNative() ? t("status.onThisDevice") : t("status.inThisBrowser");
-  // A viewer keeps no edits and is never autosaved, so promising that edits are kept and
-  // offering Save (which is hidden) describes a document the user does not have.
+  // No "ready" line for an ordinary open: it took a row of every screen to say nothing.
   setStatus(
     opts.recovered ? t("status.recovered")
     // A player or a viewer is plainly one: nobody opens a video expecting to edit it, and
@@ -764,8 +762,7 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
     // A viewer with its own bars (a Power BI report) is plainly one too.
     : chosen.editor.manifest.readOnly && chosen.editor.manifest.quietStatus ? ""
     : state.session.readOnly ? (/^(audio|video|image)\//.test(state.session.mime ?? "") ? "" : t("status.readOnly"))
-    : chosen.editor.manifest.quietStatus ? ""
-    : t("status.ready", { where }),
+    : "",
   );
   return true;
 }

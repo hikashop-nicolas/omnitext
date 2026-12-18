@@ -185,10 +185,7 @@ const ja: Dict = {
     reason: { native: "ネイティブ", view: "表示", fallback: "代替" },
   },
   status: {
-    ready: "準備完了。編集内容は{where}に保存されます。ファイルに書き出すには「保存」を使用してください。",
     readOnly: "読み取り専用: このファイルはそのまま表示され、保存はされません。",
-    onThisDevice: "このデバイス",
-    inThisBrowser: "このブラウザー",
     recovered: "前回のセッションの未保存の作業を復元しました。ファイルに書き出すには「保存」を使用してください。",
     saved: "保存しました。",
     savedAs: "{name} として保存しました。",

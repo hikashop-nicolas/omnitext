@@ -185,10 +185,7 @@ const hr: Dict = {
     reason: { native: "izvorno", view: "prikaz", fallback: "zamjenski" },
   },
   status: {
-    ready: "Spremno. Vaše izmjene čuvaju se {where}; za zapisivanje datoteke koristite Spremi.",
     readOnly: "Samo za čitanje: datoteka se prikazuje kakva jest i ništa se ne pohranjuje.",
-    onThisDevice: "na ovom uređaju",
-    inThisBrowser: "u ovom pregledniku",
     recovered: "Vraćen je nespremljeni rad iz prethodne sesije. Za zapisivanje datoteke koristite Spremi.",
     saved: "Spremljeno.",
     savedAs: "Spremljeno kao {name}.",

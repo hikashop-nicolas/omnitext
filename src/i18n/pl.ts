@@ -185,10 +185,7 @@ const pl: Dict = {
     reason: { native: "natywny", view: "widok", fallback: "zastępczy" },
   },
   status: {
-    ready: "Gotowe. Zmiany są przechowywane {where}; użyj polecenia Zapisz, aby zapisać plik.",
     readOnly: "Tylko do odczytu: plik jest wyświetlany bez zmian i nic nie jest przechowywane.",
-    onThisDevice: "na tym urządzeniu",
-    inThisBrowser: "w tej przeglądarce",
     recovered: "Odzyskano niezapisaną pracę z poprzedniej sesji. Użyj polecenia Zapisz, aby zapisać plik.",
     saved: "Zapisano.",
     savedAs: "Zapisano jako {name}.",

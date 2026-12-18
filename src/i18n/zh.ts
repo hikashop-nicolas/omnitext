@@ -187,10 +187,7 @@ const zh: Dict = {
     reason: { native: "原生", view: "视图", fallback: "后备" },
   },
   status: {
-    ready: "就绪。您的修改保存{where}；点击“保存”写入文件。",
     readOnly: "只读：此文件按原样显示，不会保存任何内容。",
-    onThisDevice: "在本设备上",
-    inThisBrowser: "在本浏览器中",
     recovered: "已恢复上一次会话中未保存的内容。点击“保存”写入文件。",
     saved: "已保存。",
     savedAs: "已另存为 {name}。",

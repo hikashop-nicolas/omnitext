@@ -183,10 +183,7 @@ const zhTW: Dict = {
     reason: { native: "原生", view: "檢視", fallback: "備用" },
   },
   status: {
-    ready: "就緒。您的編輯會保留在{where}；使用「儲存」將檔案寫出。",
     readOnly: "唯讀：此檔案依原樣顯示，不會儲存任何內容。",
-    onThisDevice: "這部裝置上",
-    inThisBrowser: "這個瀏覽器中",
     recovered: "已復原上一個工作階段中未儲存的內容。使用「儲存」將檔案寫出。",
     saved: "已儲存。",
     savedAs: "已儲存為 {name}。",

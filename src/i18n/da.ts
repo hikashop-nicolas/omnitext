@@ -185,10 +185,7 @@ const da: Dict = {
     reason: { native: "indbygget", view: "visning", fallback: "reserve" },
   },
   status: {
-    ready: "Klar. Dine ændringer gemmes {where}; brug Gem for at skrive filen.",
     readOnly: "Skrivebeskyttet: filen vises, som den er, og intet gemmes.",
-    onThisDevice: "på denne enhed",
-    inThisBrowser: "i denne browser",
     recovered: "Ikke-gemt arbejde fra en tidligere session er gendannet. Brug Gem for at skrive filen.",
     saved: "Gemt.",
     savedAs: "Gemt som {name}.",

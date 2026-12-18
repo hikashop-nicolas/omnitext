@@ -183,10 +183,7 @@ const de: Dict = {
     reason: { native: "nativ", view: "Ansicht", fallback: "Ausweich" },
   },
   status: {
-    ready: "Bereit. Ihre Änderungen bleiben {where} erhalten; mit Speichern schreiben Sie die Datei.",
     readOnly: "Schreibgeschützt: Diese Datei wird unverändert angezeigt, es wird nichts gespeichert.",
-    onThisDevice: "auf diesem Gerät",
-    inThisBrowser: "in diesem Browser",
     recovered: "Nicht gespeicherte Arbeit aus einer früheren Sitzung wurde wiederhergestellt. Mit Speichern schreiben Sie die Datei.",
     saved: "Gespeichert.",
     savedAs: "Gespeichert als {name}.",

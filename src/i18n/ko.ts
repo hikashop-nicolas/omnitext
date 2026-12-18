@@ -185,10 +185,7 @@ const ko: Dict = {
     reason: { native: "기본", view: "보기", fallback: "대체" },
   },
   status: {
-    ready: "준비되었습니다. 편집 내용은 {where} 보관됩니다. 파일로 쓰려면 저장을 사용하세요.",
     readOnly: "읽기 전용: 이 파일은 있는 그대로 표시되며 아무것도 저장되지 않습니다.",
-    onThisDevice: "이 기기에",
-    inThisBrowser: "이 브라우저에",
     recovered: "이전 세션에서 저장되지 않은 작업을 복구했습니다. 파일로 쓰려면 저장을 사용하세요.",
     saved: "저장했습니다.",
     savedAs: "{name}(으)로 저장했습니다.",

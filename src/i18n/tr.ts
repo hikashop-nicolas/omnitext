@@ -185,10 +185,7 @@ const tr: Dict = {
     reason: { native: "yerel", view: "görünüm", fallback: "yedek" },
   },
   status: {
-    ready: "Hazır. Düzenlemeleriniz {where} saklanır; dosyayı yazmak için Kaydet'i kullanın.",
     readOnly: "Salt okunur: bu dosya olduğu gibi gösterilir ve hiçbir şey saklanmaz.",
-    onThisDevice: "bu cihazda",
-    inThisBrowser: "bu tarayıcıda",
     recovered: "Önceki oturumdan kaydedilmemiş çalışma kurtarıldı. Dosyayı yazmak için Kaydet'i kullanın.",
     saved: "Kaydedildi.",
     savedAs: "{name} olarak kaydedildi.",

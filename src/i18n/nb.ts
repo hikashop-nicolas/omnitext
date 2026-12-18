@@ -183,10 +183,7 @@ const nb: Dict = {
     reason: { native: "innebygd", view: "visning", fallback: "reserve" },
   },
   status: {
-    ready: "Klar. Endringene dine lagres {where}; bruk Lagre for å skrive filen.",
     readOnly: "Skrivebeskyttet: filen vises som den er, og ingenting lagres.",
-    onThisDevice: "på denne enheten",
-    inThisBrowser: "i denne nettleseren",
     recovered: "Ulagret arbeid fra en tidligere økt er gjenopprettet. Bruk Lagre for å skrive filen.",
     saved: "Lagret.",
     savedAs: "Lagret som {name}.",
