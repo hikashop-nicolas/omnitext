@@ -10,6 +10,7 @@ import { REPO_URL } from "./core/links";
 import { BUILD_ID } from "./build-id";
 import { t } from "./i18n";
 import { getSettings, saveSettings, type Theme } from "./settings";
+import { ensureDarkFilters } from "./dark-pages";
 import { turnServers, type TurnProblem } from "./tools/collab/turn";
 
 const $ = <T extends HTMLElement>(id: string): T => {
@@ -45,6 +46,7 @@ export function applyDocumentCanvas(): void {
   const s = getSettings();
   const dark = s.theme === "dark" || (s.theme === "system" && typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches);
   const root = document.documentElement;
+  if (s.darkDocuments && dark) ensureDarkFilters();
   for (const k of ["docCanvas", "sheetCanvas"] as const) {
     if (s.darkDocuments && dark) root.dataset[k] = "dark";
     else delete root.dataset[k];

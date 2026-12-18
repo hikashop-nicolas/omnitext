@@ -2092,6 +2092,8 @@ const settingsDialog = initSettingsDialog({
 const remountForTheme = (): void => {
   if (state.session?.editorId && !state.session.binary) void changeEditor(state.session.editorId, { force: true });
 };
+// index.html marked the root before the first paint; this also puts in the filters dark pages use.
+applyDocumentCanvas();
 window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
   applyDocumentCanvas();
   if (getSettings().theme === "system") remountForTheme();

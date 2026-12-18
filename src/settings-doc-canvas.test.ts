@@ -19,6 +19,8 @@ describe("dark document pages", () => {
     saveSettings({ theme: "dark", darkDocuments: true });
     applyDocumentCanvas();
     expect(marks()).toEqual(["dark", "dark"]);
+    // the SVG filters the dark-page CSS points at are in the document
+    expect(["ot-dark-page", "ot-dark-flip", "ot-dark-undo"].map((id) => document.getElementById(id)?.tagName.toLowerCase())).toEqual(["filter", "filter", "filter"]);
     saveSettings({ theme: "light" });
     applyDocumentCanvas();
     expect(marks()).toEqual([undefined, undefined]); // a light app keeps pages light

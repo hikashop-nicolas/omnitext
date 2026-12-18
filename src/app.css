@@ -876,15 +876,34 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
 
 #new-score-opts .new-opt-select { margin-bottom: 0; }
 
-/* Dark document pages (a setting, only while the app is dark): the page's (and its rulers') lightness is
-   inverted with its hues kept, as Okular's dark mode does, softened to a dark grey page with
-   light grey text; pictures get the exact reverse filter, so they show as they are. */
+/* Dark document pages (a setting): lightness inverted with hues kept, softened (filters in dark-pages.ts);
+   pictures flipped back. PDF pages are recoloured as drawn (pdfcraft-dark); the filter covers older ones. */
 @media screen {
   :root[data-doc-canvas="dark"] .docxedit-page,
-  :root[data-doc-canvas="dark"] :is(.docxedit-ruler, .docxedit-tabtype),
-  :root[data-doc-canvas="dark"] .ot-pc-slot canvas:not([data-dark]) { filter: invert(1) hue-rotate(180deg) contrast(0.86); }
-  :root[data-doc-canvas="dark"] .docxedit-page :is(img, video, canvas) { filter: contrast(1.163) hue-rotate(180deg) invert(1); }
+  :root[data-doc-canvas="dark"] :is(.docxedit-ruler, .docxedit-tabtype) { filter: url(#ot-dark-page); }
+  :root[data-doc-canvas="dark"] .docxedit-page :is(img, video, canvas) { filter: url(#ot-dark-flip); }
   :root[data-doc-canvas="dark"] .docxedit-page { box-shadow: none; }
+  :root[data-doc-canvas="dark"] .ot-pc-slot canvas:not([data-dark]) { filter: invert(1) hue-rotate(180deg) contrast(0.86); }
+  /* Sheet cells are drawn light and recoloured like a page, authored colours included; headers put back. */
+  :root[data-sheet-canvas="dark"] .sheetedit-table {
+    --sheetedit-cell-bg: #ffffff; --sheetedit-cell-fg: #1a1a1a; --sheetedit-gridline: #e3e3e6;
+    --sheetedit-cell-focus-bg: #eef0ff; --sheetedit-zebra: #f6f6f8;
+    filter: url(#ot-dark-page);
+  }
+  :root[data-sheet-canvas="dark"] .sheetedit-table th { filter: url(#ot-dark-undo); }
+  :root[data-sheet-canvas="dark"] .sheetedit-table :is(img, video) { filter: url(#ot-dark-flip); }
+  /* The flip leaves bright mid-lightness fills bright under now-light text: common ones (Word highlights,
+     Office fills) get the colour that flips to pdfcraft-dark's darker, same-hue result. */
+  :root[data-doc-canvas="dark"] .docxedit-page [style*="background-color:#ffff00" i],
+  :root[data-sheet-canvas="dark"] .sheetedit-table td[style*="background: rgb(255, 255, 0)"] { background-color: #ffffde !important; }
+  :root[data-doc-canvas="dark"] .docxedit-page [style*="background-color:#00ff00" i],
+  :root[data-sheet-canvas="dark"] .sheetedit-table td[style*="background: rgb(0, 255, 0)"] { background-color: #4bff4b !important; }
+  :root[data-doc-canvas="dark"] .docxedit-page [style*="background-color:#00ffff" i],
+  :root[data-sheet-canvas="dark"] .sheetedit-table td[style*="background: rgb(0, 255, 255)"] { background-color: #91ffff !important; }
+  :root[data-doc-canvas="dark"] .docxedit-page [style*="background-color:#ffc000" i],
+  :root[data-sheet-canvas="dark"] .sheetedit-table td[style*="background: rgb(255, 192, 0)"] { background-color: #ffe9a6 !important; }
+  :root[data-doc-canvas="dark"] .docxedit-page [style*="background-color:#92d050" i],
+  :root[data-sheet-canvas="dark"] .sheetedit-table td[style*="background: rgb(146, 208, 80)"] { background-color: #c1e49c !important; }
 }
 
 /* An encrypted workbook whose password dialog was cancelled. */
