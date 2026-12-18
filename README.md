@@ -30,7 +30,8 @@ uploaded, there is no account, and no file ever fails to open.
 - **It speaks your language.** English, French, Japanese, Spanish, German, Portuguese,
   Russian, Simplified Chinese, Italian, Polish, Korean and Turkish, picked automatically.
 - **Your edits are kept.** Nothing is saved over your file until you say so, but the work in
-  progress survives a crash or a closed tab.
+  progress survives a crash or a closed tab. A file you open again comes back where you left
+  off.
 
 ## What it looks like
 
@@ -94,11 +95,11 @@ a page for each one, generated from the app itself.
 
 | | |
 | --- | --- |
-| **Documents** | PDF (sounds and videos embedded in one play too), Word (DOCX and the older DOC), OpenDocument (ODT), Markdown and AsciiDoc (with maths, Mermaid and Graphviz diagrams), HTML, LaTeX (a live preview with maths and numbered equations, tables, TikZ pictures and chemistry), RTF, PowerPoint, EPUB and other ebooks, Apple Wallet passes (boarding passes, tickets), SMART Health Cards |
-| **Spreadsheets and data** | XLSX, ODS, XLS (opened and saved with all sheets and formatting), XLSM with working macros, Excel templates, Excel 2003 XML and web page exports (saved as a new XLSX), CSV, JSON, SQLite databases, Parquet, Power BI reports (.pbix, .pbit and .pbip: pages, slicers, data and DAX formulas, read-only), Jupyter notebooks |
+| **Documents** | PDF (sounds and videos embedded in one play too), Word (DOCX and the older DOC), OpenDocument (ODT), Markdown and AsciiDoc (with maths, Mermaid and Graphviz diagrams), HTML, LaTeX (a live preview with maths and numbered equations, tables with booktabs rules, \multirow and coloured rows, TikZ pictures and chemistry), Portable Markdown (.pmd, an experimental viewer), RTF, PowerPoint, EPUB and other ebooks, Apple Wallet passes (boarding passes, tickets), SMART Health Cards |
+| **Spreadsheets and data** | XLSX, XLSB, ODS, XLS (opened and saved with all sheets and formatting), XLSM with working macros (Excel 4.0 macro sheets shown read-only), Excel templates, Excel 2003 XML and web page exports (saved as a new XLSX), CSV, JSON, SQLite databases, Parquet, Power BI reports (.pbix, .pbit and .pbip: pages, slicers, data and DAX formulas, read-only), Jupyter notebooks |
 | **Code and config** | About seventy languages, from JSON, YAML and XML to C, Rust, Go, Python and SQL; Mermaid (.mmd) and Graphviz (.gv, .dot) diagrams drawn from their text |
 | **Sheet music** | MusicXML and MXL, MuseScore (.mscz, .mscx), Guitar Pro 3 to 7, MIDI, ABC, and PDFs made by notation software, which open as editable scores |
-| **Pictures** | PNG, JPEG, GIF, WebP, AVIF, JPEG XL, HEIC from an iPhone, camera RAW, TIFF, PSD, BMP, ICO, SVG (with a full vector editor). Text recognition (OCR) on the device, which reads a photo or scan of printed music as a score. Any of them can be added to a PDF, a slide, a spreadsheet or a document: Omnitext converts it when that file cannot hold it as it is |
+| **Pictures** | PNG, JPEG, GIF, WebP, AVIF, JPEG XL, HEIC from an iPhone, camera RAW, TIFF, PSD, BMP, ICO, WMF and EMF (view only), SVG (with a full vector editor). Animated GIF, WebP and PNG play. Text recognition (OCR) on the device, which reads a photo or scan of printed music as a score. Any of them can be added to a PDF, a slide, a spreadsheet or a document: Omnitext converts it when that file cannot hold it as it is |
 | **Audio and video** | The usual web formats plus MKV, MOV, AVI, WMV, MPG, the VOB files of a DVD, AVCHD and more, including Dolby and Apple Lossless audio that browsers normally refuse, with subtitles. Several files, a folder or a playlist (M3U, PLS, XSPF) play as one queue with next, previous, repeat and shuffle; a CUE sheet shows the songs of an album file as chapters |
 | **Passwords** | KeePass files (.kdbx): unlock with a password or key file, search, edit and save back, with one-time codes, attached files and merging of another copy |
 | **Contacts and calendars** | VCF contact cards and ICS calendars, edited in a form: names, phones, photos, events, repeats, time zones and reminders |
@@ -107,11 +108,13 @@ a page for each one, generated from the app itself.
 | **Subtitles** | SRT, WebVTT, ASS and SSA, with a waveform timeline, transcription and translation |
 | **Performance traces** | Perfetto (.pftrace, .perfetto-trace, compressed or not), Chrome JSON traces, Android systrace (text, HTML or .ctrace), Linux ftrace text, Fuchsia traces (.fxt), ninja build logs (.ninja_log), strace output, adb logcat text and zip or tar archives of traces, as a timeline with CPU scheduling, thread states, flows, counters and logcat |
 | **CPU profiles** | pprof (gzipped or not), perf script, simpleperf (text or protobuf), Firefox Profiler and samply JSON, Chrome and Node .cpuprofile, speedscope and collapsed stacks, as a flame graph (inverted too), a call tree and a functions table, by thread and time range |
-| **Archives** | ZIP, TAR, 7z, RAR and friends: browse them, open a file inside, or edit and put it back |
+| **Archives** | ZIP, TAR, 7z, RAR and friends: browse them, open a file inside and step to the next one, or edit and put it back. Zip names written by older Windows tools (Shift_JIS, GBK, CP437...) read correctly |
 | **Everything else** | Unknown text opens as text, unknown binary opens as a hex view. Nothing ever fails to open. |
 
 Files that can be edited are saved back in place: the parts you did not touch keep their
-original bytes, down to the encoding and the line endings. A few formats are shown but not
+original bytes, down to the encoding and the line endings. Password-protected Word, Excel,
+PowerPoint and OpenDocument files, zip and 7z archives ask for the password and save locked
+with it again. A few formats are shown but not
 edited (RTF, ebooks, camera RAW and the other viewers above), and the app says so
 instead of pretending.
 
