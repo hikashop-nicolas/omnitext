@@ -2,6 +2,8 @@
 
 ## Active
 
+- [CONSOLIDATION.md](CONSOLIDATION.md): post-2.16 priorities for reliability, speed, shared editor tests, usability and phone-to-PC transfer.
+
 - **AUDIT_2026-07.md** — living tracker of OPEN items across omnitext + richdoc +
   sheetedit. Fixed items move out to `archive/AUDIT_2026-07_SHIPPED.md`.
   This is the main "what to do next" list.
