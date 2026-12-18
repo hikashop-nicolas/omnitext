@@ -14,6 +14,19 @@ const starts = (b: Uint8Array, sig: number[], at = 0): boolean =>
 /** Portable Markdown is text whose first line is `%PMD-<version>`; the binary PageMaker .pmd never starts so. */
 export const isPmdText = (sample: string): boolean => /^\uFEFF?%PMD-\d+\.\d+[ \t]*\r?(\n|$)/.test(sample);
 
+/** Which metafile these bytes are, from the header: placeable or plain WMF, or EMF. */
+export function metafileKind(b: Uint8Array): "wmf" | "emf" | null {
+  if (b.length < 18) return null;
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  if (dv.getUint32(0, true) === 0x9ac6cdd7) return "wmf";
+  if (b.length >= 44 && dv.getUint32(0, true) === 1 && dv.getUint32(40, true) === 0x464d4520) return "emf";
+  // Plain WMF METAHEADER: type 1 (memory) or 2 (disk), 9-word header, version 1.0 or 3.0.
+  const type = dv.getUint16(0, true);
+  const version = dv.getUint16(4, true);
+  if ((type === 1 || type === 2) && dv.getUint16(2, true) === 9 && (version === 0x100 || version === 0x300)) return "wmf";
+  return null;
+}
+
 /** Format id recognised from the first bytes alone (no zip inspection). */
 export function sniffHead(b: Uint8Array): string | null {
   if (b.length < 4) return null;
@@ -31,6 +44,8 @@ export function sniffHead(b: Uint8Array): string | null {
   if (ascii(b, 4, 4) === "ftyp") return ftyp(ascii(b, 8, 4));
   if (s4 === "II*\0" || s4 === "MM\0*") return "tiff";
   if (s4 === "8BPS") return "psd";
+  const meta = metafileKind(b);
+  if (meta) return meta;
   if (starts(b, [0x03, 0xd9, 0xa2, 0x9a, 0x67, 0xfb, 0x4b, 0xb5])) return "kdbx";
   if (ascii(b, 0, 2) === "BM" && b.length >= 10 && b[6] === 0 && b[7] === 0 && b[8] === 0 && b[9] === 0) return "bmp";
   if (starts(b, [0, 0, 1, 0]) && b.length >= 10 && b[4]! > 0 && b[9] === 0) return "icon";

@@ -330,6 +330,9 @@
         "image/bmp": [
           ".bmp"
         ],
+        "image/emf": [
+          ".emf"
+        ],
         "image/gif": [
           ".gif"
         ],
@@ -367,6 +370,9 @@
         ],
         "image/webp": [
           ".webp"
+        ],
+        "image/wmf": [
+          ".wmf"
         ],
         "image/x-dcraw": [
           ".cr2",
@@ -609,11 +615,9 @@
           ".mp4"
         ],
         "video/mpeg": [
-          ".m2v",
           ".mpe",
           ".mpeg",
-          ".mpg",
-          ".vob"
+          ".mpg"
         ],
         "video/ogg": [
           ".ogv"

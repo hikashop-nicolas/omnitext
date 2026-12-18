@@ -47,14 +47,14 @@ const entries = [...byId.values()]
   }))
   .filter((e) => e.exts.length);
 // Every format's main extension first, then these common aliases, then the rest round by round.
-const PREFERRED = [".jsx", ".zsh", ".db", ".glb", ".gltf", ".dng", ".nef", ".cue", ".pls", ".xspf", ".xltx", ".hpp", ".fb2", ".gp5"];
+const PREFERRED = [".jsx", ".zsh", ".db", ".glb", ".gltf", ".dng", ".nef", ".cue", ".pls", ".xspf", ".xltx", ".xlsb", ".hpp", ".fb2", ".gp5"];
 for (const e of entries) if (e.exts[0]) add(e.mime, e.exts[0]);
 for (const ext of PREFERRED) {
   const e = entries.find((x) => x.exts.includes(ext));
   if (e && seen.size < MAX_EXTENSIONS) add(e.mime, ext);
 }
 // Rare aliases (camera raws, version-suffixed scripts, TeX internals) go last, so they are the ones left out.
-const RARE = /^\.(3fr|arw|erf|mrw|nrw|orf|pef|raf|rw2|rwl|sr2|srf|srw|php\d|phps|f0\d|f9\d|dtx|ins|ltx|cls|sty|hh|hxx|ino|1st|readme|me|nfo|gemspec|psd1|edn|db3|cts|xltm|fbz|pjpeg|perfetto|pbip|out|ifb|hif|json3|srv3|ctrace|fxt|pftrace|collapsed|folded|perfscript|ninja_log|nut|sc|ss|sml|cl|pkpasses|tbz|tbz2|txz|psb|lhs|fsi|mli|hrl|pyw|rake|rest|mpl|asf|ttxt|sami|ipc|pq|phtml|mxl|kts|cljc|for|err)$/;
+const RARE = /^\.(3fr|arw|erf|mrw|nrw|orf|pef|raf|rw2|rwl|sr2|srf|srw|php\d|phps|f0\d|f9\d|dtx|ins|ltx|cls|sty|hh|hxx|ino|1st|readme|me|nfo|gemspec|psd1|edn|db3|cts|xltm|fbz|pjpeg|perfetto|pbip|out|ifb|hif|json3|srv3|ctrace|fxt|pftrace|collapsed|folded|perfscript|ninja_log|nut|sc|ss|sml|cl|pkpasses|tbz|tbz2|txz|psb|lhs|fsi|mli|hrl|pyw|rake|rest|mpl|asf|ttxt|sami|ipc|pq|phtml|mxl|kts|cljc|for|err|wmz|emz)$/;
 const dropped = [];
 for (const rare of [false, true]) {
   for (let round = 1; entries.some((e) => e.exts.length > round); round++) {

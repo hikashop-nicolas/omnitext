@@ -26,9 +26,11 @@ class ImageInstance implements EditorInstance {
 
   mount(container: HTMLElement, ctx: EditorMountContext): void {
     this.bytes = ctx.bytes;
+    // A picture the browser cannot decode (WMF/EMF) comes from its format as one it can.
+    const shown = ctx.format?.toView?.(ctx.model, "image") as { bytes: Uint8Array; mime: string } | undefined;
     this.handle = createImageViewer(
       container,
-      { bytes: ctx.bytes ?? new Uint8Array(0), mime: ctx.mime, filename: ctx.filename },
+      { bytes: shown?.bytes ?? ctx.bytes ?? new Uint8Array(0), mime: shown?.mime ?? ctx.mime, filename: ctx.filename },
       {
         ...(this.fullscreen = new ReadingFullscreen(container, ".iv-shell")).options(),
         onExtractText: (text, meta) =>

@@ -128,6 +128,7 @@ import { torrentFormat } from "../formats/torrent";
 import { model3dFormat } from "../formats/model3d";
 import { parquetFormat } from "../formats/parquet";
 import { heicFormat } from "../formats/heic";
+import { emfFormat, wmfFormat } from "../formats/metafile";
 import { ebookFormat } from "../formats/ebook";
 import { dxfFormat } from "../formats/dxf";
 import { dwgFormat } from "../formats/dwg";
@@ -297,6 +298,8 @@ export function createEngine(): OmnitextEngine {
   engine.registerFormat(model3dFormat);
   engine.registerFormat(parquetFormat);
   engine.registerFormat(heicFormat);
+  engine.registerFormat(wmfFormat);
+  engine.registerFormat(emfFormat);
   engine.registerFormat(ebookFormat);
   engine.registerFormat(dxfFormat);
   engine.registerFormat(dwgFormat);
