@@ -1,5 +1,5 @@
 import { isAlias, isMap, isScalar, isSeq, parseDocument, stringify, type Document, type Pair, type Scalar } from "yaml";
-import { load } from "js-yaml";
+import { dump, load } from "js-yaml";
 
 // Tree edits written back into the parsed file, so comments, quoting and layout of the
 // untouched parts survive. js-yaml reads the tree (as before); yaml only writes it.
@@ -93,9 +93,17 @@ export function stringifyKeepingComments(text: string): (v: unknown) => string {
     const doc = parseDocument(text);
     const edits: Edits = { splices: [], whole: false };
     doc.contents = merge(doc, doc.contents ?? undefined, value, old, edits) as never;
-    if (edits.whole) return doc.toString();
+    // Each way of writing is checked by reading it back; the last resort rewrites the file.
+    const rendered = doc.toString();
     let out = text;
     for (const e of edits.splices.sort((a, b) => b.from - a.from)) out = out.slice(0, e.from) + e.text + out.slice(e.to);
-    return out;
+    for (const candidate of edits.whole ? [rendered] : [out, rendered]) {
+      try {
+        if (same(load(candidate), value)) return candidate;
+      } catch {
+        // not valid YAML: try the next way
+      }
+    }
+    return dump(value);
   };
 }
