@@ -339,3 +339,13 @@ cases.push({
   check: (content) => (/[^\r]\n/.test(content) ? "a line lost the CRLF vCard requires" : content.includes("N:Example;Ann;;;") ? null : "the structured name changed"),
   shown: pageText,
 });
+
+cases.push({
+  ...cases.find((c) => c.name === "vcf"),
+  name: "ics",
+  file: "meeting.ics",
+  keeps: ["Meeting"],
+  make: () =>
+    "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//e2e//EN\r\nBEGIN:VEVENT\r\nUID:1@e2e\r\nDTSTAMP:20261219T090000Z\r\nDTSTART:20261220T090000Z\r\nDTEND:20261220T100000Z\r\nSUMMARY:Meeting\r\nDESCRIPTION:Bring the notes\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+  check: (content) => (/[^\r]\n/.test(content) ? "a line lost the CRLF iCalendar requires" : content.includes("DTSTART:20261220T090000Z") ? null : "the start time changed"),
+});
