@@ -1054,6 +1054,42 @@ for (const [file, content] of only ? [] : pristine) {
   await a.ctx.close();
 }
 
+// Teardown: one file of each case, three rounds in a row in one page. An editor that leaves its
+// DOM or listeners behind grows the counts every round; round 3 must stay close to round 2.
+if (!only || only.includes("teardown")) {
+  const a = await openApp();
+  const cdp = await a.ctx.newCDPSession(a.page);
+  const counts = [];
+  try {
+    const files = [];
+    for (const c of cases) {
+      const src = path.join(work, `teardown-${c.file}`);
+      fs.writeFileSync(src, await c.make(zip));
+      files.push([c, src]);
+    }
+    for (let round = 0; round < 3; round++) {
+      for (const [c, src] of files) {
+        await load(a.page, src);
+        await a.page.waitForFunction((name) => document.getElementById("filename")?.textContent === name, path.basename(src));
+        const ready = await c.ready(a.page);
+        await ready?.dispose?.(); // a handle the test holds would keep the editor's DOM alive
+      }
+      await a.page.waitForTimeout(1000);
+      await cdp.send("HeapProfiler.collectGarbage");
+      const { nodes, jsEventListeners } = await cdp.send("Memory.getDOMCounters");
+      counts.push({ nodes, listeners: jsEventListeners });
+    }
+    const [, r2, r3] = counts;
+    const grew = (x, y) => y > x * 1.05 + 100;
+    if (grew(r2.nodes, r3.nodes) || grew(r2.listeners, r3.listeners)) throw new Error(`still growing by round 3: ${counts.map((c) => `${c.nodes} nodes / ${c.listeners} listeners`).join(", ")}`);
+    console.log(`ok   teardown ${files.length} formats, 3 rounds: ${counts.map((c) => `${c.nodes}/${c.listeners}`).join(", ")} nodes/listeners${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
+  } catch (e) {
+    failed++;
+    console.log(`FAIL teardown ${e.message.split("\n")[0]}${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
+  }
+  await a.ctx.close();
+}
+
 await browser.close();
 server.close();
 fs.rmSync(work, { recursive: true, force: true });
