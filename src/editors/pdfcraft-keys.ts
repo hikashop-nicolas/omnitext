@@ -23,6 +23,7 @@ export interface KeyLike {
   metaKey: boolean;
   shiftKey: boolean;
   altKey: boolean;
+  getModifierState?(k: string): boolean;
 }
 
 const LETTER_TOOLS: Record<string, Action> = {
@@ -87,8 +88,10 @@ export function shortcutFor(e: KeyLike, mac: boolean): Shortcut | null {
  * With a text block selected, a key that types something opens the block for editing: the
  * character, or "" for Enter and F2, which only open it. Null for keys that keep their shortcut.
  */
-export function typedIntoSelection(e: KeyLike): string | null {
-  if (e.ctrlKey || e.metaKey || e.altKey) return null;
+export function typedIntoSelection(e: KeyLike, mac = false): string | null {
+  // AltGr (Ctrl+Alt on Windows) and the Mac's Option type characters such as ń or ™.
+  const altGr = e.getModifierState?.("AltGraph") ?? false;
+  if (!altGr && (e.ctrlKey || e.metaKey || (e.altKey && !mac))) return null;
   if (e.key === "Enter" || e.key === "F2") return "";
   return e.key.length === 1 ? e.key : null;
 }

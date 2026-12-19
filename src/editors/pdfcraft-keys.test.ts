@@ -53,6 +53,9 @@ describe("typing on a selected text block", () => {
   });
   it("opens the block without typing on Enter and F2", () => {
     expect(typedIntoSelection(key("Enter"))).toBe("");
+    expect(typedIntoSelection({ ...key("ń", { ctrlKey: true, altKey: true }), getModifierState: (k) => k === "AltGraph" })).toBe("ń");
+    expect(typedIntoSelection(key("™", { altKey: true }), true)).toBe("™");
+    expect(typedIntoSelection(key("n", { ctrlKey: true, altKey: true }))).toBeNull();
     expect(typedIntoSelection(key("F2"))).toBe("");
   });
   it("leaves command keys and other keys to their shortcuts", () => {

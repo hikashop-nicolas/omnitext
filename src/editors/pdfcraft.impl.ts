@@ -291,7 +291,7 @@ export class PdfCraftInstance implements EditorInstance {
     const target = e.target as HTMLElement | null;
     const typing = !!target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
     // Typing on a selected text block edits it, at the end of its text, rather than picking a tool.
-    const typed = !typing && !this.editing && !this.viewOnly && !this.reading && this.sel?.obj.type === "text" ? typedIntoSelection(e) : null;
+    const typed = !typing && !this.editing && !this.viewOnly && !this.reading && this.sel?.obj.type === "text" ? typedIntoSelection(e, this.mac) : null;
     if (typed !== null) {
       e.preventDefault();
       this.editSelection();
