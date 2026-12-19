@@ -29,6 +29,10 @@ class SvgEditorInstance implements EditorInstance {
         if (changed) this.onChange?.();
       } else if (m.type === "svg" && typeof m.svg === "string") {
         this.latest = m.svg;
+      } else if (m.type === "key") {
+        // An app shortcut pressed inside the drawing: replay it where the app listens.
+        const k = e.data as { key?: string; code?: string; ctrlKey?: boolean; metaKey?: boolean };
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: k.key, code: k.code, ctrlKey: !!k.ctrlKey, metaKey: !!k.metaKey, bubbles: true, cancelable: true }));
       }
     };
     window.addEventListener("message", this.handler);

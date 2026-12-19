@@ -56,7 +56,9 @@ const OMNI = `<!doctype html>
 <script type="module">
 import Editor from './Editor.js'
 const ed = new Editor(document.getElementById('container'))
-ed.setConfig({ extensions: [], noDefaultExtensions: false, showRulers: false, dimensions: [800, 600], forceStorage: true, noStorageOnLoad: true })
+// svgedit's default extensions minus opensave: Omnitext opens and saves the file, not svgedit.
+const extensions = ['ext-connector', 'ext-eyedropper', 'ext-grid', 'ext-markers', 'ext-panning', 'ext-shapes', 'ext-polystar', 'ext-storage', 'ext-layer_view']
+ed.setConfig({ extensions, noDefaultExtensions: true, showRulers: false, dimensions: [800, 600], forceStorage: true, noStorageOnLoad: true })
 ed.init()
 const post = (m) => parent.postMessage(m, '*')
 const ready = (cb) => ed.svgCanvas ? cb() : setTimeout(() => ready(cb), 40)
@@ -65,6 +67,14 @@ ready(() => {
   if (!bound) { bound = true; try { ed.svgCanvas.bind('changed', () => post({ type: 'changed', svg: ed.svgCanvas.getSvgString() })) } catch (e) {} }
   post({ type: 'inited' })
 })
+// The app's own shortcuts (Save, Open, the command palette) go up; svgedit keeps the rest.
+window.addEventListener('keydown', (e) => {
+  const k = e.key.toLowerCase()
+  if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || !['s', 'o', 'k'].includes(k)) return
+  e.preventDefault()
+  e.stopPropagation()
+  post({ type: 'key', key: e.key, code: e.code, ctrlKey: e.ctrlKey, metaKey: e.metaKey })
+}, true)
 window.addEventListener('message', (e) => {
   const m = e.data || {}
   if (m.type === 'load') ready(() => { try { ed.svgCanvas.setSvgString(m.svg || '') } catch (err) { post({ type: 'error', message: String(err) }) } })
