@@ -60,14 +60,17 @@ export class ScrollPosition {
       let range = scrollRange(el);
       el.scrollTop = y * range;
       let mine = el.scrollTop;
-      // Pictures and pagination arrive after the first paint; stop once the reader scrolls.
+      // Pictures, pagination and a long body's later parts arrive after the first paint: follow
+      // until the height holds for 3 s (20 s at most), and stop once the reader scrolls.
       let rounds = 0;
+      let still = 0;
       const follow = (): void => {
-        if (++rounds > 10 || !el.isConnected || Math.abs(el.scrollTop - mine) > 2) return;
+        if (++rounds > 66 || ++still > 10 || !el.isConnected || Math.abs(el.scrollTop - mine) > 2) return;
         if (scrollRange(el) !== range) {
           range = scrollRange(el);
           el.scrollTop = y * range;
           mine = el.scrollTop;
+          still = 0;
         }
         setTimeout(follow, 300);
       };

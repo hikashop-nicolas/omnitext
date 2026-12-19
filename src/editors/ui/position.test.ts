@@ -55,6 +55,32 @@ describe("ScrollPosition", () => {
   });
 });
 
+describe("ScrollPosition following late content", () => {
+  it("keeps following while the document still grows, and stops when the reader scrolls", () => {
+    vi.useFakeTimers();
+    const root = document.body.appendChild(document.createElement("div"));
+    const doc = root.appendChild(document.createElement("div"));
+    let height = 1100;
+    Object.defineProperty(doc, "scrollHeight", { configurable: true, get: () => height });
+    Object.defineProperty(doc, "clientHeight", { configurable: true, get: () => 100 });
+    doc.style.overflowY = "auto";
+    new ScrollPosition(() => root).set({ y: 0.5 });
+    expect(doc.scrollTop).toBe(500);
+    vi.advanceTimersByTime(2000);
+    height = 2100; // a later part arrives
+    vi.advanceTimersByTime(600);
+    expect(doc.scrollTop).toBe(1000);
+    vi.advanceTimersByTime(1800);
+    height = 10_100; // another one, 4.4 s after the restore (past the old 3 s limit)
+    vi.advanceTimersByTime(600);
+    expect(doc.scrollTop).toBe(5000);
+    doc.scrollTop = 4000; // the reader moves
+    height = 20_100;
+    vi.advanceTimersByTime(600);
+    expect(doc.scrollTop).toBe(4000);
+  });
+});
+
 describe("whenReady", () => {
   it("gives up when cancelled", () => {
     vi.useFakeTimers();
