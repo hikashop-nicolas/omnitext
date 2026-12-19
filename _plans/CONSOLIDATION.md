@@ -8,6 +8,16 @@ First pass, 18 December. Save now tracks the exported revision and queues repeat
 
 Second pass, 19 December. A save, or an archive entry write, that ends after the person opened another document no longer leaves the written document marked unsaved: the result goes to the kept copy, or to the document brought back meanwhile, compared with its own text (2ef0f46, 01303a5). Conversions still leave the original as it was, on purpose. `npm run test:e2e` now checks in Chrome, for txt, md, docx, odt, xlsx, ods and csv: edit, save and reopen; undo then save; an unsaved edit after a reload; an edited file kept while another opens, then saved; and an untouched save writing back the same bytes. It runs in CI after the build. PDF joined the cases, and password-locked docx and xlsx are checked for a refused wrong password, no recovery copy and a locked save. The PDF case found that text typed into a text box counted as nothing until Done: the dot said saved, Save wrote the file without it, and switching documents dropped it. Fixed in ece7619 with a commitPending() editor hook that Save, archive and conversion saves and switching call; autosave leaves an open box alone.
 
+Later the same night the cases grew to PowerPoint, HTML, subtitles, JSON, vCard, iCalendar and CRLF Markdown, view switching, saving after recovery, LibreOffice-locked files, and an untouched-save sweep over 21 more formats. They found and fixed:
+- an untouched deck rewritten by the engine on save (52d9ba6);
+- focus lost to the page after an editor dialog closed, so Cmd/Ctrl+Z did nothing (80059bc, a11y);
+- a CRLF file saved as LF after the Markdown editor, a switch or recovery (22c85d9);
+- Cmd/Ctrl+S, O and K dead inside the SVG drawing, and svgedit's own open/save extension requested though it never loaded (5b280d5);
+- WYSIWYG HTML saving only the body, with every space as &nbsp;, and undo emptying the page (d6fd57d);
+- a JSON tree edit reindenting the whole file and dropping its final newline (0e1402b).
+
+Open, for a decision: a YAML tree edit drops every comment (js-yaml dump). Keeping them needs a comment-preserving library (the yaml package's Document API, applying only the changed paths) or at least a warning before saving.
+
 - [x] Never delete a browser picker destination on a rejected extension. The picker may return an existing file.
 - [ ] Keep edits made during a write dirty and recoverable. Test text, binary, archive entries, conversion, a second Save and switching documents mid-write.
 - [ ] Keep edits after a cancelled Android share. Distinguish sharing a copy from writing the original. Never replace an entry with empty bytes when export fails.
