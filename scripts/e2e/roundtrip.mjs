@@ -9,6 +9,7 @@ import { register } from "node:module";
 import { chromium } from "playwright-core";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { cases } from "./cases.mjs";
+import { pristine } from "./pristine.mjs";
 
 // The app's own TypeScript modules (the lock code) load straight from src.
 register("../ts-resolve-hook.mjs", import.meta.url);
@@ -323,6 +324,31 @@ for (const c of cases) {
   } catch (e) {
     failed++;
     console.log(`FAIL ${c.name.padEnd(6)} untouched save: ${e.message}${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
+  }
+  await a.ctx.close();
+}
+
+// More formats, only opened and saved: the same bytes must come back.
+for (const [file, content] of only ? [] : pristine) {
+  const src = path.join(work, `p-${file}`);
+  const original = typeof content === "string" ? Buffer.from(content) : Buffer.from(content);
+  fs.writeFileSync(src, original);
+  const a = await openApp();
+  try {
+    await load(a.page, src);
+    await a.page.waitForFunction((name) => document.getElementById("filename")?.textContent === name, path.basename(src));
+    await a.page.waitForTimeout(2500); // the editor settles: a late normalisation would show here
+    if (await a.page.locator("#btn-save").isHidden()) {
+      console.log(`skip ${file.padEnd(14)} opens read-only`);
+    } else {
+      const saved = await save(a.page, path.join(work, `p-saved-${file}`));
+      if (!Buffer.from(saved).equals(original)) throw new Error(`${saved.length} bytes written for ${original.length}, not the same`);
+      const editor = await a.page.evaluate(() => document.getElementById("view-label")?.textContent?.trim() ?? "");
+      console.log(`ok   ${file.padEnd(14)} untouched save is byte-identical (${editor})`);
+    }
+  } catch (e) {
+    failed++;
+    console.log(`FAIL ${file.padEnd(14)} untouched save: ${e.message.split("\n")[0]}${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
   }
   await a.ctx.close();
 }
