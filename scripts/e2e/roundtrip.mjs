@@ -254,6 +254,130 @@ for (const c of cases) {
   await a.ctx.close();
 }
 
+/**
+ * An app page whose Open picker hands out one in-memory file. A write to it waits at close()
+ * until `window.__disk.release()` while `hold` is set, so a test can act during the write.
+ */
+async function openAppWithDisk(name, bytes) {
+  const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 1200, height: 900 } });
+  await ctx.addInitScript(([name, b64]) => {
+    const held = [];
+    const disk = (window.__disk = {
+      bytes: Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0)),
+      writes: 0,
+      hold: false,
+      waiting: 0,
+      release: () => { disk.hold = false; for (const ok of held.splice(0)) ok(); },
+    });
+    const handle = {
+      kind: "file",
+      name,
+      getFile: async () => new File([disk.bytes], name),
+      queryPermission: async () => "granted",
+      requestPermission: async () => "granted",
+      isSameEntry: async (other) => other === handle,
+      createWritable: async () => {
+        const parts = [];
+        return {
+          write: async (data) => void parts.push(data),
+          close: async () => {
+            if (disk.hold) {
+              disk.waiting++;
+              await new Promise((ok) => held.push(ok));
+              disk.waiting--;
+            }
+            disk.bytes = new Uint8Array(await new Blob(parts).arrayBuffer());
+            disk.writes++;
+          },
+        };
+      },
+    };
+    Object.defineProperty(window, "showOpenFilePicker", { value: async () => [handle], configurable: true });
+    Object.defineProperty(window, "showSaveFilePicker", { value: undefined, configurable: true });
+  }, [name, Buffer.from(bytes).toString("base64")]);
+  const page = await ctx.newPage();
+  const problems = [];
+  page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
+  page.on("dialog", (d) => void d.accept());
+  await page.goto(origin);
+  await page.waitForSelector("#file-input", { state: "attached" });
+  return { ctx, page, problems };
+}
+
+const diskBytes = async (page) => new Uint8Array(Buffer.from(await page.evaluate(() => { let s = ""; for (const b of window.__disk.bytes) s += String.fromCharCode(b); return btoa(s); }), "base64"));
+const isModified = (page) => page.locator("#dirty").evaluate((el) => el.classList.contains("is-modified"));
+
+// An edit made while a save is still writing stays unsaved, and the next Save writes it.
+for (const c of cases) {
+  if (only && !only.includes(c.name)) continue;
+  const first = `MARK${Math.random().toString(36).slice(2, 8)}`;
+  const second = `MARK${Math.random().toString(36).slice(2, 8)}`;
+  const a = await openAppWithDisk(c.file, await c.make(zip));
+  try {
+    await a.page.keyboard.press("ControlOrMeta+o");
+    await c.ready(a.page);
+    await c.edit(a.page, first, { finish: true });
+    await a.page.waitForTimeout(300);
+    await a.page.evaluate(() => (window.__disk.hold = true));
+    await a.page.keyboard.press("ControlOrMeta+s");
+    await a.page.waitForFunction(() => window.__disk.waiting > 0, null, { timeout: 30_000 });
+    await c.edit(a.page, second, { finish: true });
+    await a.page.waitForTimeout(300);
+    await a.page.evaluate(() => window.__disk.release());
+    await a.page.waitForFunction(() => window.__disk.writes === 1, null, { timeout: 30_000 });
+    await a.page.waitForTimeout(500);
+    const written = await c.read(await diskBytes(a.page), zip);
+    if (!written.includes(first)) throw new Error("the first save lacks the edit made before it");
+    if (!(await isModified(a.page))) throw new Error("the edit made during the write is marked saved");
+    await a.page.keyboard.press("ControlOrMeta+s");
+    await a.page.waitForFunction(() => window.__disk.writes === 2, null, { timeout: 30_000 });
+    await a.page.waitForTimeout(300);
+    const again = await c.read(await diskBytes(a.page), zip);
+    if (!again.includes(second)) throw new Error("the second save lacks the edit made during the first");
+    if (await isModified(a.page)) throw new Error("still marked unsaved after the second save");
+    console.log(`ok   ${c.name.padEnd(6)} an edit made during a write stays unsaved, then saves${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
+  } catch (e) {
+    failed++;
+    console.log(`FAIL ${c.name.padEnd(6)} mid-write: ${e.message.split("\n")[0]}${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
+  }
+  await a.ctx.close();
+}
+
+// Save pressed again while the first save is still writing: the last edit ends on disk, saved.
+for (const c of cases) {
+  if (only && !only.includes(c.name)) continue;
+  const first = `MARK${Math.random().toString(36).slice(2, 8)}`;
+  const second = `MARK${Math.random().toString(36).slice(2, 8)}`;
+  const a = await openAppWithDisk(c.file, await c.make(zip));
+  try {
+    await a.page.keyboard.press("ControlOrMeta+o");
+    await c.ready(a.page);
+    await c.edit(a.page, first, { finish: true });
+    await a.page.waitForTimeout(300);
+    await a.page.evaluate(() => (window.__disk.hold = true));
+    await a.page.keyboard.press("ControlOrMeta+s");
+    await a.page.waitForFunction(() => window.__disk.waiting > 0, null, { timeout: 30_000 });
+    await c.edit(a.page, second, { finish: true });
+    await a.page.waitForTimeout(300);
+    await a.page.keyboard.press("ControlOrMeta+s");
+    await a.page.waitForTimeout(1500); // the second save serializes and reaches its own write, or waits
+    await a.page.evaluate(() => window.__disk.release());
+    await a.page.waitForFunction(() => window.__disk.waiting === 0, null, { timeout: 30_000 });
+    // A queued save may still be writing; settle.
+    await a.page.waitForTimeout(1500);
+    await a.page.evaluate(() => window.__disk.release());
+    await a.page.waitForTimeout(1000);
+    const final = await c.read(await diskBytes(a.page), zip);
+    if (!final.includes(second)) throw new Error(`the file on disk lacks the last edit (${await a.page.evaluate(() => window.__disk.writes)} writes)`);
+    if (await isModified(a.page)) throw new Error("still marked unsaved after both saves ended");
+    console.log(`ok   ${c.name.padEnd(6)} Save during a save writes the last edit${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
+  } catch (e) {
+    failed++;
+    console.log(`FAIL ${c.name.padEnd(6)} save during a save: ${e.message.split("\n")[0]}${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
+  }
+  await a.ctx.close();
+}
+
 // A file locked with a password: asked for, kept out of storage while open, and locked again on save.
 const { encryptOoxml } = await import("../../src/formats/locked/ooxml.ts");
 const { lockedFile } = await import("../../src/formats/locked/index.ts");

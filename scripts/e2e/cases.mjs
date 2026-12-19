@@ -183,8 +183,11 @@ cases.push({
     await canvas.waitFor();
     const box = (await canvas.boundingBox());
     await page.mouse.click(box.x + (150 / 612) * box.width, box.y + ((792 - 698) / 792) * box.height);
-    await page.click('button[aria-label="Edit text"]');
+    // A block still selected from an earlier edit opens its text box on that click.
     const area = page.locator("textarea.ot-pc-edit");
+    const button = page.locator('button[aria-label="Edit text"]');
+    await area.or(button).first().waitFor();
+    if (!(await area.isVisible())) await button.click();
     await area.focus();
     await page.keyboard.press("ControlOrMeta+End");
     await page.keyboard.type(` ${mark}`);
