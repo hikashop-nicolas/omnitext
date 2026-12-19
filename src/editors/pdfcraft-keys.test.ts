@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { keyLabel, shortcutFor, type KeyLike } from "./pdfcraft-keys";
+import { keyLabel, shortcutFor, typedIntoSelection, type KeyLike } from "./pdfcraft-keys";
 
 const key = (k: string, mods: Partial<KeyLike> = {}): KeyLike => ({ key: k, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...mods });
 
@@ -43,5 +43,22 @@ describe("PDF editor shortcuts", () => {
     expect(keyLabel("Mod+Shift+N", false)).toBe("Ctrl+Shift+N");
     expect(keyLabel("Mod+Z", true)).toBe("⌘Z");
     expect(keyLabel("Mod+Y / Mod+Shift+Z", false)).toBe("Ctrl+Y / Ctrl+Shift+Z");
+  });
+});
+
+describe("typing on a selected text block", () => {
+  const key = (k: string, mods: Partial<KeyLike> = {}): KeyLike => ({ key: k, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...mods });
+  it("types letters, digits, punctuation and spaces, tool letters included", () => {
+    for (const k of ["k", "T", "7", ",", " ", "é"]) expect(typedIntoSelection(key(k))).toBe(k);
+  });
+  it("opens the block without typing on Enter and F2", () => {
+    expect(typedIntoSelection(key("Enter"))).toBe("");
+    expect(typedIntoSelection(key("F2"))).toBe("");
+  });
+  it("leaves command keys and other keys to their shortcuts", () => {
+    expect(typedIntoSelection(key("z", { ctrlKey: true }))).toBeNull();
+    expect(typedIntoSelection(key("z", { metaKey: true }))).toBeNull();
+    expect(typedIntoSelection(key("k", { altKey: true }))).toBeNull();
+    for (const k of ["Delete", "Backspace", "Escape", "ArrowLeft", "Home", "F3"]) expect(typedIntoSelection(key(k))).toBeNull();
   });
 });

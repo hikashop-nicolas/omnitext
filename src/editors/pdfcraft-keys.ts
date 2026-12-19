@@ -83,6 +83,16 @@ export function shortcutFor(e: KeyLike, mac: boolean): Shortcut | null {
   return null;
 }
 
+/**
+ * With a text block selected, a key that types something opens the block for editing: the
+ * character, or "" for Enter and F2, which only open it. Null for keys that keep their shortcut.
+ */
+export function typedIntoSelection(e: KeyLike): string | null {
+  if (e.ctrlKey || e.metaKey || e.altKey) return null;
+  if (e.key === "Enter" || e.key === "F2") return "";
+  return e.key.length === 1 ? e.key : null;
+}
+
 /** A shortcut as it is written on a button or in the list: "Mod+Z" is Cmd+Z on a Mac, else Ctrl+Z. */
 export function keyLabel(spec: string, mac: boolean): string {
   return spec

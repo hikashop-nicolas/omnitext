@@ -5,7 +5,7 @@ import { whenReady } from "./ui/position";
 import { PdfLog } from "./pdfcraft-collab";
 import { documentFaces } from "./pdfcraft-fonts";
 import { PdfFontPicker } from "./pdfcraft-picker";
-import { isMac, keyLabel, SHORTCUT_LIST, shortcutFor, type Shortcut } from "./pdfcraft-keys";
+import { isMac, keyLabel, SHORTCUT_LIST, shortcutFor, typedIntoSelection, type Shortcut } from "./pdfcraft-keys";
 import { backgroundDialog, headerFooterDialog, watermarkDialog } from "./pdfcraft-docs";
 import { askText, listDialog, messageDialog } from "./ui/dialogs";
 import { isNative } from "../core/platform";
@@ -290,6 +290,18 @@ export class PdfCraftInstance implements EditorInstance {
     if (this.root.querySelector(".ot-pcd") || document.querySelector(".modal:not([hidden]), #palette:not([hidden])")) return;
     const target = e.target as HTMLElement | null;
     const typing = !!target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+    // Typing on a selected text block edits it, at the end of its text, rather than picking a tool.
+    const typed = !typing && !this.editing && !this.viewOnly && !this.reading && this.sel?.obj.type === "text" ? typedIntoSelection(e) : null;
+    if (typed !== null) {
+      e.preventDefault();
+      this.editSelection();
+      const area = this.editing?.area;
+      if (area && typed) {
+        area.setRangeText(typed, area.value.length, area.value.length, "end");
+        area.dispatchEvent(new Event("input"));
+      }
+      return;
+    }
     const sc = shortcutFor(e, this.mac);
     if (!sc) return;
     const finding = sc.action === "find" || sc.action === "findNext" || sc.action === "findPrevious";
