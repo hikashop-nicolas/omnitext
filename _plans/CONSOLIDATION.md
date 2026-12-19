@@ -136,7 +136,7 @@ Moto G85 5G, Omnitext Android debug builds with the current working tree, altern
 
 - [ ] Build shared editor tests around open, edit, save, reopen, verify changed and untouched content, switch views, undo, recover and dispose. Cover password-protected files without retaining secrets.
 - [ ] Exercise real browser and Android flows alongside unit tests. Browser part started: scripts/e2e (see section 1, second pass), with PDF and locked files. PowerPoint, HTML, subtitles, JSON, YAML, vCard, iCalendar and TSV joined later. Next: an Android WebView run, and in PDF a typed letter while a block is only selected opens a tool (k opened the stamp picker), which surprises someone who expects to type. Include interrupted saves, offline first open, keyboard and lifecycle transitions. Add stable checks to CI.
-- [ ] Move save, open, navigation and recovery responsibilities out of main.ts in tested increments. Define shared editor lifecycle expectations and check teardown.
+- [ ] Move save, open, navigation and recovery responsibilities out of main.ts in tested increments. Started 19 December: archive entry save-back (src/app/archive-save.ts, 9867435) and recovery snapshots of the open and kept documents (src/app/recovery.ts), each with unit tests and the full browser suite green. Define shared editor lifecycle expectations and check teardown.
 - [ ] Keep browser lazy loading. The local Android 2.16 debug APK bundles PDF and PowerPoint engines. Verify first launch in airplane mode on a phone. No Android offline manager planned.
 
 ## 4. Make existing features easier to find
