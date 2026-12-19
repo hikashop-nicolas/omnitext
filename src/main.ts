@@ -61,6 +61,7 @@ import { state } from "./app/state";
 import { fileOrder, fileSiblings, guardedStep, readSibling, stepTarget, type SiblingSet } from "./app/siblings";
 import { nativeSaver } from "./app/native-save";
 import { backStep, mountFromSnapshot } from "./app/navigation";
+import { recentView as recentViewOf, usableHere } from "./app/recent-view";
 import { captureSave, pickDestination, saveFailureKey, serializedSave } from "./app/save";
 import { archiveDestination, entryBytes, usableExport, withEntry } from "./app/archive-save";
 import { parkedSnapshot, sessionSnapshot } from "./app/recovery";
@@ -2024,34 +2025,15 @@ function showWelcome(recent?: RecentView[]): void {
   if (!recent) void refreshWelcomeRecent();
 }
 
-/** Only what this platform can reopen: Android documents in the app, file handles in the browser. */
 async function usableRecent(): Promise<RecentEntry[]> {
-  const native = isNative();
   try {
-    return (await listRecent()).filter((e) => (native ? e.kind === "android" : e.kind === "handle"));
+    return usableHere(await listRecent(), isNative());
   } catch {
     return [];
   }
 }
 
-const RECENT_TINT: Record<string, string> = { DOCX: "#2b579a", DOC: "#2b579a", ODT: "#2b579a", XLSX: "#217346", XLS: "#217346", ODS: "#217346", CSV: "#217346", PDF: "#d93025", MD: "#7c3aed" };
-
-function recentView(e: RecentEntry): RecentView {
-  const ext = (e.name.includes(".") ? e.name.split(".").pop()! : "").toUpperCase().slice(0, 4) || "FILE";
-  return { id: e.id, name: e.name, ext, tint: RECENT_TINT[ext] ?? "#64748b", when: relativeTime(e.openedAt) };
-}
-
-function relativeTime(at: number): string {
-  const rtf = new Intl.RelativeTimeFormat(getLocale(), { numeric: "auto" });
-  const mins = Math.round((at - Date.now()) / 60000);
-  if (mins === 0) return rtf.format(0, "second"); // "now", not "this minute"
-  if (Math.abs(mins) < 60) return rtf.format(mins, "minute");
-  const hours = Math.round(mins / 60);
-  if (Math.abs(hours) < 24) return rtf.format(hours, "hour");
-  const days = Math.round(hours / 24);
-  if (Math.abs(days) < 30) return rtf.format(days, "day");
-  return new Date(at).toLocaleDateString(getLocale());
-}
+const recentView = (e: RecentEntry): RecentView => recentViewOf(e, getLocale());
 
 async function refreshWelcomeRecent(): Promise<void> {
   const list = await usableRecent();
