@@ -570,6 +570,39 @@ for (const c of cases) {
   await b.ctx.close();
 }
 
+// PDF: typing on a selected text block edits it instead of picking the tool its letter stands for.
+if (!only || only.includes("pdf")) {
+  const c = cases.find((x) => x.name === "pdf");
+  const src = path.join(work, `typing-${c.file}`);
+  fs.writeFileSync(src, await c.make(zip));
+  const word = `kMARK${Math.random().toString(36).slice(2, 8)}`;
+  const a = await openApp();
+  try {
+    await load(a.page, src);
+    await c.ready(a.page);
+    await a.page.click('button[aria-label="Edit this PDF"]');
+    const canvas = a.page.locator("canvas").first();
+    const box = await canvas.boundingBox();
+    await a.page.mouse.click(box.x + (150 / 612) * box.width, box.y + ((792 - 698) / 792) * box.height);
+    await a.page.locator('button[aria-label="Edit text"]').waitFor(); // selected, not editing
+    await a.page.keyboard.type(word);
+    const area = a.page.locator("textarea.ot-pc-edit");
+    if (!(await area.isVisible())) throw new Error("typing did not open the block");
+    if (await a.page.locator(".ot-pcd").count()) throw new Error("typing opened a dialog (a tool shortcut)");
+    const value = await area.inputValue();
+    if (!value.startsWith("Opening paragraph") || !value.endsWith(word)) throw new Error(`the block reads ${JSON.stringify(value)}`);
+    await a.page.click('.ot-pc-edit-bar button[aria-label="Done"]');
+    await a.page.waitForTimeout(500);
+    const content = await c.read(await save(a.page, path.join(work, `typing-saved-${c.file}`)), zip);
+    if (!content.includes(word)) throw new Error("the saved PDF lacks the typed text");
+    console.log(`ok   pdf    typing on a selected block edits it`);
+  } catch (e) {
+    failed++;
+    console.log(`FAIL pdf    typing: ${e.message.split("\n")[0]}${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
+  }
+  await a.ctx.close();
+}
+
 // A file locked with a password: asked for, kept out of storage while open, and locked again on save.
 const { encryptOoxml } = await import("../../src/formats/locked/ooxml.ts");
 const { lockedFile } = await import("../../src/formats/locked/index.ts");
