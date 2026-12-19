@@ -33,6 +33,7 @@ import { renderWelcome, welcomeWanted, type QuickNew, type RecentView } from "./
 import { forgetRecent, getRecent, listRecent, recentPosition, rememberRecent, saveRecentPosition, type NewRecent, type RecentEntry } from "./core/recent-files";
 import { fingerprint, PositionTracker } from "./core/reading-position";
 import { type PaletteEntry } from "./core/palette";
+import { paletteEntries as buildPaletteEntries } from "./app/palette-entries";
 import { createPalette, shortcutLabel } from "./ui/palette";
 import { createToolUi } from "./ui/tool-ui";
 import { createSiblingNav, toolbarFits } from "./ui/sibling-nav";
@@ -2267,31 +2268,29 @@ const openPalette = (entries?: PaletteEntry[]): void => palette.open(entries ?? 
 const closePalette = (): void => palette.close();
 
 function paletteEntries(): PaletteEntry[] {
-  const out: PaletteEntry[] = [
-    { label: t("app.newDocument"), hint: shortcutLabel("Ctrl+Alt+N"), run: () => openNewDialog() },
-    { label: t("app.open"), hint: shortcutLabel("Ctrl+O"), run: () => void openFile() },
-    { label: t("app.save"), hint: shortcutLabel("Ctrl+S"), run: () => void saveFile() },
-    { label: t("app.print"), hint: shortcutLabel("Ctrl+P"), run: () => printDoc() },
-    { label: t("app.close"), hint: shortcutLabel("Ctrl+Alt+W"), run: () => void closeDocument() },
-    { label: t("app.settings"), hint: shortcutLabel("Ctrl+Alt+,"), run: () => settingsDialog.open() },
-    { label: t("app.openFolder"), hint: shortcutLabel("Ctrl+Alt+F"), run: () => void openFolderAsPlaylist() },
-  ];
-  if (activeQueue()) out.push({ label: t("app.savePlaylist"), run: () => void savePlaylist() });
   const sib = state.session?.siblings;
-  if (sib) {
-    const pos = `(${sib.at + 1} / ${sib.set.names.length})`;
-    if (sib.at > 0) out.push({ label: `${t("app.prevFile")} ${pos}`, hint: shortcutLabel("Ctrl+Alt+["), run: () => void stepSibling(-1) });
-    if (sib.at < sib.set.names.length - 1) out.push({ label: `${t("app.nextFile")} ${pos}`, hint: shortcutLabel("Ctrl+Alt+]"), run: () => void stepSibling(1) });
-  }
-  for (const d of docList.list()) out.push({ label: `${t("app.previousDocs")} : ${d.filename ?? t("app.untitled")}`, run: () => void switchToDoc(d.id) });
-  out.push(...exportTargets().map(exportEntry));
-  for (const cmd of engine.commands.list()) out.push({ label: cmd.title, hint: cmd.keybinding ? shortcutLabel(cmd.keybinding) : undefined, run: () => void cmd.run() });
-  for (const c of state.viewChoices) {
-    const id = c.editor.manifest.id;
-    if (id === state.session?.editorId) continue;
-    out.push({ label: `${t("app.view")} : ${editorLabel(id)}`, run: () => void changeEditor(id) });
-  }
-  return out;
+  return buildPaletteEntries({
+    run: {
+      newDocument: () => openNewDialog(),
+      open: () => void openFile(),
+      save: () => void saveFile(),
+      print: () => printDoc(),
+      close: () => void closeDocument(),
+      settings: () => settingsDialog.open(),
+      openFolder: () => void openFolderAsPlaylist(),
+      savePlaylist: () => void savePlaylist(),
+      step: (by) => void stepSibling(by),
+      switchTo: (id) => void switchToDoc(id),
+      changeEditor: (id) => void changeEditor(id),
+    },
+    hasPlaylist: !!activeQueue(),
+    siblings: sib ? { at: sib.at, count: sib.set.names.length } : undefined,
+    docs: docList.list(),
+    exports: exportTargets().map(exportEntry),
+    commands: engine.commands.list(),
+    views: state.viewChoices.map((c) => ({ id: c.editor.manifest.id, label: editorLabel(c.editor.manifest.id) })),
+    currentEditorId: state.session?.editorId,
+  });
 }
 
 // Show the save-state dot's meaning as a brief tooltip: on tap (touch has no hover) and on
