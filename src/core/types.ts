@@ -332,6 +332,8 @@ export interface ExportTarget {
 /** An editor's own reading-position data, kept with the recent file. Only that editor reads it. */
 export type ViewPosition = Record<string, unknown>;
 
+/** One editor on one document. Mount once, maybe hidden and shown, dispose once: see
+ *  "Editor lifecycle" in docs/DEVELOPING.md for what each step must do. */
 export interface EditorInstance {
   mount(container: HTMLElement, ctx: EditorMountContext): void;
   /** Current content as canonical text (used for save and editor switching). */

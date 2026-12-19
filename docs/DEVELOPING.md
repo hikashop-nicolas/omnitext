@@ -202,13 +202,33 @@ stylesheets `index.html` references.
 4. **Sniffing (optional).** If the format has a magic number or a zip `mimetype`, teach
    `src/core/sniff.ts` (or give the descriptor `sniffBytes`) so a file with a useless name
    still opens in it.
-5. **Labels.** Add the editor's label under `app.editors.<id>` and any UI strings in all 12
+5. **Labels.** Add the editor's label under `app.editors.<id>` and any UI strings in all 26
    locales in `src/i18n/`, appended at the end of their section, never reordered. The i18n tests
    check key, plural and placeholder parity, and that every literal `t("...")` key exists in en.
 6. **Tests.** A `<id>.test.ts` next to the impl for parse and serialize round trips (untouched
    bytes stay identical), plus the shared suites: `src/formats/detect-all.test.ts` for
    detection, and the editor lifecycle test, which mounts and disposes every registered editor
    and fails on leaked listeners or timers.
+
+### Editor lifecycle
+
+The same for every editor (`EditorInstance` in `src/core/types.ts`):
+
+- `mount()` runs once, into a container the host owns. It may throw: the host then still calls
+  `dispose()` and falls back to another view, so `dispose()` must cope with a half-done mount.
+- While its document is open, an instance may be hidden and shown again (switching views keeps
+  it alive). It must not assume it is visible, and takes focus only when asked.
+- `onChange` may fire at any time; the host ignores calls from an instance that is no longer
+  the current one.
+- `dispose()` runs once, when the document closes or another one opens. It removes everything
+  the editor added outside its container (listeners on window or document, popups on body,
+  observers, timers, workers, audio) and lets go of what it holds; the host then removes the
+  container. A throw from `dispose()` is ignored, so do the clean-up before anything that can
+  throw.
+
+Two tests hold editors to this: the lifecycle unit test above, and the browser suite's
+`teardown` step, which opens every round-trip file three times over in one page and fails if
+DOM nodes or listeners keep growing.
 
 ## Format coverage, and what does the work
 
