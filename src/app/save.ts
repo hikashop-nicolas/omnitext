@@ -1,4 +1,5 @@
 import { encodeText, EncodingLoss, textLineEnding } from "../core/encoding";
+import type { ParkedDoc } from "./doc-list";
 import type { FsHandle, Session } from "./session";
 
 /** A picker can return an existing file. Rejecting its name must leave it untouched. */
@@ -44,14 +45,25 @@ export function captureSave(s: Session) {
     binaryBytes: () => s.editor!.getBytes?.(),
     // Compare with the bytes actually sent. Undo during a write can even leave
     // the old baseline on screen, which now counts as an unsaved change.
-    finish() {
+    // `on` is a newer session for the same document, when it was switched away and back meanwhile.
+    finish(on: Session = s) {
       if (!s.binary) {
-        s.lastSavedText = text;
-        s.encoding = encoding;
-        s.lineEnding = textLineEnding(diskText);
-        if (source && s.srcBytes) s.srcBytes = source;
+        on.lastSavedText = text;
+        on.encoding = encoding;
+        on.lineEnding = textLineEnding(diskText);
+        if (source && on.srcBytes) on.srcBytes = source;
       }
-      s.dirty = revision !== s.revision && (s.binary || s.editor!.getText() !== text);
+      const edited = revision !== s.revision || (on !== s && (on.revision ?? 0) > 0);
+      on.dirty = edited && (on.binary || on.editor!.getText() !== text);
+    },
+    /** The document was switched away during the write: its kept copy takes the save. */
+    finishKept(doc: ParkedDoc) {
+      if (!s.binary) {
+        doc.savedText = text;
+        doc.encoding = encoding;
+        if (source && doc.srcBytes) doc.srcBytes = source;
+      }
+      doc.dirty = revision !== s.revision && (doc.binary || doc.text !== text);
     },
   };
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { captureSave, pickDestination, serializedSave } from "./save";
+import type { ParkedDoc } from "./doc-list";
 import type { Session } from "./session";
 
 function documentState(binary = false) {
@@ -101,4 +102,47 @@ it.each(["crlf", "cr"] as const)("writes regenerated LF text with the original %
   expect(session.lineEnding).toBe(style);
   expect(session.lastSavedText).toBe("a\nb\n");
   expect(session.dirty).toBe(false);
+});
+
+describe("a save that ends after its document left the screen", () => {
+  it("clears the kept copy when nothing changed after the write began", () => {
+    const { session } = documentState();
+    const snapshot = captureSave(session);
+    const kept = { binary: false, text: "first", savedText: "old", dirty: true, encoding: { label: "utf-8", bom: false } } as ParkedDoc;
+    snapshot.finishKept(kept);
+    expect(kept).toMatchObject({ dirty: false, savedText: "first" });
+  });
+
+  it("keeps the kept copy dirty for edits made during the write", () => {
+    const { session, edit } = documentState();
+    const snapshot = captureSave(session);
+    edit("second");
+    const kept = { binary: false, text: "second", savedText: "old", dirty: true } as ParkedDoc;
+    snapshot.finishKept(kept);
+    expect(kept).toMatchObject({ dirty: true, savedText: "first" });
+  });
+
+  it("updates the document brought back meanwhile, against its own text", () => {
+    const { session } = documentState();
+    const snapshot = captureSave(session);
+    let text = "first";
+    const back = { binary: false, dirty: true, lastSavedText: "old", revision: 0, editor: { getText: () => text } } as unknown as Session;
+    snapshot.finish(back);
+    expect(back).toMatchObject({ dirty: false, lastSavedText: "first" });
+    text = "first, then more";
+    back.revision = 1;
+    snapshot.finish(back);
+    expect(back.dirty).toBe(true);
+  });
+
+  it("keeps a binary document brought back and edited dirty", () => {
+    const { session } = documentState(true);
+    const snapshot = captureSave(session);
+    const back = { binary: true, dirty: true, revision: 0 } as unknown as Session;
+    snapshot.finish(back);
+    expect(back.dirty).toBe(false);
+    back.revision = 2;
+    snapshot.finish(back);
+    expect(back.dirty).toBe(true);
+  });
 });

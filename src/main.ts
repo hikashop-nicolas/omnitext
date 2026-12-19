@@ -1471,12 +1471,36 @@ async function writeSession(s: Session): Promise<void> {
     return;
   }
 
-  if (s !== state.session) return;
+  if (s !== state.session) {
+    savedAfterSwitch(s, snapshot, historyBytes);
+    return;
+  }
   snapshot.finish();
   if (!s.dirty) engine.events.emit("documentSaved", { sessionId: s.id, uri: s.uri ?? "download", historyBytes });
   scheduleAutosave();
   updateUI();
   setStatus(t(s.dirty ? "app.unsavedChanges" : "status.saved"));
+}
+
+/**
+ * The file was written after its document left the screen. The copy in Previous documents, or
+ * the document itself when it was brought back meanwhile, must not keep claiming unsaved edits.
+ */
+function savedAfterSwitch(s: Session, snapshot: ReturnType<typeof captureSave>, historyBytes: Uint8Array | undefined): void {
+  const back = state.session?.id === s.id ? state.session : null;
+  const kept = back ? undefined : docList.get(s.id);
+  if (back) snapshot.finish(back);
+  else if (kept) {
+    snapshot.finishKept(kept);
+    docList.changed();
+    if (!kept.dirty) void store.remove(kept.id).catch(() => undefined); // no recovery copy of a saved file
+  }
+  const clean = back ? !back.dirty : !!kept && !kept.dirty;
+  if (clean) engine.events.emit("documentSaved", { sessionId: s.id, uri: s.uri ?? "download", historyBytes });
+  if (back) {
+    scheduleAutosave();
+    updateUI();
+  }
 }
 
 /**
