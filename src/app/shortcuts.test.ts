@@ -32,6 +32,11 @@ describe("hostShortcut", () => {
     expect(hostShortcut(key("KeyS", "s", { ctrl: true, alt: true }), false)).toBeNull();
   });
 
+  it("lets AltGr type its characters", () => {
+    expect(hostShortcut(key("KeyN", "ń", { ctrl: true, alt: true, altGr: true }), false)).toBeNull();
+    expect(hostShortcut(key("KeyW", "w", { ctrl: true, alt: true, altGr: true }), false)).toBeNull();
+  });
+
   it("steps between files only when there are some", () => {
     const left = key("BracketLeft", "[", { ctrl: true, alt: true });
     expect(hostShortcut(left, true)).toBe("prevFile");

@@ -14,6 +14,7 @@ export function hostShortcut(e: Keys, hasSiblings: boolean): HostAction | null {
   const step = hasSiblings ? stepKey(e) : 0;
   if (step) return step < 0 ? "prevFile" : "nextFile";
   if (!(e.metaKey || e.ctrlKey) || e.shiftKey) return null;
-  if (e.altKey) return ALT_KEYS[e.code] ?? null;
+  // AltGr reads as Ctrl+Alt on Windows and types letters such as the Polish ń (AltGr+N).
+  if (e.altKey) return e.getModifierState?.("AltGraph") ? null : (ALT_KEYS[e.code] ?? null);
   return KEYS[e.key.toLowerCase()] ?? null;
 }
