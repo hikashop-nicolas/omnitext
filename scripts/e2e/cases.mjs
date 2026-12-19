@@ -267,3 +267,36 @@ cases.push({
   make: () => "# Title\r\n\r\nA kept paragraph with **bold**.\r\n\r\nLast paragraph.\r\n",
   check: (content) => (/[^\r]\n/.test(content) ? "a line ending lost its CR" : null),
 });
+
+/** Everything readable on the page, the values of text fields included. */
+const pageText = (page) => page.evaluate(() => document.body.innerText + " " + [...document.querySelectorAll("textarea, input")].map((e) => e.value).join(" "));
+
+cases.push(
+  {
+    name: "html",
+    file: "page.html",
+    keeps: ["Hello", "Closing paragraph"],
+    make: () => "<!DOCTYPE html>\n<html>\n<head><title>Page title</title></head>\n<body>\n<p>Hello <b>there</b>.</p>\n<p>Closing paragraph.</p>\n</body>\n</html>\n",
+    ready: (page) => page.waitForSelector(".ql-editor:visible"),
+    edit: (page, mark) => typeAtEnd(page, ".ql-editor:visible > p", mark),
+    read: (bytes) => new TextDecoder().decode(bytes),
+    check: (content) => (content.includes("<title>Page title</title>") ? null : "the page lost its <title>"),
+    shown: (page) => page.locator(".ql-editor:visible").innerText(),
+  },
+  {
+    name: "srt",
+    file: "subs.srt",
+    keeps: ["Hello there.", "Second line."],
+    make: () => "1\n00:00:01,000 --> 00:00:02,500\nHello there.\n\n2\n00:00:03,000 --> 00:00:04,000\nSecond line.\n",
+    ready: (page) => page.waitForSelector("textarea:visible"),
+    async edit(page, mark) {
+      const cue = page.locator("textarea:visible").first();
+      await cue.click();
+      await page.keyboard.press("ControlOrMeta+End");
+      await page.keyboard.type(` ${mark}`);
+    },
+    read: (bytes) => new TextDecoder().decode(bytes),
+    check: (content) => (content.includes("00:00:03,000 --> 00:00:04,000") ? null : "a cue lost its timing"),
+    shown: pageText,
+  },
+);
