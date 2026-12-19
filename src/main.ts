@@ -59,7 +59,8 @@ import { sheetExportFormatFor } from "./formats/sheet-export";
 import { createEngine, NEW_FORMATS } from "./app/modules";
 import { state } from "./app/state";
 import { fileOrder, fileSiblings, guardedStep, readSibling, stepTarget, type SiblingSet } from "./app/siblings";
-import { brokenWrite, captureSave, pickDestination, saveFailureKey, serializedSave } from "./app/save";
+import { nativeSaver } from "./app/native-save";
+import { captureSave, pickDestination, saveFailureKey, serializedSave } from "./app/save";
 import { archiveDestination, entryBytes, usableExport, withEntry } from "./app/archive-save";
 import { parkedSnapshot, sessionSnapshot } from "./app/recovery";
 import { carryOver, dirtyAfterSwitch, isPrivate, type ArchiveContext, type FsHandle, type MountOpts, type NavSnapshot, type Session, type SessionLinks } from "./app/session";
@@ -1364,44 +1365,24 @@ function refuseWrongType(s: Session, name: string): boolean {
   return true;
 }
 
-/**
- * Save to a destination the user picks, then write in place on every later save. False when
- * they cancelled, so the document stays dirty instead of being called saved.
- */
-let askingWhereToSave = false;
-async function saveAsNative(s: Session, bytes: Uint8Array | Blob, name: string): Promise<boolean> {
-  // A second Save while the sheet is open would open a second one, and the document it
-  // created would be left empty.
-  if (askingWhereToSave) return false;
-  let picked: PickedDocument | null = null;
+// Android saves: in place with a write grant, else to a document the person picks.
+let nativeTarget: Session | null = null; // whose name the type check compares against
+const androidSaver = nativeSaver({
+  create: createDocumentNative,
+  write: writeDocumentNative,
+  remove: (uri) => void deleteDocumentNative(uri),
+  share: saveBytesNative,
+  remember: (p) => void rememberRecent({ kind: "android", name: p.name, uri: p.uri, key: p.key }),
+  wrongType: (name) => !!nativeTarget && refuseWrongType(nativeTarget, name),
+});
+const mimeOf = (s: Session): string => (s.formatId ? engine.formats.byId(s.formatId)?.manifest.mimeTypes?.[0] : undefined) || "application/octet-stream";
+async function saveNative(s: Session, bytes: Uint8Array | Blob, name: string, inPlace: boolean): Promise<boolean> {
+  nativeTarget = s;
   try {
-    askingWhereToSave = true;
-    const desc = s.formatId ? engine.formats.byId(s.formatId) : null;
-    picked = await createDocumentNative(name, desc?.manifest.mimeTypes?.[0] || "application/octet-stream");
-  } catch (e) {
-    // An older app build has no document creator: the share sheet is all there is.
-    console.error("save-as unavailable, offering the share sheet instead", e);
-    return saveBytesNative(bytes, name);
+    return await androidSaver.save(s, bytes, name, mimeOf(s), inPlace);
   } finally {
-    askingWhereToSave = false;
+    nativeTarget = null;
   }
-  if (!picked) return false; // cancelled
-  if (refuseWrongType(s, picked.name)) {
-    void deleteDocumentNative(picked.uri); // created empty by the sheet
-    return false;
-  }
-  try {
-    await writeDocumentNative(picked.uri, bytes);
-  } catch (e) {
-    // The sheet has already created the file: clear it away rather than leave it empty.
-    void deleteDocumentNative(picked.uri);
-    throw e;
-  }
-  s.nativeUri = picked.uri;
-  s.nativeWritable = true;
-  s.filename = picked.name;
-  void rememberRecent({ kind: "android", name: picked.name, uri: picked.uri, key: picked.key });
-  return true;
 }
 
 // Opening or saving an Office file already supplies the exact bytes for history.
@@ -1525,18 +1506,7 @@ async function writeSession(s: Session): Promise<void> {
       // A document opened with a write grant is saved in place. Anything else (a new
       // document, a read-only provider, a file manager that granted only reading) asks
       // where to put it, and saves in place from then on.
-      if (inPlace) {
-        try {
-          await writeDocumentNative(s.nativeUri!, bytes);
-        } catch (e) {
-          // A write that broke off partway is reported, not hidden behind a save-as sheet.
-          if (brokenWrite(e)) throw e;
-          console.error("write-back failed, asking for a destination instead", e);
-          if (!(await saveAsNative(s, bytes, name))) return;
-        }
-      } else if (!(await saveAsNative(s, bytes, name))) {
-        return;
-      }
+      if (!(await saveNative(s, bytes, name, inPlace))) return;
     } else if (chosen || handle?.createWritable) {
       const target = chosen ?? handle!;
       const w = await target.createWritable();
