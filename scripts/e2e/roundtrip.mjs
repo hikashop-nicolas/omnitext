@@ -266,6 +266,8 @@ async function openAppWithDisk(name, bytes) {
       bytes: Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0)),
       writes: 0,
       hold: false,
+      fail: false,
+      cancelPicker: false,
       waiting: 0,
       release: () => { disk.hold = false; for (const ok of held.splice(0)) ok(); },
     });
@@ -279,7 +281,10 @@ async function openAppWithDisk(name, bytes) {
       createWritable: async () => {
         const parts = [];
         return {
-          write: async (data) => void parts.push(data),
+          write: async (data) => {
+            if (disk.fail) throw new DOMException("The write failed.", disk.fail === true ? "QuotaExceededError" : disk.fail);
+            parts.push(data);
+          },
           close: async () => {
             if (disk.hold) {
               disk.waiting++;
@@ -293,7 +298,8 @@ async function openAppWithDisk(name, bytes) {
       },
     };
     Object.defineProperty(window, "showOpenFilePicker", { value: async () => [handle], configurable: true });
-    Object.defineProperty(window, "showSaveFilePicker", { value: undefined, configurable: true });
+    const cancelled = async () => { disk.pickerCalls = (disk.pickerCalls ?? 0) + 1; throw new DOMException("The user aborted a request.", "AbortError"); };
+    Object.defineProperty(window, "showSaveFilePicker", { get: () => (disk.cancelPicker ? cancelled : undefined), configurable: true });
   }, [name, Buffer.from(bytes).toString("base64")]);
   const page = await ctx.newPage();
   const problems = [];
@@ -417,6 +423,88 @@ if (!only || only.includes("zip")) {
     console.log(`FAIL zip    entry: ${e.message.split("\n")[0]}${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
   }
   await a.ctx.close();
+}
+
+// A write that fails says so and leaves the document unsaved and the file as it was; a dismissed
+// save picker is no error and leaves the document unsaved too.
+for (const c of cases) {
+  if (only ? !only.includes(c.name) : !["txt", "docx", "xlsx", "pdf", "pptx"].includes(c.name)) continue;
+  const mark = `MARK${Math.random().toString(36).slice(2, 8)}`;
+  const original = await c.make(zip);
+  const a = await openAppWithDisk(c.file, original);
+  const toast = a.page.locator("#toast.error");
+  try {
+    await a.page.keyboard.press("ControlOrMeta+o");
+    await c.ready(a.page);
+    await c.edit(a.page, mark, { finish: true });
+    await a.page.waitForTimeout(300);
+    await a.page.evaluate(() => (window.__disk.fail = true));
+    await a.page.keyboard.press("ControlOrMeta+s");
+    await toast.waitFor({ timeout: 30_000 }).catch(() => { throw new Error("a failed write showed no error"); });
+    if (!/storage space/.test(await toast.innerText())) throw new Error(`a full disk is not named: ${await toast.innerText()}`);
+    if (!(await isModified(a.page))) throw new Error("a failed write marked the document saved");
+    const untouched = await diskBytes(a.page);
+    if (Buffer.compare(Buffer.from(untouched), Buffer.from(original)) !== 0) throw new Error("a failed write changed the file");
+    await a.page.evaluate(() => (window.__disk.fail = false));
+    await a.page.keyboard.press("ControlOrMeta+s");
+    await a.page.waitForFunction(() => window.__disk.writes === 1, null, { timeout: 30_000 });
+    await a.page.waitForTimeout(300);
+    if (!(await c.read(await diskBytes(a.page), zip)).includes(mark)) throw new Error("the retry lacks the edit");
+    if (await isModified(a.page)) throw new Error("still unsaved after the retry");
+    console.log(`ok   ${c.name.padEnd(6)} a failed write says so, keeps the file and the edit; a retry saves`);
+  } catch (e) {
+    failed++;
+    console.log(`FAIL ${c.name.padEnd(6)} failed write: ${e.message.split("\n")[0]}${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
+  }
+  await a.ctx.close();
+
+  // The file went away: say so, and the next Save asks where to put it.
+  if (c.name === "txt") {
+    const g = await openAppWithDisk(c.file, original);
+    try {
+      await g.page.keyboard.press("ControlOrMeta+o");
+      await c.ready(g.page);
+      await c.edit(g.page, mark, { finish: true });
+      await g.page.waitForTimeout(300);
+      await g.page.evaluate(() => { window.__disk.fail = "NotFoundError"; window.__disk.cancelPicker = true; });
+      await g.page.keyboard.press("ControlOrMeta+s");
+      const gone = g.page.locator("#toast.error");
+      await gone.waitFor({ timeout: 30_000 });
+      if (!/moved or deleted/.test(await gone.innerText())) throw new Error(`a missing file is not named: ${await gone.innerText()}`);
+      if (await g.page.evaluate(() => window.__disk.pickerCalls)) throw new Error("the first Save asked where, though the file had a place");
+      await g.page.keyboard.press("ControlOrMeta+s");
+      await g.page.waitForTimeout(1000);
+      if ((await g.page.evaluate(() => window.__disk.pickerCalls)) !== 1) throw new Error("the next Save did not ask where to save");
+      if (!(await isModified(g.page))) throw new Error("the document is marked saved");
+      console.log(`ok   ${c.name.padEnd(6)} a missing file is named, and the next Save asks where`);
+    } catch (e) {
+      failed++;
+      console.log(`FAIL ${c.name.padEnd(6)} missing file: ${e.message.split("\n")[0]}`);
+    }
+    await g.ctx.close();
+  }
+
+  // No file handle (an upload): Save asks where, and dismissing that is no error.
+  const b = await openAppWithDisk(c.file, original);
+  try {
+    const src = path.join(work, `cancel-${c.file}`);
+    fs.writeFileSync(src, original);
+    await load(b.page, src);
+    await c.ready(b.page);
+    await c.edit(b.page, mark, { finish: true });
+    await b.page.waitForTimeout(300);
+    await b.page.evaluate(() => (window.__disk.cancelPicker = true));
+    await b.page.keyboard.press("ControlOrMeta+s");
+    await b.page.waitForTimeout(1500);
+    if (await b.page.locator("#toast.error").count()) throw new Error(`dismissing the picker showed an error: ${await b.page.locator("#toast").innerText()}`);
+    if (!(await isModified(b.page))) throw new Error("dismissing the picker marked the document saved");
+    if (!(await c.shown(b.page, [mark, ...c.keeps])).includes(mark)) throw new Error("dismissing the picker lost the edit");
+    console.log(`ok   ${c.name.padEnd(6)} a dismissed save picker is no error and keeps the edit unsaved`);
+  } catch (e) {
+    failed++;
+    console.log(`FAIL ${c.name.padEnd(6)} dismissed picker: ${e.message.split("\n")[0]}${b.problems.length ? `\n     ${b.problems.join("\n     ")}` : ""}`);
+  }
+  await b.ctx.close();
 }
 
 // A file locked with a password: asked for, kept out of storage while open, and locked again on save.
