@@ -30,11 +30,11 @@ YAML tree edits now keep comments and layout (yaml library; changed values are s
 
 - [ ] Record repeatable cold and warm opens, input latency, scrolling, saving, peak memory and retained memory after 30 mixed documents. Record device, build, file and run distribution. Include a modest Android phone and desktop. Compare before and after each change.
 - [x] Avoid full document serialization in CodeMirror's per-edit saved-text check. Keep undo-to-clean behaviour.
-- [ ] Measure same-length replacements, lint, UI and autosave separately. The comparison can scan to the end of the document when lengths match.
+- [ ] Measure same-length replacements, lint, UI and autosave separately. The comparison can scan to the end of the document when lengths match. Done for the comparison (b875625): a one-character replacement near the end of an 11 MB file cost 77 ms per keystroke on the desktop; the editor now compares only what changed since the text last matched the saved file, about 0.01 ms. In Chrome, typing at either end or replacing a character in that file takes about 26 ms from key to the second frame, so the frame is now the cost. Lint and autosave still to separate on the phone.
 
 18 December baseline from `scripts/bench-text.ts`. Synthetic 10 MiB LF document, insertion near the start, CodeMirror transaction plus comparison only. Desktop Node measured 10.45 ms before and 0.016 ms after. Median of three run medians on the Moto G85 WebView was 8.2 ms before and 0.008 ms after. Times vary with warm-up. The isolated WebView also passed mixed newline, UTF-8, UTF-16LE/BE, Windows-1252, Shift_JIS and GBK checks. Full app keyboard-to-paint latency remains unmeasured.
 
-- [ ] Test large logs and CSVs around the 64 MiB threshold. Explore a paged reader with streaming search and jump to line or offset before attempting large-file editing. Bound memory on phones.
+- [ ] Test large logs and CSVs around the 64 MiB threshold. Desktop Chrome, 19 December: a 60 MiB log opens as text in 0.5 s with 92 MB of JS heap; at 70 MiB it gets only the read-only hex preview, which is no use for a log. A 60 MiB CSV (1.2 million rows) opens in Sheet in 1.7 s with about 530 MB of heap, likely too much for a phone WebView; opened in the Text view it built the whole CSV model anyway (435 MB, 1.7 s), and now skips it (111 MB, 0.5 s). Open: on phones, open CSVs above some size in the Text view with a way to the Sheet, and a paged reader above 64 MiB. Explore a paged reader with streaming search and jump to line or offset before attempting large-file editing. Bound memory on phones.
 
 ### Android measurements on 18 December 2026
 
