@@ -109,6 +109,60 @@ for (const c of cases) {
   }
 }
 
+// Undo takes the edit back out, and the saved file then lacks it.
+for (const c of cases) {
+  if (only && !only.includes(c.name)) continue;
+  const src = path.join(work, `undo-${c.file}`);
+  fs.writeFileSync(src, c.make(zip));
+  const marker = `MARK${Math.random().toString(36).slice(2, 8)}`;
+  const a = await openApp();
+  try {
+    await load(a.page, src);
+    await c.ready(a.page);
+    await c.edit(a.page, marker);
+    await a.page.waitForTimeout(300);
+    let presses = 0;
+    for (; presses < 40 && (await c.shown(a.page)).includes(marker); presses++) {
+      await a.page.keyboard.press("ControlOrMeta+z");
+      await a.page.waitForTimeout(60);
+    }
+    if ((await c.shown(a.page)).includes(marker)) throw new Error("40 undos left the edit on screen");
+    const content = c.read(await save(a.page, path.join(work, `undo-saved-${c.file}`)), zip);
+    if (content.includes(marker)) throw new Error("the saved file still has the undone edit");
+    for (const keep of c.keeps) if (!content.includes(keep)) throw new Error(`the saved file lost "${keep}"`);
+    console.log(`ok   ${c.name.padEnd(6)} undo (${presses} presses) then save`);
+  } catch (e) {
+    failed++;
+    console.log(`FAIL ${c.name.padEnd(6)} undo: ${e.message.split("\n")[0]}${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
+  }
+  await a.ctx.close();
+}
+
+// Unsaved edits come back when the page is reloaded, as after the app was killed.
+for (const c of cases) {
+  if (only && !only.includes(c.name)) continue;
+  const src = path.join(work, `recover-${c.file}`);
+  fs.writeFileSync(src, c.make(zip));
+  const marker = `MARK${Math.random().toString(36).slice(2, 8)}`;
+  const a = await openApp();
+  try {
+    await load(a.page, src);
+    await c.ready(a.page);
+    await c.edit(a.page, marker);
+    await a.page.waitForTimeout(4500); // binary snapshots wait 3 s, then export
+    await a.page.reload();
+    await c.ready(a.page);
+    const shown = await c.shown(a.page);
+    if (!shown.includes(marker)) throw new Error("the edit did not come back");
+    for (const keep of c.keeps) if (!shown.includes(keep)) throw new Error(`"${keep}" did not come back`);
+    console.log(`ok   ${c.name.padEnd(6)} unsaved edit survives a reload`);
+  } catch (e) {
+    failed++;
+    console.log(`FAIL ${c.name.padEnd(6)} recovery: ${e.message.split("\n")[0]}${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
+  }
+  await a.ctx.close();
+}
+
 // Saving an untouched document writes back exactly the bytes it came from.
 for (const c of cases) {
   if (only && !only.includes(c.name)) continue;
