@@ -10,6 +10,7 @@ import type {
   EditorMountContext,
 } from "../core/types";
 import { injectStyle } from "./ui/dom";
+import { bodyOf, relaxSpaces, spliceBody } from "./quill-html";
 import { holdHtmlPictures, realAddress, restoreHeldAddresses } from "./web-pictures";
 import { requestWebPictures } from "../remote-consent";
 
@@ -65,8 +66,9 @@ class QuillInstance implements EditorInstance {
 
     const quill = new Quill(editorEl, { theme: "snow", modules: { toolbar: TOOLBAR, cursors: true } });
     // Web pictures go in as placeholders; allowed, each is swapped silently (not an edit).
-    const held = holdHtmlPictures(ctx.text);
+    const held = holdHtmlPictures(bodyOf(ctx.text));
     if (ctx.text) quill.clipboard.dangerouslyPasteHTML(held.html);
+    quill.history.clear(); // undo stops at the file as opened, not at an empty editor
     if (held.hosts.length) {
       void requestWebPictures(held.hosts, ctx.filename ?? "").then((ok) => { if (ok) this.releasePictures(); });
     }
@@ -102,7 +104,9 @@ class QuillInstance implements EditorInstance {
   }
 
   getText(): string {
-    return this.edited && this.quill ? restoreHeldAddresses(this.quill.getSemanticHTML()) : this.originalText;
+    if (!this.edited || !this.quill) return this.originalText;
+    // Only the body was edited: the page around it (head, title, scripts) is written back as it was.
+    return spliceBody(this.originalText, relaxSpaces(restoreHeldAddresses(this.quill.getSemanticHTML())));
   }
 
   private releasePictures(): void {
