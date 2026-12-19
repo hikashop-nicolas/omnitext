@@ -180,6 +180,69 @@ for (const c of cases) {
   await a.ctx.close();
 }
 
+// Structured editors: an edit survives a trip to the Text view and back, and so does one made there.
+for (const c of cases.filter((c) => ["json", "yaml", "csv", "tsv", "html", "srt", "vcf", "ics"].includes(c.name))) {
+  if (only && !only.includes(c.name)) continue;
+  const src = path.join(work, `textview-${c.file}`);
+  fs.writeFileSync(src, await c.make(zip));
+  const marker = `MARK${Math.random().toString(36).slice(2, 8)}`;
+  const second = `CODE${Math.random().toString(36).slice(2, 8)}`;
+  const a = await openApp();
+  const label = async () => (await a.page.locator("#view-label").innerText()).trim();
+  // Two views toggle on the button; more open a menu.
+  const switchTo = async (name) => {
+    if ((await label()) === name) return;
+    await a.page.click("#view-btn");
+    const item = a.page.locator(".view-pop [role=menuitem]").filter({ hasText: new RegExp(`^${name}$`) });
+    if (await item.first().waitFor({ timeout: 800 }).then(() => true, () => false)) await item.first().click();
+    await a.page.waitForFunction((n) => document.getElementById("view-label")?.textContent?.trim() === n, name, { timeout: 10_000 });
+  };
+  try {
+    await load(a.page, src);
+    await c.ready(a.page);
+    const own = await label();
+    await c.edit(a.page, marker, { finish: true });
+    await a.page.waitForTimeout(300);
+    await switchTo("Text");
+    const code = a.page.locator(".cm-content:visible");
+    // The token holding the edit: double-click selects it, and typing at its end keeps the syntax valid.
+    const token = code.locator(`text=${marker}`).first();
+    await token.waitFor({ timeout: 10_000 });
+    const box = await code.evaluate((el, m) => {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        const at = n.textContent.indexOf(m);
+        if (at < 0) continue;
+        const r = document.createRange();
+        r.setStart(n, at + m.length - 1);
+        r.setEnd(n, at + m.length);
+        const b = r.getBoundingClientRect();
+        return { x: b.right, y: b.top + b.height / 2 };
+      }
+      return null;
+    }, marker);
+    if (!box) throw new Error("the Text view does not show the edit");
+    await a.page.mouse.click(box.x, box.y);
+    await a.page.keyboard.type(second);
+    await a.page.waitForTimeout(300);
+    await switchTo(own);
+    await c.ready(a.page);
+    await a.page.waitForTimeout(500);
+    const shown = await c.shown(a.page, [marker + second, ...c.keeps]);
+    if (!shown.includes(marker + second)) throw new Error(`back in ${own}, the Text view's edit is missing`);
+    const content = await c.read(await save(a.page, path.join(work, `textview-saved-${c.file}`)), zip);
+    if (!content.includes(marker + second)) throw new Error("the saved file lacks an edit");
+    for (const keep of c.keeps) if (!content.includes(keep)) throw new Error(`the saved file lost "${keep}"`);
+    const wrong = c.check?.(content);
+    if (wrong) throw new Error(wrong);
+    console.log(`ok   ${c.name.padEnd(6)} edits in ${own} and Text survive switching, and save`);
+  } catch (e) {
+    failed++;
+    console.log(`FAIL ${c.name.padEnd(6)} text view: ${e.message.split("\n")[0]}${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
+  }
+  await a.ctx.close();
+}
+
 // Markdown: an edit survives switching to the code view and back, and so does one made there.
 for (const c of cases.filter((c) => c.name.startsWith("md"))) {
   if (only && !only.includes(c.name)) continue;
