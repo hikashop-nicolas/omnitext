@@ -16,10 +16,10 @@ Later the same night the cases grew to PowerPoint, HTML, subtitles, JSON, vCard,
 - WYSIWYG HTML saving only the body, with every space as &nbsp;, and undo emptying the page (d6fd57d);
 - a JSON tree edit reindenting the whole file and dropping its final newline (0e1402b).
 
-YAML tree edits now keep comments and layout (yaml library; changed values are spliced into the text). Still open: a JSON5 tree edit drops comments (JSON5.stringify); the same splice approach would fit. Keeping them needs a comment-preserving library (the yaml package's Document API, applying only the changed paths) or at least a warning before saving.
+YAML tree edits now keep comments and layout (yaml library; changed values are spliced into the text). Still open: a JSON5 tree edit drops comments (JSON5.stringify); the same splice approach would fit.
 
 - [x] Never delete a browser picker destination on a rejected extension. The picker may return an existing file.
-- [ ] Keep edits made during a write dirty and recoverable. Test text, binary, archive entries, conversion, a second Save and switching documents mid-write.
+- [ ] Keep edits made during a write dirty and recoverable. Test text, binary, archive entries, conversion, a second Save and switching documents mid-write. Browser check added for every case (a file handle whose write is held open): an edit typed during the write stays unsaved and the next Save writes it, and a Save pressed during a save ends with the last edit on disk. Both already held; no fix needed. Switching mid-write is covered by unit tests (2ef0f46). Archive entries and conversions mid-write remain.
 - [ ] Keep edits after a cancelled Android share. Distinguish sharing a copy from writing the original. Never replace an entry with empty bytes when export fails.
 - [x] Round-trip CRLF, LF, CR, mixed endings, BOM, UTF-16 and picker encodings in the code editor. Confirm UTF-8 fallback and align README claims.
 - [ ] Offer a separate copy directly in the conversion prompt. Test mixed endings in structured editors, which can normalize them.
@@ -135,7 +135,7 @@ Moto G85 5G, Omnitext Android debug builds with the current working tree, altern
 ## 3. Make quality repeatable
 
 - [ ] Build shared editor tests around open, edit, save, reopen, verify changed and untouched content, switch views, undo, recover and dispose. Cover password-protected files without retaining secrets.
-- [ ] Exercise real browser and Android flows alongside unit tests. Browser part started: scripts/e2e (see section 1, second pass), with PDF and locked files. Next: PowerPoint, an Android WebView run, and in PDF a typed letter while a block is only selected opens a tool (k opened the stamp picker), which surprises someone who expects to type. Include interrupted saves, offline first open, keyboard and lifecycle transitions. Add stable checks to CI.
+- [ ] Exercise real browser and Android flows alongside unit tests. Browser part started: scripts/e2e (see section 1, second pass), with PDF and locked files. PowerPoint, HTML, subtitles, JSON, YAML, vCard, iCalendar and TSV joined later. Next: an Android WebView run, and in PDF a typed letter while a block is only selected opens a tool (k opened the stamp picker), which surprises someone who expects to type. Include interrupted saves, offline first open, keyboard and lifecycle transitions. Add stable checks to CI.
 - [ ] Move save, open, navigation and recovery responsibilities out of main.ts in tested increments. Define shared editor lifecycle expectations and check teardown.
 - [ ] Keep browser lazy loading. The local Android 2.16 debug APK bundles PDF and PowerPoint engines. Verify first launch in airplane mode on a phone. No Android offline manager planned.
 
