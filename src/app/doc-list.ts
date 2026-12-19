@@ -1,6 +1,7 @@
 // Documents kept this session besides the one on screen ("Previous documents").
 // They are serialised, not kept as live editors: a parked PDF or slide engine would
 // hold its wasm heap for nothing, which a phone cannot afford.
+import type { LineEnding } from "../core/encoding";
 import type { TextEncoding } from "../core/types";
 import type { FsHandle, NavSnapshot, SessionLinks } from "./session";
 
@@ -22,6 +23,8 @@ export interface ParkedDoc {
   /** Text documents: the editor's text, and the on-disk baseline it is compared with. */
   text?: string;
   savedText?: string;
+  /** The file's line ending: the editor's text may have only LF. */
+  lineEnding?: LineEnding;
   /** Binary documents: the bytes to reopen (edited ones included); a Blob so the browser may page it out. */
   content?: Blob | null;
   /** A streamed source (media, archives): reopened from the Blob as before. */

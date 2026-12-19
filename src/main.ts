@@ -182,6 +182,7 @@ function park(prev: Session): boolean {
     mime: prev.mime,
     gzipName: prev.gzipName,
     srcBytes: prev.srcBytes,
+    lineEnding: prev.lineEnding,
     links: { archive: prev.archive, nativeUri: prev.nativeUri ?? null, nativeWritable: !!prev.nativeWritable, lock: prev.lock, siblings: prev.siblings },
     lossAccepted: prev.lossAccepted,
     binary: prev.binary,
@@ -250,6 +251,7 @@ async function saveParked(doc: ParkedDoc): Promise<void> {
     nativeUri: doc.links.nativeUri ?? null,
     nativeWritable: !!doc.links.nativeWritable,
     text: doc.text ?? "",
+    lineEnding: doc.lineEnding,
     parked: true,
   };
   try {
@@ -292,7 +294,7 @@ async function switchToDoc(id: string): Promise<void> {
     }
     opts = { ...common, binary: true, bytes, blob: bytes ? null : (doc.stream ?? null) };
   } else {
-    opts = { ...common, text: doc.text ?? "", savedText: doc.savedText, srcBytes: doc.srcBytes };
+    opts = { ...common, text: doc.text ?? "", savedText: doc.savedText, srcBytes: doc.srcBytes, lineEnding: doc.lineEnding };
   }
   const mounted = await keepingCurrent(() => mountDoc(opts));
   if (!mounted) {
@@ -334,6 +336,7 @@ async function relistKeptDocs(): Promise<void> {
       links: s.nativeUri ? { nativeUri: s.nativeUri, nativeWritable: !!s.nativeWritable } : {},
       binary: !!s.binary,
       text: s.binary ? undefined : s.text,
+      lineEnding: s.lineEnding,
       content: s.binary && s.bytes ? new Blob([s.bytes as BlobPart]) : null,
       dirty: true,
       nav: [],
@@ -666,9 +669,10 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
     srcBinary: isSwitch ? (previous?.srcBinary ?? null) : binary ? bytes : null,
     touched: isSwitch ? !!previous?.touched : false,
   };
-  // The opened file's line ending, for the status-bar indicator (text documents only).
+  // The opened file's line ending, for the status-bar indicator and for saving (text documents
+  // only). An editor that writes LF hands over text that has lost it: keep the one known.
   if (!binary) {
-    state.session.lineEnding = textLineEnding(text);
+    state.session.lineEnding = opts.lineEnding ?? (isSwitch ? previous?.lineEnding : undefined) ?? textLineEnding(text);
   }
 
   if (mountEl) {
@@ -791,7 +795,7 @@ async function snapshot(): Promise<DocSnapshot | null> {
       await store.remove(s.id);
       return null;
     }
-    return { ...base, text };
+    return { ...base, text, lineEnding: s.lineEnding };
   }
   const bytes = await state.session.editor.getBytes?.();
   if (!bytes) return null;
@@ -2549,6 +2553,7 @@ async function mountRecovered(last: DocSnapshot): Promise<boolean> {
   if (last.text) {
     await mountDoc({
       text: last.text,
+      lineEnding: last.lineEnding,
       filename: last.filename,
       encoding: last.encoding,
       uri: last.uri,

@@ -1,4 +1,5 @@
 import { isQuotaError, staleSessionIds } from "./retention";
+import type { LineEnding } from "./encoding";
 import type { TextEncoding } from "./types";
 
 // Crash-recovery + autosave store. The browser store is a CACHE, not the durable copy
@@ -12,6 +13,8 @@ export interface DocSnapshot {
   formatId: string | null;
   text: string;
   encoding: TextEncoding;
+  /** Text documents: the file's line ending, which the editor's text may have lost. */
+  lineEnding?: LineEnding;
   updatedAt: number;
   /** Binary documents: the exported bytes (text is "" then). IndexedDB stores them natively. */
   bytes?: Uint8Array;

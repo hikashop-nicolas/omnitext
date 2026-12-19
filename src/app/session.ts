@@ -150,6 +150,8 @@ export interface MountOpts {
   startDirty?: boolean;
   /** Text documents: the on-disk baseline, when it differs from the text shown (a parked document). */
   savedText?: string;
+  /** The file's line ending, when the text given has lost it (an editor that writes LF). */
+  lineEnding?: LineEnding;
   /** Per-document editor options chosen at creation (e.g. richdoc pagination). */
   docOptions?: { paginated?: boolean };
   /** Remount even when a cached editor of the same id could be reused (theme change). */
