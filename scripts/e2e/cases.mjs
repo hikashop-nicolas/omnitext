@@ -322,3 +322,20 @@ cases.push({
   },
   shown: pageText,
 });
+
+cases.push({
+  name: "vcf",
+  file: "contact.vcf",
+  keeps: ["Ann Example", "ann@example.com"],
+  make: () => "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Ann Example\r\nN:Example;Ann;;;\r\nEMAIL:ann@example.com\r\nNOTE:Met at the fair\r\nEND:VCARD\r\n",
+  ready: (page) => page.waitForSelector("textarea:visible"),
+  async edit(page, mark) {
+    await page.locator("textarea:visible").first().click(); // the note
+    await page.keyboard.press("ControlOrMeta+End");
+    await page.keyboard.type(` ${mark}`);
+    await page.keyboard.press("Tab");
+  },
+  read: (bytes) => new TextDecoder().decode(bytes),
+  check: (content) => (/[^\r]\n/.test(content) ? "a line lost the CRLF vCard requires" : content.includes("N:Example;Ann;;;") ? null : "the structured name changed"),
+  shown: pageText,
+});
