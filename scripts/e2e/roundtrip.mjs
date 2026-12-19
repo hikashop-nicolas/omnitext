@@ -203,11 +203,20 @@ for (const c of cases) {
 register("../ts-resolve-hook.mjs", import.meta.url);
 const { encryptOoxml } = await import("../../src/formats/locked/ooxml.ts");
 const { lockedFile } = await import("../../src/formats/locked/index.ts");
-const PASSWORD = "e2e-test-only"; // a throwaway test value
-for (const c of cases.filter((c) => /^(docx|xlsx)$/.test(c.name))) {
+const fixtures = new URL("../../src/formats/locked/__fixtures__/", import.meta.url).pathname;
+const locked = [
+  // Locked here (Agile encryption), with a throwaway test password.
+  ...cases.filter((c) => /^(docx|xlsx)$/.test(c.name)).map((c) => ({ c, password: "e2e-test-only", bytes: async () => encryptOoxml(c.make(zip), "e2e-test-only") })),
+  // Locked by LibreOffice (Office Standard and ODF encryption); see locked.test.ts.
+  ...["docx", "odt"].map((ext) => {
+    const c = cases.find((k) => k.name === ext);
+    return { c: { ...c, file: `lo.${ext}`, keeps: ["Secret text line one."] }, password: "open sesame", bytes: async () => fs.readFileSync(`${fixtures}doc.${ext}`) };
+  }),
+];
+for (const { c, password: PASSWORD, bytes } of locked) {
   if (only && !only.includes(c.name)) continue;
   const src = path.join(work, `locked-${c.file}`);
-  fs.writeFileSync(src, await encryptOoxml(c.make(zip), PASSWORD));
+  fs.writeFileSync(src, await bytes());
   const marker = `MARK${Math.random().toString(36).slice(2, 8)}`;
   const a = await openApp();
   try {
@@ -234,10 +243,10 @@ for (const c of cases.filter((c) => /^(docx|xlsx)$/.test(c.name))) {
     const content = await c.read((await lock.unlock(PASSWORD)).bytes, zip);
     if (!content.includes(marker)) throw new Error("the saved file lacks the edit");
     for (const keep of c.keeps) if (!content.includes(keep)) throw new Error(`the saved file lost "${keep}"`);
-    console.log(`ok   ${c.name.padEnd(6)} locked: wrong password refused, not stored, saved locked`);
+    console.log(`ok   ${c.name.padEnd(6)} locked ${c.file}: wrong password refused, not stored, saved locked`);
   } catch (e) {
     failed++;
-    console.log(`FAIL ${c.name.padEnd(6)} locked: ${e.message.split("\n")[0]}${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
+    console.log(`FAIL ${c.name.padEnd(6)} locked ${c.file}: ${e.message.split("\n")[0]}${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
   }
   await a.ctx.close();
 }
