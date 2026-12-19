@@ -8,6 +8,7 @@ import type {
   ViewKind,
 } from "../core/types";
 import { lineColToOffset } from "./_util";
+import { json5TreeWriter } from "./json5-tree";
 
 function validate(text: string): Diagnostic[] {
   if (text.trim() === "") return [];
@@ -45,7 +46,7 @@ export const json5Impl: FormatModule = {
     if (view !== "tree") throw new Error(`json5 cannot project to view "${view}"`);
     const out: TreeView = {
       value: JSON5.parse(String(model)),
-      stringify: (v) => JSON5.stringify(v, null, 2),
+      stringify: json5TreeWriter(String(model)),
     };
     return out;
   },
