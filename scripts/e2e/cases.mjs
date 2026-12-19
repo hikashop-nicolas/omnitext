@@ -207,3 +207,53 @@ cases.push({
     return found.join(" ");
   },
 });
+
+const LOCKED = new URL("../../src/formats/locked/__fixtures__/", import.meta.url).pathname;
+
+/** The deck LibreOffice saved locked for the unit tests, unlocked (its password is in locked.test.ts). */
+async function libreOfficeDeck() {
+  const { readFileSync } = await import("node:fs");
+  const { lockedFile } = await import("../../src/formats/locked/index.ts");
+  return (await lockedFile(readFileSync(`${LOCKED}pres.pptx`)).unlock("open sesame")).bytes;
+}
+
+/** Ask the deck's Find and replace how many times `text` occurs. */
+async function deckCount(page, text) {
+  await page.click('button[aria-label="Find and replace"]');
+  const card = page.locator(".ot-pcd-card").last();
+  await card.locator("input[type=text], input:not([type])").first().fill(text);
+  await card.locator("button.primary").click();
+  const note = page.locator(".ot-pcd-card .ot-pcd-note").last();
+  await note.waitFor();
+  const n = Number((await note.innerText()).match(/\d+/)?.[0] ?? 0);
+  await page.locator(".ot-pcd-card button.primary").last().click();
+  return n;
+}
+
+cases.push({
+  name: "pptx",
+  file: "deck.pptx",
+  keeps: ["Secret slide text"],
+  make: libreOfficeDeck,
+  // The slide counter fills in once the deck is open and takes input.
+  ready: (page) => page.waitForFunction(() => /\d+\D+\d+/.test(document.querySelector(".ot-px-count")?.textContent ?? "")).then(() => page.waitForTimeout(300)),
+  async edit(page, mark, { finish = false } = {}) {
+    // The empty title placeholder, drawn on the slide's canvas: double-click it and type.
+    const slide = await page.locator(".ot-px-slide").first().boundingBox();
+    await page.mouse.dblclick(slide.x + slide.width * 0.5, slide.y + slide.height * 0.12);
+    // The keys go to a hidden field, focused once the text is open for editing.
+    await page.waitForFunction(() => document.activeElement?.classList.contains("ot-px-input"));
+    await page.waitForTimeout(300); // keys sent in the same instant as the double-click are lost
+    await page.keyboard.type(mark);
+    if (finish) await page.keyboard.press("Escape");
+  },
+  read: (bytes, { unzipSync, strFromU8 }) => {
+    const files = unzipSync(bytes);
+    return Object.keys(files).filter((f) => /^ppt\/slides\/slide\d+\.xml$/.test(f)).map((f) => xmlText(strFromU8(files[f]))).join(" ");
+  },
+  async shown(page, needles) {
+    const found = [];
+    for (const n of needles) if ((await deckCount(page, n)) > 0) found.push(n);
+    return found.join(" ");
+  },
+});

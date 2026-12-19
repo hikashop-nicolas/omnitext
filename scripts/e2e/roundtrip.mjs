@@ -10,6 +10,9 @@ import { chromium } from "playwright-core";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { cases } from "./cases.mjs";
 
+// The app's own TypeScript modules (the lock code) load straight from src.
+register("../ts-resolve-hook.mjs", import.meta.url);
+
 const args = process.argv.slice(2);
 const dist = path.resolve(args.find((a) => !a.startsWith("--")) ?? "dist");
 const only = args.find((a) => a.startsWith("--only="))?.slice(7).split(",");
@@ -72,7 +75,7 @@ for (const c of cases) {
   if (only && !only.includes(c.name)) continue;
   const started = Date.now();
   const src = path.join(work, c.file);
-  fs.writeFileSync(src, c.make(zip));
+  fs.writeFileSync(src, await c.make(zip));
   const marker = `MARK${Math.random().toString(36).slice(2, 8)}`;
   const notes = [];
   const pages = [];
@@ -114,7 +117,7 @@ for (const c of cases) {
 for (const c of cases) {
   if (only && !only.includes(c.name)) continue;
   const src = path.join(work, `undo-${c.file}`);
-  fs.writeFileSync(src, c.make(zip));
+  fs.writeFileSync(src, await c.make(zip));
   const marker = `MARK${Math.random().toString(36).slice(2, 8)}`;
   const a = await openApp();
   try {
@@ -145,8 +148,8 @@ for (const c of cases) {
   if ((only && !only.includes(c.name)) || c === other) continue;
   const src = path.join(work, `switch-${c.file}`);
   const otherSrc = path.join(work, `other-${other.file}`);
-  fs.writeFileSync(src, c.make(zip));
-  fs.writeFileSync(otherSrc, other.make(zip));
+  fs.writeFileSync(src, await c.make(zip));
+  fs.writeFileSync(otherSrc, await other.make(zip));
   const marker = `MARK${Math.random().toString(36).slice(2, 8)}`;
   const a = await openApp();
   try {
@@ -178,7 +181,7 @@ for (const c of cases) {
 for (const c of cases) {
   if (only && !only.includes(c.name)) continue;
   const src = path.join(work, `recover-${c.file}`);
-  fs.writeFileSync(src, c.make(zip));
+  fs.writeFileSync(src, await c.make(zip));
   const marker = `MARK${Math.random().toString(36).slice(2, 8)}`;
   const a = await openApp();
   try {
@@ -200,13 +203,12 @@ for (const c of cases) {
 }
 
 // A file locked with a password: asked for, kept out of storage while open, and locked again on save.
-register("../ts-resolve-hook.mjs", import.meta.url);
 const { encryptOoxml } = await import("../../src/formats/locked/ooxml.ts");
 const { lockedFile } = await import("../../src/formats/locked/index.ts");
 const fixtures = new URL("../../src/formats/locked/__fixtures__/", import.meta.url).pathname;
 const locked = [
   // Locked here (Agile encryption), with a throwaway test password.
-  ...cases.filter((c) => /^(docx|xlsx)$/.test(c.name)).map((c) => ({ c, password: "e2e-test-only", bytes: async () => encryptOoxml(c.make(zip), "e2e-test-only") })),
+  ...cases.filter((c) => /^(docx|xlsx)$/.test(c.name)).map((c) => ({ c, password: "e2e-test-only", bytes: async () => encryptOoxml(await c.make(zip), "e2e-test-only") })),
   // Locked by LibreOffice (Office Standard and ODF encryption); see locked.test.ts.
   ...["docx", "odt"].map((ext) => {
     const c = cases.find((k) => k.name === ext);
@@ -255,7 +257,7 @@ for (const { c, password: PASSWORD, bytes } of locked) {
 for (const c of cases) {
   if (only && !only.includes(c.name)) continue;
   const src = path.join(work, `pristine-${c.file}`);
-  const original = c.make(zip);
+  const original = await c.make(zip);
   fs.writeFileSync(src, original);
   const a = await openApp();
   try {
