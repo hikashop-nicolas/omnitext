@@ -50,7 +50,9 @@ const OMNI = `<!doctype html>
 <html><head><meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
 <link rel="stylesheet" href="./svgedit.css" />
-<style>html,body{margin:0;height:100%;background:#fff} #container{height:100%;width:100%}</style>
+<style>html,body{margin:0;height:100%;background:#fff} #container{height:100%;width:100%}
+/* The file name is in Omnitext's header; svgedit's own one only ever said untitled.svg. */
+#title_panel{display:none}</style>
 </head><body>
 <div id="container"></div>
 <script type="module">
