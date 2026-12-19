@@ -46,7 +46,7 @@ export async function requestBasemap(): Promise<boolean> {
   const choice = getSettings().mapBasemap;
   if (choice === "allow") return true;
   if (choice === "deny") return false;
-  const answer = await ask(t("consent.mapBody", { hosts: "openstreetmap.org" }), t("consent.mapNote"));
+  const answer = await askOnce("basemap", () => ask(t("consent.mapBody", { hosts: "openstreetmap.org" }), t("consent.mapNote")));
   if (answer !== null) saveSettings({ mapBasemap: answer ? "allow" : "deny" });
   return answer === true;
 }
@@ -59,7 +59,7 @@ export async function requestInstrumentSounds(req: { names: string[]; bytes: num
   if (choice === "deny") return false;
   const mb = Math.max(0.1, Math.round(req.bytes / 1e5) / 10);
   const names = req.names.length > 4 ? `${req.names.slice(0, 4).join(", ")}…` : req.names.join(", ");
-  const answer = await ask(t("consent.soundsBody", { what: `${names} (${t("consent.about")} ${formatSize(mb)})`, hosts: req.host }), t("consent.soundsNote"));
+  const answer = await askOnce("sounds", () => ask(t("consent.soundsBody", { what: `${names} (${t("consent.about")} ${formatSize(mb)})`, hosts: req.host }), t("consent.soundsNote")));
   if (answer !== null) saveSettings({ instrumentSounds: answer ? "allow" : "deny" });
   return answer === true;
 }
@@ -99,6 +99,17 @@ export async function requestWebPictures(hosts: string[], doc: string): Promise<
   }
   const answers = await Promise.all(hosts.map((h) => pictureAnswers.get(key(h))));
   return answers.every((a) => a === true);
+}
+
+/** A remembered question still on screen is shared: a second map opened meanwhile must not stack a second dialog. */
+const pending = new Map<string, Promise<boolean | null>>();
+function askOnce(key: string, show: () => Promise<boolean | null>): Promise<boolean | null> {
+  let asked = pending.get(key);
+  if (!asked) {
+    asked = show().finally(() => pending.delete(key));
+    pending.set(key, asked);
+  }
+  return asked;
 }
 
 /** Show the dialog; true = allow, false = don't allow, null = closed without answering. */
