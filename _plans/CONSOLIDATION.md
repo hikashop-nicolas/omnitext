@@ -16,7 +16,7 @@ Later the same night the cases grew to PowerPoint, HTML, subtitles, JSON, vCard,
 - WYSIWYG HTML saving only the body, with every space as &nbsp;, and undo emptying the page (d6fd57d);
 - a JSON tree edit reindenting the whole file and dropping its final newline (0e1402b).
 
-Open, for a decision: a YAML tree edit drops every comment (js-yaml dump). Keeping them needs a comment-preserving library (the yaml package's Document API, applying only the changed paths) or at least a warning before saving.
+Open, for a decision: a YAML or JSON5 tree edit drops every comment (js-yaml dump, JSON5.stringify). Keeping them needs a comment-preserving library (the yaml package's Document API, applying only the changed paths) or at least a warning before saving.
 
 - [x] Never delete a browser picker destination on a rejected extension. The picker may return an existing file.
 - [ ] Keep edits made during a write dirty and recoverable. Test text, binary, archive entries, conversion, a second Save and switching documents mid-write.
