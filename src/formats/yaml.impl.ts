@@ -1,5 +1,5 @@
 import { yaml } from "@codemirror/lang-yaml";
-import { dump, load, YAMLException } from "js-yaml";
+import { load, YAMLException } from "js-yaml";
 import type {
   Diagnostic,
   FormatModule,
@@ -7,6 +7,7 @@ import type {
   TreeView,
   ViewKind,
 } from "../core/types";
+import { stringifyKeepingComments } from "./yaml-tree";
 
 function validate(text: string): Diagnostic[] {
   if (text.trim() === "") return [];
@@ -44,7 +45,7 @@ export const yamlImpl: FormatModule = {
     if (view !== "tree") throw new Error(`yaml cannot project to view "${view}"`);
     const out: TreeView = {
       value: load(String(model)) ?? null,
-      stringify: (v) => dump(v),
+      stringify: stringifyKeepingComments(String(model)),
     };
     return out;
   },
