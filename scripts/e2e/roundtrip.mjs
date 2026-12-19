@@ -1,0 +1,137 @@
+// Open, edit, save and reopen documents in the built web app, in a real Chrome.
+// Usage: node scripts/e2e/roundtrip.mjs [dist] [--only=docx,md] [--headed]
+// CHROME_PATH overrides the browser; the default is the installed Google Chrome.
+import http from "node:http";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { chromium } from "playwright-core";
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
+import { cases } from "./cases.mjs";
+
+const args = process.argv.slice(2);
+const dist = path.resolve(args.find((a) => !a.startsWith("--")) ?? "dist");
+const only = args.find((a) => a.startsWith("--only="))?.slice(7).split(",");
+const headed = args.includes("--headed");
+const chrome =
+  process.env.CHROME_PATH ??
+  (process.platform === "darwin" ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" : "/usr/bin/google-chrome");
+
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".wasm": "application/wasm", ".json": "application/json", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json" };
+const server = http.createServer((req, res) => {
+  let file = path.join(dist, decodeURIComponent(new URL(req.url, "http://x").pathname));
+  if (!file.startsWith(dist)) return res.writeHead(403).end();
+  if (file.endsWith("/")) file += "index.html";
+  fs.readFile(file, (err, body) => {
+    if (err) return res.writeHead(404).end();
+    res.writeHead(200, { "content-type": TYPES[path.extname(file)] ?? "application/octet-stream" }).end(body);
+  });
+});
+await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
+const origin = `http://127.0.0.1:${server.address().port}/`;
+
+const work = fs.mkdtempSync(path.join(os.tmpdir(), "omnitext-e2e-"));
+const browser = await chromium.launch({ executablePath: chrome, headless: !headed, args: ["--mute-audio"] });
+const zip = { strFromU8, strToU8, unzipSync, zipSync };
+
+/** A fresh app page; a browser save falls back to a download, and dialogs are answered yes. */
+async function openApp() {
+  const ctx = await browser.newContext({ acceptDownloads: true, serviceWorkers: "block", viewport: { width: 1200, height: 900 } });
+  await ctx.addInitScript(() => {
+    Object.defineProperty(window, "showSaveFilePicker", { value: undefined, configurable: true });
+    Object.defineProperty(window, "showOpenFilePicker", { value: undefined, configurable: true });
+  });
+  const page = await ctx.newPage();
+  const problems = [];
+  page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
+  page.on("console", (m) => {
+    if (m.type() === "error" && !/Failed to load resource/.test(m.text())) problems.push(`console: ${m.text()}`);
+  });
+  page.on("dialog", (d) => {
+    problems.push(`dialog: ${d.message().slice(0, 120)}`);
+    void d.accept();
+  });
+  await page.goto(origin);
+  await page.waitForSelector("#file-input", { state: "attached" });
+  return { ctx, page, problems };
+}
+
+async function load(page, file) {
+  await page.setInputFiles("#file-input", file);
+}
+
+async function save(page, out) {
+  const [download] = await Promise.all([page.waitForEvent("download", { timeout: 30_000 }), page.keyboard.press("Control+s")]);
+  await download.saveAs(out);
+  return new Uint8Array(fs.readFileSync(out));
+}
+
+let failed = 0;
+for (const c of cases) {
+  if (only && !only.includes(c.name)) continue;
+  const started = Date.now();
+  const src = path.join(work, c.file);
+  fs.writeFileSync(src, c.make(zip));
+  const marker = `MARK${Math.random().toString(36).slice(2, 8)}`;
+  const notes = [];
+  const pages = [];
+  try {
+    // Open, edit, save.
+    const a = await openApp();
+    pages.push(a);
+    await load(a.page, src);
+    await c.ready(a.page);
+    await c.edit(a.page, marker);
+    await a.page.waitForTimeout(300);
+    const saved = await save(a.page, path.join(work, `saved-${c.file}`));
+    const content = c.read(saved, zip);
+    if (!content.includes(marker)) throw new Error(`the saved file lacks the edit (${content.length} chars read)`);
+    for (const keep of c.keeps) if (!content.includes(keep)) throw new Error(`the saved file lost "${keep}"`);
+    const wrong = c.check?.(content);
+    if (wrong) throw new Error(wrong);
+    await a.ctx.close();
+    // Reopen the saved file: the edit and the untouched content are on screen.
+    const b = await openApp();
+    pages.push(b);
+    await load(b.page, path.join(work, `saved-${c.file}`));
+    await c.ready(b.page);
+    const shown = await c.shown(b.page);
+    if (!shown.includes(marker)) throw new Error("the reopened file does not show the edit");
+    for (const keep of c.keeps) if (!shown.includes(keep)) throw new Error(`the reopened file does not show "${keep}"`);
+    await b.ctx.close();
+    notes.push(...pages.flatMap((p) => p.problems));
+    console.log(`ok   ${c.name.padEnd(6)} ${Date.now() - started} ms${notes.length ? `\n     ${notes.join("\n     ")}` : ""}`);
+  } catch (e) {
+    failed++;
+    notes.push(...pages.flatMap((p) => p.problems));
+    for (const p of pages) await p.ctx.close().catch(() => undefined);
+    console.log(`FAIL ${c.name.padEnd(6)} ${e.message}${notes.length ? `\n     ${notes.join("\n     ")}` : ""}`);
+  }
+}
+
+// Saving an untouched document writes back exactly the bytes it came from.
+for (const c of cases) {
+  if (only && !only.includes(c.name)) continue;
+  const src = path.join(work, `pristine-${c.file}`);
+  const original = c.make(zip);
+  fs.writeFileSync(src, original);
+  const a = await openApp();
+  try {
+    await load(a.page, src);
+    await c.ready(a.page);
+    await a.page.waitForTimeout(500);
+    const saved = await save(a.page, path.join(work, `pristine-saved-${c.file}`));
+    const same = Buffer.from(saved).equals(Buffer.from(original));
+    if (!same) throw new Error(`${saved.length} bytes written for ${original.length}, not the same`);
+    console.log(`ok   ${c.name.padEnd(6)} untouched save is byte-identical`);
+  } catch (e) {
+    failed++;
+    console.log(`FAIL ${c.name.padEnd(6)} untouched save: ${e.message}${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
+  }
+  await a.ctx.close();
+}
+
+await browser.close();
+server.close();
+fs.rmSync(work, { recursive: true, force: true });
+process.exitCode = failed ? 1 : 0;

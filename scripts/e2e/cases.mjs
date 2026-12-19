@@ -1,0 +1,155 @@
+// Round-trip cases: a small file, how to tell the editor is ready, one edit, and how to read
+// the saved file back. `keeps` is content the edit must not touch.
+
+const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+const PKG_RELS = `<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
+const DOCX_TYPES = `<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`;
+
+const ODT_MANIFEST = `<?xml version="1.0"?><manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.2"><manifest:file-entry manifest:full-path="/" manifest:media-type="application/vnd.oasis.opendocument.text"/><manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/></manifest:manifest>`;
+const ODT_NS = 'xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" office:version="1.2"';
+
+const xmlText = (xml) => xml.replace(/<[^>]+>/g, " ");
+
+/** Click into the last paragraph of a rich document and type at its end. */
+async function typeAtEnd(page, blocks, text) {
+  const last = page.locator(blocks).last();
+  await last.scrollIntoViewIfNeeded();
+  await last.click();
+  await page.keyboard.press("End");
+  await page.keyboard.type(` ${text}`);
+}
+
+export const cases = [
+  {
+    name: "txt",
+    file: "notes.txt",
+    keeps: ["First line", "Third line"],
+    make: () => "First line\r\nSecond line\r\nThird line\r\n",
+    ready: (page) => page.waitForSelector(".cm-content"),
+    async edit(page, mark) {
+      await page.click(".cm-content");
+      await page.keyboard.press("Control+End");
+      await page.keyboard.type(mark);
+    },
+    read: (bytes) => new TextDecoder().decode(bytes),
+    shown: (page) => page.locator(".cm-content").innerText(),
+  },
+  {
+    name: "md",
+    file: "readme.md",
+    keeps: ["Title", "kept paragraph"],
+    make: () => "# Title\n\nA kept paragraph with **bold**.\n\nLast paragraph.\n",
+    // The code view shows first; the Markdown editor replaces it once loaded.
+    ready: (page) => page.waitForSelector(".ProseMirror"),
+    edit: (page, mark) => typeAtEnd(page, ".ProseMirror > p", mark),
+    read: (bytes) => new TextDecoder().decode(bytes),
+    shown: (page) => page.locator(".ProseMirror").innerText(),
+  },
+  {
+    name: "docx",
+    file: "letter.docx",
+    keeps: ["Opening paragraph", "Closing paragraph"],
+    make: ({ zipSync, strToU8 }) =>
+      zipSync({
+        "[Content_Types].xml": strToU8(DOCX_TYPES),
+        "_rels/.rels": strToU8(PKG_RELS),
+        "word/document.xml": strToU8(
+          `<?xml version="1.0"?><w:document ${W}><w:body><w:p><w:r><w:t>Opening paragraph</w:t></w:r></w:p><w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Bold middle</w:t></w:r></w:p><w:p><w:r><w:t>Closing paragraph</w:t></w:r></w:p></w:body></w:document>`,
+        ),
+      }),
+    ready: (page) => page.waitForSelector(".docxedit-pagecard"),
+    edit: (page, mark) => typeAtEnd(page, ".docxedit-doc > p", mark),
+    read: (bytes, { unzipSync, strFromU8 }) => xmlText(strFromU8(unzipSync(bytes)["word/document.xml"])),
+    shown: (page) => page.locator(".docxedit-doc").innerText(),
+  },
+  {
+    name: "odt",
+    file: "memo.odt",
+    keeps: ["Opening paragraph", "Closing paragraph"],
+    make: ({ zipSync, strToU8 }) =>
+      zipSync({
+        mimetype: [strToU8("application/vnd.oasis.opendocument.text"), { level: 0 }],
+        "META-INF/manifest.xml": strToU8(ODT_MANIFEST),
+        "content.xml": strToU8(
+          `<?xml version="1.0"?><office:document-content ${ODT_NS}><office:body><office:text><text:p>Opening paragraph</text:p><text:p>Middle</text:p><text:p>Closing paragraph</text:p></office:text></office:body></office:document-content>`,
+        ),
+      }),
+    ready: (page) => page.waitForSelector(".docxedit-pagecard"),
+    edit: (page, mark) => typeAtEnd(page, ".docxedit-doc > p", mark),
+    read: (bytes, { unzipSync, strFromU8 }) => xmlText(strFromU8(unzipSync(bytes)["content.xml"])),
+    shown: (page) => page.locator(".docxedit-doc").innerText(),
+  },
+];
+
+const XLSX_TYPES = `<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`;
+const SS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+const inline = (ref, text) => `<c r="${ref}" t="inlineStr"><is><t>${text}</t></is></c>`;
+
+/** A one-sheet workbook: a header row, two rows of data and a sum. */
+export const makeXlsx = ({ zipSync, strToU8 }) =>
+  zipSync({
+    "[Content_Types].xml": strToU8(XLSX_TYPES),
+    "_rels/.rels": strToU8(PKG_RELS.replace("word/document.xml", "xl/workbook.xml")),
+    "xl/workbook.xml": strToU8(`<?xml version="1.0"?><workbook ${SS}><sheets><sheet name="Budget" sheetId="1" r:id="rId1"/></sheets></workbook>`),
+    "xl/_rels/workbook.xml.rels": strToU8(
+      `<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`,
+    ),
+    "xl/worksheets/sheet1.xml": strToU8(
+      `<?xml version="1.0"?><worksheet ${SS}><sheetData><row r="1">${inline("A1", "Item")}${inline("B1", "Cost")}</row><row r="2">${inline("A2", "Paper")}<c r="B2"><v>12</v></c></row><row r="3">${inline("A3", "Ink")}<c r="B3"><v>30</v></c></row><row r="4">${inline("A4", "Total")}<c r="B4"><f>SUM(B2:B3)</f><v>42</v></c></row></sheetData></worksheet>`,
+    ),
+  });
+
+const ODS_NS = 'xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:of="urn:oasis:names:tc:opendocument:xmlns:of:1.2" office:version="1.2"';
+const odsText = (t) => `<table:table-cell office:value-type="string"><text:p>${t}</text:p></table:table-cell>`;
+const odsNum = (n) => `<table:table-cell office:value-type="float" office:value="${n}"><text:p>${n}</text:p></table:table-cell>`;
+
+/** The same workbook as makeXlsx, as OpenDocument. */
+const makeOds = ({ zipSync, strToU8 }) =>
+  zipSync({
+    mimetype: [strToU8("application/vnd.oasis.opendocument.spreadsheet"), { level: 0 }],
+    "META-INF/manifest.xml": strToU8(ODT_MANIFEST.replace("opendocument.text", "opendocument.spreadsheet")),
+    "content.xml": strToU8(
+      `<?xml version="1.0"?><office:document-content ${ODS_NS}><office:body><office:spreadsheet><table:table table:name="Budget">` +
+        `<table:table-row>${odsText("Item")}${odsText("Cost")}</table:table-row>` +
+        `<table:table-row>${odsText("Paper")}${odsNum(12)}</table:table-row>` +
+        `<table:table-row>${odsText("Ink")}${odsNum(30)}</table:table-row>` +
+        `<table:table-row>${odsText("Total")}<table:table-cell table:formula="of:=SUM([.B2:.B3])" office:value-type="float" office:value="42"><text:p>42</text:p></table:table-cell></table:table-row>` +
+        `</table:table></office:spreadsheet></office:body></office:document-content>`,
+    ),
+  });
+
+/** Type into a cell by its address, then leave it. */
+async function setCell(page, ref, text) {
+  await page.click(`.sheetedit-table input[aria-label="${ref}"]`);
+  await page.keyboard.type(text);
+  await page.keyboard.press("Enter");
+}
+
+const sheetCase = (name, file, make, parts) => ({
+  name,
+  file,
+  keeps: ["Paper", "Total"],
+  make,
+  ready: (page) => page.waitForSelector('.sheetedit-table input[aria-label="A1"]'),
+  async edit(page, mark) {
+    await setCell(page, "A5", mark);
+    await setCell(page, "B2", "20"); // the total becomes 50
+  },
+  read: (bytes, { unzipSync, strFromU8 }) => {
+    const files = unzipSync(bytes);
+    return Object.keys(files).filter((f) => parts.test(f)).map((f) => xmlText(strFromU8(files[f]))).join(" ");
+  },
+  check: (content) => (/\b50\b/.test(content) ? null : "the saved total was not recalculated to 50"),
+  shown: (page) => page.$$eval(".sheetedit-table input[aria-label]", (cells) => cells.map((c) => c.value).join(" ")),
+});
+
+cases.push(
+  sheetCase("xlsx", "budget.xlsx", makeXlsx, /^xl\/(sharedStrings|worksheets\/sheet\d+)\.xml$/),
+  sheetCase("ods", "budget.ods", makeOds, /^content\.xml$/),
+);
+
+cases.push({
+  ...sheetCase("csv", "budget.csv", () => "Item;Cost\r\nPaper;12\r\nInk;30\r\nTotal;42\r\n", /$^/),
+  read: (bytes) => new TextDecoder().decode(bytes),
+  check: (content) => (content.includes(";20\r\n") ? null : "the saved file lost its separator, line endings or the edit"),
+});
