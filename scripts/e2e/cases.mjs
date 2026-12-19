@@ -368,3 +368,16 @@ cases.push({
   check: (content) =>
     content.includes("# Settings\n") && content.includes("   # the label\nlist:\n  - 1\n  - 2\n  - 3\nflag: true\n") ? null : "the comments or untouched lines changed",
 });
+
+// Windows line endings through the structured editors, which rebuild the text from a model.
+const crlf = (name) => {
+  const base = cases.find((c) => c.name === name);
+  return {
+    ...base,
+    name: `${name}-crlf`,
+    file: base.file.replace(/(\.\w+)$/, "-crlf$1"),
+    make: async (zip) => String(await base.make(zip)).replace(/\r?\n/g, "\r\n"),
+    check: (content) => (/(^|[^\r])\n/.test(content) ? "a line lost its CRLF ending" : null),
+  };
+};
+cases.push(crlf("json"), crlf("yaml"), crlf("csv"));
