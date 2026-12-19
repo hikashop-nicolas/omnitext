@@ -195,7 +195,6 @@ const ko: Dict = {
     encodingUtf8: "참고: 이 파일의 인코딩은 UTF-8로 저장됩니다.",
     tooLargeForText: "여기서 편집하기에는 너무 커서 읽기 전용으로 표시합니다.",
     largeTextReading: "파일 읽는 중… {percent}%",
-    largeText: "큰 파일: 스크롤할 때 디스크에서 읽으며, 변경한 부분만 메모리에 보관합니다.",
   },
   notify: {
     formatLoadFailed: "{format} 형식을 로드할 수 없습니다.",
@@ -1694,8 +1693,6 @@ const ko: Dict = {
     close: "닫기",
     searching: "검색 중…",
     noMatch: "결과 없음",
-    editing: "{from}–{to}행 편집 중입니다. 완료 또는 Esc를 누르면 전체 파일로 돌아갑니다.",
-    done: "완료",
     lineTooLong: "이 줄은 너무 길어서 여기서 편집할 수 없습니다.",
     recoverTitle: "되돌릴 저장하지 않은 변경 사항",
     recoverBody: "Omnitext가 닫힐 때 {name}에 저장하지 않은 변경 사항이 있었습니다. 파일을 다시 열면 되돌릴 수 있습니다.",

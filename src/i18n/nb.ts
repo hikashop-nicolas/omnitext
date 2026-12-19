@@ -193,7 +193,6 @@ const nb: Dict = {
     encodingUtf8: "Merk: tegnkodingen til denne filen lagres som UTF-8.",
     tooLargeForText: "For stor til å redigeres her: vises skrivebeskyttet.",
     largeTextReading: "Leser filen … {percent} %",
-    largeText: "Stor fil: leses fra disken mens du blar; bare endringene dine holdes i minnet.",
   },
   notify: {
     formatLoadFailed: "Kunne ikke laste inn formatet {format}.",
@@ -1691,8 +1690,6 @@ const nb: Dict = {
     close: "Lukk",
     searching: "Søker …",
     noMatch: "Ingen treff",
-    editing: "Redigerer linje {from}–{to}. Ferdig eller Esc går tilbake til hele filen.",
-    done: "Ferdig",
     lineTooLong: "Denne linjen er for lang til å redigeres her.",
     recoverTitle: "Ulagrede endringer å gjenopprette",
     recoverBody: "{name} hadde ulagrede endringer da Omnitext ble lukket. Åpne filen igjen for å gjenopprette dem.",

@@ -778,16 +778,43 @@ if (!only || only.includes("large")) {
     const size = fs.statSync(log).size;
     await load(page, log);
     await page.waitForFunction(() => document.querySelector(".ot-lt-note")?.hidden, null, { timeout: 120_000 });
-    await page.click(".ot-lt-scroll");
-    await page.click(".ot-lt-line[data-line='1'] .ot-lt-text");
-    await page.keyboard.type("XYZ"); // typed straight on: the letters after the first wait for the editor
+    // A tap opens the editor with the caret where it landed: here, the start of line 2.
+    await page.click(".ot-lt-line[data-line='1'] .ot-lt-text", { position: { x: 1, y: 4 } });
+    await page.keyboard.type("XYZ"); // typed straight on: the letters wait for the editor
     await page.waitForSelector(".ot-lt-edit .cm-content");
     await page.keyboard.press("Escape");
     await page.keyboard.press("ControlOrMeta+End");
-    await page.locator(".ot-lt-line", { hasText: "the last line" }).dblclick();
+    await page.locator(".ot-lt-line", { hasText: "the last line" }).click();
     await page.waitForSelector(".ot-lt-edit .cm-content");
     await page.keyboard.press("End");
     await page.keyboard.type(" edited");
+    await page.keyboard.press("Escape");
+    // The standard bar: search opens the find bar, the slider sizes the text.
+    await page.click(".cm-statusbar .cm-statusbar-btn");
+    if (!(await page.locator(".ot-lt-bar input").isVisible())) throw new Error("search did not open the find bar");
+    await page.keyboard.press("Escape");
+    const rowHeight = () => page.evaluate(() => document.querySelector(".ot-lt-line")?.getBoundingClientRect().height ?? 0);
+    const before = await rowHeight();
+    const textSize = (v) => page.evaluate((v) => {
+      const r = document.querySelector(".cm-statusbar input[type=range]");
+      r.value = String(v);
+      r.dispatchEvent(new Event("input"));
+      r.dispatchEvent(new Event("change"));
+    }, v);
+    await textSize(200);
+    const bigger = await rowHeight();
+    await textSize(100);
+    if (!(bigger > before * 1.8)) throw new Error(`text size: rows ${before}px, then ${bigger}px at 200%`);
+    // Scrolling the editor past its open lines moves on to the next ones.
+    await page.keyboard.press("ControlOrMeta+Home");
+    await page.click(".ot-lt-line[data-line='4'] .ot-lt-text", { position: { x: 1, y: 4 } });
+    await page.waitForSelector(".ot-lt-edit .cm-content");
+    for (let i = 0; i < 4; i++) {
+      await page.evaluate(() => { const sc = document.querySelector(".ot-lt-edit .cm-scroller"); sc.scrollTop = sc.scrollHeight; });
+      await page.waitForTimeout(400);
+    }
+    const last = await page.evaluate(() => Math.max(...[...document.querySelectorAll(".ot-lt-edit .cm-lineNumbers .cm-gutterElement")].map((e) => Number(e.textContent) || 0)));
+    if (last < 1500) throw new Error(`the editor stopped at line ${last}`);
     await page.keyboard.press("Escape");
     // Kept while another file is open, it comes back with its edits.
     const small = path.join(work, "small.txt");
@@ -828,8 +855,7 @@ if (!only || only.includes("large")) {
     });
     await page.keyboard.press("ControlOrMeta+o");
     await page.waitForFunction(() => document.querySelector(".ot-lt-note")?.hidden && document.querySelector(".ot-lt-line"), null, { timeout: 120_000 });
-    await page.click(".ot-lt-scroll");
-    await page.click(".ot-lt-line[data-line='2'] .ot-lt-text");
+    await page.click(".ot-lt-line[data-line='2'] .ot-lt-text", { position: { x: 1, y: 4 } });
     await page.keyboard.type("KEEP ME ");
     await page.waitForSelector(".ot-lt-edit .cm-content");
     await page.keyboard.press("Escape");

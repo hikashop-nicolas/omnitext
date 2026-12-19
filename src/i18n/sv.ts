@@ -193,7 +193,6 @@ const sv: Dict = {
     encodingUtf8: "Obs! Filens teckenkodning sparas som UTF-8.",
     tooLargeForText: "För stor för att redigeras här: visas skrivskyddad.",
     largeTextReading: "Läser filen … {percent} %",
-    largeText: "Stor fil: läses från disken medan du rullar; bara dina ändringar hålls i minnet.",
   },
   notify: {
     formatLoadFailed: "Det gick inte att läsa in formatet {format}.",
@@ -1691,8 +1690,6 @@ const sv: Dict = {
     close: "Stäng",
     searching: "Söker …",
     noMatch: "Inga träffar",
-    editing: "Redigerar rad {from}–{to}. Klar eller Esc går tillbaka till hela filen.",
-    done: "Klar",
     lineTooLong: "Den här raden är för lång för att redigeras här.",
     recoverTitle: "Osparade ändringar att återställa",
     recoverBody: "{name} hade osparade ändringar när Omnitext stängdes. Öppna filen igen för att återställa dem.",

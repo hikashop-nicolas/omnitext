@@ -195,7 +195,6 @@ const hr: Dict = {
     encodingUtf8: "Napomena: kodiranje ove datoteke bit će spremljeno kao UTF-8.",
     tooLargeForText: "Prevelika za uređivanje ovdje: prikazana samo za čitanje.",
     largeTextReading: "Čitanje datoteke… {percent} %",
-    largeText: "Velika datoteka: čita se s diska dok se pomičete; u memoriji su samo vaše promjene.",
   },
   notify: {
     formatLoadFailed: "Učitavanje formata {format} nije uspjelo.",
@@ -1694,8 +1693,6 @@ const hr: Dict = {
     close: "Zatvori",
     searching: "Traženje…",
     noMatch: "Nema rezultata",
-    editing: "Uređivanje redaka {from}–{to}. Gotovo ili Esc vraća na cijelu datoteku.",
-    done: "Gotovo",
     lineTooLong: "Ovaj je redak predug za uređivanje ovdje.",
     recoverTitle: "Nespremljene promjene za vraćanje",
     recoverBody: "{name} je imao nespremljene promjene kad se Omnitext zatvorio. Ponovno otvorite datoteku da biste ih vratili.",

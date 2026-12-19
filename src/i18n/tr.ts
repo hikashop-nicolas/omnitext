@@ -195,7 +195,6 @@ const tr: Dict = {
     encodingUtf8: "Not: bu dosyanın kodlaması UTF-8 olarak kaydedilecek.",
     tooLargeForText: "Burada düzenlenemeyecek kadar büyük: salt okunur gösteriliyor.",
     largeTextReading: "Dosya okunuyor… %{percent}",
-    largeText: "Büyük dosya: kaydırdıkça diskten okunur; bellekte yalnızca değişiklikleriniz tutulur.",
   },
   notify: {
     formatLoadFailed: "{format} biçimi yüklenemedi.",
@@ -1694,8 +1693,6 @@ const tr: Dict = {
     close: "Kapat",
     searching: "Aranıyor…",
     noMatch: "Eşleşme yok",
-    editing: "{from}–{to} satırları düzenleniyor. Bitti veya Esc tüm dosyaya döner.",
-    done: "Bitti",
     lineTooLong: "Bu satır burada düzenlenemeyecek kadar uzun.",
     recoverTitle: "Geri yüklenecek kaydedilmemiş değişiklikler",
     recoverBody: "Omnitext kapandığında {name} dosyasında kaydedilmemiş değişiklikler vardı. Geri yüklemek için dosyayı yeniden açın.",

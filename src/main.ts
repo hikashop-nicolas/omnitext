@@ -907,7 +907,7 @@ async function openLocalFile(file: File, scheme: string, handle: FsHandle | null
         links,
         ...(pending && restore ? { recovered: true, sessionId: pending.id, restoreEdits: restore } : {}),
       });
-      if (mounted && !pending) setStatus(t(links?.archive ? "status.tooLargeForText" : "status.largeText"));
+      if (mounted && !pending && links?.archive) setStatus(t("status.tooLargeForText"));
       return mounted;
     }
   }
@@ -1028,7 +1028,7 @@ async function runOpenDecision(
       gzipName: route.keepGzipName ? gzipName : null,
       links: opened,
     });
-    if (mounted && route.tooLargeForText) setStatus(t(opened?.archive ? "status.tooLargeForText" : "status.largeText"));
+    if (mounted && route.tooLargeForText && opened?.archive) setStatus(t("status.tooLargeForText"));
     return mounted;
   }
   const decoded = decodeBytes(buffer);
@@ -1542,6 +1542,8 @@ async function writeSession(s: Session): Promise<void> {
     } else {
       downloadBytes(bytes, name);
     }
+    // Saved somewhere the editor reads nothing back from: it notes this version as the saved one.
+    if (s.editor.savedBlob && !rewritten) s.editor.savedBlob(null);
     if (s.editor.savedToDisk && bytes instanceof Uint8Array) {
       const back = isNative() ? await onDisk() : s.fileHandle ? new Uint8Array(await (await s.fileHandle.getFile()).arrayBuffer()) : null;
       if (back && (back.length !== bytes.length || back.some((x, i) => x !== bytes[i]))) throw new Error("the saved file does not match");

@@ -97,3 +97,19 @@ describe("PieceDoc", () => {
     expect(sameSize.restoreEdits({ ...edits, lines: 99 })).toBe(false);
   });
 });
+
+describe("revertTo", () => {
+  it("goes back to an earlier version, undoably", async () => {
+    const blob = new Blob(["a\nb\nc\n"]);
+    const doc = new PieceDoc(blob, (await indexLines(blob, go))!, "\n");
+    const start = doc.version;
+    doc.replace(1, 2, ["B"]);
+    doc.replace(1, 2, ["b"]); // the same text again, but another version
+    expect(doc.version).not.toBe(start);
+    doc.revertTo(start);
+    expect(doc.version).toBe(start);
+    expect(await doc.read(0, 3)).toEqual(["a", "b", "c"]);
+    expect(doc.undo()).toBe(true);
+    expect(doc.version).not.toBe(start);
+  });
+});

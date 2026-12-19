@@ -25,6 +25,8 @@ export async function sessionSnapshot(s: Session, now = Date.now()): Promise<Doc
     // Only the edits are stored; without a way back to the file they could not be put back.
     const edits = s.editor.recoveryEdits();
     const handle = typeof FileSystemFileHandle === "function" && s.fileHandle instanceof FileSystemFileHandle ? s.fileHandle : null;
+    // Every edit undone: nothing to keep, and nothing unsaved.
+    if (edits === null) return "reverted";
     if (!edits || (!handle && !s.nativeUri)) return null;
     return { ...base, text: "", binary: true, mime: s.mime, edits, fileHandle: handle };
   }

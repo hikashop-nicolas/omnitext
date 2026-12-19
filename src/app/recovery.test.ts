@@ -32,8 +32,12 @@ describe("recovery copy of the open document", () => {
     expect(snap).not.toHaveProperty("bytes");
     // A dropped file has no way back: its edits could never be put back over it.
     expect(await sessionSnapshot(large({ nativeUri: null }))).toBeNull();
-    const unedited = session({ binary: true, editor: { getText: () => "", recoveryEdits: () => null } } as Partial<Session>);
-    expect(await sessionSnapshot(unedited)).toBeNull();
+    // Every edit undone: the document is back to what was saved.
+    const undone = session({ binary: true, editor: { getText: () => "", recoveryEdits: () => null } } as Partial<Session>);
+    expect(await sessionSnapshot(undone)).toBe("reverted");
+    // Still reading the file: nothing known yet, nothing stored or dropped.
+    const reading = session({ binary: true, editor: { getText: () => "", recoveryEdits: () => undefined } } as Partial<Session>);
+    expect(await sessionSnapshot(reading)).toBeNull();
   });
 
   it("stores nothing for a file opened with its password", async () => {

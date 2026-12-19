@@ -195,7 +195,6 @@ const da: Dict = {
     encodingUtf8: "Bemærk: filens tegnkodning gemmes som UTF-8.",
     tooLargeForText: "For stor til at redigere her: vises skrivebeskyttet.",
     largeTextReading: "Læser filen… {percent} %",
-    largeText: "Stor fil: læses fra disken, mens du ruller; kun dine ændringer holdes i hukommelsen.",
   },
   notify: {
     formatLoadFailed: "Formatet {format} kunne ikke indlæses.",
@@ -1694,8 +1693,6 @@ const da: Dict = {
     close: "Luk",
     searching: "Søger…",
     noMatch: "Ingen resultater",
-    editing: "Redigerer linje {from}–{to}. Færdig eller Esc går tilbage til hele filen.",
-    done: "Færdig",
     lineTooLong: "Denne linje er for lang til at blive redigeret her.",
     recoverTitle: "Ikke-gemte ændringer at gendanne",
     recoverBody: "{name} havde ikke-gemte ændringer, da Omnitext lukkede. Åbn filen igen for at gendanne dem.",

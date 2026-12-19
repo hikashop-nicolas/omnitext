@@ -193,7 +193,6 @@ const zhTW: Dict = {
     encodingUtf8: "注意：此檔案將以 UTF-8 編碼儲存。",
     tooLargeForText: "檔案過大，無法在此編輯：以唯讀方式顯示。",
     largeTextReading: "正在讀取檔案… {percent}%",
-    largeText: "大型檔案：捲動時從磁碟讀取，只有您的變更保留在記憶體中。",
   },
   notify: {
     formatLoadFailed: "無法載入 {format} 格式。",
@@ -1676,8 +1675,6 @@ const zhTW: Dict = {
     close: "關閉",
     searching: "正在搜尋…",
     noMatch: "沒有符合項目",
-    editing: "正在編輯第 {from}–{to} 行。按「完成」或 Esc 返回整個檔案。",
-    done: "完成",
     lineTooLong: "這一行太長，無法在此編輯。",
     recoverTitle: "有未儲存的變更可復原",
     recoverBody: "Omnitext 關閉時，{name} 有未儲存的變更。重新開啟該檔案即可復原。",

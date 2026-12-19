@@ -67,6 +67,11 @@ export class PieceDoc {
   }
 
   /** Whether anything differs from the file. */
+  /** The document as it stands, to compare with a later one: undo and redo bring back the same value. */
+  get version(): unknown {
+    return this.pieces;
+  }
+
   get edited(): boolean {
     return !(this.pieces.length === 1 && this.pieces[0]!.kind === "file" && this.pieces[0]!.from === 0 && this.pieces[0]!.to === this.index.lines);
   }
@@ -162,6 +167,14 @@ export class PieceDoc {
     this.undoStack.push(this.pieces);
     this.pieces = [...edits.pieces];
     return true;
+  }
+
+  /** Goes back to an earlier `version` (text put back as it was); undoable. */
+  revertTo(version: unknown): void {
+    if (version === this.pieces) return;
+    this.undoStack.push(this.pieces);
+    this.redoStack = [];
+    this.pieces = version as Piece[];
   }
 
   undo(): boolean {

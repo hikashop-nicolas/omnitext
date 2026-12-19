@@ -195,7 +195,6 @@ const sk: Dict = {
     encodingUtf8: "Poznámka: kódovanie tohto súboru sa uloží ako UTF-8.",
     tooLargeForText: "Príliš veľký na úpravy: zobrazený len na čítanie.",
     largeTextReading: "Načítava sa súbor… {percent} %",
-    largeText: "Veľký súbor: číta sa z disku pri posúvaní; v pamäti zostávajú len vaše zmeny.",
   },
   notify: {
     formatLoadFailed: "Formát {format} sa nepodarilo načítať.",
@@ -1694,8 +1693,6 @@ const sk: Dict = {
     close: "Zavrieť",
     searching: "Hľadá sa…",
     noMatch: "Nič sa nenašlo",
-    editing: "Úprava riadkov {from}–{to}. Hotovo alebo Esc vráti celý súbor.",
-    done: "Hotovo",
     lineTooLong: "Tento riadok je príliš dlhý na úpravu tu.",
     recoverTitle: "Neuložené zmeny na obnovenie",
     recoverBody: "{name} mal pri zatvorení Omnitextu neuložené zmeny. Otvorte súbor znova a obnovte ich.",

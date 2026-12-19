@@ -193,7 +193,6 @@ const de: Dict = {
     encodingUtf8: "Hinweis: Die Kodierung dieser Datei wird als UTF-8 gespeichert.",
     tooLargeForText: "Zu groß zum Bearbeiten: schreibgeschützt angezeigt.",
     largeTextReading: "Datei wird gelesen… {percent} %",
-    largeText: "Große Datei: wird beim Blättern von der Festplatte gelesen; nur Ihre Änderungen bleiben im Speicher.",
   },
   notify: {
     formatLoadFailed: "Das Format {format} konnte nicht geladen werden.",
@@ -1692,8 +1691,6 @@ const de: Dict = {
     close: "Schließen",
     searching: "Suche läuft…",
     noMatch: "Kein Treffer",
-    editing: "Zeilen {from}–{to} werden bearbeitet. Fertig oder Esc führt zur ganzen Datei zurück.",
-    done: "Fertig",
     lineTooLong: "Diese Zeile ist zu lang, um sie hier zu bearbeiten.",
     recoverTitle: "Ungespeicherte Änderungen wiederherstellen",
     recoverBody: "{name} hatte ungespeicherte Änderungen, als Omnitext beendet wurde. Öffnen Sie die Datei erneut, um sie wiederherzustellen.",

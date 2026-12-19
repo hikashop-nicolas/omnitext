@@ -193,7 +193,6 @@ const fr: Dict = {
     encodingUtf8: "Remarque : l'encodage de ce fichier sera enregistré en UTF-8.",
     tooLargeForText: "Trop volumineux pour être modifié ici : affiché en lecture seule.",
     largeTextReading: "Lecture du fichier… {percent} %",
-    largeText: "Fichier volumineux : lu sur le disque au fil du défilement ; seules vos modifications restent en mémoire.",
   },
   notify: {
     formatLoadFailed: "Impossible de charger le format {format}.",
@@ -1695,8 +1694,6 @@ const fr: Dict = {
     close: "Fermer",
     searching: "Recherche…",
     noMatch: "Aucun résultat",
-    editing: "Modification des lignes {from} à {to}. Terminé ou Échap revient au fichier entier.",
-    done: "Terminé",
     lineTooLong: "Cette ligne est trop longue pour être modifiée ici.",
     recoverTitle: "Des modifications non enregistrées à rétablir",
     recoverBody: "{name} avait des modifications non enregistrées à la fermeture d'Omnitext. Rouvrez le fichier pour les rétablir.",

@@ -346,7 +346,8 @@ export interface EditorInstance {
   /** The content as a Blob for a document too large to hold: slices of the file and the edits, written
    *  out without building the whole file in memory. Save prefers it to getBytes. */
   getBlob?(): Promise<Blob>;
-  /** A recovery copy that holds only the edits, for a document too large to store whole; null when unedited. */
+  /** A recovery copy that holds only the edits, for a document too large to store whole; null when it
+   *  matches what was last saved, undefined while that is not yet known. */
   recoveryEdits?(): unknown;
   /** Called after getBlob() was written: `file` is the new file on disk when the old one is no longer
    *  readable (written in place by the browser), else null. */

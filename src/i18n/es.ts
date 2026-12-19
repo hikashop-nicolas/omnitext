@@ -193,7 +193,6 @@ const es: Dict = {
     encodingUtf8: "Nota: la codificación de este archivo se guardará como UTF-8.",
     tooLargeForText: "Demasiado grande para editarlo aquí: se muestra en solo lectura.",
     largeTextReading: "Leyendo el archivo… {percent} %",
-    largeText: "Archivo grande: se lee del disco al desplazarse; solo sus cambios se guardan en memoria.",
   },
   notify: {
     formatLoadFailed: "No se pudo cargar el formato {format}.",
@@ -1692,8 +1691,6 @@ const es: Dict = {
     close: "Cerrar",
     searching: "Buscando…",
     noMatch: "Sin coincidencias",
-    editing: "Editando las líneas {from}–{to}. Listo o Esc vuelve al archivo completo.",
-    done: "Listo",
     lineTooLong: "Esta línea es demasiado larga para editarla aquí.",
     recoverTitle: "Cambios sin guardar por recuperar",
     recoverBody: "{name} tenía cambios sin guardar cuando se cerró Omnitext. Vuelva a abrir el archivo para recuperarlos.",

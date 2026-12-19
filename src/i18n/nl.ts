@@ -195,7 +195,6 @@ const nl: Dict = {
     encodingUtf8: "Let op: de codering van dit bestand wordt opgeslagen als UTF-8.",
     tooLargeForText: "Te groot om hier te bewerken: alleen-lezen weergegeven.",
     largeTextReading: "Bestand lezen… {percent}%",
-    largeText: "Groot bestand: wordt tijdens het scrollen van schijf gelezen; alleen uw wijzigingen blijven in het geheugen.",
   },
   notify: {
     formatLoadFailed: "Kon de indeling {format} niet laden.",
@@ -1694,8 +1693,6 @@ const nl: Dict = {
     close: "Sluiten",
     searching: "Zoeken…",
     noMatch: "Geen resultaat",
-    editing: "Regels {from}–{to} bewerken. Klaar of Esc gaat terug naar het hele bestand.",
-    done: "Klaar",
     lineTooLong: "Deze regel is te lang om hier te bewerken.",
     recoverTitle: "Niet-opgeslagen wijzigingen terugzetten",
     recoverBody: "{name} had niet-opgeslagen wijzigingen toen Omnitext sloot. Open het bestand opnieuw om ze terug te zetten.",
