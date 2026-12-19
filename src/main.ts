@@ -34,6 +34,7 @@ import { forgetRecent, getRecent, listRecent, recentPosition, rememberRecent, sa
 import { fingerprint, PositionTracker } from "./core/reading-position";
 import { type PaletteEntry } from "./core/palette";
 import { paletteEntries as buildPaletteEntries } from "./app/palette-entries";
+import { hostShortcut, type HostAction } from "./app/shortcuts";
 import { createPalette, shortcutLabel } from "./ui/palette";
 import { createToolUi } from "./ui/tool-ui";
 import { createSiblingNav, toolbarFits } from "./ui/sibling-nav";
@@ -53,7 +54,7 @@ import { pdfScoreXml } from "./editors/score-pdf";
 import { sheetExportFormatFor } from "./formats/sheet-export";
 import { createEngine, NEW_FORMATS } from "./app/modules";
 import { state } from "./app/state";
-import { fileOrder, fileSiblings, guardedStep, readSibling, stepKey, stepTarget, type SiblingSet } from "./app/siblings";
+import { fileOrder, fileSiblings, guardedStep, readSibling, stepTarget, type SiblingSet } from "./app/siblings";
 import { captureSave, pickDestination, saveFailureKey, serializedSave } from "./app/save";
 import { entryBytes, withEntry } from "./app/archive-save";
 import { parkedSnapshot, sessionSnapshot } from "./app/recovery";
@@ -2057,35 +2058,26 @@ installRemoteConsent((m) => showToast(m, "info"));
 // In the build that packages the Tesseract engine, OCR loads it from here, not from the CDN.
 installBundledOcrEngine();
 
-const HOST_ALT_KEYS: Record<string, () => void> = {
-  KeyN: () => openNewDialog(),
-  KeyW: () => void closeDocument(),
-  KeyF: () => void openFolderAsPlaylist(),
-  Comma: () => settingsDialog.open(),
+const HOST_ACTIONS: Record<HostAction, () => void> = {
+  prevFile: () => void stepSibling(-1),
+  nextFile: () => void stepSibling(1),
+  newDocument: () => openNewDialog(),
+  close: () => void closeDocument(),
+  openFolder: () => void openFolderAsPlaylist(),
+  settings: () => settingsDialog.open(),
+  save: () => void saveFile(),
+  open: () => void openFile(),
+  palette: () => (palette.isOpen() ? closePalette() : openPalette()),
+  print: () => printDoc(),
 };
 
-// Global editor shortcuts. Cmd/Ctrl+S saves and Cmd/Ctrl+O opens, overriding the browser's
+// Global shortcuts. Cmd/Ctrl+S saves and Cmd/Ctrl+O opens, overriding the browser's
 // "save page"/"open file" so the app owns them (richdoc leaves save to the host).
 document.addEventListener("keydown", (e) => {
-  const step = state.session?.siblings ? stepKey(e) : 0;
-  if (step) {
-    e.preventDefault();
-    void stepSibling(step);
-    return;
-  }
-  if (!(e.metaKey || e.ctrlKey) || e.shiftKey) return;
-  // Plain Cmd/Ctrl+N belongs to the browser (new window), so New document adds Alt.
-  // Editors ignore every Alt combination, so Cmd/Ctrl+Alt is the host's own namespace.
-  if (e.altKey) {
-    const run = HOST_ALT_KEYS[e.code];
-    if (run) { e.preventDefault(); run(); }
-    return;
-  }
-  const k = e.key.toLowerCase();
-  if (k === "s") { e.preventDefault(); void saveFile(); }
-  else if (k === "o") { e.preventDefault(); void openFile(); }
-  else if (k === "k") { e.preventDefault(); palette.isOpen() ? closePalette() : openPalette(); }
-  else if (k === "p") { e.preventDefault(); printDoc(); }
+  const action = hostShortcut(e, !!state.session?.siblings);
+  if (!action) return;
+  e.preventDefault();
+  HOST_ACTIONS[action]();
 });
 
 // Print / Save-as-PDF: print CSS (app.css @media print) hides the app chrome and prints
