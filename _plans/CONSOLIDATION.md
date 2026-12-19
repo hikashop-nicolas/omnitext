@@ -142,7 +142,7 @@ Moto G85 5G, Omnitext Android debug builds with the current working tree, altern
 ## 4. Make existing features easier to find
 
 - [ ] Keep Open and New prominent. Prototype recent files, supported formats and discoverable commands on the welcome screen. Only surface actions that work. Try “Omnitext: one app for your files.”
-- [ ] Review toolbar consistency, contextual actions, mobile command access, gestures, document switching, loading feedback, small screens and virtual keyboards.
+- [ ] Review toolbar consistency, contextual actions, mobile command access, gestures, document switching, loading feedback, small screens and virtual keyboards. Small screens, 19 December: one file of each of 28 formats opened at 375 px in Chrome with touch; no control is cut off by the screen edge and no page scrolls sideways. Fixed: subtitle Start/End fields cut the last timecode digit (subedit e1ef8e8, not pushed yet); svgedit's own bar always said untitled.svg (7e6642e). Still to do on the phone: virtual keyboard over the editors, gestures, document switching.
 
 ## 5. Next feature to explore
 
