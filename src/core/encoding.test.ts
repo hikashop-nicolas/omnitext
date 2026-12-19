@@ -78,7 +78,9 @@ describe("encoding", () => {
     expect(exceedsTextDecodeLimit(1024)).toBe(false);
     expect(exceedsTextDecodeLimit(TEXT_DECODE_MAX_BYTES)).toBe(false); // exactly at the limit is fine
     expect(exceedsTextDecodeLimit(TEXT_DECODE_MAX_BYTES + 1)).toBe(true);
-    expect(exceedsTextDecodeLimit(500 * 1024 * 1024)).toBe(true); // the 500 MB freeze case
+    expect(exceedsTextDecodeLimit(400 * 1024 * 1024)).toBe(false); // a 400 MiB log opens as text
+    // Each byte decodes to at most one character, which must fit V8's longest string.
+    expect(TEXT_DECODE_MAX_BYTES).toBeLessThan(2 ** 29 - 24);
   });
 
   it("detects UTF-16 BOMs so the binary sniffer does not eat them", () => {

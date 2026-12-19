@@ -2,7 +2,7 @@
 import { isTraceArchive } from "traceview";
 import { contentFormatFor } from "./sniff";
 import { exceedsTextDecodeLimit, hasUtf16Bom, looksBinary, looksUtf16 } from "./encoding";
-import { GENERIC_ARCHIVE, GENERIC_BINARY, GENERIC_IMAGE, GENERIC_MEDIA } from "./generic-formats";
+import { GENERIC_ARCHIVE, GENERIC_BINARY, GENERIC_IMAGE, GENERIC_LARGE_TEXT, GENERIC_MEDIA } from "./generic-formats";
 import type { FormatDescriptor, FormatRegistryReadonly } from "./types";
 
 
@@ -121,7 +121,7 @@ function routeBytes(buffer: ArrayBuffer, filename: string, mime: string | undefi
   // Binary-looking content of unknown type: the hex view, not garbage text. A UTF-16 BOM or
   // UTF-16 shape overrides the sniff, since that text is full of NULs.
   if (!hasUtf16Bom(buffer) && !looksUtf16(buffer) && looksBinary(buffer)) return { scorePdf: scoreByName, route: binary(GENERIC_BINARY, mime) };
-  // Too large to decode and parse on the main thread: read-only in the hex viewer.
-  if (exceedsTextDecodeLimit(buffer.byteLength)) return { scorePdf: scoreByName, route: binary(GENERIC_BINARY, mime, { tooLargeForText: true }) };
+  // Too large for one string: read-only text, built in pieces.
+  if (exceedsTextDecodeLimit(buffer.byteLength)) return { scorePdf: scoreByName, route: binary(GENERIC_LARGE_TEXT, mime, { tooLargeForText: true }) };
   return { scorePdf: scoreByName, route: { kind: "text" } };
 }

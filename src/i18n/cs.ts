@@ -133,6 +133,7 @@ const cs: Dict = {
     // Editor labels, keyed by editor id (shown in the View switcher and status pill).
     editors: {
       codemirror: "Text",
+      largetext: "Text",
       table: "Tabulka",
       preview: "Náhled",
       tree: "Strom",
@@ -192,7 +193,8 @@ const cs: Dict = {
     savedToArchive: "Uloženo do {name}.",
     downloaded: "Staženo: {name}.",
     encodingUtf8: "Poznámka: kódování tohoto souboru se uloží jako UTF-8.",
-    tooLargeForText: "Soubor je příliš velký na otevření jako text; zobrazuje se šestnáctkový náhled jen pro čtení.",
+    tooLargeForText: "Příliš velký pro úpravy: zobrazen jen pro čtení.",
+    largeTextReading: "Načítání souboru… {percent} %",
   },
   notify: {
     formatLoadFailed: "Formát {format} nelze načíst.",
@@ -1676,6 +1678,19 @@ const cs: Dict = {
     wrong: "Toto heslo není správné.",
     unlocking: "Odemykání…",
     unsupported: "{name} je chráněn heslem s druhem šifrování, který Omnitext neumí otevřít. Odstraňte heslo v programu, ve kterém soubor vznikl, a pak ho otevřete znovu.",
+  },
+  large: {
+    title: "Velký soubor",
+    body: "{name} má {size}. Zobrazení {view} by potřebovalo asi {memory} paměti, víc, než toto zařízení může bez potíží uvolnit. Textové zobrazení jej otevře s mnohem menší.",
+    openText: "Otevřít jako text",
+    openIn: "Otevřít v zobrazení {view}",
+    crashTitle: "Omnitext se neočekávaně zavřel",
+    crashBody: "Omnitext se zavřel při otevírání {name} ({size}) v zobrazení {view}, nejspíš kvůli nedostatku paměti. V jakém zobrazení jej otevřít příště?",
+    find: "Hledat v souboru",
+    next: "Další",
+    close: "Zavřít",
+    searching: "Hledání…",
+    noMatch: "Nic nenalezeno",
   },
 };
 

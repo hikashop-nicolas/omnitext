@@ -133,6 +133,7 @@ const en: Dict = {
     // Editor labels, keyed by editor id (shown in the View switcher and status pill).
     editors: {
       codemirror: "Text",
+      largetext: "Text",
       table: "Table",
       preview: "Preview",
       tree: "Tree",
@@ -192,7 +193,8 @@ const en: Dict = {
     savedToArchive: "Saved into {name}.",
     downloaded: "Downloaded {name}.",
     encodingUtf8: "Note: this file's encoding will be saved as UTF-8.",
-    tooLargeForText: "File too large to open as text; showing a read-only hex preview.",
+    tooLargeForText: "Too large to edit here: shown read-only.",
+    largeTextReading: "Reading the file… {percent}%",
   },
   notify: {
     formatLoadFailed: "Could not load the {format} format.",
@@ -1677,6 +1679,19 @@ const en: Dict = {
     wrong: "That password is not right.",
     unlocking: "Unlocking…",
     unsupported: "{name} is protected by a password, with a kind of encryption Omnitext cannot open. Remove the password in the program that made it, then open it again.",
+  },
+  large: {
+    title: "Large file",
+    body: "{name} is {size}. The {view} view would need about {memory} of memory, more than this device can comfortably spare. The Text view opens it with much less.",
+    openText: "Open as text",
+    openIn: "Open in {view}",
+    crashTitle: "Omnitext closed unexpectedly",
+    crashBody: "Omnitext closed while opening {name} ({size}) in the {view} view, probably because it ran out of memory. Which view should open it next time?",
+    find: "Find in file",
+    next: "Next",
+    close: "Close",
+    searching: "Searching…",
+    noMatch: "No match",
   },
 };
 

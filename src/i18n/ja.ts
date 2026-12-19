@@ -133,6 +133,7 @@ const ja: Dict = {
     // Editor labels, keyed by editor id (shown in the View switcher and status pill).
     editors: {
       codemirror: "テキスト",
+      largetext: "テキスト",
       table: "表",
       preview: "プレビュー",
       tree: "ツリー",
@@ -192,7 +193,8 @@ const ja: Dict = {
     savedToArchive: "{name}に保存しました。",
     downloaded: "{name} をダウンロードしました。",
     encodingUtf8: "注：このファイルのエンコーディングは UTF-8 として保存されます。",
-    tooLargeForText: "テキストとして開くには大きすぎます。読み取り専用の16進プレビューを表示します。",
+    tooLargeForText: "ここで編集するには大きすぎるため、読み取り専用で表示しています。",
+    largeTextReading: "ファイルを読み込み中… {percent}%",
   },
   notify: {
     formatLoadFailed: "{format} 形式を読み込めませんでした。",
@@ -1676,6 +1678,19 @@ const ja: Dict = {
     wrong: "パスワードが正しくありません。",
     unlocking: "ロックを解除しています…",
     unsupported: "{name} はパスワードで保護されていますが、Omnitext が開けない種類の暗号化です。作成したプログラムでパスワードを外してから、もう一度開いてください。",
+  },
+  large: {
+    title: "大きなファイル",
+    body: "{name} のサイズは {size} です。{view} 表示では約 {memory} のメモリが必要になり、この端末で無理なく使える量を超えます。テキスト表示ならずっと少ないメモリで開けます。",
+    openText: "テキストとして開く",
+    openIn: "{view} で開く",
+    crashTitle: "Omnitext が予期せず終了しました",
+    crashBody: "{name}（{size}）を {view} 表示で開いている間に Omnitext が終了しました。メモリ不足が原因と思われます。次回はどの表示で開きますか？",
+    find: "ファイル内を検索",
+    next: "次へ",
+    close: "閉じる",
+    searching: "検索中…",
+    noMatch: "見つかりません",
   },
 };
 

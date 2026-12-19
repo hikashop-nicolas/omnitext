@@ -132,6 +132,7 @@ const fr: Dict = {
     updateCheckFailed: "Impossible de vérifier les mises à jour. Vous êtes peut-être hors ligne.",
     editors: {
       codemirror: "Texte",
+      largetext: "Texte",
       table: "Tableau",
       preview: "Aperçu",
       tree: "Arbre",
@@ -190,7 +191,8 @@ const fr: Dict = {
     savedToArchive: "Enregistré dans {name}.",
     downloaded: "{name} a été téléchargé.",
     encodingUtf8: "Remarque : l'encodage de ce fichier sera enregistré en UTF-8.",
-    tooLargeForText: "Fichier trop volumineux pour l'ouvrir en texte ; aperçu hexadécimal en lecture seule.",
+    tooLargeForText: "Trop volumineux pour être modifié ici : affiché en lecture seule.",
+    largeTextReading: "Lecture du fichier… {percent} %",
   },
   notify: {
     formatLoadFailed: "Impossible de charger le format {format}.",
@@ -1677,6 +1679,19 @@ const fr: Dict = {
     wrong: "Ce mot de passe n'est pas le bon.",
     unlocking: "Déverrouillage…",
     unsupported: "{name} est protégé par un mot de passe, avec un chiffrement qu'Omnitext ne sait pas ouvrir. Retirez le mot de passe dans le programme qui l'a créé, puis ouvrez-le à nouveau.",
+  },
+  large: {
+    title: "Fichier volumineux",
+    body: "{name} fait {size}. La vue {view} demanderait environ {memory} de mémoire, plus que cet appareil ne peut en accorder sans difficulté. La vue Texte l'ouvre avec beaucoup moins.",
+    openText: "Ouvrir en texte",
+    openIn: "Ouvrir en {view}",
+    crashTitle: "Omnitext s'est fermé de façon inattendue",
+    crashBody: "Omnitext s'est fermé pendant l'ouverture de {name} ({size}) dans la vue {view}, sans doute faute de mémoire. Avec quelle vue l'ouvrir la prochaine fois ?",
+    find: "Rechercher dans le fichier",
+    next: "Suivant",
+    close: "Fermer",
+    searching: "Recherche…",
+    noMatch: "Aucun résultat",
   },
 };
 

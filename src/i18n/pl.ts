@@ -133,6 +133,7 @@ const pl: Dict = {
     // Editor labels, keyed by editor id (shown in the View switcher and status pill).
     editors: {
       codemirror: "Tekst",
+      largetext: "Tekst",
       table: "Tabela",
       preview: "Podgląd",
       tree: "Drzewo",
@@ -192,7 +193,8 @@ const pl: Dict = {
     savedToArchive: "Zapisano w {name}.",
     downloaded: "Pobrano {name}.",
     encodingUtf8: "Uwaga: kodowanie tego pliku zostanie zapisane jako UTF-8.",
-    tooLargeForText: "Plik jest za duży, aby otworzyć go jako tekst; wyświetlany jest podgląd szesnastkowy tylko do odczytu.",
+    tooLargeForText: "Za duży do edycji tutaj: wyświetlany tylko do odczytu.",
+    largeTextReading: "Wczytywanie pliku… {percent}%",
   },
   notify: {
     formatLoadFailed: "Nie można załadować formatu {format}.",
@@ -1696,6 +1698,19 @@ const pl: Dict = {
     wrong: "To hasło jest nieprawidłowe.",
     unlocking: "Odblokowywanie…",
     unsupported: "{name} jest chroniony hasłem z rodzajem szyfrowania, którego Omnitext nie potrafi otworzyć. Usuń hasło w programie, w którym plik powstał, i otwórz go ponownie.",
+  },
+  large: {
+    title: "Duży plik",
+    body: "{name} ma {size}. Widok {view} potrzebowałby około {memory} pamięci, więcej, niż to urządzenie może swobodnie udostępnić. Widok tekstowy otwiera go przy znacznie mniejszym zużyciu.",
+    openText: "Otwórz jako tekst",
+    openIn: "Otwórz w widoku {view}",
+    crashTitle: "Omnitext nieoczekiwanie się zamknął",
+    crashBody: "Omnitext zamknął się podczas otwierania {name} ({size}) w widoku {view}, prawdopodobnie z braku pamięci. W jakim widoku otworzyć go następnym razem?",
+    find: "Szukaj w pliku",
+    next: "Dalej",
+    close: "Zamknij",
+    searching: "Wyszukiwanie…",
+    noMatch: "Brak wyników",
   },
 };
 

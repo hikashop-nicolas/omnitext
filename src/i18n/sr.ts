@@ -136,6 +136,7 @@ const sr: Dict = {
     // Editor labels, keyed by editor id (shown in the View switcher and status pill).
     editors: {
       codemirror: "Текст",
+      largetext: "Текст",
       table: "Табела",
       preview: "Преглед",
       tree: "Стабло",
@@ -195,7 +196,8 @@ const sr: Dict = {
     savedToArchive: "Сачувано у {name}.",
     downloaded: "Преузето: {name}.",
     encodingUtf8: "Напомена: кодирање ове датотеке биће сачувано као UTF-8.",
-    tooLargeForText: "Датотека је превелика да би се отворила као текст; приказује се hex преглед само за читање.",
+    tooLargeForText: "Превелика за уређивање овде: приказана само за читање.",
+    largeTextReading: "Читање датотеке… {percent} %",
   },
   notify: {
     formatLoadFailed: "Учитавање формата {format} није успело.",
@@ -1679,6 +1681,19 @@ const sr: Dict = {
     wrong: "Та лозинка није тачна.",
     unlocking: "Откључавање…",
     unsupported: "{name} је заштићена лозинком са врстом шифровања коју Omnitext не може да отвори. Уклоните лозинку у програму у ком је датотека настала, па је поново отворите.",
+  },
+  large: {
+    title: "Велика датотека",
+    body: "{name} има {size}. Приказ {view} захтевао би око {memory} меморије, више него што овај уређај може без тешкоћа да одвоји. Текстуални приказ је отвара са много мање.",
+    openText: "Отвори као текст",
+    openIn: "Отвори у приказу {view}",
+    crashTitle: "Omnitext се неочекивано затворио",
+    crashBody: "Omnitext се затворио током отварања {name} ({size}) у приказу {view}, вероватно због недостатка меморије. У ком приказу да је отвори следећи пут?",
+    find: "Претражи датотеку",
+    next: "Следеће",
+    close: "Затвори",
+    searching: "Претрага…",
+    noMatch: "Нема резултата",
   },
 };
 

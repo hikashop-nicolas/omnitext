@@ -132,6 +132,7 @@ const pt: Dict = {
     updateCheckFailed: "Não foi possível procurar atualizações. Poderá estar sem ligação.",
     editors: {
       codemirror: "Texto",
+      largetext: "Texto",
       table: "Tabela",
       preview: "Pré-visualização",
       tree: "Árvore",
@@ -190,7 +191,8 @@ const pt: Dict = {
     savedToArchive: "Guardado dentro de {name}.",
     downloaded: "{name} foi transferido.",
     encodingUtf8: "Nota: a codificação deste ficheiro será guardada como UTF-8.",
-    tooLargeForText: "O ficheiro é demasiado grande para abrir como texto; é mostrada uma vista hexadecimal só de leitura.",
+    tooLargeForText: "Demasiado grande para editar aqui: mostrado só para leitura.",
+    largeTextReading: "A ler o ficheiro… {percent}%",
   },
   notify: {
     formatLoadFailed: "Não foi possível carregar o formato {format}.",
@@ -1674,6 +1676,19 @@ const pt: Dict = {
     wrong: "Essa palavra-passe não está correta.",
     unlocking: "A desbloquear…",
     unsupported: "{name} está protegido por uma palavra-passe, com um tipo de cifra que o Omnitext não consegue abrir. Remova a palavra-passe no programa que o criou e volte a abri-lo.",
+  },
+  large: {
+    title: "Ficheiro grande",
+    body: "{name} tem {size}. A vista {view} precisaria de cerca de {memory} de memória, mais do que este dispositivo consegue ceder com folga. A vista Texto abre-o com muito menos.",
+    openText: "Abrir como texto",
+    openIn: "Abrir em {view}",
+    crashTitle: "O Omnitext fechou inesperadamente",
+    crashBody: "O Omnitext fechou ao abrir {name} ({size}) na vista {view}, provavelmente por falta de memória. Com que vista o abrir da próxima vez?",
+    find: "Procurar no ficheiro",
+    next: "Seguinte",
+    close: "Fechar",
+    searching: "A procurar…",
+    noMatch: "Sem resultados",
   },
 };
 

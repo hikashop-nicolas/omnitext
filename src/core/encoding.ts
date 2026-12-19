@@ -77,13 +77,19 @@ export function looksBinary(buffer: ArrayBuffer): boolean {
 /** Encodings offered by the "reopen with encoding" picker (TextDecoder built-ins). */
 export const ENCODINGS = ["utf-8", "utf-16le", "utf-16be", "windows-1252", "iso-8859-15", "shift_jis", "euc-jp", "gbk", "big5", "windows-1251", "koi8-r"] as const;
 
-/** Above this size, decoding the whole file into one JS string (roughly doubled in memory
-    as UTF-16) and parsing it on the main thread risks freezing or OOM-ing the tab, so the
-    open path routes the file to the read-only hex viewer instead. */
-export const TEXT_DECODE_MAX_BYTES = 64 * 1024 * 1024;
+/** Above this size the text may not fit in one JS string (V8 stops near 512 million
+    characters, and decoding past it silently yields nothing), so the open path routes the
+    file elsewhere. A 400 MiB log opens and types normally on a desktop. */
+export const TEXT_DECODE_MAX_BYTES = 500 * 1024 * 1024;
 
 export function exceedsTextDecodeLimit(byteLength: number): boolean {
   return byteLength > TEXT_DECODE_MAX_BYTES;
+}
+
+/** Above this a text file opens read-only, read from the file where it is shown. A phone's web
+    view has less memory to give than a desktop tab: a 400 MiB log takes about 540 MB to edit. */
+export function editableTextLimit(native: boolean): number {
+  return native ? 128 * 1024 * 1024 : TEXT_DECODE_MAX_BYTES;
 }
 
 export type LineEnding = "lf" | "crlf" | "cr" | "mixed" | "none";

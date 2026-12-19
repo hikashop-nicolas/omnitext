@@ -136,6 +136,7 @@ const zh: Dict = {
     updateCheckFailed: "无法检查更新，您可能处于离线状态。",
     editors: {
       codemirror: "文本",
+      largetext: "文本",
       table: "表格",
       preview: "预览",
       tree: "树形",
@@ -194,7 +195,8 @@ const zh: Dict = {
     savedToArchive: "已保存到 {name} 中。",
     downloaded: "已下载 {name}。",
     encodingUtf8: "注意：此文件的编码将以 UTF-8 保存。",
-    tooLargeForText: "文件过大，无法以文本方式打开；现以只读的十六进制视图显示。",
+    tooLargeForText: "文件过大，无法在此编辑：以只读方式显示。",
+    largeTextReading: "正在读取文件… {percent}%",
   },
   notify: {
     formatLoadFailed: "无法加载 {format} 格式。",
@@ -1678,6 +1680,19 @@ const zh: Dict = {
     wrong: "密码不正确。",
     unlocking: "正在解锁…",
     unsupported: "{name} 受密码保护，但所用的加密方式 Omnitext 无法打开。请在创建它的程序中移除密码，然后重新打开。",
+  },
+  large: {
+    title: "大文件",
+    body: "{name} 大小为 {size}。{view} 视图大约需要 {memory} 内存，超出此设备能轻松提供的量。文本视图打开它所需的内存要少得多。",
+    openText: "以文本打开",
+    openIn: "在 {view} 中打开",
+    crashTitle: "Omnitext 意外关闭",
+    crashBody: "Omnitext 在以 {view} 视图打开 {name}（{size}）时关闭了，可能是内存不足。下次用哪个视图打开？",
+    find: "在文件中查找",
+    next: "下一个",
+    close: "关闭",
+    searching: "正在搜索…",
+    noMatch: "无匹配项",
   },
 };
 

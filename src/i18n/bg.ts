@@ -133,6 +133,7 @@ const bg: Dict = {
     // Editor labels, keyed by editor id (shown in the View switcher and status pill).
     editors: {
       codemirror: "Текст",
+      largetext: "Текст",
       table: "Таблица",
       preview: "Преглед",
       tree: "Дърво",
@@ -192,7 +193,8 @@ const bg: Dict = {
     savedToArchive: "Запазено в {name}.",
     downloaded: "Изтеглено: {name}.",
     encodingUtf8: "Забележка: кодирането на този файл ще бъде запазено като UTF-8.",
-    tooLargeForText: "Файлът е твърде голям, за да се отвори като текст; показва се шестнадесетичен преглед само за четене.",
+    tooLargeForText: "Твърде голям за редактиране тук: показан само за четене.",
+    largeTextReading: "Четене на файла… {percent}%",
   },
   notify: {
     formatLoadFailed: "Форматът {format} не можа да се зареди.",
@@ -1676,6 +1678,19 @@ const bg: Dict = {
     wrong: "Тази парола не е вярна.",
     unlocking: "Отключване…",
     unsupported: "{name} е защитен с парола с вид шифроване, което Omnitext не може да отвори. Премахнете паролата в програмата, с която е създаден, и го отворете отново.",
+  },
+  large: {
+    title: "Голям файл",
+    body: "{name} е {size}. Изгледът {view} би изисквал около {memory} памет, повече, отколкото това устройство може спокойно да отдели. Текстовият изглед го отваря с много по-малко.",
+    openText: "Отваряне като текст",
+    openIn: "Отваряне в {view}",
+    crashTitle: "Omnitext се затвори неочаквано",
+    crashBody: "Omnitext се затвори при отваряне на {name} ({size}) в изгледа {view}, вероятно поради недостиг на памет. С кой изглед да се отвори следващия път?",
+    find: "Търсене във файла",
+    next: "Напред",
+    close: "Затваряне",
+    searching: "Търсене…",
+    noMatch: "Няма съвпадения",
   },
 };
 

@@ -133,6 +133,7 @@ const nl: Dict = {
     // Editor labels, keyed by editor id (shown in the View switcher and status pill).
     editors: {
       codemirror: "Tekst",
+      largetext: "Tekst",
       table: "Tabel",
       preview: "Voorbeeld",
       tree: "Boom",
@@ -192,7 +193,8 @@ const nl: Dict = {
     savedToArchive: "Opgeslagen in {name}.",
     downloaded: "{name} gedownload.",
     encodingUtf8: "Let op: de codering van dit bestand wordt opgeslagen als UTF-8.",
-    tooLargeForText: "Het bestand is te groot om als tekst te openen; er wordt een hexweergave in alleen-lezen getoond.",
+    tooLargeForText: "Te groot om hier te bewerken: alleen-lezen weergegeven.",
+    largeTextReading: "Bestand lezen… {percent}%",
   },
   notify: {
     formatLoadFailed: "Kon de indeling {format} niet laden.",
@@ -1676,6 +1678,19 @@ const nl: Dict = {
     wrong: "Dat wachtwoord klopt niet.",
     unlocking: "Ontgrendelen…",
     unsupported: "{name} is met een wachtwoord beveiligd, met een soort versleuteling die Omnitext niet kan openen. Verwijder het wachtwoord in het programma waarmee het is gemaakt en open het daarna opnieuw.",
+  },
+  large: {
+    title: "Groot bestand",
+    body: "{name} is {size}. De weergave {view} zou ongeveer {memory} geheugen nodig hebben, meer dan dit apparaat gemakkelijk kan missen. De tekstweergave opent het met veel minder.",
+    openText: "Openen als tekst",
+    openIn: "Openen in {view}",
+    crashTitle: "Omnitext is onverwacht gesloten",
+    crashBody: "Omnitext is gesloten tijdens het openen van {name} ({size}) in de weergave {view}, waarschijnlijk door geheugentekort. Met welke weergave moet het de volgende keer openen?",
+    find: "Zoeken in bestand",
+    next: "Volgende",
+    close: "Sluiten",
+    searching: "Zoeken…",
+    noMatch: "Geen resultaat",
   },
 };
 

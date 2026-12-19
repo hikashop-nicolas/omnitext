@@ -132,6 +132,7 @@ const de: Dict = {
     updateCheckFailed: "Es konnte nicht nach Updates gesucht werden. Sie sind möglicherweise offline.",
     editors: {
       codemirror: "Text",
+      largetext: "Text",
       table: "Tabelle",
       preview: "Vorschau",
       tree: "Baum",
@@ -190,7 +191,8 @@ const de: Dict = {
     savedToArchive: "In {name} gespeichert.",
     downloaded: "{name} wurde heruntergeladen.",
     encodingUtf8: "Hinweis: Die Kodierung dieser Datei wird als UTF-8 gespeichert.",
-    tooLargeForText: "Die Datei ist zu groß, um sie als Text zu öffnen; es wird eine schreibgeschützte Hex-Ansicht gezeigt.",
+    tooLargeForText: "Zu groß zum Bearbeiten: schreibgeschützt angezeigt.",
+    largeTextReading: "Datei wird gelesen… {percent} %",
   },
   notify: {
     formatLoadFailed: "Das Format {format} konnte nicht geladen werden.",
@@ -1674,6 +1676,19 @@ const de: Dict = {
     wrong: "Dieses Passwort ist nicht richtig.",
     unlocking: "Wird entsperrt…",
     unsupported: "{name} ist mit einem Passwort geschützt, dessen Verschlüsselung Omnitext nicht öffnen kann. Entfernen Sie das Passwort in dem Programm, mit dem die Datei erstellt wurde, und öffnen Sie sie dann erneut.",
+  },
+  large: {
+    title: "Große Datei",
+    body: "{name} ist {size} groß. Die Ansicht {view} bräuchte etwa {memory} Arbeitsspeicher, mehr als dieses Gerät gut entbehren kann. Die Textansicht öffnet sie mit viel weniger.",
+    openText: "Als Text öffnen",
+    openIn: "In {view} öffnen",
+    crashTitle: "Omnitext wurde unerwartet beendet",
+    crashBody: "Omnitext wurde beim Öffnen von {name} ({size}) in der Ansicht {view} beendet, vermutlich weil der Speicher nicht reichte. Mit welcher Ansicht soll die Datei beim nächsten Mal geöffnet werden?",
+    find: "In Datei suchen",
+    next: "Weiter",
+    close: "Schließen",
+    searching: "Suche läuft…",
+    noMatch: "Kein Treffer",
   },
 };
 

@@ -133,6 +133,7 @@ const tr: Dict = {
     // Editor labels, keyed by editor id (shown in the View switcher and status pill).
     editors: {
       codemirror: "Metin",
+      largetext: "Metin",
       table: "Tablo",
       preview: "Önizleme",
       tree: "Ağaç",
@@ -192,7 +193,8 @@ const tr: Dict = {
     savedToArchive: "Şuraya kaydedildi: {name}.",
     downloaded: "İndirildi: {name}.",
     encodingUtf8: "Not: bu dosyanın kodlaması UTF-8 olarak kaydedilecek.",
-    tooLargeForText: "Dosya metin olarak açılamayacak kadar büyük; salt okunur onaltılık önizleme gösteriliyor.",
+    tooLargeForText: "Burada düzenlenemeyecek kadar büyük: salt okunur gösteriliyor.",
+    largeTextReading: "Dosya okunuyor… %{percent}",
   },
   notify: {
     formatLoadFailed: "{format} biçimi yüklenemedi.",
@@ -1676,6 +1678,19 @@ const tr: Dict = {
     wrong: "Bu parola doğru değil.",
     unlocking: "Kilit açılıyor…",
     unsupported: "{name} bir parolayla korunuyor ve Omnitext'in açamadığı bir şifreleme türü kullanıyor. Parolayı dosyayı oluşturan programda kaldırın, ardından dosyayı yeniden açın.",
+  },
+  large: {
+    title: "Büyük dosya",
+    body: "{name} {size} boyutunda. {view} görünümü yaklaşık {memory} bellek gerektirir; bu, cihazın rahatça ayırabileceğinden fazla. Metin görünümü onu çok daha azıyla açar.",
+    openText: "Metin olarak aç",
+    openIn: "{view} görünümünde aç",
+    crashTitle: "Omnitext beklenmedik şekilde kapandı",
+    crashBody: "Omnitext, {name} ({size}) dosyasını {view} görünümünde açarken kapandı; büyük olasılıkla bellek yetmedi. Bir dahaki sefere hangi görünümle açılsın?",
+    find: "Dosyada bul",
+    next: "Sonraki",
+    close: "Kapat",
+    searching: "Aranıyor…",
+    noMatch: "Eşleşme yok",
   },
 };
 

@@ -1,6 +1,6 @@
 import type { FormatDescriptor, FormatModule } from "../core/types";
 import { textImpl } from "./_util";
-import { GENERIC_ARCHIVE, GENERIC_BINARY, GENERIC_IMAGE, GENERIC_MEDIA } from "../core/generic-formats";
+import { GENERIC_ARCHIVE, GENERIC_BINARY, GENERIC_IMAGE, GENERIC_LARGE_TEXT, GENERIC_MEDIA } from "../core/generic-formats";
 
 // Binary "viewer" formats: images and audio/video that the WebView can render natively.
 // Each is a binary format whose native editor is the read-only image/media viewer. The
@@ -97,13 +97,14 @@ export function makeViewerFormats(): FormatDescriptor[] {
  * Generic formats with no extensions, used for MIME-class routing when an extension is
  * unknown but the OS reports image/*, video/* or audio/*. Routed to explicitly by id.
  */
-export { GENERIC_ARCHIVE, GENERIC_BINARY, GENERIC_IMAGE, GENERIC_MEDIA };
+export { GENERIC_ARCHIVE, GENERIC_BINARY, GENERIC_IMAGE, GENERIC_LARGE_TEXT, GENERIC_MEDIA };
 export function makeGenericViewerFormats(): FormatDescriptor[] {
   return [
     descriptor(GENERIC_IMAGE, [], "", "image"),
     descriptor(GENERIC_MEDIA, [], "", "media"),
     descriptor(GENERIC_ARCHIVE, [], "", "archive"),
     descriptor(GENERIC_BINARY, [], "", "binary"),
+    descriptor(GENERIC_LARGE_TEXT, [], "text/plain", "largetext"),
   ];
 }
 

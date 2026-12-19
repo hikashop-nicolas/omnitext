@@ -133,6 +133,7 @@ const sk: Dict = {
     // Editor labels, keyed by editor id (shown in the View switcher and status pill).
     editors: {
       codemirror: "Text",
+      largetext: "Text",
       table: "Tabuľka",
       preview: "Ukážka",
       tree: "Strom",
@@ -192,7 +193,8 @@ const sk: Dict = {
     savedToArchive: "Uložené do {name}.",
     downloaded: "Stiahnuté: {name}.",
     encodingUtf8: "Poznámka: kódovanie tohto súboru sa uloží ako UTF-8.",
-    tooLargeForText: "Súbor je príliš veľký na otvorenie ako text; zobrazuje sa šestnástková ukážka iba na čítanie.",
+    tooLargeForText: "Príliš veľký na úpravy: zobrazený len na čítanie.",
+    largeTextReading: "Načítava sa súbor… {percent} %",
   },
   notify: {
     formatLoadFailed: "Formát {format} sa nepodarilo načítať.",
@@ -1676,6 +1678,19 @@ const sk: Dict = {
     wrong: "Toto heslo nie je správne.",
     unlocking: "Odomykanie…",
     unsupported: "{name} je chránený heslom s druhom šifrovania, ktorý Omnitext nevie otvoriť. Odstráňte heslo v programe, v ktorom súbor vznikol, a potom ho otvorte znova.",
+  },
+  large: {
+    title: "Veľký súbor",
+    body: "{name} má {size}. Zobrazenie {view} by potrebovalo asi {memory} pamäte, viac, než toto zariadenie môže bez problémov uvoľniť. Textové zobrazenie ho otvorí s oveľa menšou.",
+    openText: "Otvoriť ako text",
+    openIn: "Otvoriť v zobrazení {view}",
+    crashTitle: "Omnitext sa neočakávane zatvoril",
+    crashBody: "Omnitext sa zatvoril pri otváraní {name} ({size}) v zobrazení {view}, pravdepodobne pre nedostatok pamäte. V akom zobrazení ho otvoriť nabudúce?",
+    find: "Hľadať v súbore",
+    next: "Ďalší",
+    close: "Zavrieť",
+    searching: "Hľadá sa…",
+    noMatch: "Nič sa nenašlo",
   },
 };
 

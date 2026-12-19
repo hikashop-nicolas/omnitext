@@ -132,6 +132,7 @@ const sv: Dict = {
     updateCheckFailed: "Det gick inte att söka efter uppdateringar. Du kanske är offline.",
     editors: {
       codemirror: "Text",
+      largetext: "Text",
       table: "Tabell",
       preview: "Förhandsvisning",
       tree: "Träd",
@@ -190,7 +191,8 @@ const sv: Dict = {
     savedToArchive: "Sparat i {name}.",
     downloaded: "{name} har laddats ned.",
     encodingUtf8: "Obs! Filens teckenkodning sparas som UTF-8.",
-    tooLargeForText: "Filen är för stor för att öppnas som text; en skrivskyddad hexvy visas.",
+    tooLargeForText: "För stor för att redigeras här: visas skrivskyddad.",
+    largeTextReading: "Läser filen … {percent} %",
   },
   notify: {
     formatLoadFailed: "Det gick inte att läsa in formatet {format}.",
@@ -1673,6 +1675,19 @@ const sv: Dict = {
     wrong: "Lösenordet stämmer inte.",
     unlocking: "Låser upp…",
     unsupported: "{name} är skyddad med ett lösenord, med en typ av kryptering som Omnitext inte kan öppna. Ta bort lösenordet i programmet som skapade filen och öppna den sedan igen.",
+  },
+  large: {
+    title: "Stor fil",
+    body: "{name} är {size}. Vyn {view} skulle behöva ungefär {memory} minne, mer än den här enheten utan vidare kan avvara. Textvyn öppnar den med mycket mindre.",
+    openText: "Öppna som text",
+    openIn: "Öppna i {view}",
+    crashTitle: "Omnitext stängdes oväntat",
+    crashBody: "Omnitext stängdes när {name} ({size}) öppnades i vyn {view}, troligen för att minnet tog slut. Vilken vy ska öppna den nästa gång?",
+    find: "Sök i filen",
+    next: "Nästa",
+    close: "Stäng",
+    searching: "Söker …",
+    noMatch: "Inga träffar",
   },
 };
 

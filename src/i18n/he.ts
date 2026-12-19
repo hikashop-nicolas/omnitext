@@ -132,6 +132,7 @@ const he: Dict = {
     updateCheckFailed: "לא ניתן לבדוק אם יש עדכונים. ייתכן שאין חיבור לאינטרנט.",
     editors: {
       codemirror: "טקסט",
+      largetext: "טקסט",
       table: "טבלה",
       preview: "תצוגה מקדימה",
       tree: "עץ",
@@ -190,7 +191,8 @@ const he: Dict = {
     savedToArchive: "נשמר בתוך {name}.",
     downloaded: "{name} הורד.",
     encodingUtf8: "לתשומת לבך: הקידוד של קובץ זה יישמר כ-UTF-8.",
-    tooLargeForText: "הקובץ גדול מדי לפתיחה כטקסט; מוצגת תצוגה מקדימה הקסדצימלית לקריאה בלבד.",
+    tooLargeForText: "גדול מכדי לערוך כאן: מוצג לקריאה בלבד.",
+    largeTextReading: "קורא את הקובץ… {percent}%",
   },
   notify: {
     formatLoadFailed: "לא ניתן לטעון את התבנית {format}.",
@@ -1673,6 +1675,19 @@ const he: Dict = {
     wrong: "הסיסמה שגויה.",
     unlocking: "ביטול הנעילה…",
     unsupported: "{name} מוגן בסיסמה עם סוג הצפנה ש-Omnitext לא יכול לפתוח. יש להסיר את הסיסמה בתוכנה שיצרה את הקובץ ולפתוח אותו שוב.",
+  },
+  large: {
+    title: "קובץ גדול",
+    body: "גודל {name} הוא {size}. התצוגה {view} תצטרך כ־{memory} זיכרון, יותר ממה שהמכשיר הזה יכול להקצות בנוחות. תצוגת הטקסט פותחת אותו עם הרבה פחות.",
+    openText: "פתיחה כטקסט",
+    openIn: "פתיחה ב־{view}",
+    crashTitle: "Omnitext נסגר באופן בלתי צפוי",
+    crashBody: "Omnitext נסגר בזמן פתיחת {name} ({size}) בתצוגה {view}, כנראה בגלל מחסור בזיכרון. באיזו תצוגה לפתוח אותו בפעם הבאה?",
+    find: "חיפוש בקובץ",
+    next: "הבא",
+    close: "סגירה",
+    searching: "מחפש…",
+    noMatch: "אין תוצאות",
   },
 };
 

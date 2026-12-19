@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { gzipSync, strToU8, zipSync } from "fflate";
 import { createEngine } from "../app/modules";
 import { TEXT_DECODE_MAX_BYTES } from "./encoding";
-import { GENERIC_ARCHIVE, GENERIC_BINARY, GENERIC_IMAGE, GENERIC_MEDIA } from "./generic-formats";
+import { GENERIC_ARCHIVE, GENERIC_BINARY, GENERIC_IMAGE, GENERIC_LARGE_TEXT, GENERIC_MEDIA } from "./generic-formats";
 import { isPlaylistFile, routeOpen, streamFormatFor, type OpenDecision } from "./route-open";
 
 // The routing table against the formats the app really registers, in its order.
@@ -116,9 +116,9 @@ describe("routeOpen", () => {
     expect(route(le, "notes.unknownext").route).toEqual({ kind: "text" });
   });
 
-  it("opens text too large to decode read-only in the hex view", () => {
+  it("opens text too large for one string in the read-only large-text view", () => {
     const d = route(new Uint8Array(TEXT_DECODE_MAX_BYTES + 1).fill(0x61), "huge.log");
-    expect(d.route).toEqual({ kind: "binary", formatId: GENERIC_BINARY, mime: undefined, keepGzipName: true, tooLargeForText: true });
+    expect(d.route).toEqual({ kind: "binary", formatId: GENERIC_LARGE_TEXT, mime: undefined, keepGzipName: true, tooLargeForText: true });
   });
 
   it("decodes ordinary text", () => {

@@ -47,6 +47,7 @@ import { filerobotEditor } from "../editors/filerobot";
 import { mediaEditor } from "../editors/media";
 import { archiveEditor } from "../editors/archive";
 import { binaryEditor } from "../editors/binary";
+import { largeTextEditor } from "../editors/largetext";
 import { latexPreviewEditor } from "../editors/latexpreview";
 import { svgEditor } from "../editors/svgeditor";
 import { geoEditor } from "../editors/geoeditor";
@@ -259,6 +260,7 @@ export function createEngine(): OmnitextEngine {
   engine.registerEditor(profileViewer);
   if (__CRAFT_DECK__) engine.registerEditor(pptxCraftEditor);
   engine.registerEditor(binaryEditor);
+  engine.registerEditor(largeTextEditor);
   for (const f of NEW_FORMATS) engine.registerFormat(f);
   // Scores scoredit only reads: opened, never created.
   for (const f of [abcFormat, guitarproFormat, midiFormat, scorePdfFormat]) engine.registerFormat(f);

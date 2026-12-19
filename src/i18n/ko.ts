@@ -133,6 +133,7 @@ const ko: Dict = {
     // Editor labels, keyed by editor id (shown in the View switcher and status pill).
     editors: {
       codemirror: "텍스트",
+      largetext: "텍스트",
       table: "표",
       preview: "미리 보기",
       tree: "트리",
@@ -192,7 +193,8 @@ const ko: Dict = {
     savedToArchive: "{name}에 저장했습니다.",
     downloaded: "{name}을(를) 다운로드했습니다.",
     encodingUtf8: "참고: 이 파일의 인코딩은 UTF-8로 저장됩니다.",
-    tooLargeForText: "파일이 너무 커서 텍스트로 열 수 없습니다. 읽기 전용 16진수 미리 보기를 표시합니다.",
+    tooLargeForText: "여기서 편집하기에는 너무 커서 읽기 전용으로 표시합니다.",
+    largeTextReading: "파일 읽는 중… {percent}%",
   },
   notify: {
     formatLoadFailed: "{format} 형식을 로드할 수 없습니다.",
@@ -1676,6 +1678,19 @@ const ko: Dict = {
     wrong: "암호가 올바르지 않습니다.",
     unlocking: "잠금 해제 중…",
     unsupported: "{name} 파일은 Omnitext가 열 수 없는 방식으로 암호화되어 있습니다. 파일을 만든 프로그램에서 암호를 제거한 다음 다시 여세요.",
+  },
+  large: {
+    title: "큰 파일",
+    body: "{name}의 크기는 {size}입니다. {view} 보기는 약 {memory}의 메모리가 필요하며, 이 기기가 무리 없이 내줄 수 있는 양보다 많습니다. 텍스트 보기는 훨씬 적은 메모리로 엽니다.",
+    openText: "텍스트로 열기",
+    openIn: "{view}에서 열기",
+    crashTitle: "Omnitext가 예기치 않게 종료되었습니다",
+    crashBody: "{name}({size})을(를) {view} 보기로 여는 중에 Omnitext가 종료되었습니다. 메모리가 부족했던 것으로 보입니다. 다음에는 어떤 보기로 열까요?",
+    find: "파일에서 찾기",
+    next: "다음",
+    close: "닫기",
+    searching: "검색 중…",
+    noMatch: "결과 없음",
   },
 };
 

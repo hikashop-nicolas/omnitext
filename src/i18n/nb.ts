@@ -132,6 +132,7 @@ const nb: Dict = {
     updateCheckFailed: "Kunne ikke se etter oppdateringer. Du er kanskje frakoblet.",
     editors: {
       codemirror: "Tekst",
+      largetext: "Tekst",
       table: "Tabell",
       preview: "Forhåndsvisning",
       tree: "Tre",
@@ -190,7 +191,8 @@ const nb: Dict = {
     savedToArchive: "Lagret i {name}.",
     downloaded: "{name} er lastet ned.",
     encodingUtf8: "Merk: tegnkodingen til denne filen lagres som UTF-8.",
-    tooLargeForText: "Filen er for stor til å åpnes som tekst; en skrivebeskyttet heksvisning vises.",
+    tooLargeForText: "For stor til å redigeres her: vises skrivebeskyttet.",
+    largeTextReading: "Leser filen … {percent} %",
   },
   notify: {
     formatLoadFailed: "Kunne ikke laste inn formatet {format}.",
@@ -1673,6 +1675,19 @@ const nb: Dict = {
     wrong: "Passordet er ikke riktig.",
     unlocking: "Låser opp…",
     unsupported: "{name} er beskyttet med et passord, med en type kryptering Omnitext ikke kan åpne. Fjern passordet i programmet som laget filen, og åpne den deretter på nytt.",
+  },
+  large: {
+    title: "Stor fil",
+    body: "{name} er på {size}. Visningen {view} ville trenge omtrent {memory} minne, mer enn denne enheten uten videre kan avse. Tekstvisningen åpner den med langt mindre.",
+    openText: "Åpne som tekst",
+    openIn: "Åpne i {view}",
+    crashTitle: "Omnitext ble lukket uventet",
+    crashBody: "Omnitext ble lukket under åpningen av {name} ({size}) i visningen {view}, sannsynligvis fordi minnet tok slutt. Hvilken visning skal åpne den neste gang?",
+    find: "Søk i filen",
+    next: "Neste",
+    close: "Lukk",
+    searching: "Søker …",
+    noMatch: "Ingen treff",
   },
 };
 

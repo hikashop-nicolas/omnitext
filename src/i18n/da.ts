@@ -133,6 +133,7 @@ const da: Dict = {
     // Editor labels, keyed by editor id (shown in the View switcher and status pill).
     editors: {
       codemirror: "Tekst",
+      largetext: "Tekst",
       table: "Tabel",
       preview: "Eksempel",
       tree: "Træ",
@@ -192,7 +193,8 @@ const da: Dict = {
     savedToArchive: "Gemt i {name}.",
     downloaded: "{name} er downloadet.",
     encodingUtf8: "Bemærk: filens tegnkodning gemmes som UTF-8.",
-    tooLargeForText: "Filen er for stor til at blive åbnet som tekst; viser en skrivebeskyttet hex-visning.",
+    tooLargeForText: "For stor til at redigere her: vises skrivebeskyttet.",
+    largeTextReading: "Læser filen… {percent} %",
   },
   notify: {
     formatLoadFailed: "Formatet {format} kunne ikke indlæses.",
@@ -1676,6 +1678,19 @@ const da: Dict = {
     wrong: "Adgangskoden er ikke rigtig.",
     unlocking: "Låser op…",
     unsupported: "{name} er beskyttet med en adgangskode, med en type kryptering Omnitext ikke kan åbne. Fjern adgangskoden i det program, der lavede filen, og åbn den så igen.",
+  },
+  large: {
+    title: "Stor fil",
+    body: "{name} fylder {size}. Visningen {view} ville kræve omkring {memory} hukommelse, mere end denne enhed uden videre kan afse. Tekstvisningen åbner den med langt mindre.",
+    openText: "Åbn som tekst",
+    openIn: "Åbn i {view}",
+    crashTitle: "Omnitext lukkede uventet",
+    crashBody: "Omnitext lukkede under åbningen af {name} ({size}) i visningen {view}, sandsynligvis på grund af manglende hukommelse. Hvilken visning skal åbne den næste gang?",
+    find: "Søg i filen",
+    next: "Næste",
+    close: "Luk",
+    searching: "Søger…",
+    noMatch: "Ingen resultater",
   },
 };
 

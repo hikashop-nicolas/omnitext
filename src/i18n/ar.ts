@@ -132,6 +132,7 @@ const ar: Dict = {
     updateCheckFailed: "تعذر التحقق من وجود تحديثات. ربما أنت غير متصل بالإنترنت.",
     editors: {
       codemirror: "نص",
+      largetext: "نص",
       table: "جدول",
       preview: "معاينة",
       tree: "شجرة",
@@ -190,7 +191,8 @@ const ar: Dict = {
     savedToArchive: "تم الحفظ داخل {name}.",
     downloaded: "تم تنزيل {name}.",
     encodingUtf8: "ملاحظة: سيُحفظ ترميز هذا الملف بتنسيق UTF-8.",
-    tooLargeForText: "الملف كبير جدًا لفتحه كنص؛ يُعرض معاينة ست عشرية للقراءة فقط.",
+    tooLargeForText: "أكبر من أن يُحرَّر هنا: معروض للقراءة فقط.",
+    largeTextReading: "جارٍ قراءة الملف… {percent}٪",
   },
   notify: {
     formatLoadFailed: "تعذر تحميل تنسيق {format}.",
@@ -1673,6 +1675,19 @@ const ar: Dict = {
     wrong: "كلمة المرور هذه غير صحيحة.",
     unlocking: "جارٍ فك القفل…",
     unsupported: "{name} محمي بكلمة مرور بنوع تشفير لا يستطيع Omnitext فتحه. أزل كلمة المرور في البرنامج الذي أنشأه، ثم افتحه مرة أخرى.",
+  },
+  large: {
+    title: "ملف كبير",
+    body: "حجم {name} هو {size}. سيحتاج عرض {view} إلى نحو {memory} من الذاكرة، وهو أكثر مما يستطيع هذا الجهاز توفيره بسهولة. يفتحه عرض النص بذاكرة أقل بكثير.",
+    openText: "فتح كنص",
+    openIn: "فتح في {view}",
+    crashTitle: "أُغلق Omnitext بشكل غير متوقع",
+    crashBody: "أُغلق Omnitext أثناء فتح {name} ({size}) في عرض {view}، على الأرجح بسبب نفاد الذاكرة. بأي عرض يُفتح في المرة القادمة؟",
+    find: "البحث في الملف",
+    next: "التالي",
+    close: "إغلاق",
+    searching: "جارٍ البحث…",
+    noMatch: "لا توجد نتائج",
   },
 };
 

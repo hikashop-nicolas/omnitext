@@ -683,6 +683,91 @@ if (!only || only.includes("convert")) {
   }
 }
 
+// Large files. A CSV whose Sheet view would need more memory than the device can spare asks
+// first; one that only might is remembered while it opens, and a crash during it is offered
+// the Text view at the next start. A log past the old 64 MiB limit opens as text, not hex.
+if (!only || only.includes("large")) {
+  const rows = (n) => "id;item;price\n" + "12345;Paper;12.50\n".repeat(n);
+  const big = path.join(work, "big.csv");
+  const mid = path.join(work, "mid.csv");
+  fs.writeFileSync(big, rows(260_000)); // 4.7 MB: about 42 MB in Sheet, over a 32 MB budget
+  fs.writeFileSync(mid, rows(130_000)); // 2.3 MB: about 21 MB, over half of it
+  const MARKER = "omnitext:heavyOpen";
+  // A device reporting 0.25 GB gets a 32 MB budget, so small files stand in for huge ones.
+  const lowMemory = async () => {
+    const a = await openApp();
+    await a.ctx.addInitScript(() => Object.defineProperty(Navigator.prototype, "deviceMemory", { get: () => 0.25, configurable: true }));
+    await a.page.reload();
+    await a.page.waitForSelector("#file-input", { state: "attached" });
+    return a;
+  };
+  const opened = async (page, name) => {
+    await page.waitForFunction((n) => document.getElementById("filename")?.textContent === n, name, { timeout: 60_000 });
+    await page.waitForTimeout(500);
+    return page.locator("#view-label").innerText();
+  };
+  const dialog = (page) => page.waitForSelector(".choice-dialog .modal-card", { timeout: 30_000 });
+  const step = async (label, run) => {
+    const a = await lowMemory();
+    try {
+      await run(a.page);
+      console.log(`ok   large ${label}`);
+    } catch (e) {
+      failed++;
+      console.log(`FAIL large ${label}: ${e.message.split("\n")[0]}${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
+    }
+    await a.ctx.close();
+  };
+  await step("a CSV too big for the Sheet view asks first and opens as text by default", async (page) => {
+    await load(page, big);
+    const card = await dialog(page);
+    if (!(await card.innerText()).includes("big.csv")) throw new Error("the question does not name the file");
+    await page.click(".choice-dialog .btn-primary");
+    if ((await opened(page, "big.csv")) !== "Text") throw new Error("not opened in the Text view");
+  });
+  await step("the person can still open it in the Sheet view", async (page) => {
+    await load(page, big);
+    await dialog(page);
+    await page.click(".choice-dialog .btn:not(.btn-primary)");
+    if ((await opened(page, "big.csv")) !== "Sheet") throw new Error("not opened in the Sheet view");
+  });
+  await step("a CSV that only might be too big opens in Sheet, marked until it settles", async (page) => {
+    await load(page, mid);
+    if ((await opened(page, "mid.csv")) !== "Sheet") throw new Error("not opened in the Sheet view");
+    if (await page.locator(".choice-dialog").count()) throw new Error("it asked");
+    if (!(await page.evaluate((k) => localStorage.getItem(k), MARKER))) throw new Error("no marker while it opens");
+    await page.waitForFunction((k) => !localStorage.getItem(k), MARKER, { timeout: 20_000 });
+  });
+  await step("after a crash opening it, the next start offers the Text view, used once", async (page) => {
+    await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ name: "big.csv", size: 4_680_000, editorId: "sheet" })), MARKER);
+    await page.reload();
+    const card = await dialog(page);
+    const said = await card.innerText();
+    if (!said.includes("big.csv") || !said.includes("Sheet")) throw new Error(`the popup does not name the file and view: ${said.slice(0, 120)}`);
+    await page.click(".choice-dialog .btn-primary");
+    await load(page, big);
+    if ((await opened(page, "big.csv")) !== "Text") throw new Error("the choice was not applied");
+    if (await page.locator(".choice-dialog").count()) throw new Error("it asked again right after the popup");
+    await load(page, big);
+    await dialog(page);
+  });
+  await step("a 70 MiB log opens as text", async (page) => {
+    const log = path.join(work, "huge.log");
+    const line = "2026-12-19T09:00:00.123Z INFO  [worker-07] request handled status=200\n";
+    const fd = fs.openSync(log, "w");
+    const chunk = line.repeat(10_000);
+    for (let i = 0; i < Math.ceil((70 * 1024 * 1024) / chunk.length); i++) fs.writeSync(fd, chunk);
+    fs.closeSync(fd);
+    await load(page, log);
+    if ((await opened(page, "huge.log")) !== "Text") throw new Error("not opened as text");
+    await page.click(".cm-content");
+    await page.keyboard.press("ControlOrMeta+End");
+    await page.waitForTimeout(500);
+    if (!(await page.locator(".cm-content").innerText()).includes("status=200")) throw new Error("the end of the log is not shown");
+    fs.rmSync(log);
+  });
+}
+
 // A file locked with a password: asked for, kept out of storage while open, and locked again on save.
 const { encryptOoxml } = await import("../../src/formats/locked/ooxml.ts");
 const { lockedFile } = await import("../../src/formats/locked/index.ts");

@@ -1,12 +1,14 @@
 import "./app.css";
 import { gunzipAsync, gzipAsync } from "./core/zip";
-import { mediaFormatForFile as mediaFormatForIn, isPlaylistFile, routeOpen, streamFormatFor, traceArchiveFormat, type OpenDecision } from "./core/route-open";
+import { binaryFormatFor, mediaFormatForFile as mediaFormatForIn, isPlaylistFile, routeOpen, streamFormatFor, traceArchiveFormat, type OpenDecision } from "./core/route-open";
 import { bootDocument } from "./core/boot";
 import { printDocument, printPdfBytes } from "./core/print";
 import { installBundledOcrEngine } from "./ocr-engine";
-import { installRemoteConsent } from "./remote-consent";
+import { formatSize, installRemoteConsent } from "./remote-consent";
+import { marker as heavyMarker, memoryBudget, openRisk, override as heavyOverride, viewCost, type OpeningMarker } from "./app/heavy-open";
+import { chooseBetween } from "./ui/choice-dialog";
 import { applyDocumentCanvas, initSettingsDialog } from "./settings-dialog";
-import { decodeBytes, textLineEnding } from "./core/encoding";
+import { decodeBytes, editableTextLimit, hasUtf16Bom, looksBinary, looksUtf16, textLineEnding } from "./core/encoding";
 import {
   createDocumentNative,
   NoDocumentCreatorError,
@@ -62,7 +64,7 @@ import { carryOver, dirtyAfterSwitch, isPrivate, type ArchiveContext, type FsHan
 import { historyTool } from "./tools/history";
 import { collabTool } from "./tools/collab";
 import { blankTemplate, type Paper } from "./formats/blank-templates";
-import { GENERIC_BINARY } from "./core/generic-formats";
+import { GENERIC_BINARY, GENERIC_LARGE_TEXT } from "./core/generic-formats";
 import { applyDom, getLocale, initI18n, t } from "./i18n";
 import { initInstall } from "./install";
 import { activeQueue, handOverFiles, isSidecarName, naturalCompare, pickFolderFiles, relativePath } from "./core/media-handoff";
@@ -403,7 +405,7 @@ const fileInput = $<HTMLInputElement>("file-input");
 // of an open document is meaningless for binary files (xlsx/pdf/docx/odt) and would
 // discard their bytes, so it is not offered inline.
 function setFormatLabel(current: string | null): void {
-  formatLabelEl.textContent = current ?? t("app.plainText");
+  formatLabelEl.textContent = current && current !== GENERIC_LARGE_TEXT ? current : t("app.plainText");
 }
 
 const viewSwitcher = initViewSwitcher({ editors: engine.editors, changeEditor: (id) => void changeEditor(id), refreshStatusBar });
@@ -516,6 +518,34 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
   const wantEditorId = opts.editorId ?? (formatId ? prefs[formatId] : undefined);
   let chosen =
     choices.find((c) => c.editor.manifest.id === wantEditorId) ?? engine.resolve(descriptor);
+
+  // A large text file in a view that needs many times its size in memory: the person chooses
+  // first. After a crash during such an open, the view picked then applies once.
+  let heavy: OpeningMarker | null = null;
+  const textChoice = choices.find((c) => c.editor.manifest.id === engine.fallbackEditorId);
+  if (!binary && textChoice && opts.filename) {
+    const size = opts.srcBytes?.byteLength ?? text.length;
+    const forced = isSwitch ? null : heavyOverride.take(localStorage, opts.filename);
+    const picked = forced ? choices.find((c) => c.editor.manifest.id === forced) : undefined;
+    if (picked) chosen = picked;
+    else {
+      const editorId = chosen.editor.manifest.id;
+      const budget = memoryBudget((navigator as { deviceMemory?: number }).deviceMemory, isNative());
+      const risk = openRisk(editorId, size, budget);
+      if (risk === "ask") {
+        const view = editorLabel(editorId);
+        const memory = formatSize((viewCost(editorId, size) ?? 0) / 1e6);
+        const body = t("large.body", { name: opts.filename, size: formatSize(size / 1e6), view, memory });
+        const answer = await chooseBetween(t("large.title"), body, t("large.openText"), t("large.openIn", { view }));
+        if (superseded()) return false;
+        if (answer !== "second") {
+          if (isSwitch) return false;
+          chosen = textChoice;
+        }
+      }
+      if (risk && chosen !== textChoice) heavy = { name: opts.filename, size, editorId };
+    }
+  }
 
   // Load the (lazy) implementations.
   let formatModule: FormatModule | null = null;
@@ -663,6 +693,8 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
 
   if (mountEl) {
     liveEditors.set(targetId, { instance, el: mountEl, text });
+    // Still there at the next start if the app dies opening it; released once the view has settled.
+    if (heavy) heavyMarker.set(localStorage, heavy);
     try {
       instance.mount(mountEl, {
       text,
@@ -697,6 +729,7 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
     } catch (e) {
       // A throwing editor must not wedge the app: tell the user and fall back to a
       // safe surface (hex viewer for binary content, the text editor otherwise).
+      if (heavy) heavyMarker.release(localStorage, heavy);
       endLoading();
       console.error("editor mount failed", e);
       engine.notificationSink.error(t("notify.readFailed", { what: formatId ?? t("notify.documentWord") }));
@@ -723,6 +756,10 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
   }
   if (opts.savedText !== undefined && !binary) state.session.lastSavedText = opts.savedText;
   if (opts.startDirty) state.session.dirty = true;
+  if (heavy) {
+    const settled = heavy;
+    setTimeout(() => heavyMarker.release(localStorage, settled), 10_000);
+  }
   endLoading();
   const starting =
     !isSwitch &&
@@ -833,6 +870,26 @@ async function openLocalFile(file: File, scheme: string, handle: FsHandle | null
       mime: file.type || undefined,
       links,
     });
+  }
+  // Text too large to edit here: shown read-only, read from the file where it is shown.
+  if (!buffer && file.size > editableTextLimit(isNative())) {
+    const head = await file.slice(0, 65536).arrayBuffer();
+    const text = hasUtf16Bom(head) || looksUtf16(head) || !looksBinary(head);
+    if (text && !binaryFormatFor(engine.formats, file.name, new Uint8Array(head))) {
+      const mounted = await mountDoc({
+        blob: file,
+        binary: true,
+        formatId: GENERIC_LARGE_TEXT,
+        filename: file.name,
+        encoding: { label: "binary", bom: false },
+        uri: `${scheme}://${file.name}`,
+        fileHandle: handle,
+        mime: file.type || undefined,
+        links,
+      });
+      if (mounted) setStatus(t("status.tooLargeForText"));
+      return mounted;
+    }
   }
   return openBuffer(buffer ?? await file.arrayBuffer(), file.name, scheme, handle, file.type, null, links);
 }
@@ -2446,6 +2503,16 @@ async function start(): Promise<void> {
   window.addEventListener("omnitextNewIntent", () => {
     if (startupDone) void maybeOpenPendingFile();
   });
+
+  // The app died opening a large file in a heavy view: ask how to open it before Android
+  // hands the same file over again, or recovery brings it back, and it dies once more.
+  const crashed = heavyMarker.take(localStorage);
+  if (crashed) {
+    const view = editorLabel(crashed.editorId);
+    const body = t("large.crashBody", { name: crashed.name, size: formatSize(crashed.size / 1e6), view });
+    const answer = await chooseBetween(t("large.crashTitle"), body, t("large.openText"), t("large.openIn", { view }));
+    heavyOverride.set(localStorage, crashed.name, answer === "second" ? crashed.editorId : engine.fallbackEditorId);
+  }
 
   // A file shared to the app, or one it was launched with via "Open with", wins over
   // crash recovery, whichever of them finishes first.

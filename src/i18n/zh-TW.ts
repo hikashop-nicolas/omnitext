@@ -132,6 +132,7 @@ const zhTW: Dict = {
     updateCheckFailed: "無法檢查更新，您可能處於離線狀態。",
     editors: {
       codemirror: "文字",
+      largetext: "文字",
       table: "表格",
       preview: "預覽",
       tree: "樹狀",
@@ -190,7 +191,8 @@ const zhTW: Dict = {
     savedToArchive: "已儲存至 {name}。",
     downloaded: "已下載 {name}。",
     encodingUtf8: "注意：此檔案將以 UTF-8 編碼儲存。",
-    tooLargeForText: "檔案太大，無法以文字開啟；改為顯示唯讀的十六進位預覽。",
+    tooLargeForText: "檔案過大，無法在此編輯：以唯讀方式顯示。",
+    largeTextReading: "正在讀取檔案… {percent}%",
   },
   notify: {
     formatLoadFailed: "無法載入 {format} 格式。",
@@ -1658,6 +1660,19 @@ const zhTW: Dict = {
     wrong: "密碼不正確。",
     unlocking: "正在解鎖…",
     unsupported: "{name} 受密碼保護，但所用的加密方式 Omnitext 無法開啟。請在建立它的程式中移除密碼，然後重新開啟。",
+  },
+  large: {
+    title: "大型檔案",
+    body: "{name} 大小為 {size}。{view} 檢視約需 {memory} 記憶體，超出此裝置能輕鬆提供的量。文字檢視開啟它所需的記憶體少得多。",
+    openText: "以文字開啟",
+    openIn: "在 {view} 中開啟",
+    crashTitle: "Omnitext 意外關閉",
+    crashBody: "Omnitext 在以 {view} 檢視開啟 {name}（{size}）時關閉了，可能是記憶體不足。下次要用哪個檢視開啟？",
+    find: "在檔案中尋找",
+    next: "下一個",
+    close: "關閉",
+    searching: "正在搜尋…",
+    noMatch: "沒有符合項目",
   },
 };
 
