@@ -381,3 +381,13 @@ const crlf = (name) => {
   };
 };
 cases.push(crlf("json"), crlf("yaml"), crlf("csv"));
+
+cases.push({
+  ...cases.find((c) => c.name === "json"),
+  name: "json5",
+  file: "settings.json5",
+  keeps: ["list"],
+  make: () => "// Settings\n{\n  name: 'e2e', // the label\n  list: [1, 2, 3],\n  flag: true,\n}\n",
+  check: (content) =>
+    content.startsWith("// Settings\n{\n  name: '") && content.includes("', // the label\n  list: [1, 2, 3],\n  flag: true,\n}\n") ? null : "the comments, quotes or untouched lines changed",
+});
