@@ -42,6 +42,7 @@ jobs:
       - run: npm run check:manifest # the PWA opens every format the app does
       - run: npm run test # gate the deploy and the APK on the suite
       - run: npm run build # typechecks too (npm run typecheck), then vite build
+      - run: npm run test:e2e # open, edit, undo, recover, switch and save documents in Chrome
 
       - name: Upload the site for Pages
         if: inputs.ship
