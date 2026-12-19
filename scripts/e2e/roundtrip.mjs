@@ -214,6 +214,7 @@ const locked = [
     const c = cases.find((k) => k.name === ext);
     return { c: { ...c, file: `lo.${ext}`, keeps: ["Secret text line one."] }, password: "open sesame", bytes: async () => fs.readFileSync(`${fixtures}doc.${ext}`) };
   }),
+  { c: { ...cases.find((k) => k.name === "pptx"), file: "lo.pptx" }, password: "open sesame", bytes: async () => fs.readFileSync(`${fixtures}pres.pptx`) },
 ];
 for (const { c, password: PASSWORD, bytes } of locked) {
   if (only && !only.includes(c.name)) continue;
