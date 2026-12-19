@@ -324,45 +324,61 @@ for (const c of cases) {
 async function openAppWithDisk(name, bytes) {
   const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 1200, height: 900 } });
   await ctx.addInitScript(([name, b64]) => {
-    const held = [];
-    const disk = (window.__disk = {
-      bytes: Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0)),
-      writes: 0,
-      hold: false,
-      fail: false,
-      cancelPicker: false,
-      waiting: 0,
-      release: () => { disk.hold = false; for (const ok of held.splice(0)) ok(); },
-    });
-    const handle = {
-      kind: "file",
-      name,
-      getFile: async () => new File([disk.bytes], name),
-      queryPermission: async () => "granted",
-      requestPermission: async () => "granted",
-      isSameEntry: async (other) => other === handle,
-      createWritable: async () => {
-        const parts = [];
-        return {
-          write: async (data) => {
-            if (disk.fail) throw new DOMException("The write failed.", disk.fail === true ? "QuotaExceededError" : disk.fail);
-            parts.push(data);
-          },
-          close: async () => {
-            if (disk.hold) {
-              disk.waiting++;
-              await new Promise((ok) => held.push(ok));
-              disk.waiting--;
-            }
-            disk.bytes = new Uint8Array(await new Blob(parts).arrayBuffer());
-            disk.writes++;
-          },
-        };
-      },
+    /** One in-memory file: its bytes, write count, and switches to hold or fail a write. */
+    const store = (bytes) => {
+      const held = [];
+      const st = {
+        bytes,
+        writes: 0,
+        hold: false,
+        fail: false,
+        waiting: 0,
+        release: () => { st.hold = false; for (const ok of held.splice(0)) ok(); },
+        held,
+      };
+      return st;
     };
+    const fileHandle = (st, fileName) => {
+      const handle = {
+        kind: "file",
+        name: fileName,
+        getFile: async () => new File([st.bytes], fileName),
+        queryPermission: async () => "granted",
+        requestPermission: async () => "granted",
+        isSameEntry: async (other) => other === handle,
+        createWritable: async () => {
+          const parts = [];
+          return {
+            write: async (data) => {
+              if (st.fail) throw new DOMException("The write failed.", st.fail === true ? "QuotaExceededError" : st.fail);
+              parts.push(data);
+            },
+            close: async () => {
+              if (st.hold) {
+                st.waiting++;
+                await new Promise((ok) => st.held.push(ok));
+                st.waiting--;
+              }
+              st.bytes = new Uint8Array(await new Blob(parts).arrayBuffer());
+              st.writes++;
+            },
+          };
+        },
+      };
+      return handle;
+    };
+    const disk = (window.__disk = Object.assign(store(Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0))), { cancelPicker: false, offerCopy: false }));
+    // Save-as copies: each pick is a new empty file, listed in window.__copies.
+    const copies = (window.__copies = []);
+    const handle = fileHandle(disk, name);
     Object.defineProperty(window, "showOpenFilePicker", { value: async () => [handle], configurable: true });
     const cancelled = async () => { disk.pickerCalls = (disk.pickerCalls ?? 0) + 1; throw new DOMException("The user aborted a request.", "AbortError"); };
-    Object.defineProperty(window, "showSaveFilePicker", { get: () => (disk.cancelPicker ? cancelled : undefined), configurable: true });
+    const pickCopy = async (opts) => {
+      const st = Object.assign(store(new Uint8Array()), { name: opts?.suggestedName ?? "copy", hold: !!disk.holdCopies });
+      copies.push(st);
+      return fileHandle(st, st.name);
+    };
+    Object.defineProperty(window, "showSaveFilePicker", { get: () => (disk.cancelPicker ? cancelled : disk.offerCopy ? pickCopy : undefined), configurable: true });
   }, [name, Buffer.from(bytes).toString("base64")]);
   const page = await ctx.newPage();
   const problems = [];
@@ -371,6 +387,12 @@ async function openAppWithDisk(name, bytes) {
   await page.goto(origin);
   await page.waitForSelector("#file-input", { state: "attached" });
   return { ctx, page, problems };
+}
+
+async function setCellE2e(page, ref, text) {
+  await page.click(`.sheetedit-table input[aria-label="${ref}"]`);
+  await page.keyboard.type(text);
+  await page.keyboard.press("Enter");
 }
 
 const diskBytes = async (page) => new Uint8Array(Buffer.from(await page.evaluate(() => { let s = ""; for (const b of window.__disk.bytes) s += String.fromCharCode(b); return btoa(s); }), "base64"));
@@ -601,6 +623,64 @@ if (!only || only.includes("pdf")) {
     console.log(`FAIL pdf    typing: ${e.message.split("\n")[0]}${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
   }
   await a.ctx.close();
+}
+
+// A spreadsheet export (Excel 2003 XML) saves as a new .xlsx and leaves the original alone; an
+// edit made while that copy is written stays on the original, unsaved, and the next Save carries it.
+if (!only || only.includes("convert")) {
+  const xlsx = cases.find((c) => c.name === "xlsx");
+  const cell = (v) => (typeof v === "number" ? `<Cell><Data ss:Type="Number">${v}</Data></Cell>` : `<Cell><Data ss:Type="String">${v}</Data></Cell>`);
+  const ssml = strToU8(
+    `<?xml version="1.0"?>\n<?mso-application progid="Excel.Sheet"?>\n<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="Budget"><Table>` +
+      `<Row>${cell("Item")}${cell("Cost")}</Row><Row>${cell("Paper")}${cell(12)}</Row><Row>${cell("Ink")}${cell(30)}</Row>` +
+      `<Row>${cell("Total")}<Cell ss:Formula="=SUM(R[-2]C:R[-1]C)"><Data ss:Type="Number">42</Data></Cell></Row></Table></Worksheet></Workbook>\n`,
+  );
+  const label = (page) => page.locator("#filename").innerText();
+  for (const midWrite of [false, true]) {
+    const first = `MARK${Math.random().toString(36).slice(2, 8)}`;
+    const second = `MARK${Math.random().toString(36).slice(2, 8)}`;
+    const a = await openAppWithDisk("budget.xml", ssml);
+    const copy = async (n) => xlsx.read(new Uint8Array(Buffer.from(await a.page.evaluate((k) => { let s = ""; for (const b of window.__copies[k].bytes) s += String.fromCharCode(b); return btoa(s); }, n), "base64")), zip);
+    try {
+      await a.page.keyboard.press("ControlOrMeta+o");
+      await xlsx.ready(a.page);
+      await xlsx.edit(a.page, first);
+      await a.page.waitForTimeout(300);
+      await a.page.evaluate((hold) => { window.__disk.offerCopy = true; window.__disk.holdCopies = hold; }, midWrite);
+      await a.page.keyboard.press("ControlOrMeta+s");
+      if (midWrite) {
+        await a.page.waitForFunction(() => window.__copies[0]?.waiting > 0, null, { timeout: 30_000 });
+        await setCellE2e(a.page, "A6", second);
+        await a.page.waitForTimeout(300);
+        await a.page.evaluate(() => window.__copies[0].release());
+      }
+      await a.page.waitForFunction(() => window.__copies[0]?.writes === 1, null, { timeout: 30_000 });
+      await a.page.waitForTimeout(1500);
+      const written = await copy(0);
+      if (!written.includes(first) || !/\b50\b/.test(written)) throw new Error(`the .xlsx lacks the edit or the new total: ${written.slice(0, 120)}`);
+      if (Buffer.compare(Buffer.from(await diskBytes(a.page)), Buffer.from(ssml)) !== 0) throw new Error("the original export changed");
+      if (!midWrite) {
+        if (!/budget\.xlsx/.test(await label(a.page))) throw new Error(`the app did not move to the copy: ${await label(a.page)}`);
+        if (await isModified(a.page)) throw new Error("the saved copy is marked unsaved");
+        console.log(`ok   convert an Excel 2003 XML file saves as a new .xlsx and leaves the original`);
+      } else {
+        if (written.includes(second)) throw new Error("the copy has an edit made after it was taken");
+        if (!/budget\.xml/.test(await label(a.page))) throw new Error(`the newer edit was replaced by the copy: ${await label(a.page)}`);
+        if (!(await isModified(a.page))) throw new Error("the edit made during the write is marked saved");
+        if (!(await xlsx.shown(a.page)).includes(second)) throw new Error("the edit made during the write is gone");
+        await a.page.evaluate(() => (window.__disk.holdCopies = false));
+        await a.page.keyboard.press("ControlOrMeta+s");
+        await a.page.waitForFunction(() => window.__copies[1]?.writes === 1, null, { timeout: 30_000 });
+        await a.page.waitForTimeout(1500);
+        if (!(await copy(1)).includes(second)) throw new Error("the next Save lacks the later edit");
+        console.log(`ok   convert an edit made while the .xlsx is written stays unsaved, and the next Save carries it`);
+      }
+    } catch (e) {
+      failed++;
+      console.log(`FAIL convert ${midWrite ? "mid-write" : "save"}: ${e.message.split("\n")[0]}${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
+    }
+    await a.ctx.close();
+  }
 }
 
 // A file locked with a password: asked for, kept out of storage while open, and locked again on save.
