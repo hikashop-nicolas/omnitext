@@ -863,11 +863,17 @@ const needsBytes = (name: string, mime?: string): boolean => !streamFormatFor(en
 // False when a later open superseded this one (see mountDoc).
 async function openLocalFile(file: File, scheme: string, handle: FsHandle | null, links?: SessionLinks, buffer?: ArrayBuffer): Promise<boolean> {
   // The same Android document with unsaved edits: show that copy rather than a second one.
-  if (links?.nativeUri && state.session?.dirty && state.session.nativeUri === links.nativeUri) return true;
+  // Opened again with write access, that copy can now save in place.
+  const reused = (): true => {
+    const s = state.session;
+    if (links?.nativeWritable && s && s.nativeUri === links.nativeUri) s.nativeWritable = true;
+    return true;
+  };
+  if (links?.nativeUri && state.session?.dirty && state.session.nativeUri === links.nativeUri) return reused();
   const kept = docList.dirtyCopy(links?.nativeUri);
   if (kept) {
     await switchToDoc(kept.id);
-    return true;
+    return reused();
   }
   const streamFormat = streamFormatFor(engine.formats, file.name, file.type);
   if (streamFormat) {
