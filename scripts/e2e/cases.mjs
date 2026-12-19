@@ -349,3 +349,9 @@ cases.push({
     "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//e2e//EN\r\nBEGIN:VEVENT\r\nUID:1@e2e\r\nDTSTAMP:20261219T090000Z\r\nDTSTART:20261220T090000Z\r\nDTEND:20261220T100000Z\r\nSUMMARY:Meeting\r\nDESCRIPTION:Bring the notes\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
   check: (content) => (/[^\r]\n/.test(content) ? "a line lost the CRLF iCalendar requires" : content.includes("DTSTART:20261220T090000Z") ? null : "the start time changed"),
 });
+
+cases.push({
+  ...sheetCase("tsv", "budget.tsv", () => "Item\tCost\nPaper\t12\nInk\t30\nTotal\t42\n", /$^/),
+  read: (bytes) => new TextDecoder().decode(bytes),
+  check: (content) => (content.includes("Paper\t20\n") ? null : "the saved file lost its tabs, line endings or the edit"),
+});
