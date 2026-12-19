@@ -502,7 +502,10 @@ if (!only || only.includes("zip")) {
     files = await entries();
     if (!strFromU8(files["notes.txt"]).includes(second)) throw new Error("the second save lacks the later edit");
     if (await isModified(a.page)) throw new Error("still marked unsaved after the second save");
-    console.log(`ok   zip    an entry saves into its zip, and an edit during that write stays unsaved${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
+    await a.page.locator("#btn-back").click();
+    await a.page.locator('.ot-arc-name[title="notes.txt"]').waitFor({ timeout: 15_000 });
+    if (await a.page.locator("#btn-back").isVisible()) throw new Error("Back is still offered on the archive itself");
+    console.log(`ok   zip    an entry saves into its zip, an edit during that write stays unsaved, and Back returns to the archive${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
   } catch (e) {
     failed++;
     console.log(`FAIL zip    entry: ${e.message.split("\n")[0]}${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);

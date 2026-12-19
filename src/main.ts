@@ -60,6 +60,7 @@ import { createEngine, NEW_FORMATS } from "./app/modules";
 import { state } from "./app/state";
 import { fileOrder, fileSiblings, guardedStep, readSibling, stepTarget, type SiblingSet } from "./app/siblings";
 import { nativeSaver } from "./app/native-save";
+import { backStep, mountFromSnapshot } from "./app/navigation";
 import { captureSave, pickDestination, saveFailureKey, serializedSave } from "./app/save";
 import { archiveDestination, entryBytes, usableExport, withEntry } from "./app/archive-save";
 import { parkedSnapshot, sessionSnapshot } from "./app/recovery";
@@ -1837,71 +1838,55 @@ async function goBack(): Promise<void> {
   const snap = navStack.pop();
   updateBackBtn();
   if (!snap) return;
-  await mountDoc(
-    snap.binary
-      ? {
-          // An archive opened by streaming carries its Blob (no bytes); everything else has bytes.
-          blob: snap.blob ?? null,
-          bytes: snap.blob ? null : (snap.bytes ?? new Uint8Array()),
-          binary: true,
-          formatId: snap.formatId,
-          filename: snap.filename,
-          encoding: snap.encoding,
-          mime: snap.mime,
-          fileHandle: snap.fileHandle,
-          uri: snap.filename ? `back://${snap.filename}` : null,
-        }
-      : {
-          text: snap.text ?? "",
-          filename: snap.filename,
-          formatId: snap.formatId,
-          encoding: snap.encoding,
-          fileHandle: snap.fileHandle,
-          uri: snap.filename ? `back://${snap.filename}` : null,
-        },
-  );
+  await mountDoc(mountFromSnapshot(snap));
 }
 
 /** One Android back step: fullscreen, then an open popup, then the document; false on the start screen. */
 function androidBack(): boolean {
-  if (document.fullscreenElement) {
-    void document.exitFullscreen();
-    return true;
+  const step = backStep({
+    fullscreen: !!document.fullscreenElement,
+    viewMenu: viewSwitcher.isPopoverOpen(),
+    docSwitcher: docSwitcher.isOpen(),
+    palette: palette.isOpen(),
+    layer: [...document.querySelectorAll<HTMLElement>(".modal")].some((m) => !m.hidden) || toolUi.isPanelOpen(),
+    editorDialog: !!document.querySelector(".ot-pcd-card"),
+    editorBack: () => !!state.session?.editor?.back?.(),
+    navDepth: navStack.length,
+    onWelcome: !!welcomeEl,
+  });
+  // Dialogs and panels, the app's and an editor's own, close on Escape like on desktop.
+  const escape = (el: EventTarget | null): void => void el?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  switch (step) {
+    case "exitFullscreen":
+      void document.exitFullscreen();
+      break;
+    case "closeViewMenu":
+      viewSwitcher.closePopover();
+      break;
+    case "closeDocSwitcher":
+      docSwitcher.close(true);
+      break;
+    case "closePalette":
+      closePalette();
+      break;
+    case "escapeLayer":
+      escape(document.activeElement ?? document);
+      break;
+    case "escapeEditorDialog":
+      escape(document.querySelector(".ot-pcd-card"));
+      break;
+    case "editor":
+      break;
+    case "previousDocument":
+      void goBack();
+      break;
+    case "closeDocument":
+      void closeDocument();
+      break;
+    case "leave":
+      return false;
   }
-  if (viewSwitcher.isPopoverOpen()) {
-    viewSwitcher.closePopover();
-    return true;
-  }
-  if (docSwitcher.isOpen()) {
-    docSwitcher.close(true);
-    return true;
-  }
-  if (palette.isOpen()) {
-    closePalette();
-    return true;
-  }
-  const layer = [...document.querySelectorAll<HTMLElement>(".modal")].some((m) => !m.hidden) || toolUi.isPanelOpen();
-  if (layer) {
-    // The open dialog or panel closes on Escape like on desktop.
-    (document.activeElement ?? document).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-    return true;
-  }
-  // An editor's own dialog closes on Escape too.
-  const dialog = document.querySelector<HTMLElement>(".ot-pcd-card");
-  if (dialog) {
-    dialog.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-    return true;
-  }
-  if (state.session?.editor?.back?.()) return true;
-  if (navStack.length) {
-    void goBack();
-    return true;
-  }
-  if (!welcomeEl) {
-    void closeDocument();
-    return true;
-  }
-  return false;
+  return true;
 }
 
 // --- new document (format chosen up front) -----------------------------------
