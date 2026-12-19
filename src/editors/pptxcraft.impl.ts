@@ -54,6 +54,8 @@ export class PptxCraftInstance implements EditorInstance {
 
   session: DeckSession | null = null;
   onChange: () => void = () => undefined;
+  /** Something changed since the file was opened: before that, a save writes back the file as it came. */
+  changed = false;
   disposed = false;
   /** Ends the running slideshow (its document listeners and timers); dispose() calls it. */
   endShow: (() => void) | null = null;
@@ -591,6 +593,7 @@ export class PptxCraftInstance implements EditorInstance {
         if (at >= 0) this.thumbDirty.add(at);
       } else this.thumbDirty.add(ov.slide ?? 0);
       this.pumpThumbs();
+      this.changed = true;
       this.onChange();
       window.clearTimeout(this.fontsTimer);
       this.fontsTimer = window.setTimeout(() => void this.fonts.edited(), 800);
@@ -1474,7 +1477,7 @@ export class PptxCraftInstance implements EditorInstance {
   async getBytes(): Promise<Uint8Array> {
     await this.opened;
     const session = this.session;
-    if (!session) return this.original;
+    if (!session || (!this.changed && this.original.length)) return this.original;
     await this.chain;
     const format = this.saveFormat();
     if (!format) return session.save();
