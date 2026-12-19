@@ -355,3 +355,13 @@ cases.push({
   read: (bytes) => new TextDecoder().decode(bytes),
   check: (content) => (content.includes("Paper\t20\n") ? null : "the saved file lost its tabs, line endings or the edit"),
 });
+
+cases.push({
+  ...cases.find((c) => c.name === "json"),
+  name: "yaml",
+  file: "config.yaml",
+  keeps: ["list"],
+  make: () => "# Settings\nname: e2e   # the label\nlist:\n  - 1\n  - 2\n  - 3\nflag: true\n",
+  check: (content) =>
+    content.includes("# Settings\n") && content.includes("   # the label\nlist:\n  - 1\n  - 2\n  - 3\nflag: true\n") ? null : "the comments or untouched lines changed",
+});
