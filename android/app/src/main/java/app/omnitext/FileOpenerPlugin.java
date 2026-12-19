@@ -30,6 +30,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 
@@ -282,42 +283,88 @@ public class FileOpenerPlugin extends Plugin {
             return;
         }
         Uri uri = Uri.parse(s);
-        // "wt" truncates: a shorter document must not keep the tail of the longer one it replaces.
         long expected = new File(path).length();
+        // "wt" truncates, so a write that breaks off has already lost the old file: keep a copy to put back.
+        File backup = backupOf(uri);
+        boolean opened = false;
         try (InputStream in = new FileInputStream(path);
              OutputStream os = getContext().getContentResolver().openOutputStream(uri, "wt")) {
             if (os == null) {
                 call.reject("not writable");
                 return;
             }
-            byte[] buf = new byte[64 * 1024];
-            int r;
-            while ((r = in.read(buf)) != -1) os.write(buf, 0, r);
-            os.flush();
+            opened = true;
+            copy(in, os);
         } catch (Exception e) {
-            call.reject("write failed", e);
+            if (opened) broken(call, uri, backup, e);
+            else call.reject("write failed", e);
             return;
         } finally {
             new File(path).delete();
         }
-        // Some providers accept the stream and drop the bytes: only call it saved if it landed.
-        long actual = storedSize(uri, expected);
-        if (actual >= 0 && actual != expected) {
-            call.reject("write not stored (" + actual + " of " + expected + " bytes)");
-            return;
+        try {
+            // Some providers accept the stream and drop the bytes: only call it saved if it landed.
+            long actual = storedSize(uri, expected);
+            if (actual >= 0 && actual != expected) broken(call, uri, backup, new Exception("write not stored (" + actual + " of " + expected + " bytes)"));
+            else call.resolve();
+        } finally {
+            if (backup != null) backup.delete();
         }
-        call.resolve();
+    }
+
+    /** A copy of the document before it is overwritten, or null when it is too big or there is no room. */
+    private File backupOf(Uri uri) {
+        long size = sizeOf(uri);
+        if (size < 0 || size > 64L * 1024 * 1024) return null;
+        File dir = getContext().getCacheDir();
+        if (dir.getUsableSpace() < size * 2 + 8L * 1024 * 1024) return null;
+        File f = new File(dir, "writeback-backup-" + System.nanoTime());
+        try (InputStream in = getContext().getContentResolver().openInputStream(uri);
+             OutputStream os = new FileOutputStream(f)) {
+            if (in == null) throw new IOException("unreadable");
+            copy(in, os);
+            return f;
+        } catch (Exception e) {
+            f.delete();
+            return null;
+        }
+    }
+
+    /** A write broke off after the document was truncated: put the old one back if there is a copy. */
+    private void broken(PluginCall call, Uri uri, File backup, Exception e) {
+        boolean restored = false;
+        if (backup != null) {
+            try (InputStream in = new FileInputStream(backup);
+                 OutputStream os = getContext().getContentResolver().openOutputStream(uri, "wt")) {
+                if (os != null) {
+                    copy(in, os);
+                    restored = true;
+                }
+            } catch (Exception ignored) {
+                // The provider fails this too: the document stays as the broken write left it.
+            }
+            if (restored) {
+                long back = storedSize(uri, backup.length());
+                restored = back < 0 || back == backup.length();
+            }
+            backup.delete();
+        }
+        if (restored) call.reject("write failed, old file put back", "restored", e);
+        else call.reject("write failed partway", "partial", e);
+    }
+
+    private static void copy(InputStream in, OutputStream os) throws IOException {
+        byte[] buf = new byte[64 * 1024];
+        int r;
+        while ((r = in.read(buf)) != -1) os.write(buf, 0, r);
+        os.flush();
     }
 
     /** Size the provider reports once written (it may lag a moment), or -1 when it does not say. */
     private long storedSize(Uri uri, long expected) {
         long last = -1;
         for (int attempt = 0; attempt < 3; attempt++) {
-            try (Cursor c = getContext().getContentResolver().query(uri, new String[] {OpenableColumns.SIZE}, null, null, null)) {
-                if (c != null && c.moveToFirst() && !c.isNull(0)) last = c.getLong(0);
-            } catch (Exception ignored) {
-                // A provider that cannot be queried cannot be checked.
-            }
+            last = sizeOf(uri);
             if (last == expected || last < 0) break;
             try {
                 Thread.sleep(150);
@@ -326,6 +373,16 @@ public class FileOpenerPlugin extends Plugin {
             }
         }
         return last;
+    }
+
+    /** The size the provider reports, or -1 when it does not say. */
+    private long sizeOf(Uri uri) {
+        try (Cursor c = getContext().getContentResolver().query(uri, new String[] {OpenableColumns.SIZE}, null, null, null)) {
+            if (c != null && c.moveToFirst() && !c.isNull(0)) return c.getLong(0);
+        } catch (Exception ignored) {
+            // A provider that cannot be queried cannot be checked.
+        }
+        return -1;
     }
 
     /** Remove a document, used to clear away one just created that could not be written. */
@@ -382,7 +439,7 @@ public class FileOpenerPlugin extends Plugin {
         try (Cursor c = ctx.getContentResolver().query(uri, cols, null, null, null)) {
             if (c == null || !c.moveToFirst()) return true;
             int i = c.getColumnIndex(DocumentsContract.Document.COLUMN_FLAGS);
-            if (i < 0) return true;
+            if (i < 0 || c.isNull(i)) return true; // flags not stated: take the write grant at its word
             return (c.getInt(i) & DocumentsContract.Document.FLAG_SUPPORTS_WRITE) != 0;
         } catch (Exception e) {
             return true;

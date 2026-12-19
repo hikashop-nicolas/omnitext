@@ -59,7 +59,7 @@ import { sheetExportFormatFor } from "./formats/sheet-export";
 import { createEngine, NEW_FORMATS } from "./app/modules";
 import { state } from "./app/state";
 import { fileOrder, fileSiblings, guardedStep, readSibling, stepTarget, type SiblingSet } from "./app/siblings";
-import { captureSave, pickDestination, saveFailureKey, serializedSave } from "./app/save";
+import { brokenWrite, captureSave, pickDestination, saveFailureKey, serializedSave } from "./app/save";
 import { archiveDestination, entryBytes, usableExport, withEntry } from "./app/archive-save";
 import { parkedSnapshot, sessionSnapshot } from "./app/recovery";
 import { carryOver, dirtyAfterSwitch, isPrivate, type ArchiveContext, type FsHandle, type MountOpts, type NavSnapshot, type Session, type SessionLinks } from "./app/session";
@@ -1529,6 +1529,8 @@ async function writeSession(s: Session): Promise<void> {
         try {
           await writeDocumentNative(s.nativeUri!, bytes);
         } catch (e) {
+          // A write that broke off partway is reported, not hidden behind a save-as sheet.
+          if (brokenWrite(e)) throw e;
           console.error("write-back failed, asking for a destination instead", e);
           if (!(await saveAsNative(s, bytes, name))) return;
         }

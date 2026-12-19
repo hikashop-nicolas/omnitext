@@ -207,6 +207,8 @@ const zhTW: Dict = {
     saveNoSpace: "無法儲存檔案：儲存空間不足。請釋出空間後再儲存。",
     saveRefused: "無法儲存檔案：寫入遭到拒絕。再次儲存即可選擇其他位置。",
     saveFileGone: "無法儲存檔案：檔案已被移動或刪除。再次儲存即可選擇其他位置。",
+    saveFailedKept: "無法儲存檔案。檔案維持原樣，你的變更仍在這裡：請再次儲存，或儲存一份副本。",
+    saveIncomplete: "無法儲存檔案，檔案現在可能不完整。你的變更仍在這裡：請再次儲存，或儲存一份副本。",
     saveWrongType: "Omnitext 無法將這份文件轉換為 {ext}：文件會以開啟時的格式儲存。請改用 {own} 副檔名儲存。",
     documentWord: "文件",
     updateReady: "Omnitext 的新版本已準備就緒，將在您下次開啟應用程式時載入。",

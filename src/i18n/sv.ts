@@ -207,6 +207,8 @@ const sv: Dict = {
     saveNoSpace: "Det gick inte att spara filen: det finns inte tillräckligt med lagringsutrymme. Frigör utrymme och spara igen.",
     saveRefused: "Det gick inte att spara filen: skrivningen nekades. Spara igen för att välja en annan plats.",
     saveFileGone: "Det gick inte att spara filen: den har flyttats eller tagits bort. Spara igen för att välja en annan plats.",
+    saveFailedKept: "Det gick inte att spara filen. Den är oförändrad och dina ändringar finns kvar: spara igen eller spara en kopia.",
+    saveIncomplete: "Det gick inte att spara filen, och den kan nu vara ofullständig. Dina ändringar finns kvar: spara igen eller spara en kopia.",
     saveWrongType: "Omnitext kan inte konvertera dokumentet till {ext}: dokument sparas i det format de öppnades i. Spara det med filändelsen {own} i stället.",
     documentWord: "dokument",
     updateReady: "En ny version av Omnitext är klar. Den läses in nästa gång du öppnar appen.",

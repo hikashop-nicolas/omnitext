@@ -209,6 +209,8 @@ const en: Dict = {
     saveNoSpace: "Could not save the file: there is not enough storage space. Free some space, then save again.",
     saveRefused: "Could not save the file: writing to it was refused. Save again to choose another place.",
     saveFileGone: "Could not save the file: it was moved or deleted. Save again to choose another place.",
+    saveFailedKept: "Could not save the file. It was left as it was, and your changes are still here: save again, or save a copy.",
+    saveIncomplete: "Could not save the file, and it may now be incomplete. Your changes are still here: save again, or save a copy.",
     saveWrongType: "Omnitext cannot convert this document to {ext}: it saves documents in the format they were opened in. Save it with the {own} extension instead.",
     documentWord: "document",
     updateReady: "A new version of Omnitext is ready. It loads the next time you open the app.",

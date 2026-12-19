@@ -209,6 +209,8 @@ const pl: Dict = {
     saveNoSpace: "Nie można zapisać pliku: brakuje miejsca w pamięci. Zwolnij miejsce i zapisz ponownie.",
     saveRefused: "Nie można zapisać pliku: odmówiono zapisu. Zapisz ponownie, aby wybrać inne miejsce.",
     saveFileGone: "Nie można zapisać pliku: został przeniesiony lub usunięty. Zapisz ponownie, aby wybrać inne miejsce.",
+    saveFailedKept: "Nie można zapisać pliku. Pozostał bez zmian, a Twoje zmiany nadal tu są: zapisz ponownie lub zapisz kopię.",
+    saveIncomplete: "Nie można zapisać pliku i może być on teraz niekompletny. Twoje zmiany nadal tu są: zapisz ponownie lub zapisz kopię.",
     saveWrongType: "Omnitext nie może przekonwertować tego dokumentu do {ext}: dokumenty są zapisywane w formacie, w którym zostały otwarte. Zapisz go z rozszerzeniem {own}.",
     documentWord: "dokument",
     updateReady: "Nowa wersja Omnitext jest gotowa. Zostanie załadowana przy następnym otwarciu aplikacji.",

@@ -209,6 +209,8 @@ const hr: Dict = {
     saveNoSpace: "Spremanje datoteke nije uspjelo: nema dovoljno prostora za pohranu. Oslobodite prostor pa spremite ponovno.",
     saveRefused: "Spremanje datoteke nije uspjelo: pisanje je odbijeno. Spremite ponovno kako biste odabrali drugo mjesto.",
     saveFileGone: "Spremanje datoteke nije uspjelo: datoteka je premještena ili izbrisana. Spremite ponovno kako biste odabrali drugo mjesto.",
+    saveFailedKept: "Spremanje datoteke nije uspjelo. Ostala je kakva je bila, a vaše su izmjene još ovdje: spremite ponovno ili spremite kopiju.",
+    saveIncomplete: "Spremanje datoteke nije uspjelo i ona je sada možda nepotpuna. Vaše su izmjene još ovdje: spremite ponovno ili spremite kopiju.",
     saveWrongType: "Omnitext ne može pretvoriti ovaj dokument u {ext}: dokumente sprema u formatu u kojem su otvoreni. Umjesto toga spremite ga s nastavkom {own}.",
     documentWord: "dokument",
     updateReady: "Nova verzija Omnitexta je spremna. Učitat će se kad sljedeći put otvorite aplikaciju.",

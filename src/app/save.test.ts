@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { captureSave, pickDestination, saveFailureKey, serializedSave } from "./save";
+import { brokenWrite, captureSave, pickDestination, saveFailureKey, serializedSave } from "./save";
 import type { ParkedDoc } from "./doc-list";
 import type { Session } from "./session";
 
@@ -158,6 +158,14 @@ describe("save failure messages", () => {
   it("offers another place only when the next Save can ask for one", () => {
     expect(saveFailureKey(err("NotFoundError"), false)).toBe("notify.saveFailed");
     expect(saveFailureKey(err("QuotaExceededError"), false)).toBe("notify.saveNoSpace");
+  });
+  it("says whether an Android write that broke off left the file as it was", () => {
+    const native = (code: string) => Object.assign(new Error("write failed"), { code });
+    expect(saveFailureKey(native("restored"), false)).toBe("notify.saveFailedKept");
+    expect(saveFailureKey(native("partial"), false)).toBe("notify.saveIncomplete");
+    expect(brokenWrite(native("partial"))).toBe("partial");
+    expect(brokenWrite(native("unavailable"))).toBeNull();
+    expect(brokenWrite(null)).toBeNull();
   });
   it("falls back to the general message", () => {
     expect(saveFailureKey(new Error("boom"), true)).toBe("notify.saveFailed");

@@ -209,6 +209,8 @@ const cs: Dict = {
     saveNoSpace: "Soubor nelze uložit: v úložišti není dost místa. Uvolněte místo a uložte znovu.",
     saveRefused: "Soubor nelze uložit: zápis byl odmítnut. Uložte znovu a zvolte jiné umístění.",
     saveFileGone: "Soubor nelze uložit: byl přesunut nebo smazán. Uložte znovu a zvolte jiné umístění.",
+    saveFailedKept: "Soubor nelze uložit. Zůstal beze změny a vaše úpravy jsou stále zde: uložte znovu, nebo uložte kopii.",
+    saveIncomplete: "Soubor nelze uložit a nyní může být neúplný. Vaše úpravy jsou stále zde: uložte znovu, nebo uložte kopii.",
     saveWrongType: "Omnitext nedokáže tento dokument převést do {ext}: dokumenty ukládá ve formátu, ve kterém byly otevřeny. Uložte ho raději s příponou {own}.",
     documentWord: "dokument",
     updateReady: "Je připravena nová verze aplikace Omnitext. Načte se při příštím otevření aplikace.",

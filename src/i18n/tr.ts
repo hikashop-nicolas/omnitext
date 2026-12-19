@@ -209,6 +209,8 @@ const tr: Dict = {
     saveNoSpace: "Dosya kaydedilemedi: yeterli depolama alanı yok. Yer açın ve yeniden kaydedin.",
     saveRefused: "Dosya kaydedilemedi: yazma reddedildi. Başka bir konum seçmek için yeniden kaydedin.",
     saveFileGone: "Dosya kaydedilemedi: dosya taşınmış veya silinmiş. Başka bir konum seçmek için yeniden kaydedin.",
+    saveFailedKept: "Dosya kaydedilemedi. Dosya olduğu gibi kaldı ve değişiklikleriniz hâlâ burada: yeniden kaydedin veya bir kopya kaydedin.",
+    saveIncomplete: "Dosya kaydedilemedi ve artık eksik olabilir. Değişiklikleriniz hâlâ burada: yeniden kaydedin veya bir kopya kaydedin.",
     saveWrongType: "Omnitext bu belgeyi {ext} biçimine dönüştüremez: belgeler açıldıkları biçimde kaydedilir. Bunun yerine {own} uzantısıyla kaydedin.",
     documentWord: "belge",
     updateReady: "Omnitext'in yeni bir sürümü hazır. Uygulamayı bir sonraki açışınızda yüklenir.",

@@ -207,6 +207,8 @@ const fr: Dict = {
     saveNoSpace: "Impossible d'enregistrer le fichier : l'espace de stockage est insuffisant. Libérez de l'espace, puis enregistrez à nouveau.",
     saveRefused: "Impossible d'enregistrer le fichier : l'écriture a été refusée. Enregistrez à nouveau pour choisir un autre emplacement.",
     saveFileGone: "Impossible d'enregistrer le fichier : il a été déplacé ou supprimé. Enregistrez à nouveau pour choisir un autre emplacement.",
+    saveFailedKept: "Impossible d'enregistrer le fichier. Il est resté tel quel et vos modifications sont toujours là : enregistrez à nouveau ou enregistrez une copie.",
+    saveIncomplete: "Impossible d'enregistrer le fichier, qui est peut-être maintenant incomplet. Vos modifications sont toujours là : enregistrez à nouveau ou enregistrez une copie.",
     saveWrongType: "Omnitext ne peut pas convertir ce document en {ext} : il enregistre les documents dans le format dans lequel ils ont été ouverts. Enregistrez-le plutôt avec l'extension {own}.",
     documentWord: "document",
     updateReady: "Une nouvelle version d'Omnitext est prête. Elle sera chargée à la prochaine ouverture de l'application.",

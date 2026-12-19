@@ -207,6 +207,8 @@ const de: Dict = {
     saveNoSpace: "Die Datei konnte nicht gespeichert werden: Es ist nicht genug Speicherplatz frei. Geben Sie Speicher frei und speichern Sie erneut.",
     saveRefused: "Die Datei konnte nicht gespeichert werden: Das Schreiben wurde verweigert. Speichern Sie erneut, um einen anderen Ort zu wählen.",
     saveFileGone: "Die Datei konnte nicht gespeichert werden: Sie wurde verschoben oder gelöscht. Speichern Sie erneut, um einen anderen Ort zu wählen.",
+    saveFailedKept: "Die Datei konnte nicht gespeichert werden. Sie ist unverändert geblieben, und Ihre Änderungen sind noch da: Speichern Sie erneut oder speichern Sie eine Kopie.",
+    saveIncomplete: "Die Datei konnte nicht gespeichert werden und ist jetzt möglicherweise unvollständig. Ihre Änderungen sind noch da: Speichern Sie erneut oder speichern Sie eine Kopie.",
     saveWrongType: "Omnitext kann dieses Dokument nicht in {ext} umwandeln: Dokumente werden im Format gespeichert, in dem sie geöffnet wurden. Speichern Sie es stattdessen mit der Endung {own}.",
     documentWord: "Dokument",
     updateReady: "Eine neue Version von Omnitext ist bereit. Sie wird beim nächsten Öffnen der App geladen.",

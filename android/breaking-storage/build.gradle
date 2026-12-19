@@ -1,0 +1,15 @@
+// A test app holding storage whose writes break off partway, to check how Omnitext saves to it.
+// Built only on request: ./gradlew -PbreakingStorage :breaking-storage:assembleDebug
+apply plugin: 'com.android.application'
+
+android {
+    namespace = "app.omnitext.breakingstorage"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "app.omnitext.breakingstorage"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 1
+        versionName "1"
+    }
+}

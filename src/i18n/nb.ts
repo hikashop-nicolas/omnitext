@@ -207,6 +207,8 @@ const nb: Dict = {
     saveNoSpace: "Kunne ikke lagre filen: det er ikke nok lagringsplass. Frigjør plass, og lagre på nytt.",
     saveRefused: "Kunne ikke lagre filen: skriving ble avvist. Lagre på nytt for å velge et annet sted.",
     saveFileGone: "Kunne ikke lagre filen: den er flyttet eller slettet. Lagre på nytt for å velge et annet sted.",
+    saveFailedKept: "Kunne ikke lagre filen. Den er uendret, og endringene dine er her fortsatt: lagre på nytt, eller lagre en kopi.",
+    saveIncomplete: "Kunne ikke lagre filen, og den kan nå være ufullstendig. Endringene dine er her fortsatt: lagre på nytt, eller lagre en kopi.",
     saveWrongType: "Omnitext kan ikke konvertere dette dokumentet til {ext}: dokumenter lagres i formatet de ble åpnet i. Lagre det med filtypen {own} i stedet.",
     documentWord: "dokument",
     updateReady: "En ny versjon av Omnitext er klar. Den lastes inn neste gang du åpner appen.",

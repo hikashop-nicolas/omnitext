@@ -81,8 +81,16 @@ export async function serializedSave(s: Session, write: () => Promise<void>): Pr
   }
 }
 
+/** An Android write that broke off after the file was truncated: put back from a copy, or left partial. */
+export function brokenWrite(e: unknown): "restored" | "partial" | null {
+  const code = (e as { code?: unknown } | null)?.code;
+  return code === "restored" || code === "partial" ? code : null;
+}
+
 /** Why a write failed, in the words the person can act on. `canChooseAgain`: the next Save asks where. */
-export function saveFailureKey(e: unknown, canChooseAgain: boolean): "notify.saveFailed" | "notify.saveNoSpace" | "notify.saveRefused" | "notify.saveFileGone" {
+export function saveFailureKey(e: unknown, canChooseAgain: boolean): "notify.saveFailed" | "notify.saveNoSpace" | "notify.saveRefused" | "notify.saveFileGone" | "notify.saveFailedKept" | "notify.saveIncomplete" {
+  const broken = brokenWrite(e);
+  if (broken) return broken === "restored" ? "notify.saveFailedKept" : "notify.saveIncomplete";
   const name = (e as { name?: unknown } | null)?.name;
   if (name === "QuotaExceededError") return "notify.saveNoSpace";
   if (!canChooseAgain) return "notify.saveFailed";

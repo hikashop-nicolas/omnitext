@@ -209,6 +209,8 @@ const nl: Dict = {
     saveNoSpace: "Kon het bestand niet opslaan: er is niet genoeg opslagruimte. Maak ruimte vrij en sla opnieuw op.",
     saveRefused: "Kon het bestand niet opslaan: schrijven werd geweigerd. Sla opnieuw op om een andere locatie te kiezen.",
     saveFileGone: "Kon het bestand niet opslaan: het is verplaatst of verwijderd. Sla opnieuw op om een andere locatie te kiezen.",
+    saveFailedKept: "Kon het bestand niet opslaan. Het is ongewijzigd gebleven en je wijzigingen zijn er nog: sla opnieuw op of sla een kopie op.",
+    saveIncomplete: "Kon het bestand niet opslaan en het is nu mogelijk onvolledig. Je wijzigingen zijn er nog: sla opnieuw op of sla een kopie op.",
     saveWrongType: "Omnitext kan dit document niet naar {ext} omzetten: het slaat documenten op in de indeling waarin ze zijn geopend. Sla het in plaats daarvan op met de extensie {own}.",
     documentWord: "document",
     updateReady: "Er staat een nieuwe versie van Omnitext klaar. Die wordt geladen wanneer je de app de volgende keer opent.",

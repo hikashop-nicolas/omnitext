@@ -209,6 +209,8 @@ const da: Dict = {
     saveNoSpace: "Filen kunne ikke gemmes: der er ikke nok lagerplads. Frigør plads, og gem igen.",
     saveRefused: "Filen kunne ikke gemmes: skrivning blev afvist. Gem igen for at vælge en anden placering.",
     saveFileGone: "Filen kunne ikke gemmes: den er flyttet eller slettet. Gem igen for at vælge en anden placering.",
+    saveFailedKept: "Filen kunne ikke gemmes. Den er uændret, og dine ændringer er her stadig: gem igen, eller gem en kopi.",
+    saveIncomplete: "Filen kunne ikke gemmes og kan nu være ufuldstændig. Dine ændringer er her stadig: gem igen, eller gem en kopi.",
     saveWrongType: "Omnitext kan ikke konvertere dette dokument til {ext}: dokumenter gemmes i det format, de blev åbnet i. Gem det med filtypen {own} i stedet.",
     documentWord: "dokument",
     updateReady: "En ny version af Omnitext er klar. Den indlæses, næste gang du åbner appen.",

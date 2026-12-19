@@ -207,6 +207,8 @@ const es: Dict = {
     saveNoSpace: "No se pudo guardar el archivo: no hay suficiente espacio de almacenamiento. Libere espacio y vuelva a guardar.",
     saveRefused: "No se pudo guardar el archivo: se denegó la escritura. Vuelva a guardar para elegir otra ubicación.",
     saveFileGone: "No se pudo guardar el archivo: se movió o se eliminó. Vuelva a guardar para elegir otra ubicación.",
+    saveFailedKept: "No se pudo guardar el archivo. Quedó como estaba y sus cambios siguen aquí: vuelva a guardar o guarde una copia.",
+    saveIncomplete: "No se pudo guardar el archivo y es posible que ahora esté incompleto. Sus cambios siguen aquí: vuelva a guardar o guarde una copia.",
     saveWrongType: "Omnitext no puede convertir este documento a {ext}: guarda los documentos en el formato en que se abrieron. Guárdelo con la extensión {own}.",
     documentWord: "documento",
     updateReady: "Hay una nueva versión de Omnitext lista. Se cargará la próxima vez que abra la aplicación.",

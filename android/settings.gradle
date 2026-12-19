@@ -1,3 +1,5 @@
 include ':app'
+// A test app for saving to storage that breaks off writes; only with -PbreakingStorage.
+if (startParameter.projectProperties.containsKey('breakingStorage')) include ':breaking-storage'
 
 apply from: 'capacitor.settings.gradle'

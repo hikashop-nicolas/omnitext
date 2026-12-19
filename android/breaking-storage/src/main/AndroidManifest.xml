@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries>
+        <package android:name="app.omnitext.dev" />
+        <package android:name="app.omnitext" />
+    </queries>
+    <application android:label="Breaking storage (test)">
+        <provider
+            android:name=".BreakingProvider"
+            android:authorities="app.omnitext.breakingstorage"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+        <activity
+            android:name=".OpenInOmnitext"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoDisplay" />
+    </application>
+</manifest>
