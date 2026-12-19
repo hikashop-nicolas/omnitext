@@ -58,6 +58,8 @@ import { pdfScoreXml } from "./editors/score-pdf";
 import { sheetExportFormatFor } from "./formats/sheet-export";
 import { createEngine, NEW_FORMATS } from "./app/modules";
 import { state } from "./app/state";
+import { queueHead, type QueueTests } from "./app/queue-head";
+import { renamed } from "./app/rename";
 import { fileOrder, fileSiblings, guardedStep, readSibling, stepTarget, type SiblingSet } from "./app/siblings";
 import { nativeSaver } from "./app/native-save";
 import { backStep, mountFromSnapshot } from "./app/navigation";
@@ -1080,20 +1082,21 @@ function renameDoc(): void {
   if (input === null) return;
   const name = input.trim();
   if (!name) return;
-  if (state.session.gzipName) {
-    // Renaming a gz-opened file: keep compressing when the new name stays .gz.
-    if (name.toLowerCase().endsWith(".gz")) {
-      state.session.gzipName = name;
-      state.session.filename = name.slice(0, -3);
-    } else {
-      state.session.gzipName = null;
-      state.session.filename = name;
-    }
-  } else {
-    state.session.filename = name;
-  }
+  Object.assign(state.session, renamed(name, state.session.gzipName ?? null));
   updateUI();
   scheduleAutosave();
+}
+
+/** The queue rule's tests for one kind of selected item. */
+function queueTests<T>(name: (x: T) => string, mime: (x: T) => string | undefined, sortKey: (x: T) => string): QueueTests<T> {
+  return {
+    name,
+    sortKey,
+    isPlaylist: (x) => isPlaylistFile(engine.formats, name(x)),
+    isMedia: (x) => mediaFormatForFile(name(x), mime(x)) !== null,
+    isSidecar: isSidecarName,
+    compare: naturalCompare,
+  };
 }
 
 /** A file chosen or dropped, with the handle that lets Save write back where it came from. */
@@ -1111,14 +1114,7 @@ interface Picked {
 async function openSelection(picked: Picked[], scheme: string): Promise<Picked | null> {
   const [only] = picked;
   if (!only) return null;
-  const isPlaylist = (f: File): boolean => isPlaylistFile(engine.formats, f.name);
-  const playlist = picked.find((p) => isPlaylist(p.file) && !isSidecarName(p.file.name));
-  const media = picked
-    .filter((p) => !isPlaylist(p.file) && mediaFormatForFile(p.file.name, p.file.type) !== null)
-    .sort((a, b) => naturalCompare(relativePath(a.file), relativePath(b.file)));
-  // One song or film chosen with its lyrics or subtitles opens as that, not as the text file.
-  const sides = picked.some((p) => isSidecarName(p.file.name));
-  const first = picked.length > 1 ? (playlist ?? (media.length > 1 || sides ? media[0] : undefined)) : undefined;
+  const first = queueHead(picked, queueTests((p) => p.file.name, (p) => p.file.type, (p) => relativePath(p.file)));
   if (!first) {
     // Files that came together (a dropped folder) step from one to the next, in path order.
     const ordered = fileOrder(picked);
@@ -1152,12 +1148,7 @@ async function openNativeSelection(docs: NativeDoc[]): Promise<void> {
     await openPicked(await stageDocumentNative(only.uri, needsBytes));
     return;
   }
-  const isPlaylist = (d: NativeDoc): boolean => isPlaylistFile(engine.formats, d.name);
-  const media = docs
-    .filter((d) => !isPlaylist(d) && mediaFormatForFile(d.name, d.mime) !== null)
-    .sort((a, b) => naturalCompare(a.name, b.name));
-  const sides = docs.some((d) => isSidecarName(d.name));
-  const first = docs.find((d) => isPlaylist(d) && !isSidecarName(d.name)) ?? (media.length > 1 || sides ? media[0] : undefined);
+  const first = queueHead(docs, queueTests((d) => d.name, (d) => d.mime, (d) => d.name));
   if (!first) {
     await openPicked(await stageDocumentNative(only.uri, needsBytes));
     return;
