@@ -1,5 +1,4 @@
 import "./app.css";
-import { detectArchiveKind, readArchiveAsync, writeArchiveAsync } from "./core/archive";
 import { gunzipAsync, gzipAsync } from "./core/zip";
 import { mediaFormatForFile as mediaFormatForIn, isPlaylistFile, routeOpen, streamFormatFor, traceArchiveFormat, type OpenDecision } from "./core/route-open";
 import { bootDocument } from "./core/boot";
@@ -55,6 +54,7 @@ import { createEngine, NEW_FORMATS } from "./app/modules";
 import { state } from "./app/state";
 import { fileOrder, fileSiblings, guardedStep, readSibling, stepKey, stepTarget, type SiblingSet } from "./app/siblings";
 import { captureSave, pickDestination, saveFailureKey, serializedSave } from "./app/save";
+import { entryBytes, withEntry } from "./app/archive-save";
 import { carryOver, dirtyAfterSwitch, isPrivate, type ArchiveContext, type FsHandle, type MountOpts, type NavSnapshot, type Session, type SessionLinks } from "./app/session";
 import { historyTool } from "./tools/history";
 import { collabTool } from "./tools/collab";
@@ -1620,13 +1620,7 @@ async function saveIntoArchive(a: ArchiveContext): Promise<void> {
       engine.notificationSink.error(t("notify.cannotSave"));
       return;
     }
-    const entryBytes = lock && plainEntry.length ? await lock.relock(new Uint8Array(plainEntry)) : plainEntry;
-    // A .gz entry was opened decompressed (openBuffer gunzips it): re-compress on the way
-    // back in. .tar.gz/.tgz entries open as whole archives and stay compressed throughout.
-    entryData =
-      a.path.endsWith(".gz") && !a.path.endsWith(".tar.gz")
-        ? await gzipAsync(new Uint8Array(entryBytes))
-        : new Uint8Array(entryBytes);
+    entryData = await entryBytes(a.path, lock && plainEntry.length ? await lock.relock(new Uint8Array(plainEntry)) : plainEntry);
   } catch (e) {
     console.error("serialize archive entry failed", e);
     engine.notificationSink.error(t("notify.saveFailed"));
@@ -1634,24 +1628,13 @@ async function saveIntoArchive(a: ArchiveContext): Promise<void> {
   }
   let newArchive: Uint8Array;
   try {
-    // Re-packing needs every entry, so the archive is materialized here (only on save-back,
-    // not on browse). zip/tar/tgz only; libarchive formats have no write path.
-    const archiveBytes = new Uint8Array(await a.archiveBlob.arrayBuffer());
-    const kind = detectArchiveKind(archiveBytes);
-    // Only zip/tar/tgz can be written. A 7z or a RAR reads as zero entries rather than
-    // failing, so going on would write a tar holding only this file over the original and
-    // lose everything else in it. Say so instead; the entry can still be downloaded.
-    if (!kind) {
-      engine.notificationSink.error(t("notify.archiveNotWritable", { name: a.parentName }));
+    // Re-packing needs every entry, so the archive is materialized here (only on save-back, not on browse).
+    const repacked = await withEntry(new Uint8Array(await a.archiveBlob.arrayBuffer()), a.path, entryData, a.lock);
+    if (!repacked) {
+      engine.notificationSink.error(t("notify.archiveNotWritable", { name: a.parentName })); // the entry can still be downloaded
       return;
     }
-    // A password-protected archive goes through 7-Zip, and is written back with its password.
-    const sz = a.lock ? await import("./core/sevenzip") : null;
-    const entries = sz && a.lock ? await sz.extractWithPassword(archiveBytes, a.lock.password) : await readArchiveAsync(archiveBytes);
-    const idx = entries.findIndex((e) => e.name === a.path);
-    if (idx >= 0) entries[idx]!.data = entryData;
-    else entries.push({ name: a.path, data: entryData });
-    newArchive = sz && a.lock ? await sz.writeSevenZip(entries, a.lock) : await writeArchiveAsync(kind, entries);
+    newArchive = repacked;
   } catch (e) {
     console.error("re-pack archive failed", e);
     engine.notificationSink.error(t("notify.saveFailed"));
