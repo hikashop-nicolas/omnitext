@@ -53,6 +53,12 @@ public class FileOpenerPlugin extends Plugin {
     // Set from the launch / new intent (which can fire before JS is ready), consumed on pull.
     private static JSObject pending;
 
+    @Override
+    public void load() {
+        // Runs before the bridge loads the page, so the page starts with the channel in place.
+        BinaryChannel.install(getBridge().getWebView());
+    }
+
     @PluginMethod
     public void getPendingFile(PluginCall call) {
         JSObject ret = pending != null ? pending : new JSObject();

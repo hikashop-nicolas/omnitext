@@ -362,6 +362,14 @@ export const CACHE_WRITE_CHUNK = 3 * 256 * 1024;
  * native side 6 to 8 times its size and crashed low-memory phones with OutOfMemoryError.
  */
 export async function writeCacheFile(path: string, bytes: Uint8Array | Blob, recursive = false): Promise<void> {
+  const channel = (globalThis as { omnitextBinary?: BinaryChannel }).omnitextBinary;
+  if (channel && !path.includes("/")) {
+    try {
+      return await (channelQueue = channelQueue.catch(() => undefined).then(() => writeThroughChannel(channel, path, bytes)));
+    } catch (e) {
+      console.warn("binary channel write failed, using the bridge", e);
+    }
+  }
   const { Filesystem, Directory } = await import("@capacitor/filesystem");
   // A Blob (a large file and its edits) is read a piece at a time, never whole.
   const size = bytes instanceof Blob ? bytes.size : bytes.length;
@@ -370,6 +378,41 @@ export async function writeCacheFile(path: string, bytes: Uint8Array | Blob, rec
   await Filesystem.writeFile({ path, data: bytesToBase64(await piece(0)), directory: Directory.Cache, recursive });
   for (let i = CACHE_WRITE_CHUNK; i < size; i += CACHE_WRITE_CHUNK) {
     await Filesystem.appendFile({ path, data: bytesToBase64(await piece(i)), directory: Directory.Cache });
+  }
+}
+
+/** The app's binary channel (BinaryChannel.java): ArrayBuffers in, one reply per message. */
+interface BinaryChannel {
+  postMessage(message: string | ArrayBuffer): void;
+  addEventListener(type: "message", fn: (e: { data: unknown }) => void): void;
+  removeEventListener(type: "message", fn: (e: { data: unknown }) => void): void;
+}
+
+// The native side writes one file at a time: writes take turns.
+let channelQueue: Promise<void> = Promise.resolve();
+export const CHANNEL_CHUNK = 4 * 1024 * 1024;
+
+/** Bytes straight into a cache file, with no base64: several times faster than the plugin bridge. */
+export async function writeThroughChannel(channel: BinaryChannel, path: string, bytes: Uint8Array | Blob): Promise<void> {
+  const waiting: ((answer: string) => void)[] = [];
+  const onReply = (e: { data: unknown }) => waiting.shift()?.(String(e.data));
+  const send = (message: string | ArrayBuffer) =>
+    new Promise<string>((resolve) => {
+      waiting.push(resolve);
+      channel.postMessage(message);
+    }).then((answer) => {
+      if (answer !== "ok") throw new Error(answer);
+    });
+  channel.addEventListener("message", onReply);
+  try {
+    await send(`begin:${path}`);
+    const size = bytes instanceof Blob ? bytes.size : bytes.length;
+    for (let i = 0; i < size; i += CHANNEL_CHUNK) {
+      await send(bytes instanceof Blob ? await bytes.slice(i, i + CHANNEL_CHUNK).arrayBuffer() : bytes.slice(i, i + CHANNEL_CHUNK).buffer);
+    }
+    await send("end");
+  } finally {
+    channel.removeEventListener("message", onReply);
   }
 }
 
