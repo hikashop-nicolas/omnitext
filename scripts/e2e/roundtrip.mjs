@@ -138,6 +138,41 @@ for (const c of cases) {
   await a.ctx.close();
 }
 
+// An edited document opened over by another one is kept, and comes back with its edit.
+const other = cases.find((c) => c.name === "txt");
+for (const c of cases) {
+  if ((only && !only.includes(c.name)) || c === other) continue;
+  const src = path.join(work, `switch-${c.file}`);
+  const otherSrc = path.join(work, `other-${other.file}`);
+  fs.writeFileSync(src, c.make(zip));
+  fs.writeFileSync(otherSrc, other.make(zip));
+  const marker = `MARK${Math.random().toString(36).slice(2, 8)}`;
+  const a = await openApp();
+  try {
+    await load(a.page, src);
+    await c.ready(a.page);
+    await c.edit(a.page, marker);
+    await a.page.waitForTimeout(300);
+    await load(a.page, otherSrc);
+    await a.page.waitForFunction((name) => document.getElementById("filename")?.textContent === name, path.basename(otherSrc));
+    await other.ready(a.page);
+    await a.page.click("#btn-docs");
+    const pick = a.page.locator(".doc-pop .doc-pick", { hasText: path.basename(src) });
+    if (!(await pick.getAttribute("aria-label"))?.match(/modif|unsaved/i)) a.problems.push(`kept entry label: ${await pick.getAttribute("aria-label")}`);
+    await pick.click();
+    await a.page.waitForFunction((name) => document.getElementById("filename")?.textContent === name, path.basename(src));
+    await c.ready(a.page);
+    if (!(await c.shown(a.page)).includes(marker)) throw new Error("the edit is gone after switching back");
+    const content = c.read(await save(a.page, path.join(work, `switch-saved-${c.file}`)), zip);
+    if (!content.includes(marker)) throw new Error("the saved file lacks the edit");
+    console.log(`ok   ${c.name.padEnd(6)} kept while another file was open, then saved${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
+  } catch (e) {
+    failed++;
+    console.log(`FAIL ${c.name.padEnd(6)} switch: ${e.message.split("\n")[0]}${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
+  }
+  await a.ctx.close();
+}
+
 // Unsaved edits come back when the page is reloaded, as after the app was killed.
 for (const c of cases) {
   if (only && !only.includes(c.name)) continue;
