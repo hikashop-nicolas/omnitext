@@ -257,3 +257,13 @@ cases.push({
     return found.join(" ");
   },
 });
+
+// The Markdown editor regenerates its text with LF: a CRLF file must still save as CRLF.
+const md = cases.find((c) => c.name === "md");
+cases.push({
+  ...md,
+  name: "md-crlf",
+  file: "windows.md",
+  make: () => "# Title\r\n\r\nA kept paragraph with **bold**.\r\n\r\nLast paragraph.\r\n",
+  check: (content) => (/[^\r]\n/.test(content) ? "a line ending lost its CR" : null),
+});

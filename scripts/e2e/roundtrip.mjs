@@ -169,6 +169,8 @@ for (const c of cases) {
     if (!(await c.shown(a.page, [marker, ...c.keeps])).includes(marker)) throw new Error("the edit is gone after switching back");
     const content = await c.read(await save(a.page, path.join(work, `switch-saved-${c.file}`)), zip);
     if (!content.includes(marker)) throw new Error("the saved file lacks the edit");
+    const wrong = c.check?.(content);
+    if (wrong) throw new Error(wrong);
     console.log(`ok   ${c.name.padEnd(6)} kept while another file was open, then saved${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
   } catch (e) {
     failed++;
@@ -194,7 +196,12 @@ for (const c of cases) {
     const shown = await c.shown(a.page, [marker, ...c.keeps]);
     if (!shown.includes(marker)) throw new Error("the edit did not come back");
     for (const keep of c.keeps) if (!shown.includes(keep)) throw new Error(`"${keep}" did not come back`);
-    console.log(`ok   ${c.name.padEnd(6)} unsaved edit survives a reload`);
+    // What came back saves like the document it was.
+    const content = await c.read(await save(a.page, path.join(work, `recover-saved-${c.file}`)), zip);
+    if (!content.includes(marker)) throw new Error("saving the recovered document lost the edit");
+    const wrong = c.check?.(content);
+    if (wrong) throw new Error(`saving the recovered document: ${wrong}`);
+    console.log(`ok   ${c.name.padEnd(6)} unsaved edit survives a reload, and saves`);
   } catch (e) {
     failed++;
     console.log(`FAIL ${c.name.padEnd(6)} recovery: ${e.message.split("\n")[0]}${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
