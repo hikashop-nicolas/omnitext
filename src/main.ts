@@ -1419,7 +1419,10 @@ async function writeSession(s: Session): Promise<void> {
     await saveConverted(convert);
     return;
   }
-  if (!confirmLossySave()) return;
+  const loss = await askLossySave(s);
+  if (loss === "cancel" || s !== state.session) return;
+  // A copy goes to a new file the person picks; the original is not written.
+  const asCopy = loss === "copy";
   if (s.archive) {
     await saveIntoArchive(s.archive);
     return;
@@ -1430,7 +1433,7 @@ async function writeSession(s: Session): Promise<void> {
   // there. Asked before the document is serialized, because the picker needs the click and
   // serializing a large document can outlast it.
   let chosen: FsHandle | null = null;
-  if (!isNative() && !s.fileHandle?.createWritable && window.showSaveFilePicker) {
+  if (!isNative() && (asCopy || !s.fileHandle?.createWritable) && window.showSaveFilePicker) {
     try {
       chosen = await pickDestination(
         () => window.showSaveFilePicker!({ suggestedName: s.filename || suggestedName() }),
@@ -1454,6 +1457,7 @@ async function writeSession(s: Session): Promise<void> {
     let rewritten: File | null = null;
     // A vault that changed on disk meanwhile (a synced folder) is merged, never written over.
     const onDisk = async (): Promise<Uint8Array | null> => {
+      if (asCopy) return null;
       const file = isNative() ? (s.nativeUri && s.nativeWritable ? (await reopenDocumentNative(s.nativeUri))?.file : undefined) : chosen ? undefined : await s.fileHandle?.getFile();
       return file ? new Uint8Array(await file.arrayBuffer()) : null;
     };
@@ -1491,7 +1495,8 @@ async function writeSession(s: Session): Promise<void> {
     // A document that never had a name: ask for one (with the format's extension), so a
     // new DOCX/XLSX/PDF doesn't download binary bytes as "untitled.txt".
     // Both save sheets ask for the name themselves, so the prompt is for neither.
-    const willAskNatively = (isNative() && !(s.nativeUri && s.nativeWritable)) || !!chosen;
+    const inPlace = !asCopy && !!(s.nativeUri && s.nativeWritable);
+    const willAskNatively = (isNative() && !inPlace) || !!chosen;
     if (!s.filename) {
       if (willAskNatively) {
         s.filename = suggestedName();
@@ -1509,14 +1514,14 @@ async function writeSession(s: Session): Promise<void> {
       bytes = bytes instanceof Blob ? await new Response(bytes.stream().pipeThrough(new CompressionStream("gzip"))).blob() : await gzipAsync(bytes);
       name = s.gzipName;
     }
-    const handle = s.fileHandle;
+    const handle = asCopy ? null : s.fileHandle;
     if (isNative()) {
       // A document opened with a write grant is saved in place. Anything else (a new
       // document, a read-only provider, a file manager that granted only reading) asks
       // where to put it, and saves in place from then on.
-      if (s.nativeUri && s.nativeWritable) {
+      if (inPlace) {
         try {
-          await writeDocumentNative(s.nativeUri, bytes);
+          await writeDocumentNative(s.nativeUri!, bytes);
         } catch (e) {
           console.error("write-back failed, asking for a destination instead", e);
           if (!(await saveAsNative(s, bytes, name))) return;
@@ -1669,14 +1674,23 @@ function confirmUtf8(label: string): boolean {
   return window.confirm(warning + "\n\n" + t("app.save") + " (" + label + " → UTF-8)?");
 }
 
-/** Before an edited document is written in a format that drops some of it: ask, once per document. */
-function confirmLossySave(): boolean {
-  if (!state.session?.dirty || state.session.lossAccepted) return true;
-  const warnings = state.session.editor?.saveWarnings?.() ?? [];
-  if (!warnings.length) return true;
-  if (!window.confirm(t("app.lossySaveConfirm", { warnings: warnings.join("\n") }))) return false;
-  state.session.lossAccepted = true;
-  return true;
+/**
+ * Before an edited document is written in a format that drops some of it: ask, once per document,
+ * offering a copy that leaves the original file as it is. An archive entry has no copy to offer.
+ */
+async function askLossySave(s: Session): Promise<"save" | "copy" | "cancel"> {
+  if (!s.dirty || s.lossAccepted) return "save";
+  const warnings = s.editor?.saveWarnings?.() ?? [];
+  if (!warnings.length) return "save";
+  if (s.archive) {
+    if (!window.confirm(t("app.lossySaveConfirm", { warnings: warnings.join("\n") }))) return "cancel";
+    s.lossAccepted = true;
+    return "save";
+  }
+  const answer = await chooseBetween(t("app.lossyTitle"), t("app.lossyBody", { warnings: warnings.join("\n") }), t("app.lossyCopy"), t("app.lossyAnyway"));
+  if (!answer) return "cancel";
+  s.lossAccepted = true;
+  return answer === "first" ? "copy" : "save";
 }
 
 

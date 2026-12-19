@@ -20,6 +20,7 @@ export function chooseBetween(title: string, body: string, first: string, second
     h.textContent = title;
     const p = document.createElement("p");
     p.textContent = body;
+    p.style.whiteSpace = "pre-line"; // a list in the body keeps its lines
     const actions = document.createElement("div");
     actions.className = "modal-actions";
     const a = document.createElement("button");

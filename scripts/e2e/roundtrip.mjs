@@ -683,6 +683,49 @@ if (!only || only.includes("convert")) {
   }
 }
 
+// A save that would leave part of the document out (a web page saved as .xls is written as a real
+// workbook) asks first, and offers a copy: "Save a copy" writes a new file and leaves the original
+// alone, "Save anyway" writes over it, and Escape writes nothing.
+if (!only || only.includes("lossy")) {
+  const xls = Buffer.from("<html><body><table><tr><td>Item</td><td>Cost</td></tr><tr><td>Paper</td><td>12</td></tr></table></body></html>\n");
+  const xlsx = cases.find((c) => c.name === "xlsx");
+  for (const choice of ["copy", "anyway", "cancel"]) {
+    const a = await openAppWithDisk("report.xls", xls);
+    try {
+      await a.page.keyboard.press("ControlOrMeta+o");
+      await xlsx.ready(a.page);
+      await setCellE2e(a.page, "A30", `MARK${choice}`);
+      await a.page.waitForTimeout(300);
+      await a.page.evaluate(() => (window.__disk.offerCopy = true));
+      await a.page.keyboard.press("ControlOrMeta+s");
+      const card = await a.page.waitForSelector(".choice-dialog .modal-card", { timeout: 30_000 });
+      if (!/\.xls/i.test(await card.innerText())) throw new Error(`the warning does not say what is left out: ${(await card.innerText()).slice(0, 160)}`);
+      if (choice === "copy") await a.page.click(".choice-dialog .btn-primary");
+      else if (choice === "anyway") await a.page.click(".choice-dialog .btn:not(.btn-primary)");
+      else await a.page.keyboard.press("Escape");
+      await a.page.waitForTimeout(2500);
+      const copies = await a.page.evaluate(() => window.__copies.map((c) => c.writes));
+      const writes = await a.page.evaluate(() => window.__disk.writes);
+      if (choice === "copy") {
+        if (copies.join() !== "1" || writes !== 0) throw new Error(`copy: ${copies.join()} copies written, ${writes} writes to the original`);
+        if (Buffer.compare(Buffer.from(await diskBytes(a.page)), xls) !== 0) throw new Error("the original changed");
+        if (await isModified(a.page)) throw new Error("the saved copy is marked unsaved");
+      } else if (choice === "anyway") {
+        if (copies.length || writes !== 1) throw new Error(`anyway: ${copies.length} copies, ${writes} writes to the original`);
+        if (await isModified(a.page)) throw new Error("marked unsaved after saving");
+      } else {
+        if (copies.length || writes !== 0) throw new Error(`cancel: ${copies.length} copies, ${writes} writes`);
+        if (!(await isModified(a.page))) throw new Error("the edit lost its unsaved mark");
+      }
+      console.log(`ok   lossy ${choice === "copy" ? "Save a copy writes a new file and leaves the original" : choice === "anyway" ? "Save anyway writes over the original" : "Escape writes nothing and keeps the edit unsaved"}`);
+    } catch (e) {
+      failed++;
+      console.log(`FAIL lossy ${choice}: ${e.message.split("\n")[0]}${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
+    }
+    await a.ctx.close();
+  }
+}
+
 // Large files. A CSV whose Sheet view would need more memory than the device can spare asks
 // first; one that only might is remembered while it opens, and a crash during it is offered
 // the Text view at the next start. A log past the old 64 MiB limit opens as text, not hex.
