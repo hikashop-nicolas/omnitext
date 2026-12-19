@@ -205,6 +205,8 @@ export interface EditorMountContext {
   onChange(): void;
   /** The host cannot write this document back (a large file inside an archive): show it, no edits. */
   readOnly?: boolean;
+  /** Crash recovery: edits from recoveryEdits() to put back over the file once it is read. */
+  restoreEdits?: unknown;
 }
 
 // ---------------------------------------------------------------------------
@@ -342,6 +344,8 @@ export interface EditorInstance {
   /** The content as a Blob for a document too large to hold: slices of the file and the edits, written
    *  out without building the whole file in memory. Save prefers it to getBytes. */
   getBlob?(): Promise<Blob>;
+  /** A recovery copy that holds only the edits, for a document too large to store whole; null when unedited. */
+  recoveryEdits?(): unknown;
   /** Called after getBlob() was written: `file` is the new file on disk when the old one is no longer
    *  readable (written in place by the browser), else null. */
   savedBlob?(file: File | null): void;

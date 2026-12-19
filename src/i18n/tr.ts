@@ -1697,6 +1697,11 @@ const tr: Dict = {
     editing: "{from}–{to} satırları düzenleniyor. Bitti veya Esc tüm dosyaya döner.",
     done: "Bitti",
     lineTooLong: "Bu satır burada düzenlenemeyecek kadar uzun.",
+    recoverTitle: "Geri yüklenecek kaydedilmemiş değişiklikler",
+    recoverBody: "Omnitext kapandığında {name} dosyasında kaydedilmemiş değişiklikler vardı. Geri yüklemek için dosyayı yeniden açın.",
+    recoverOpen: "Dosyayı yeniden aç",
+    recoverDiscard: "Değişiklikleri at",
+    recoverChanged: "{name} dosyasındaki değişiklikleriniz geri yüklenemedi: dosya değişti veya artık yok.",
   },
 };
 

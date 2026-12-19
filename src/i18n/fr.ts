@@ -1698,6 +1698,11 @@ const fr: Dict = {
     editing: "Modification des lignes {from} à {to}. Terminé ou Échap revient au fichier entier.",
     done: "Terminé",
     lineTooLong: "Cette ligne est trop longue pour être modifiée ici.",
+    recoverTitle: "Des modifications non enregistrées à rétablir",
+    recoverBody: "{name} avait des modifications non enregistrées à la fermeture d'Omnitext. Rouvrez le fichier pour les rétablir.",
+    recoverOpen: "Rouvrir le fichier",
+    recoverDiscard: "Abandonner les modifications",
+    recoverChanged: "Impossible de rétablir vos modifications de {name} : le fichier a changé ou n'est plus là.",
   },
 };
 

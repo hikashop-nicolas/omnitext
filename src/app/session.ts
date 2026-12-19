@@ -146,6 +146,8 @@ export interface MountOpts {
   links?: SessionLinks;
   /** The session id to restore under (crash recovery). */
   sessionId?: string;
+  /** Crash recovery of a file too large to hold: the edits to put back over it (see EditorInstance.recoveryEdits). */
+  restoreEdits?: unknown;
   /** Opens as unsaved work. */
   startDirty?: boolean;
   /** Text documents: the on-disk baseline, when it differs from the text shown (a parked document). */

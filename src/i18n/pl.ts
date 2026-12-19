@@ -1717,6 +1717,11 @@ const pl: Dict = {
     editing: "Edycja wierszy {from}–{to}. Gotowe lub Esc wraca do całego pliku.",
     done: "Gotowe",
     lineTooLong: "Ten wiersz jest zbyt długi, by go tu edytować.",
+    recoverTitle: "Niezapisane zmiany do przywrócenia",
+    recoverBody: "{name} miał niezapisane zmiany, gdy Omnitext został zamknięty. Otwórz plik ponownie, aby je przywrócić.",
+    recoverOpen: "Otwórz plik ponownie",
+    recoverDiscard: "Odrzuć zmiany",
+    recoverChanged: "Nie udało się przywrócić zmian w {name}: plik się zmienił lub już nie istnieje.",
   },
 };
 

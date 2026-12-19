@@ -80,4 +80,20 @@ describe("PieceDoc", () => {
     expect(await doc.find("row 4321", 0, doc.lines, go)).toBe(4321 - 49);
     expect(await doc.find("needle", 52, doc.lines, go)).toBe(-1);
   });
+
+  it("puts recovered edits back over the same file, and refuses another one", async () => {
+    const text = Array.from({ length: 100 }, (_, i) => `row ${i}`).join("\n");
+    const doc = await docOf(text);
+    doc.replace(5, 6, ["changed"]);
+    const edits = JSON.parse(JSON.stringify(doc.exportEdits()));
+    const again = await docOf(text);
+    expect(again.restoreEdits(edits)).toBe(true);
+    expect(await again.readExact(4, 7)).toEqual(["row 4", "changed", "row 6"]);
+    expect(again.edited).toBe(true);
+    const other = await docOf(text + "\nmore");
+    expect(other.restoreEdits(edits)).toBe(false);
+    expect(other.edited).toBe(false);
+    const sameSize = await docOf(text.replace("row 9", "row X"));
+    expect(sameSize.restoreEdits({ ...edits, lines: 99 })).toBe(false);
+  });
 });

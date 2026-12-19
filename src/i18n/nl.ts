@@ -1697,6 +1697,11 @@ const nl: Dict = {
     editing: "Regels {from}–{to} bewerken. Klaar of Esc gaat terug naar het hele bestand.",
     done: "Klaar",
     lineTooLong: "Deze regel is te lang om hier te bewerken.",
+    recoverTitle: "Niet-opgeslagen wijzigingen terugzetten",
+    recoverBody: "{name} had niet-opgeslagen wijzigingen toen Omnitext sloot. Open het bestand opnieuw om ze terug te zetten.",
+    recoverOpen: "Bestand opnieuw openen",
+    recoverDiscard: "Wijzigingen verwerpen",
+    recoverChanged: "Uw wijzigingen in {name} konden niet worden teruggezet: het bestand is gewijzigd of bestaat niet meer.",
   },
 };
 

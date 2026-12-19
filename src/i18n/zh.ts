@@ -1699,6 +1699,11 @@ const zh: Dict = {
     editing: "正在编辑第 {from}–{to} 行。按“完成”或 Esc 返回整个文件。",
     done: "完成",
     lineTooLong: "这一行太长，无法在此编辑。",
+    recoverTitle: "有未保存的更改可恢复",
+    recoverBody: "Omnitext 关闭时，{name} 有未保存的更改。重新打开该文件即可恢复。",
+    recoverOpen: "重新打开文件",
+    recoverDiscard: "放弃更改",
+    recoverChanged: "无法恢复您对 {name} 的更改：文件已更改或不再存在。",
   },
 };
 

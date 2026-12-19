@@ -1697,6 +1697,11 @@ const ja: Dict = {
     editing: "{from}〜{to} 行目を編集中です。「完了」または Esc でファイル全体に戻ります。",
     done: "完了",
     lineTooLong: "この行は長すぎるため、ここでは編集できません。",
+    recoverTitle: "保存されていない変更があります",
+    recoverBody: "Omnitext が終了したとき、{name} に保存されていない変更がありました。ファイルを開き直すと変更を戻せます。",
+    recoverOpen: "ファイルを開き直す",
+    recoverDiscard: "変更を破棄する",
+    recoverChanged: "{name} への変更を戻せませんでした。ファイルが変更されたか、見つかりません。",
   },
 };
 

@@ -23,6 +23,19 @@ describe("recovery copy of the open document", () => {
     });
   });
 
+  it("keeps only the edits of a file too large to store, when the file can be found again", async () => {
+    const edits = { pieces: [], lineBreak: "\n", size: 9, lines: 2 };
+    const large = (over: Partial<Session>) =>
+      session({ binary: true, mime: "text/plain", editor: { getText: () => "", getBytes: async () => new Uint8Array(9), recoveryEdits: () => edits }, ...over } as Partial<Session>);
+    const snap = await sessionSnapshot(large({}), 5);
+    expect(snap).toMatchObject({ binary: true, text: "", edits, fileHandle: null, nativeUri: "content://x" });
+    expect(snap).not.toHaveProperty("bytes");
+    // A dropped file has no way back: its edits could never be put back over it.
+    expect(await sessionSnapshot(large({ nativeUri: null }))).toBeNull();
+    const unedited = session({ binary: true, editor: { getText: () => "", recoveryEdits: () => null } } as Partial<Session>);
+    expect(await sessionSnapshot(unedited)).toBeNull();
+  });
+
   it("stores nothing for a file opened with its password", async () => {
     expect(await sessionSnapshot(session({ lock: {} } as Partial<Session>))).toBeNull();
     expect(await sessionSnapshot(session({ editor: null }))).toBeNull();

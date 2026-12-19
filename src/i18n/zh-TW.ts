@@ -1679,6 +1679,11 @@ const zhTW: Dict = {
     editing: "正在編輯第 {from}–{to} 行。按「完成」或 Esc 返回整個檔案。",
     done: "完成",
     lineTooLong: "這一行太長，無法在此編輯。",
+    recoverTitle: "有未儲存的變更可復原",
+    recoverBody: "Omnitext 關閉時，{name} 有未儲存的變更。重新開啟該檔案即可復原。",
+    recoverOpen: "重新開啟檔案",
+    recoverDiscard: "捨棄變更",
+    recoverChanged: "無法復原您對 {name} 的變更：檔案已變更或不再存在。",
   },
 };
 

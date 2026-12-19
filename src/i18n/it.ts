@@ -1695,6 +1695,11 @@ const it: Dict = {
     editing: "Modifica delle righe {from}–{to}. Fine o Esc torna al file intero.",
     done: "Fine",
     lineTooLong: "Questa riga è troppo lunga per essere modificata qui.",
+    recoverTitle: "Modifiche non salvate da ripristinare",
+    recoverBody: "{name} aveva modifiche non salvate quando Omnitext si è chiuso. Riapri il file per ripristinarle.",
+    recoverOpen: "Riapri il file",
+    recoverDiscard: "Scarta le modifiche",
+    recoverChanged: "Impossibile ripristinare le modifiche a {name}: il file è cambiato o non c'è più.",
   },
 };
 

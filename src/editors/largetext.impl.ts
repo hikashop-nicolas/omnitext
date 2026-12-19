@@ -7,7 +7,7 @@ import { EditorView, keymap, lineNumbers } from "@codemirror/view";
 import { oneDark } from "@codemirror/theme-one-dark";
 import { basicSetup } from "codemirror";
 import { indexLines, readLines, type LineIndex } from "../core/line-index";
-import { detectLineBreak, PieceDoc } from "../core/piece-doc";
+import { detectLineBreak, PieceDoc, type PieceEdits } from "../core/piece-doc";
 import type { EditorInstance, EditorModule, EditorMountContext, HostAPI } from "../core/types";
 import { t } from "../i18n";
 import { phrases, prefersDark } from "./codemirror.impl";
@@ -84,6 +84,8 @@ class LargeTextInstance implements EditorInstance {
   private editHost!: HTMLElement;
   private window: EditWindow | null = null;
   private opening = false;
+  /** Keys typed while the editor opens, inserted once it is there. */
+  private typedAhead = "";
   private lineHeight = 20;
   private top = 0;
   private cursor = -1;
@@ -186,6 +188,14 @@ class LargeTextInstance implements EditorInstance {
       if (!index || this.disposed || this.blob !== blob) return;
       this.doc = new PieceDoc(blob, index, await detectLineBreak(blob, index));
       this.note.hidden = true;
+      this.cache = null; // lines drawn while indexing came from the file alone
+      // Crash recovery: the edits go back over the file they were made on, or not at all.
+      const edits = this.ctx?.restoreEdits as PieceEdits | undefined;
+      if (edits && this.ctx) {
+        this.ctx.restoreEdits = undefined;
+        if (this.doc.restoreEdits(edits)) this.ctx.onChange();
+        else this.host.notifications.error(t("large.recoverChanged", { name: this.ctx.filename ?? "" }));
+      }
       this.layout();
     });
   }
@@ -264,6 +274,11 @@ class LargeTextInstance implements EditorInstance {
   private onKey(e: KeyboardEvent): void {
     if (this.window) return; // the text editor has the keys
     const mod = e.ctrlKey || e.metaKey;
+    if (this.opening && !mod && !e.altKey && (e.key.length === 1 || e.key === "Enter")) {
+      e.preventDefault();
+      this.typedAhead += e.key.length === 1 ? e.key : "\n";
+      return;
+    }
     const key = e.key.toLowerCase();
     if (mod && !e.altKey && key === "f") {
       e.preventDefault();
@@ -395,10 +410,13 @@ class LargeTextInstance implements EditorInstance {
       this.editBar.hidden = false;
       this.label();
       const at = view.state.doc.line(Math.min(line - from + 1, view.state.doc.lines)).from;
+      typed += this.typedAhead;
+      this.typedAhead = "";
       view.dispatch(typed ? { changes: { from: at, insert: typed }, selection: { anchor: at + typed.length }, scrollIntoView: true } : { selection: { anchor: at }, scrollIntoView: true });
       view.focus();
     } finally {
       this.opening = false;
+      this.typedAhead = "";
     }
   }
 
@@ -438,6 +456,11 @@ class LargeTextInstance implements EditorInstance {
 
   async commitPending(): Promise<void> {
     this.commitEdit();
+  }
+
+  recoveryEdits(): PieceEdits | null {
+    this.commitEdit();
+    return this.doc?.edited ? this.doc.exportEdits() : null;
   }
 
   async getBlob(): Promise<Blob> {

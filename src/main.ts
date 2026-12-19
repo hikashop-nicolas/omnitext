@@ -9,6 +9,7 @@ import { marker as heavyMarker, memoryBudget, openRisk, override as heavyOverrid
 import { chooseBetween } from "./ui/choice-dialog";
 import { applyDocumentCanvas, initSettingsDialog } from "./settings-dialog";
 import { canSpool, spoolStream, SpoolSpaceError, sweepSpool } from "./core/spool";
+import type { PieceEdits } from "./core/piece-doc";
 import { decodeBytes, editableTextLimit, hasUtf16Bom, looksBinary, looksUtf16, textLineEnding } from "./core/encoding";
 import {
   createDocumentNative,
@@ -223,6 +224,11 @@ function park(prev: Session): boolean {
     doc.ready = (async () => {
       try {
         await instance.commitPending?.();
+        // Too large to hold: the file and its edits as one Blob of slices, reopened from it.
+        if (instance.getBlob) {
+          doc.stream = await instance.getBlob();
+          return;
+        }
         const bytes = await instance.getBytes?.();
         doc.content = bytes ? new Blob([bytes as BlobPart]) : original();
         if (!bytes) doc.stream = prev.blob;
@@ -711,6 +717,7 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
       format: formatModule,
       view: chosen.view,
       docOptions: opts.docOptions,
+      ...(opts.restoreEdits ? { restoreEdits: opts.restoreEdits } : {}),
       created: !!opts.created,
       readOnly: largeInArchive,
       onChange: () => {
@@ -2583,8 +2590,60 @@ async function start(): Promise<void> {
   void relistKeptDocs();
 }
 
+type PermissionHandle = FileSystemFileHandle & {
+  queryPermission?(o: { mode: string }): Promise<PermissionState>;
+  requestPermission?(o: { mode: string }): Promise<PermissionState>;
+};
+
+/** A file too large to store came back with only its edits: reopen the file and put them back over it. */
+async function mountRecoveredEdits(last: DocSnapshot): Promise<boolean> {
+  const name = last.filename ?? "";
+  let edits = last.edits as PieceEdits;
+  let file: File | null = null;
+  let links: SessionLinks | undefined;
+  const handle = last.fileHandle as PermissionHandle | null | undefined;
+  if (last.nativeUri && isNative()) {
+    file = (await reopenDocumentNative(last.nativeUri).catch(() => null))?.file ?? null;
+    links = { nativeUri: last.nativeUri, nativeWritable: !!last.nativeWritable };
+    // The app reads a fresh copy of the document, dated now: only its size and lines can be checked.
+    const { modified: _copyTime, ...rest } = edits;
+    edits = rest;
+  } else if (handle) {
+    if ((await handle.queryPermission?.({ mode: "readwrite" }).catch(() => "denied")) !== "granted") {
+      // Reading the file again needs the person's say-so, and a click to ask the browser with.
+      const answer = await chooseBetween(t("large.recoverTitle"), t("large.recoverBody", { name }), t("large.recoverOpen"), t("large.recoverDiscard"));
+      if (answer === "second") {
+        await store.remove(last.id).catch(() => undefined);
+        return false;
+      }
+      if (answer !== "first" || (await handle.requestPermission?.({ mode: "readwrite" }).catch(() => "denied")) !== "granted") return false;
+    }
+    file = await handle.getFile().catch(() => null);
+  }
+  if (!file) {
+    engine.notificationSink.error(t("large.recoverChanged", { name }));
+    await store.remove(last.id).catch(() => undefined);
+    return false;
+  }
+  return mountDoc({
+    blob: file,
+    binary: true,
+    formatId: GENERIC_LARGE_TEXT,
+    filename: last.filename,
+    encoding: last.encoding,
+    uri: last.uri,
+    fileHandle: (handle as unknown as FsHandle) ?? null,
+    mime: last.mime,
+    recovered: true,
+    sessionId: last.id,
+    restoreEdits: edits,
+    ...(links ? { links } : {}),
+  });
+}
+
 /** Put the crash-recovery snapshot back on screen; false if there was nothing to restore. */
 async function mountRecovered(last: DocSnapshot): Promise<boolean> {
+  if (last.edits) return mountRecoveredEdits(last);
   // A recovered read-only viewer (media/image/archive) has nothing to restore; skip it
   // so it does not auto-reopen a large file that collides with the users own open.
   const recDesc = last.formatId ? engine.formats.byId(last.formatId) : null;

@@ -1694,6 +1694,11 @@ const nb: Dict = {
     editing: "Redigerer linje {from}–{to}. Ferdig eller Esc går tilbake til hele filen.",
     done: "Ferdig",
     lineTooLong: "Denne linjen er for lang til å redigeres her.",
+    recoverTitle: "Ulagrede endringer å gjenopprette",
+    recoverBody: "{name} hadde ulagrede endringer da Omnitext ble lukket. Åpne filen igjen for å gjenopprette dem.",
+    recoverOpen: "Åpne filen igjen",
+    recoverDiscard: "Forkast endringene",
+    recoverChanged: "Endringene dine i {name} kunne ikke gjenopprettes: filen er endret eller finnes ikke lenger.",
   },
 };
 

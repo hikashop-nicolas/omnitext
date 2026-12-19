@@ -7,6 +7,17 @@ export type Piece = { readonly kind: "file"; readonly from: number; readonly to:
 
 export type LineBreak = "\n" | "\r\n";
 
+/** A document's edits over its file, as a recovery copy stores them. */
+export interface PieceEdits {
+  pieces: readonly Piece[];
+  lineBreak: LineBreak;
+  /** The file's size and line count, to check the edits still belong to it. */
+  size: number;
+  lines: number;
+  /** When the file was last changed, where known (a File). */
+  modified?: number;
+}
+
 const size = (p: Piece): number => (p.kind === "file" ? p.to - p.from : p.lines.length);
 
 /** Text as bytes in the file's own encoding. */
@@ -134,6 +145,23 @@ export class PieceDoc {
       else if (size(p) > 0) merged.push(p);
     }
     this.pieces = merged.length ? merged : [{ kind: "text", lines: [""] }];
+  }
+
+  /** The edits, for a recovery copy: small, and only meaningful over this same file. */
+  exportEdits(): PieceEdits {
+    const modified = this.blob instanceof File ? this.blob.lastModified : undefined;
+    return { pieces: this.pieces, lineBreak: this.lineBreak, lines: this.index.lines, size: this.blob.size, ...(modified ? { modified } : {}) };
+  }
+
+  /** Puts recovered edits back; false when they were made over a different file. */
+  restoreEdits(edits: PieceEdits): boolean {
+    if (edits.size !== this.blob.size || edits.lines !== this.index.lines) return false;
+    if (edits.modified && this.blob instanceof File && this.blob.lastModified && edits.modified !== this.blob.lastModified) return false;
+    const valid = edits.pieces.every((p) => (p.kind === "text" ? Array.isArray(p.lines) : p.from >= 0 && p.to <= this.index.lines && p.from < p.to));
+    if (!valid || !edits.pieces.length) return false;
+    this.undoStack.push(this.pieces);
+    this.pieces = [...edits.pieces];
+    return true;
   }
 
   undo(): boolean {

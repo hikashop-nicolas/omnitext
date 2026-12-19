@@ -1697,6 +1697,11 @@ const da: Dict = {
     editing: "Redigerer linje {from}–{to}. Færdig eller Esc går tilbage til hele filen.",
     done: "Færdig",
     lineTooLong: "Denne linje er for lang til at blive redigeret her.",
+    recoverTitle: "Ikke-gemte ændringer at gendanne",
+    recoverBody: "{name} havde ikke-gemte ændringer, da Omnitext lukkede. Åbn filen igen for at gendanne dem.",
+    recoverOpen: "Åbn filen igen",
+    recoverDiscard: "Kassér ændringerne",
+    recoverChanged: "Dine ændringer i {name} kunne ikke gendannes: filen er ændret eller findes ikke længere.",
   },
 };
 

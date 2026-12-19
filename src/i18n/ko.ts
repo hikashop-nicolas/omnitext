@@ -1697,6 +1697,11 @@ const ko: Dict = {
     editing: "{from}–{to}행 편집 중입니다. 완료 또는 Esc를 누르면 전체 파일로 돌아갑니다.",
     done: "완료",
     lineTooLong: "이 줄은 너무 길어서 여기서 편집할 수 없습니다.",
+    recoverTitle: "되돌릴 저장하지 않은 변경 사항",
+    recoverBody: "Omnitext가 닫힐 때 {name}에 저장하지 않은 변경 사항이 있었습니다. 파일을 다시 열면 되돌릴 수 있습니다.",
+    recoverOpen: "파일 다시 열기",
+    recoverDiscard: "변경 사항 버리기",
+    recoverChanged: "{name}의 변경 사항을 되돌릴 수 없습니다. 파일이 바뀌었거나 더 이상 없습니다.",
   },
 };
 

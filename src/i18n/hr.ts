@@ -1697,6 +1697,11 @@ const hr: Dict = {
     editing: "Uređivanje redaka {from}–{to}. Gotovo ili Esc vraća na cijelu datoteku.",
     done: "Gotovo",
     lineTooLong: "Ovaj je redak predug za uređivanje ovdje.",
+    recoverTitle: "Nespremljene promjene za vraćanje",
+    recoverBody: "{name} je imao nespremljene promjene kad se Omnitext zatvorio. Ponovno otvorite datoteku da biste ih vratili.",
+    recoverOpen: "Ponovno otvori datoteku",
+    recoverDiscard: "Odbaci promjene",
+    recoverChanged: "Vaše promjene u {name} nije moguće vratiti: datoteka se promijenila ili više ne postoji.",
   },
 };
 

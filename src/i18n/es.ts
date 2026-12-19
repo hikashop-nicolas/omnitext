@@ -1695,6 +1695,11 @@ const es: Dict = {
     editing: "Editando las líneas {from}–{to}. Listo o Esc vuelve al archivo completo.",
     done: "Listo",
     lineTooLong: "Esta línea es demasiado larga para editarla aquí.",
+    recoverTitle: "Cambios sin guardar por recuperar",
+    recoverBody: "{name} tenía cambios sin guardar cuando se cerró Omnitext. Vuelva a abrir el archivo para recuperarlos.",
+    recoverOpen: "Volver a abrir el archivo",
+    recoverDiscard: "Descartar los cambios",
+    recoverChanged: "No se pudieron recuperar sus cambios en {name}: el archivo ha cambiado o ya no está.",
   },
 };
 

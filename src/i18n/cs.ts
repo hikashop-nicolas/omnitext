@@ -1697,6 +1697,11 @@ const cs: Dict = {
     editing: "Úprava řádků {from}–{to}. Hotovo nebo Esc vrátí celý soubor.",
     done: "Hotovo",
     lineTooLong: "Tento řádek je příliš dlouhý na úpravu zde.",
+    recoverTitle: "Neuložené změny k obnovení",
+    recoverBody: "{name} měl při zavření Omnitextu neuložené změny. Otevřete soubor znovu a obnovte je.",
+    recoverOpen: "Znovu otevřít soubor",
+    recoverDiscard: "Zahodit změny",
+    recoverChanged: "Vaše změny v {name} nelze obnovit: soubor se změnil nebo už neexistuje.",
   },
 };
 

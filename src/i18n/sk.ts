@@ -1697,6 +1697,11 @@ const sk: Dict = {
     editing: "Úprava riadkov {from}–{to}. Hotovo alebo Esc vráti celý súbor.",
     done: "Hotovo",
     lineTooLong: "Tento riadok je príliš dlhý na úpravu tu.",
+    recoverTitle: "Neuložené zmeny na obnovenie",
+    recoverBody: "{name} mal pri zatvorení Omnitextu neuložené zmeny. Otvorte súbor znova a obnovte ich.",
+    recoverOpen: "Znova otvoriť súbor",
+    recoverDiscard: "Zahodiť zmeny",
+    recoverChanged: "Vaše zmeny v {name} sa nedajú obnoviť: súbor sa zmenil alebo už neexistuje.",
   },
 };
 

@@ -780,7 +780,7 @@ if (!only || only.includes("large")) {
     await page.waitForFunction(() => document.querySelector(".ot-lt-note")?.hidden, null, { timeout: 120_000 });
     await page.click(".ot-lt-scroll");
     await page.click(".ot-lt-line[data-line='1'] .ot-lt-text");
-    await page.keyboard.type("X");
+    await page.keyboard.type("XYZ"); // typed straight on: the letters after the first wait for the editor
     await page.waitForSelector(".ot-lt-edit .cm-content");
     await page.keyboard.press("Escape");
     await page.keyboard.press("ControlOrMeta+End");
@@ -788,22 +788,67 @@ if (!only || only.includes("large")) {
     await page.waitForSelector(".ot-lt-edit .cm-content");
     await page.keyboard.press("End");
     await page.keyboard.type(" edited");
+    await page.keyboard.press("Escape");
+    // Kept while another file is open, it comes back with its edits.
+    const small = path.join(work, "small.txt");
+    fs.writeFileSync(small, "a small file\n");
+    await load(page, small);
+    await opened(page, "small.txt");
+    await page.click("#btn-docs");
+    await page.locator(".doc-pop .doc-pick", { hasText: "giant.log" }).click();
+    await page.waitForFunction(() => document.getElementById("filename")?.textContent === "giant.log" && document.querySelector(".ot-lt-note")?.hidden && document.querySelector(".ot-lt-line"), null, { timeout: 120_000 });
+    await page.click(".ot-lt-scroll");
     const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 120_000 }), page.keyboard.press("ControlOrMeta+s")]);
     const saved = path.join(work, "giant.saved.log");
     await dl.saveAs(saved);
     const got = fs.statSync(saved).size;
-    if (got !== size + 8) throw new Error(`saved ${got} bytes, not ${size + 8}`);
-    const head = Buffer.alloc(line.length * 2 + 1);
+    if (got !== size + 10) throw new Error(`saved ${got} bytes, not ${size + 10}`);
+    const head = Buffer.alloc(line.length * 2 + 3);
     const sfd = fs.openSync(saved, "r");
     fs.readSync(sfd, head, 0, head.length, 0);
     const tail = Buffer.alloc(40);
     fs.readSync(sfd, tail, 0, 40, got - 40);
     fs.closeSync(sfd);
-    if (head.toString() !== line + "X" + line) throw new Error(`the first lines are wrong: ${JSON.stringify(head.toString().slice(0, 160))}`);
+    if (head.toString() !== line + "XYZ" + line) throw new Error(`the first lines are wrong: ${JSON.stringify(head.toString().slice(0, 160))}`);
     if (!tail.toString().endsWith("the last line edited\n")) throw new Error(`the end is wrong: ${JSON.stringify(tail.toString())}`);
     if (await page.evaluate(() => document.getElementById("dirty")?.classList.contains("is-modified"))) throw new Error("still marked unsaved");
     fs.rmSync(log);
     fs.rmSync(saved);
+    fs.rmSync(small);
+  });
+  await step("after a crash, the edits to a log past 500 MiB come back over the same file", async (page) => {
+    // A real file handle, from the browser's private storage, so the recovery copy can point back to it.
+    await page.evaluate(async () => {
+      const h = await (await navigator.storage.getDirectory()).getFileHandle("recover.log", { create: true });
+      const w = await h.createWritable();
+      const chunk = new TextEncoder().encode("2026-12-19T09:00:00.123Z INFO  [worker-07] request handled status=200\n".repeat(20_000));
+      for (let i = 0; i < Math.ceil((510 * 1024 * 1024) / chunk.length); i++) await w.write(chunk);
+      await w.close();
+      Object.defineProperty(window, "showOpenFilePicker", { value: async () => [h], configurable: true });
+    });
+    await page.keyboard.press("ControlOrMeta+o");
+    await page.waitForFunction(() => document.querySelector(".ot-lt-note")?.hidden && document.querySelector(".ot-lt-line"), null, { timeout: 120_000 });
+    await page.click(".ot-lt-scroll");
+    await page.click(".ot-lt-line[data-line='2'] .ot-lt-text");
+    await page.keyboard.type("KEEP ME ");
+    await page.waitForSelector(".ot-lt-edit .cm-content");
+    await page.keyboard.press("Escape");
+    const stored = async () => page.evaluate(async () => {
+      const db = await new Promise((ok) => { const r = indexedDB.open("omnitext"); r.onsuccess = () => ok(r.result); });
+      const all = await new Promise((ok) => { const q = db.transaction("documents").objectStore("documents").getAll(); q.onsuccess = () => ok(q.result); });
+      return all.find((d) => d.edits) ?? null;
+    });
+    let snap = null;
+    for (let i = 0; i < 40 && !snap; i++) { await page.waitForTimeout(500); snap = await stored(); }
+    if (!snap) throw new Error("no recovery copy of the edits");
+    if (snap.bytes) throw new Error("the recovery copy holds the file");
+    await page.reload();
+    await page.waitForFunction(() => document.querySelector(".ot-lt-note")?.hidden && document.querySelector(".ot-lt-line"), null, { timeout: 120_000 });
+    await page.waitForTimeout(300);
+    const shown = await page.evaluate(() => document.querySelector(".ot-lt-line[data-line='2'] .ot-lt-text")?.textContent ?? "");
+    if (!shown.startsWith("KEEP ME 2026")) throw new Error(`the edit did not come back: ${shown.slice(0, 40)}`);
+    if (!(await page.evaluate(() => document.getElementById("dirty")?.classList.contains("is-modified")))) throw new Error("not marked unsaved");
+    await page.evaluate(async () => (await navigator.storage.getDirectory()).removeEntry("recover.log")).catch(() => {});
   });
   await step("a 40 MiB log in a zip is unpacked to a temporary file, not into memory", async (page) => {
     const arc = path.join(work, "logs.zip");

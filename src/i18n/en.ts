@@ -1698,6 +1698,11 @@ const en: Dict = {
     editing: "Editing lines {from}–{to}. Done or Esc returns to the whole file.",
     done: "Done",
     lineTooLong: "This line is too long to edit here.",
+    recoverTitle: "Unsaved changes to put back",
+    recoverBody: "{name} had unsaved changes when Omnitext closed. Reopen the file to put them back.",
+    recoverOpen: "Reopen the file",
+    recoverDiscard: "Discard the changes",
+    recoverChanged: "Your changes to {name} could not be put back: the file has changed or is no longer there.",
   },
 };
 

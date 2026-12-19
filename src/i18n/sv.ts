@@ -1694,6 +1694,11 @@ const sv: Dict = {
     editing: "Redigerar rad {from}–{to}. Klar eller Esc går tillbaka till hela filen.",
     done: "Klar",
     lineTooLong: "Den här raden är för lång för att redigeras här.",
+    recoverTitle: "Osparade ändringar att återställa",
+    recoverBody: "{name} hade osparade ändringar när Omnitext stängdes. Öppna filen igen för att återställa dem.",
+    recoverOpen: "Öppna filen igen",
+    recoverDiscard: "Förkasta ändringarna",
+    recoverChanged: "Dina ändringar i {name} kunde inte återställas: filen har ändrats eller finns inte längre.",
   },
 };
 

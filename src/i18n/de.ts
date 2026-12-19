@@ -1695,6 +1695,11 @@ const de: Dict = {
     editing: "Zeilen {from}–{to} werden bearbeitet. Fertig oder Esc führt zur ganzen Datei zurück.",
     done: "Fertig",
     lineTooLong: "Diese Zeile ist zu lang, um sie hier zu bearbeiten.",
+    recoverTitle: "Ungespeicherte Änderungen wiederherstellen",
+    recoverBody: "{name} hatte ungespeicherte Änderungen, als Omnitext beendet wurde. Öffnen Sie die Datei erneut, um sie wiederherzustellen.",
+    recoverOpen: "Datei erneut öffnen",
+    recoverDiscard: "Änderungen verwerfen",
+    recoverChanged: "Ihre Änderungen an {name} konnten nicht wiederhergestellt werden: Die Datei hat sich geändert oder ist nicht mehr vorhanden.",
   },
 };
 

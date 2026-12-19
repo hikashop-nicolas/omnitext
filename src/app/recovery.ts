@@ -21,6 +21,13 @@ export async function sessionSnapshot(s: Session, now = Date.now()): Promise<Doc
     nativeUri: s.nativeUri ?? null,
     nativeWritable: !!s.nativeWritable,
   };
+  if (s.editor.recoveryEdits) {
+    // Only the edits are stored; without a way back to the file they could not be put back.
+    const edits = s.editor.recoveryEdits();
+    const handle = typeof FileSystemFileHandle === "function" && s.fileHandle instanceof FileSystemFileHandle ? s.fileHandle : null;
+    if (!edits || (!handle && !s.nativeUri)) return null;
+    return { ...base, text: "", binary: true, mime: s.mime, edits, fileHandle: handle };
+  }
   if (!s.binary) {
     const text = s.editor.getText();
     // Edits are immediately dirty. A revert in a large tree clears the dot here, where the text is at hand.

@@ -25,6 +25,10 @@ export interface DocSnapshot {
   nativeWritable?: boolean;
   /** Kept in the Previous documents list, not on screen: listed again after a restart. */
   parked?: boolean;
+  /** A file too large to store: its edits only, put back over the file when it is reopened. */
+  edits?: unknown;
+  /** The browser's handle to that file. */
+  fileHandle?: FileSystemFileHandle | null;
 }
 
 const DB_NAME = "omnitext";
