@@ -5,6 +5,7 @@ import http from "node:http";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { register } from "node:module";
 import { chromium } from "playwright-core";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { cases } from "./cases.mjs";
@@ -84,7 +85,7 @@ for (const c of cases) {
     await c.edit(a.page, marker);
     await a.page.waitForTimeout(300);
     const saved = await save(a.page, path.join(work, `saved-${c.file}`));
-    const content = c.read(saved, zip);
+    const content = await c.read(saved, zip);
     if (!content.includes(marker)) throw new Error(`the saved file lacks the edit (${content.length} chars read)`);
     for (const keep of c.keeps) if (!content.includes(keep)) throw new Error(`the saved file lost "${keep}"`);
     const wrong = c.check?.(content);
@@ -95,7 +96,7 @@ for (const c of cases) {
     pages.push(b);
     await load(b.page, path.join(work, `saved-${c.file}`));
     await c.ready(b.page);
-    const shown = await c.shown(b.page);
+    const shown = await c.shown(b.page, [marker, ...c.keeps]);
     if (!shown.includes(marker)) throw new Error("the reopened file does not show the edit");
     for (const keep of c.keeps) if (!shown.includes(keep)) throw new Error(`the reopened file does not show "${keep}"`);
     await b.ctx.close();
@@ -119,15 +120,15 @@ for (const c of cases) {
   try {
     await load(a.page, src);
     await c.ready(a.page);
-    await c.edit(a.page, marker);
+    await c.edit(a.page, marker, { finish: true });
     await a.page.waitForTimeout(300);
     let presses = 0;
-    for (; presses < 40 && (await c.shown(a.page)).includes(marker); presses++) {
+    for (; presses < 40 && (await c.shown(a.page, [marker, ...c.keeps])).includes(marker); presses++) {
       await a.page.keyboard.press("ControlOrMeta+z");
       await a.page.waitForTimeout(60);
     }
-    if ((await c.shown(a.page)).includes(marker)) throw new Error("40 undos left the edit on screen");
-    const content = c.read(await save(a.page, path.join(work, `undo-saved-${c.file}`)), zip);
+    if ((await c.shown(a.page, [marker, ...c.keeps])).includes(marker)) throw new Error("40 undos left the edit on screen");
+    const content = await c.read(await save(a.page, path.join(work, `undo-saved-${c.file}`)), zip);
     if (content.includes(marker)) throw new Error("the saved file still has the undone edit");
     for (const keep of c.keeps) if (!content.includes(keep)) throw new Error(`the saved file lost "${keep}"`);
     console.log(`ok   ${c.name.padEnd(6)} undo (${presses} presses) then save`);
@@ -162,8 +163,8 @@ for (const c of cases) {
     await pick.click();
     await a.page.waitForFunction((name) => document.getElementById("filename")?.textContent === name, path.basename(src));
     await c.ready(a.page);
-    if (!(await c.shown(a.page)).includes(marker)) throw new Error("the edit is gone after switching back");
-    const content = c.read(await save(a.page, path.join(work, `switch-saved-${c.file}`)), zip);
+    if (!(await c.shown(a.page, [marker, ...c.keeps])).includes(marker)) throw new Error("the edit is gone after switching back");
+    const content = await c.read(await save(a.page, path.join(work, `switch-saved-${c.file}`)), zip);
     if (!content.includes(marker)) throw new Error("the saved file lacks the edit");
     console.log(`ok   ${c.name.padEnd(6)} kept while another file was open, then saved${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
   } catch (e) {
@@ -183,17 +184,60 @@ for (const c of cases) {
   try {
     await load(a.page, src);
     await c.ready(a.page);
-    await c.edit(a.page, marker);
+    await c.edit(a.page, marker, { finish: true });
     await a.page.waitForTimeout(4500); // binary snapshots wait 3 s, then export
     await a.page.reload();
     await c.ready(a.page);
-    const shown = await c.shown(a.page);
+    const shown = await c.shown(a.page, [marker, ...c.keeps]);
     if (!shown.includes(marker)) throw new Error("the edit did not come back");
     for (const keep of c.keeps) if (!shown.includes(keep)) throw new Error(`"${keep}" did not come back`);
     console.log(`ok   ${c.name.padEnd(6)} unsaved edit survives a reload`);
   } catch (e) {
     failed++;
     console.log(`FAIL ${c.name.padEnd(6)} recovery: ${e.message.split("\n")[0]}${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
+  }
+  await a.ctx.close();
+}
+
+// A file locked with a password: asked for, kept out of storage while open, and locked again on save.
+register("../ts-resolve-hook.mjs", import.meta.url);
+const { encryptOoxml } = await import("../../src/formats/locked/ooxml.ts");
+const { lockedFile } = await import("../../src/formats/locked/index.ts");
+const PASSWORD = "e2e-test-only"; // a throwaway test value
+for (const c of cases.filter((c) => /^(docx|xlsx)$/.test(c.name))) {
+  if (only && !only.includes(c.name)) continue;
+  const src = path.join(work, `locked-${c.file}`);
+  fs.writeFileSync(src, await encryptOoxml(c.make(zip), PASSWORD));
+  const marker = `MARK${Math.random().toString(36).slice(2, 8)}`;
+  const a = await openApp();
+  try {
+    await load(a.page, src);
+    const field = a.page.locator("form.modal-card input[type=password]");
+    await field.fill("not the password");
+    await field.press("Enter");
+    await a.page.locator(".ot-pw-err:not([hidden])").waitFor();
+    await a.page.locator("form.modal-card input[type=password]").fill(PASSWORD);
+    await a.page.locator("form.modal-card input[type=password]").press("Enter");
+    await c.ready(a.page);
+    await c.edit(a.page, marker);
+    await a.page.waitForTimeout(4500); // past the binary autosave delay
+    // Another tab runs crash recovery: an unlocked file must have left nothing to recover.
+    const second = await a.ctx.newPage();
+    await second.goto(origin);
+    await second.waitForTimeout(3000);
+    const leaked = await second.evaluate((name) => document.getElementById("filename")?.textContent === name, path.basename(src));
+    await second.close();
+    if (leaked) throw new Error("the unlocked document was stored for recovery");
+    const saved = await save(a.page, path.join(work, `locked-saved-${c.file}`));
+    const lock = lockedFile(saved);
+    if (!lock) throw new Error("the saved file is not locked");
+    const content = await c.read((await lock.unlock(PASSWORD)).bytes, zip);
+    if (!content.includes(marker)) throw new Error("the saved file lacks the edit");
+    for (const keep of c.keeps) if (!content.includes(keep)) throw new Error(`the saved file lost "${keep}"`);
+    console.log(`ok   ${c.name.padEnd(6)} locked: wrong password refused, not stored, saved locked`);
+  } catch (e) {
+    failed++;
+    console.log(`FAIL ${c.name.padEnd(6)} locked: ${e.message.split("\n")[0]}${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
   }
   await a.ctx.close();
 }

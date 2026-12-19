@@ -1,6 +1,8 @@
 // Round-trip cases: a small file, how to tell the editor is ready, one edit, and how to read
 // the saved file back. `keeps` is content the edit must not touch.
 
+import { makePdf } from "./make-pdf.mjs";
+
 const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
 const PKG_RELS = `<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
 const DOCX_TYPES = `<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`;
@@ -152,4 +154,56 @@ cases.push({
   ...sheetCase("csv", "budget.csv", () => "Item;Cost\r\nPaper;12\r\nInk;30\r\nTotal;42\r\n", /$^/),
   read: (bytes) => new TextDecoder().decode(bytes),
   check: (content) => (content.includes(";20\r\n") ? null : "the saved file lost its separator, line endings or the edit"),
+});
+
+/** The text of every page, read by pdf.js as a viewer would. */
+async function pdfText(bytes) {
+  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const fonts = new URL("../../node_modules/pdfjs-dist/standard_fonts/", import.meta.url).pathname;
+  const task = pdfjs.getDocument({ data: new Uint8Array(bytes), isEvalSupported: false, standardFontDataUrl: fonts });
+  const doc = await task.promise;
+  let out = "";
+  for (let i = 1; i <= doc.numPages; i++) out += (await (await doc.getPage(i)).getTextContent()).items.map((it) => it.str).join(" ") + "\n";
+  await task.destroy();
+  return out;
+}
+
+cases.push({
+  name: "pdf",
+  file: "flyer.pdf",
+  keeps: ["Opening paragraph"],
+  make: () => makePdf(["Opening paragraph", "Closing paragraph"]),
+  ready: (page) => page.waitForSelector('button[aria-label="Edit this PDF"], button[aria-label="Stop editing and go back to reading"]'),
+  // Left open unless `finish`: Save and switching must commit a text box still being typed in.
+  async edit(page, mark, { finish = false } = {}) {
+    const editing = page.locator('button[aria-label="Stop editing and go back to reading"]');
+    if (!(await editing.count())) await page.click('button[aria-label="Edit this PDF"]');
+    // The page canvas: click the second line (baseline 692 pt up a 792 pt page, 72 pt in).
+    const canvas = page.locator("canvas").first();
+    await canvas.waitFor();
+    const box = (await canvas.boundingBox());
+    await page.mouse.click(box.x + (150 / 612) * box.width, box.y + ((792 - 698) / 792) * box.height);
+    await page.click('button[aria-label="Edit text"]');
+    const area = page.locator("textarea.ot-pc-edit");
+    await area.focus();
+    await page.keyboard.press("ControlOrMeta+End");
+    await page.keyboard.type(` ${mark}`);
+    if (finish) await page.click('.ot-pc-edit-bar button[aria-label="Done"]');
+  },
+  read: (bytes) => pdfText(bytes),
+  // Drawn on a canvas: ask Find for each string instead of reading the page.
+  async shown(page, needles) {
+    const found = [];
+    const input = page.locator('input[placeholder="Find"]');
+    if (!(await input.isVisible())) await page.click('button[aria-label="Find"]');
+    for (const n of needles) {
+      await input.fill(n);
+      await input.press("Enter");
+      await page.waitForTimeout(400);
+      const count = await input.evaluate((el) => el.parentElement?.querySelector("span")?.textContent ?? "");
+      if (/^\d+ \/ \d+$/.test(count.trim())) found.push(n);
+    }
+    await input.blur(); // the editor ignores its shortcuts while a field has the keys
+    return found.join(" ");
+  },
 });
