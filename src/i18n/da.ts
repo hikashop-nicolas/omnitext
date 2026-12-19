@@ -1702,6 +1702,7 @@ const da: Dict = {
     recoverOpen: "Åbn filen igen",
     recoverDiscard: "Kassér ændringerne",
     recoverChanged: "Dine ændringer i {name} kunne ikke gendannes: filen er ændret eller findes ikke længere.",
+    recoverReopen: "Dine ændringer i {name} er gemt. Åbn filen igen for at få dem tilbage.",
   },
 };
 

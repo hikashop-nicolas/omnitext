@@ -1700,6 +1700,7 @@ const pt: Dict = {
     recoverOpen: "Reabrir o ficheiro",
     recoverDiscard: "Descartar as alterações",
     recoverChanged: "Não foi possível repor as suas alterações em {name}: o ficheiro mudou ou já não existe.",
+    recoverReopen: "As suas alterações a {name} foram guardadas. Abra o ficheiro novamente para as recuperar.",
   },
 };
 

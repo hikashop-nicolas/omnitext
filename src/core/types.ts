@@ -207,6 +207,8 @@ export interface EditorMountContext {
   readOnly?: boolean;
   /** Crash recovery: edits from recoveryEdits() to put back over the file once it is read. */
   restoreEdits?: unknown;
+  /** Those edits did not fit the file: the host forgets its stored copy of them. */
+  restoreFailed?(): void;
 }
 
 // ---------------------------------------------------------------------------

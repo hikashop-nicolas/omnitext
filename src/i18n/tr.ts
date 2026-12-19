@@ -1702,6 +1702,7 @@ const tr: Dict = {
     recoverOpen: "Dosyayı yeniden aç",
     recoverDiscard: "Değişiklikleri at",
     recoverChanged: "{name} dosyasındaki değişiklikleriniz geri yüklenemedi: dosya değişti veya artık yok.",
+    recoverReopen: "{name} dosyasındaki değişiklikleriniz saklandı. Geri almak için dosyayı yeniden açın.",
   },
 };
 

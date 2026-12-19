@@ -1700,6 +1700,7 @@ const de: Dict = {
     recoverOpen: "Datei erneut öffnen",
     recoverDiscard: "Änderungen verwerfen",
     recoverChanged: "Ihre Änderungen an {name} konnten nicht wiederhergestellt werden: Die Datei hat sich geändert oder ist nicht mehr vorhanden.",
+    recoverReopen: "Ihre Änderungen an {name} sind aufbewahrt. Öffnen Sie die Datei erneut, um sie zurückzuholen.",
   },
 };
 

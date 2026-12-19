@@ -1699,6 +1699,7 @@ const nb: Dict = {
     recoverOpen: "Åpne filen igjen",
     recoverDiscard: "Forkast endringene",
     recoverChanged: "Endringene dine i {name} kunne ikke gjenopprettes: filen er endret eller finnes ikke lenger.",
+    recoverReopen: "Endringene dine i {name} er tatt vare på. Åpne filen igjen for å få dem tilbake.",
   },
 };
 

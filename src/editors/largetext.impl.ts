@@ -194,7 +194,10 @@ class LargeTextInstance implements EditorInstance {
       if (edits && this.ctx) {
         this.ctx.restoreEdits = undefined;
         if (this.doc.restoreEdits(edits)) this.ctx.onChange();
-        else this.host.notifications.error(t("large.recoverChanged", { name: this.ctx.filename ?? "" }));
+        else {
+          this.host.notifications.error(t("large.recoverChanged", { name: this.ctx.filename ?? "" }));
+          this.ctx.restoreFailed?.();
+        }
       }
       this.layout();
     });

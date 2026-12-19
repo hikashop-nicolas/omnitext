@@ -1703,6 +1703,7 @@ const en: Dict = {
     recoverOpen: "Reopen the file",
     recoverDiscard: "Discard the changes",
     recoverChanged: "Your changes to {name} could not be put back: the file has changed or is no longer there.",
+    recoverReopen: "Your changes to {name} are kept. Open the file again to get them back.",
   },
 };
 

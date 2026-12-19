@@ -1704,6 +1704,7 @@ const zh: Dict = {
     recoverOpen: "重新打开文件",
     recoverDiscard: "放弃更改",
     recoverChanged: "无法恢复您对 {name} 的更改：文件已更改或不再存在。",
+    recoverReopen: "您对 {name} 的更改已保留。再次打开该文件即可恢复。",
   },
 };
 

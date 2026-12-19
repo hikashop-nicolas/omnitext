@@ -1699,6 +1699,7 @@ const sv: Dict = {
     recoverOpen: "Öppna filen igen",
     recoverDiscard: "Förkasta ändringarna",
     recoverChanged: "Dina ändringar i {name} kunde inte återställas: filen har ändrats eller finns inte längre.",
+    recoverReopen: "Dina ändringar i {name} har sparats undan. Öppna filen igen för att få tillbaka dem.",
   },
 };
 

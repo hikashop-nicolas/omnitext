@@ -114,6 +114,15 @@ export class SessionStore {
     return tx<DocSnapshot | undefined>(db, "readonly", (s) => s.get(id));
   }
 
+  /** Unsaved edits to a large file of this name and size, kept until the file is opened again. */
+  async pendingEdits(filename: string, size: number): Promise<DocSnapshot | undefined> {
+    const db = await this.db();
+    const all = await tx<DocSnapshot[]>(db, "readonly", (s) => s.getAll());
+    return all
+      .filter((d) => d.edits && d.filename === filename && (d.edits as { size?: number }).size === size)
+      .sort((a, b) => b.updatedAt - a.updatedAt)[0];
+  }
+
   /** The parked documents a previous run left unsaved. */
   async parked(): Promise<DocSnapshot[]> {
     const db = await this.db();

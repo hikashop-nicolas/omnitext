@@ -1702,6 +1702,7 @@ const nl: Dict = {
     recoverOpen: "Bestand opnieuw openen",
     recoverDiscard: "Wijzigingen verwerpen",
     recoverChanged: "Uw wijzigingen in {name} konden niet worden teruggezet: het bestand is gewijzigd of bestaat niet meer.",
+    recoverReopen: "Je wijzigingen in {name} zijn bewaard. Open het bestand opnieuw om ze terug te krijgen.",
   },
 };
 

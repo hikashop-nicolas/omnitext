@@ -1702,6 +1702,7 @@ const ja: Dict = {
     recoverOpen: "ファイルを開き直す",
     recoverDiscard: "変更を破棄する",
     recoverChanged: "{name} への変更を戻せませんでした。ファイルが変更されたか、見つかりません。",
+    recoverReopen: "{name} への変更は保持されています。ファイルをもう一度開くと元に戻ります。",
   },
 };
 

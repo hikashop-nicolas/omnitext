@@ -1702,6 +1702,7 @@ const hr: Dict = {
     recoverOpen: "Ponovno otvori datoteku",
     recoverDiscard: "Odbaci promjene",
     recoverChanged: "Vaše promjene u {name} nije moguće vratiti: datoteka se promijenila ili više ne postoji.",
+    recoverReopen: "Vaše promjene u {name} su sačuvane. Ponovno otvorite datoteku da biste ih vratili.",
   },
 };
 

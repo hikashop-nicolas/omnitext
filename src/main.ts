@@ -694,6 +694,7 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
     srcBinary: isSwitch ? (previous?.srcBinary ?? null) : binary ? bytes : null,
     touched: isSwitch ? !!previous?.touched : false,
   };
+  const mountedId = state.session.id;
   // The opened file's line ending, for the status-bar indicator and for saving (text documents
   // only). An editor that writes LF hands over text that has lost it: keep the one known.
   if (!binary) {
@@ -717,7 +718,7 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
       format: formatModule,
       view: chosen.view,
       docOptions: opts.docOptions,
-      ...(opts.restoreEdits ? { restoreEdits: opts.restoreEdits } : {}),
+      ...(opts.restoreEdits ? { restoreEdits: opts.restoreEdits, restoreFailed: () => void store.remove(mountedId).catch(() => undefined) } : {}),
       created: !!opts.created,
       readOnly: largeInArchive,
       onChange: () => {
@@ -891,6 +892,9 @@ async function openLocalFile(file: File, scheme: string, handle: FsHandle | null
     const head = await file.slice(0, 65536).arrayBuffer();
     const text = hasUtf16Bom(head) || looksUtf16(head) || !looksBinary(head);
     if (text && !binaryFormatFor(engine.formats, file.name, new Uint8Array(head))) {
+      // Edits a crash left behind for this file (Android could not reopen it at the time).
+      const pending = isNative() && !links?.archive ? await store.pendingEdits(file.name, file.size).catch(() => undefined) : undefined;
+      const restore = pending ? (({ modified: _copyTime, ...rest }) => rest)(pending.edits as PieceEdits) : null;
       const mounted = await mountDoc({
         blob: file,
         binary: true,
@@ -901,8 +905,9 @@ async function openLocalFile(file: File, scheme: string, handle: FsHandle | null
         fileHandle: handle,
         mime: file.type || undefined,
         links,
+        ...(pending && restore ? { recovered: true, sessionId: pending.id, restoreEdits: restore } : {}),
       });
-      if (mounted) setStatus(t(links?.archive ? "status.tooLargeForText" : "status.largeText"));
+      if (mounted && !pending) setStatus(t(links?.archive ? "status.tooLargeForText" : "status.largeText"));
       return mounted;
     }
   }
@@ -2647,6 +2652,11 @@ async function mountRecoveredEdits(last: DocSnapshot): Promise<boolean> {
     file = await handle.getFile().catch(() => null);
   }
   if (!file) {
+    // A file manager's grant ends with the app: keep the edits for when the file is opened again.
+    if (last.nativeUri && isNative()) {
+      engine.notificationSink.error(t("large.recoverReopen", { name }));
+      return false;
+    }
     engine.notificationSink.error(t("large.recoverChanged", { name }));
     await store.remove(last.id).catch(() => undefined);
     return false;

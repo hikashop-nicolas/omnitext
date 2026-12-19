@@ -1722,6 +1722,7 @@ const pl: Dict = {
     recoverOpen: "Otwórz plik ponownie",
     recoverDiscard: "Odrzuć zmiany",
     recoverChanged: "Nie udało się przywrócić zmian w {name}: plik się zmienił lub już nie istnieje.",
+    recoverReopen: "Twoje zmiany w {name} zostały zachowane. Otwórz plik ponownie, aby je odzyskać.",
   },
 };
 

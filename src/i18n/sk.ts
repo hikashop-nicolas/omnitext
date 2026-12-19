@@ -1702,6 +1702,7 @@ const sk: Dict = {
     recoverOpen: "Znova otvoriť súbor",
     recoverDiscard: "Zahodiť zmeny",
     recoverChanged: "Vaše zmeny v {name} sa nedajú obnoviť: súbor sa zmenil alebo už neexistuje.",
+    recoverReopen: "Vaše zmeny v {name} sú uchované. Otvorte súbor znova a vrátia sa.",
   },
 };
 

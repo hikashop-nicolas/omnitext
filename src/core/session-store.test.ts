@@ -101,3 +101,16 @@ describe("SessionStore", () => {
     spy.mockRestore();
   });
 });
+
+describe("pendingEdits", () => {
+  it("finds the latest edits kept for a file of that name and size", async () => {
+    const store = new SessionStore();
+    await store.save(snap("old", { filename: "big.log", edits: { size: 100 }, updatedAt: 1 }));
+    await store.save(snap("new", { filename: "big.log", edits: { size: 100 }, updatedAt: 2 }));
+    await store.save(snap("other", { filename: "big.log", edits: { size: 999 }, updatedAt: 3 }));
+    await store.save(snap("plain", { filename: "big.log", updatedAt: 4 }));
+    expect((await store.pendingEdits("big.log", 100))?.id).toBe("new");
+    expect(await store.pendingEdits("big.log", 5)).toBeUndefined();
+    expect(await store.pendingEdits("small.log", 100)).toBeUndefined();
+  });
+});

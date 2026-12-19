@@ -1684,6 +1684,7 @@ const zhTW: Dict = {
     recoverOpen: "重新開啟檔案",
     recoverDiscard: "捨棄變更",
     recoverChanged: "無法復原您對 {name} 的變更：檔案已變更或不再存在。",
+    recoverReopen: "您對 {name} 的變更已保留。再次開啟該檔案即可復原。",
   },
 };
 

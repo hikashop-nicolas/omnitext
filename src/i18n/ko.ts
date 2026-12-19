@@ -1702,6 +1702,7 @@ const ko: Dict = {
     recoverOpen: "파일 다시 열기",
     recoverDiscard: "변경 사항 버리기",
     recoverChanged: "{name}의 변경 사항을 되돌릴 수 없습니다. 파일이 바뀌었거나 더 이상 없습니다.",
+    recoverReopen: "{name}의 변경 내용이 보관되어 있습니다. 파일을 다시 열면 복원됩니다.",
   },
 };
 
