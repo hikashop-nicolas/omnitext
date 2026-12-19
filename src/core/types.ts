@@ -203,6 +203,8 @@ export interface EditorMountContext {
   created?: boolean;
   /** Editor calls this after a user edit so the host can mark dirty + autosave. */
   onChange(): void;
+  /** The host cannot write this document back (a large file inside an archive): show it, no edits. */
+  readOnly?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -337,6 +339,12 @@ export interface EditorInstance {
   /** Finish an edit still open in the editor (a PDF text box being typed into), so that a save
    *  or a switch to another document takes it. Autosave does not call it, to leave typing alone. */
   commitPending?(): Promise<void>;
+  /** The content as a Blob for a document too large to hold: slices of the file and the edits, written
+   *  out without building the whole file in memory. Save prefers it to getBytes. */
+  getBlob?(): Promise<Blob>;
+  /** Called after getBlob() was written: `file` is the new file on disk when the old one is no longer
+   *  readable (written in place by the browser), else null. */
+  savedBlob?(file: File | null): void;
   /** Current content as bytes (binary editors); may be async; undefined if N/A. */
   getBytes?(): Uint8Array | Promise<Uint8Array> | undefined;
   /** A serialisable editing-session snapshot for lossless history (editors whose export is
@@ -526,6 +534,8 @@ export interface ActiveDocument {
 export interface ArchiveEntryList {
   names: readonly string[];
   read(name: string): Promise<Uint8Array>;
+  /** The entry to open: its bytes, or for a large one a temporary file on disk. */
+  open?(name: string): Promise<Uint8Array | Blob>;
 }
 
 export interface Workspace {
@@ -550,7 +560,7 @@ export interface Workspace {
    *  archivePath is set, the new document is an entry of the current archive at that path,
    *  so saving it writes back into the archive and a back button returns to it. `entries` is the
    *  listing's files in order, so the opened entry can step to the previous / next one. */
-  openFile?(name: string, bytes: Uint8Array, mime?: string, archivePath?: string, archiveLock?: ArchiveLock, entries?: ArchiveEntryList): void;
+  openFile?(name: string, bytes: Uint8Array | Blob, mime?: string, archivePath?: string, archiveLock?: ArchiveLock, entries?: ArchiveEntryList): void;
   /** Open a document an editor derived from the active one (e.g. a CSV converted to XLSX) as a
    *  new unsaved document, after the usual unsaved-changes check. */
   openDerived?(name: string, bytes: Uint8Array, mime?: string): void;

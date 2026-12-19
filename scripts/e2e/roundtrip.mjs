@@ -766,6 +766,73 @@ if (!only || only.includes("large")) {
     if (!(await page.locator(".cm-content").innerText()).includes("status=200")) throw new Error("the end of the log is not shown");
     fs.rmSync(log);
   });
+  await step("a log past 500 MiB is edited in place of its lines, and saved from the file and the edits", async (page) => {
+    const log = path.join(work, "giant.log");
+    const line = "2026-12-19T09:00:00.123Z INFO  [worker-07] request handled status=200\n";
+    const fd = fs.openSync(log, "w");
+    const chunk = Buffer.from(line.repeat(20_000));
+    const chunks = Math.ceil((510 * 1024 * 1024) / chunk.length);
+    for (let i = 0; i < chunks; i++) fs.writeSync(fd, chunk);
+    fs.writeSync(fd, "the last line\n");
+    fs.closeSync(fd);
+    const size = fs.statSync(log).size;
+    await load(page, log);
+    await page.waitForFunction(() => document.querySelector(".ot-lt-note")?.hidden, null, { timeout: 120_000 });
+    await page.click(".ot-lt-scroll");
+    await page.click(".ot-lt-line[data-line='1'] .ot-lt-text");
+    await page.keyboard.type("X");
+    await page.waitForSelector(".ot-lt-edit .cm-content");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("ControlOrMeta+End");
+    await page.locator(".ot-lt-line", { hasText: "the last line" }).dblclick();
+    await page.waitForSelector(".ot-lt-edit .cm-content");
+    await page.keyboard.press("End");
+    await page.keyboard.type(" edited");
+    const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 120_000 }), page.keyboard.press("ControlOrMeta+s")]);
+    const saved = path.join(work, "giant.saved.log");
+    await dl.saveAs(saved);
+    const got = fs.statSync(saved).size;
+    if (got !== size + 8) throw new Error(`saved ${got} bytes, not ${size + 8}`);
+    const head = Buffer.alloc(line.length * 2 + 1);
+    const sfd = fs.openSync(saved, "r");
+    fs.readSync(sfd, head, 0, head.length, 0);
+    const tail = Buffer.alloc(40);
+    fs.readSync(sfd, tail, 0, 40, got - 40);
+    fs.closeSync(sfd);
+    if (head.toString() !== line + "X" + line) throw new Error(`the first lines are wrong: ${JSON.stringify(head.toString().slice(0, 160))}`);
+    if (!tail.toString().endsWith("the last line edited\n")) throw new Error(`the end is wrong: ${JSON.stringify(tail.toString())}`);
+    if (await page.evaluate(() => document.getElementById("dirty")?.classList.contains("is-modified"))) throw new Error("still marked unsaved");
+    fs.rmSync(log);
+    fs.rmSync(saved);
+  });
+  await step("a 40 MiB log in a zip is unpacked to a temporary file, not into memory", async (page) => {
+    const arc = path.join(work, "logs.zip");
+    const line = "2026-12-19T09:00:00.123Z INFO  [worker-07] request handled status=200\n";
+    const body = strToU8(line.repeat(Math.ceil((40 * 1024 * 1024) / line.length)) + "the last line\n");
+    fs.writeFileSync(arc, zipSync({ "logs/app.log": body, "readme.txt": strToU8("hi") }));
+    await load(page, arc);
+    const row = page.locator(".ot-arc-row", { hasText: "app.log" });
+    await row.waitFor();
+    // Note the temporary files made: each is deleted once the editor holds the text.
+    await page.evaluate(() => {
+      const make = FileSystemDirectoryHandle.prototype.getFileHandle;
+      window.__spooled = [];
+      FileSystemDirectoryHandle.prototype.getFileHandle = async function (name, opts) {
+        const h = await make.call(this, name, opts);
+        if (opts?.create) window.__spooled.push(h);
+        return h;
+      };
+    });
+    await row.locator("button").first().click();
+    if ((await opened(page, "app.log")) !== "Text") throw new Error("not opened as text");
+    const spooled = await page.evaluate(() => window.__spooled.length);
+    if (spooled !== 1) throw new Error(`${spooled} temporary files made, not 1`);
+    await page.click(".cm-content");
+    await page.keyboard.press("ControlOrMeta+End");
+    await page.waitForTimeout(500);
+    if (!(await page.locator(".cm-content").innerText()).includes("the last line")) throw new Error("the end of the log is not shown");
+    fs.rmSync(arc);
+  });
 }
 
 // A file locked with a password: asked for, kept out of storage while open, and locked again on save.

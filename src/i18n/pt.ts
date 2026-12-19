@@ -193,6 +193,7 @@ const pt: Dict = {
     encodingUtf8: "Nota: a codificação deste ficheiro será guardada como UTF-8.",
     tooLargeForText: "Demasiado grande para editar aqui: mostrado só para leitura.",
     largeTextReading: "A ler o ficheiro… {percent}%",
+    largeText: "Ficheiro grande: lido do disco à medida que percorre; só as suas alterações ficam em memória.",
   },
   notify: {
     formatLoadFailed: "Não foi possível carregar o formato {format}.",
@@ -323,6 +324,8 @@ const pt: Dict = {
     extract: "Extrair",
     extractedHint: "{name} foi transferido. Use Abrir para o ler dentro do Omnitext.",
     nameEncoding: "Codificação dos nomes de ficheiro",
+    noSpace: "Não há armazenamento livre suficiente para extrair {name}: são precisos cerca de {size}.",
+    unpacking: "A extrair…",
   },
   consent: {
     title: "Transferência necessária",
@@ -1689,6 +1692,9 @@ const pt: Dict = {
     close: "Fechar",
     searching: "A procurar…",
     noMatch: "Sem resultados",
+    editing: "A editar as linhas {from}–{to}. Concluído ou Esc volta ao ficheiro inteiro.",
+    done: "Concluído",
+    lineTooLong: "Esta linha é demasiado longa para ser editada aqui.",
   },
 };
 

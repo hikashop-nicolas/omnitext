@@ -46,7 +46,7 @@ describe("stepping", () => {
   it("reads an entry only when stepped to, and prefers what was saved back", async () => {
     expect(read).not.toHaveBeenCalled();
     const set = link.set as ArchiveSiblings;
-    expect(new TextDecoder().decode(await readSibling(set, "c"))).toBe("c");
+    expect(new TextDecoder().decode((await readSibling(set, "c")) as Uint8Array)).toBe("c");
     expect(read).toHaveBeenCalledWith("c");
     set.written.set("a", new Uint8Array([7]));
     expect(await readSibling(set, "a")).toEqual(new Uint8Array([7]));

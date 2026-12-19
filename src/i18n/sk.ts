@@ -195,6 +195,7 @@ const sk: Dict = {
     encodingUtf8: "Poznámka: kódovanie tohto súboru sa uloží ako UTF-8.",
     tooLargeForText: "Príliš veľký na úpravy: zobrazený len na čítanie.",
     largeTextReading: "Načítava sa súbor… {percent} %",
+    largeText: "Veľký súbor: číta sa z disku pri posúvaní; v pamäti zostávajú len vaše zmeny.",
   },
   notify: {
     formatLoadFailed: "Formát {format} sa nepodarilo načítať.",
@@ -325,6 +326,8 @@ const sk: Dict = {
     extract: "Extrahovať",
     extractedHint: "{name} sa stiahol. Pomocou Otvoriť ho prečítate priamo v aplikácii Omnitext.",
     nameEncoding: "Kódovanie názvov súborov",
+    noSpace: "Nedostatok voľného úložiska na rozbalenie {name}: treba približne {size}.",
+    unpacking: "Rozbaľuje sa…",
   },
   consent: {
     title: "Je potrebné sťahovanie",
@@ -1691,6 +1694,9 @@ const sk: Dict = {
     close: "Zavrieť",
     searching: "Hľadá sa…",
     noMatch: "Nič sa nenašlo",
+    editing: "Úprava riadkov {from}–{to}. Hotovo alebo Esc vráti celý súbor.",
+    done: "Hotovo",
+    lineTooLong: "Tento riadok je príliš dlhý na úpravu tu.",
   },
 };
 

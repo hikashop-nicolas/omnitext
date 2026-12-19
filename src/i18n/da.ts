@@ -195,6 +195,7 @@ const da: Dict = {
     encodingUtf8: "Bemærk: filens tegnkodning gemmes som UTF-8.",
     tooLargeForText: "For stor til at redigere her: vises skrivebeskyttet.",
     largeTextReading: "Læser filen… {percent} %",
+    largeText: "Stor fil: læses fra disken, mens du ruller; kun dine ændringer holdes i hukommelsen.",
   },
   notify: {
     formatLoadFailed: "Formatet {format} kunne ikke indlæses.",
@@ -325,6 +326,8 @@ const da: Dict = {
     extract: "Udpak",
     extractedHint: "{name} er downloadet. Brug Åbn for at læse den i Omnitext.",
     nameEncoding: "Tegnkodning af filnavne",
+    noSpace: "Ikke nok ledig lagerplads til at udpakke {name}: der kræves omkring {size}.",
+    unpacking: "Udpakker…",
   },
   consent: {
     title: "Download påkrævet",
@@ -1691,6 +1694,9 @@ const da: Dict = {
     close: "Luk",
     searching: "Søger…",
     noMatch: "Ingen resultater",
+    editing: "Redigerer linje {from}–{to}. Færdig eller Esc går tilbage til hele filen.",
+    done: "Færdig",
+    lineTooLong: "Denne linje er for lang til at blive redigeret her.",
   },
 };
 

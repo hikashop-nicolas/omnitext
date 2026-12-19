@@ -195,6 +195,7 @@ const ja: Dict = {
     encodingUtf8: "注：このファイルのエンコーディングは UTF-8 として保存されます。",
     tooLargeForText: "ここで編集するには大きすぎるため、読み取り専用で表示しています。",
     largeTextReading: "ファイルを読み込み中… {percent}%",
+    largeText: "大きなファイル：スクロールに合わせてディスクから読み込み、変更部分だけをメモリに保持します。",
   },
   notify: {
     formatLoadFailed: "{format} 形式を読み込めませんでした。",
@@ -325,6 +326,8 @@ const ja: Dict = {
     extract: "取り出す",
     extractedHint: "{name} をダウンロードしました。Omnitext 内で読むには「開く」を使ってください。",
     nameEncoding: "ファイル名のエンコーディング",
+    noSpace: "{name} を展開する空き容量が足りません（約 {size} 必要です）。",
+    unpacking: "展開中…",
   },
   consent: {
     title: "ダウンロードが必要です",
@@ -1691,6 +1694,9 @@ const ja: Dict = {
     close: "閉じる",
     searching: "検索中…",
     noMatch: "見つかりません",
+    editing: "{from}〜{to} 行目を編集中です。「完了」または Esc でファイル全体に戻ります。",
+    done: "完了",
+    lineTooLong: "この行は長すぎるため、ここでは編集できません。",
   },
 };
 

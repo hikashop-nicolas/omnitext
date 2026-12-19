@@ -1,13 +1,24 @@
-// A text file too large to edit here, shown read-only straight from the file: an index of
-// line starts is built in one pass, then only the lines on screen (and a margin) are read.
-// Memory stays small at any size, so a phone shows a 1 GB log as readily as a computer.
-import { findLine, indexLines, readLines, type LineIndex } from "../core/line-index";
+// A text file too large to hold, shown and edited straight from the file: an index of line starts
+// is built in one pass, only the lines on screen are read, and typing opens the lines around that
+// spot in a text editor. Edits are kept as pieces over the file (core/piece-doc); Save writes the
+// pieces out without building the whole file in memory.
+import { EditorState } from "@codemirror/state";
+import { EditorView, keymap, lineNumbers } from "@codemirror/view";
+import { oneDark } from "@codemirror/theme-one-dark";
+import { basicSetup } from "codemirror";
+import { indexLines, readLines, type LineIndex } from "../core/line-index";
+import { detectLineBreak, PieceDoc } from "../core/piece-doc";
 import type { EditorInstance, EditorModule, EditorMountContext, HostAPI } from "../core/types";
 import { t } from "../i18n";
+import { phrases, prefersDark } from "./codemirror.impl";
 
 /** Browsers cap an element's height (Chrome near 33 million px); taller files scroll proportionally. */
 const MAX_HEIGHT = 8_000_000;
 const MARGIN = 60;
+/** Lines opened for editing around the spot: before and after it, within a byte budget. */
+const EDIT_BEFORE = 300;
+const EDIT_AFTER = 700;
+const EDIT_BYTES = 8 * 1024 * 1024;
 const STYLE_ID = "ot-lt-style";
 
 function ensureStyles(): void {
@@ -17,19 +28,23 @@ function ensureStyles(): void {
   s.textContent = `
     .ot-lt { height:100%; display:flex; flex-direction:column; background:var(--canvas); color:var(--text); }
     .ot-lt-bar { display:flex; gap:8px; align-items:center; padding:6px 12px; border-bottom:1px solid var(--border); font-size:13px; color:var(--muted); }
-    .ot-lt-bar[hidden], .ot-lt-note[hidden] { display:none; }
+    .ot-lt-bar[hidden], .ot-lt-note[hidden], .ot-lt-scroll[hidden], .ot-lt-edit[hidden] { display:none; }
     .ot-lt-bar input { font:inherit; padding:4px 8px; border:1px solid var(--border); border-radius:6px; background:var(--surface); color:var(--text); flex:1; min-width:0; max-width:320px; }
     .ot-lt-btn { font:inherit; font-size:12px; padding:4px 12px; border:1px solid var(--border); border-radius:6px; background:var(--surface); color:var(--text); cursor:pointer; }
     .ot-lt-btn:hover { border-color:var(--accent); }
+    .ot-lt-grow { flex:1; }
     .ot-lt-note { padding:6px 12px; font-size:12px; color:var(--muted); border-bottom:1px solid var(--border); }
     .ot-lt-scroll { flex:1; min-height:0; overflow:auto; outline:none; font:13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
     .ot-lt-win { position:sticky; top:0; width:max-content; min-width:100%; overflow:hidden; }
     .ot-lt-line { display:flex; white-space:pre; }
     .ot-lt-num { position:sticky; left:0; flex:0 0 auto; box-sizing:content-box; text-align:right; padding:0 12px 0 8px; color:var(--muted); background:var(--canvas); user-select:none; }
     .ot-lt-text { padding-right:16px; }
-    .ot-lt-hit { background:color-mix(in srgb, var(--accent) 14%, transparent); }
-    .ot-lt-hit .ot-lt-num { background:color-mix(in srgb, var(--accent) 14%, var(--canvas)); }
+    .ot-lt-hit, .ot-lt-cur { background:color-mix(in srgb, var(--accent) 14%, transparent); }
+    .ot-lt-hit .ot-lt-num, .ot-lt-cur .ot-lt-num { background:color-mix(in srgb, var(--accent) 14%, var(--canvas)); }
     .ot-lt-text mark { background:color-mix(in srgb, var(--accent) 40%, transparent); color:inherit; border-radius:2px; }
+    .ot-lt-edit { flex:1; min-height:0; display:flex; flex-direction:column; }
+    .ot-lt-edit .cm-editor { flex:1; min-height:0; font-size:13px; }
+    .ot-lt-edit .cm-scroller { font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
   `;
   document.head.append(s);
 }
@@ -43,9 +58,19 @@ const button = (label: string, run: () => void): HTMLButtonElement => {
   return b;
 };
 
+/** The lines open for editing: document lines [from, to) as they were when last put back. */
+interface EditWindow {
+  from: number;
+  to: number;
+  text: string;
+  view: EditorView;
+}
+
 class LargeTextInstance implements EditorInstance {
   private blob: Blob = new Blob([]);
   private index: LineIndex | null = null;
+  private doc: PieceDoc | null = null;
+  private ctx: EditorMountContext | null = null;
   private root: HTMLElement | null = null;
   private scroll!: HTMLElement;
   private win!: HTMLElement;
@@ -54,8 +79,14 @@ class LargeTextInstance implements EditorInstance {
   private bar!: HTMLElement;
   private input!: HTMLInputElement;
   private found!: HTMLElement;
+  private editBar!: HTMLElement;
+  private editLabel!: HTMLElement;
+  private editHost!: HTMLElement;
+  private window: EditWindow | null = null;
+  private opening = false;
   private lineHeight = 20;
   private top = 0;
+  private cursor = -1;
   private scaled = false;
   private height = 0;
   private placed = -1;
@@ -67,10 +98,11 @@ class LargeTextInstance implements EditorInstance {
   private disposed = false;
   private resize: ResizeObserver | null = null;
 
-  constructor(_host: HostAPI) {}
+  constructor(private readonly host: HostAPI) {}
 
   mount(container: HTMLElement, ctx: EditorMountContext): void {
     ensureStyles();
+    this.ctx = ctx;
     this.blob = ctx.blob ?? new Blob([(ctx.bytes ?? new Uint8Array()) as BlobPart]);
     const root = document.createElement("div");
     root.className = "ot-lt";
@@ -84,6 +116,12 @@ class LargeTextInstance implements EditorInstance {
     this.found = document.createElement("span");
     this.found.setAttribute("role", "status");
     this.bar.append(this.input, button(t("large.next"), () => void this.findNext()), this.found, button(t("large.close"), () => this.closeFind()));
+    this.editBar = document.createElement("div");
+    this.editBar.className = "ot-lt-bar";
+    this.editBar.hidden = true;
+    this.editLabel = document.createElement("span");
+    this.editLabel.className = "ot-lt-grow";
+    this.editBar.append(this.editLabel, button(t("large.done"), () => this.closeEdit()));
     this.note = document.createElement("div");
     this.note.className = "ot-lt-note";
     this.note.setAttribute("role", "status");
@@ -94,7 +132,10 @@ class LargeTextInstance implements EditorInstance {
     this.win.className = "ot-lt-win";
     this.spacer = document.createElement("div");
     this.scroll.append(this.win, this.spacer);
-    root.append(this.bar, this.note, this.scroll);
+    this.editHost = document.createElement("div");
+    this.editHost.className = "ot-lt-edit";
+    this.editHost.hidden = true;
+    root.append(this.bar, this.editBar, this.note, this.scroll, this.editHost);
     container.append(root);
     this.root = root;
 
@@ -107,6 +148,11 @@ class LargeTextInstance implements EditorInstance {
 
     this.scroll.addEventListener("scroll", () => this.onScroll());
     this.scroll.addEventListener("wheel", (e) => this.onWheel(e), { passive: false });
+    this.win.addEventListener("click", (e) => this.onClick(e));
+    this.win.addEventListener("dblclick", (e) => {
+      const line = this.lineAt(e);
+      if (line >= 0) void this.openEdit(line);
+    });
     root.addEventListener("keydown", (e) => this.onKey(e));
     this.input.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
@@ -119,24 +165,37 @@ class LargeTextInstance implements EditorInstance {
     });
     this.resize = new ResizeObserver(() => this.layout());
     this.resize.observe(this.scroll);
+    this.load(this.blob);
+  }
 
+  /** Indexes `blob` and shows it as the document, the lines drawn as soon as they are known. */
+  private load(blob: Blob): void {
+    this.blob = blob;
+    this.doc = null;
+    this.cache = null;
+    this.note.hidden = false;
     this.note.textContent = t("status.largeTextReading", { percent: "0" });
-    void indexLines(this.blob, async (index) => {
-      if (this.disposed) return false;
+    void indexLines(blob, async (index) => {
+      if (this.disposed || this.blob !== blob) return false;
       this.index = index;
-      this.note.textContent = t("status.largeTextReading", { percent: String(Math.floor((index.scanned / Math.max(1, this.blob.size)) * 100)) });
+      this.note.textContent = t("status.largeTextReading", { percent: String(Math.floor((index.scanned / Math.max(1, blob.size)) * 100)) });
       this.layout();
       await new Promise((r) => setTimeout(r, 0));
-      return !this.disposed;
-    }).then((index) => {
-      if (!index || this.disposed) return;
+      return !this.disposed && this.blob === blob;
+    }).then(async (index) => {
+      if (!index || this.disposed || this.blob !== blob) return;
+      this.doc = new PieceDoc(blob, index, await detectLineBreak(blob, index));
       this.note.hidden = true;
       this.layout();
     });
   }
 
+  private get editable(): boolean {
+    return !!this.doc && !this.ctx?.readOnly;
+  }
+
   private get total(): number {
-    return this.index?.lines ?? 0;
+    return this.doc?.lines ?? this.index?.lines ?? 0;
   }
 
   private get visible(): number {
@@ -149,7 +208,7 @@ class LargeTextInstance implements EditorInstance {
   }
 
   private layout(): void {
-    if (this.disposed) return;
+    if (this.disposed || this.scroll.hidden) return;
     const view = this.scroll.clientHeight;
     const full = this.total * this.lineHeight;
     this.scaled = full > MAX_HEIGHT;
@@ -189,15 +248,36 @@ class LargeTextInstance implements EditorInstance {
     this.setTop(this.top + lines);
   }
 
+  private lineAt(e: MouseEvent): number {
+    const row = (e.target as HTMLElement).closest<HTMLElement>(".ot-lt-line");
+    return row ? Number(row.dataset.line ?? -1) : -1;
+  }
+
+  private onClick(e: MouseEvent): void {
+    const line = this.lineAt(e);
+    if (line < 0) return;
+    this.cursor = line;
+    // Only the highlight moves: redrawing the rows would swallow a double-click.
+    for (const row of this.win.querySelectorAll<HTMLElement>(".ot-lt-line")) row.classList.toggle("ot-lt-cur", row.dataset.line === String(line));
+  }
+
   private onKey(e: KeyboardEvent): void {
+    if (this.window) return; // the text editor has the keys
     const mod = e.ctrlKey || e.metaKey;
-    if (mod && !e.altKey && e.key.toLowerCase() === "f") {
+    const key = e.key.toLowerCase();
+    if (mod && !e.altKey && key === "f") {
       e.preventDefault();
       e.stopPropagation();
       this.openFind();
       return;
     }
     if (e.target !== this.scroll) return;
+    if (mod && !e.altKey && this.editable && (key === "z" || key === "y")) {
+      e.preventDefault();
+      const redo = key === "y" || e.shiftKey;
+      if (redo ? this.doc!.redo() : this.doc!.undo()) this.changed();
+      return;
+    }
     const page = Math.max(1, this.visible - 1);
     const moves: Record<string, number> = { ArrowDown: 1, ArrowUp: -1, PageDown: page, PageUp: -page };
     if (e.key in moves && !mod) {
@@ -206,11 +286,22 @@ class LargeTextInstance implements EditorInstance {
     } else if (mod && (e.key === "Home" || e.key === "End")) {
       e.preventDefault();
       this.setTop(e.key === "Home" ? 0 : this.maxTop);
+    } else if (this.editable && !mod && !e.altKey && (e.key.length === 1 || e.key === "Enter")) {
+      // Typing starts editing at the chosen line (or the first one shown), the letter included.
+      e.preventDefault();
+      void this.openEdit(this.cursor >= 0 ? this.cursor : Math.floor(this.top), e.key.length === 1 ? e.key : "");
     }
   }
 
+  /** The document changed under the view: redraw it and tell the host. */
+  private changed(): void {
+    this.cache = null;
+    this.layout();
+    this.ctx?.onChange();
+  }
+
   private render(): void {
-    if (!this.index || this.disposed) return;
+    if (!this.index || this.disposed || this.scroll.hidden) return;
     const first = Math.floor(this.top);
     const count = this.visible + 1;
     const c = this.cache;
@@ -220,7 +311,8 @@ class LargeTextInstance implements EditorInstance {
     }
     const seq = ++this.fetching;
     const from = Math.max(0, first - MARGIN);
-    void readLines(this.blob, this.index, from, count + 2 * MARGIN).then((lines) => {
+    const read = this.doc ? this.doc.read(from, count + 2 * MARGIN) : readLines(this.blob, this.index, from, count + 2 * MARGIN);
+    void read.then((lines) => {
       if (seq !== this.fetching || this.disposed) return;
       this.cache = { from, lines };
       this.paint(Math.floor(this.top), this.visible + 1);
@@ -235,7 +327,8 @@ class LargeTextInstance implements EditorInstance {
     const frag = document.createDocumentFragment();
     for (let i = first; i < Math.min(first + count, this.total); i++) {
       const row = document.createElement("div");
-      row.className = i === this.hit ? "ot-lt-line ot-lt-hit" : "ot-lt-line";
+      row.className = i === this.hit ? "ot-lt-line ot-lt-hit" : i === this.cursor ? "ot-lt-line ot-lt-cur" : "ot-lt-line";
+      row.dataset.line = String(i);
       const num = document.createElement("span");
       num.className = "ot-lt-num";
       num.style.minWidth = width;
@@ -256,6 +349,111 @@ class LargeTextInstance implements EditorInstance {
     this.win.style.transform = shift ? `translateY(${shift}px)` : "";
   }
 
+  // --- editing ------------------------------------------------------------------
+
+  /** Opens the lines around `line` in a text editor, the cursor on that line (after `typed`). */
+  private async openEdit(line: number, typed = ""): Promise<void> {
+    const doc = this.doc;
+    if (!doc || !this.editable || this.window || this.opening) return;
+    this.opening = true;
+    try {
+      let from = Math.max(0, line - EDIT_BEFORE);
+      let to = Math.min(doc.lines, line + EDIT_AFTER);
+      // Lines holding more than the budget: narrow to the line itself, or refuse a giant one.
+      if ((await doc.byteSize(from, to)) > EDIT_BYTES) {
+        from = line;
+        to = Math.min(doc.lines, line + 1);
+        if ((await doc.byteSize(from, to)) > EDIT_BYTES) {
+          this.host.notifications.info(t("large.lineTooLong"));
+          return;
+        }
+      }
+      const text = (await doc.readExact(from, to)).join("\n");
+      if (this.disposed) return;
+      const view = new EditorView({
+        parent: this.editHost,
+        state: EditorState.create({
+          doc: text,
+          extensions: [
+            keymap.of([{ key: "Escape", run: () => (this.closeEdit(), true) }]),
+            basicSetup,
+            lineNumbers({ formatNumber: (n) => String(n + from) }),
+            phrases(),
+            EditorView.updateListener.of((u) => {
+              if (!u.docChanged) return;
+              this.label();
+              this.ctx?.onChange();
+            }),
+            ...(prefersDark() ? [oneDark] : []),
+          ],
+        }),
+      });
+      this.window = { from, to, text, view };
+      this.scroll.hidden = true;
+      this.bar.hidden = true;
+      this.editHost.hidden = false;
+      this.editBar.hidden = false;
+      this.label();
+      const at = view.state.doc.line(Math.min(line - from + 1, view.state.doc.lines)).from;
+      view.dispatch(typed ? { changes: { from: at, insert: typed }, selection: { anchor: at + typed.length }, scrollIntoView: true } : { selection: { anchor: at }, scrollIntoView: true });
+      view.focus();
+    } finally {
+      this.opening = false;
+    }
+  }
+
+  private label(): void {
+    const w = this.window;
+    if (w) this.editLabel.textContent = t("large.editing", { from: String(w.from + 1), to: String(w.from + w.view.state.doc.lines) });
+  }
+
+  /** Puts the edited lines into the document; the editor stays open on them. */
+  private commitEdit(): void {
+    const w = this.window;
+    if (!w || !this.doc) return;
+    const text = w.view.state.doc.toString();
+    if (text === w.text) return;
+    const lines = text.split("\n");
+    this.doc.replace(w.from, w.to, lines);
+    w.to = w.from + lines.length;
+    w.text = text;
+    this.cache = null;
+  }
+
+  private closeEdit(): void {
+    const w = this.window;
+    if (!w) return;
+    this.commitEdit();
+    const cursorLine = w.from + w.view.state.doc.lineAt(w.view.state.selection.main.head).number - 1;
+    w.view.destroy();
+    this.window = null;
+    this.editHost.hidden = true;
+    this.editBar.hidden = true;
+    this.scroll.hidden = false;
+    this.cursor = cursorLine;
+    this.layout();
+    this.setTop(cursorLine - Math.floor(this.visible / 3));
+    this.scroll.focus();
+  }
+
+  async commitPending(): Promise<void> {
+    this.commitEdit();
+  }
+
+  async getBlob(): Promise<Blob> {
+    this.commitEdit();
+    return this.doc ? this.doc.toBlob() : this.blob;
+  }
+
+  savedBlob(file: File | null): void {
+    // Written over in place: the old file can no longer be read, so the new one is read afresh.
+    if (!file || this.disposed) return;
+    this.closeEdit();
+    this.load(file);
+  }
+
+  // --- find -----------------------------------------------------------------------
+
   private openFind(): void {
     this.bar.hidden = false;
     this.input.focus();
@@ -270,13 +468,14 @@ class LargeTextInstance implements EditorInstance {
 
   private async findNext(): Promise<void> {
     const needle = this.input.value;
-    if (!needle || !this.index) return;
+    const doc = this.doc;
+    if (!needle || !doc) return;
     const seq = ++this.searching;
     const keepGoing = (): Promise<boolean> => new Promise((r) => setTimeout(() => r(!this.disposed && seq === this.searching), 0));
     const start = this.hit >= 0 && needle === this.hitNeedle ? this.hit + 1 : Math.floor(this.top);
     this.found.textContent = t("large.searching");
-    let line = await findLine(this.blob, this.index, needle, start, this.total, keepGoing);
-    if (line < 0 && start > 0 && seq === this.searching) line = await findLine(this.blob, this.index, needle, 0, start, keepGoing);
+    let line = await doc.find(needle, start, doc.lines, keepGoing);
+    if (line < 0 && start > 0 && seq === this.searching) line = await doc.find(needle, 0, start, keepGoing);
     if (seq !== this.searching || this.disposed) return;
     if (line < 0) {
       this.found.textContent = t("large.noMatch");
@@ -298,15 +497,19 @@ class LargeTextInstance implements EditorInstance {
   }
 
   focus(): void {
-    this.scroll?.focus();
+    if (this.window) this.window.view.focus();
+    else this.scroll?.focus();
   }
 
   dispose(): void {
     this.disposed = true;
+    this.window?.view.destroy();
+    this.window = null;
     this.resize?.disconnect();
     this.root?.remove();
     this.root = null;
     this.index = null;
+    this.doc = null;
     this.cache = null;
   }
 }

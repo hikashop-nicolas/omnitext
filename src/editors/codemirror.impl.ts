@@ -66,10 +66,10 @@ const CM_PHRASES: [string, string][] = [
   ["replaced $ matches", "replacedMatches"],
   ["replaced match on line $", "replacedMatchOnLine"],
 ];
-const phrases = (): Extension =>
+export const phrases = (): Extension =>
   EditorState.phrases.of(Object.fromEntries(CM_PHRASES.map(([en, id]) => [en, t(`code.cm.${id}`)])));
 
-const prefersDark = (): boolean =>
+export const prefersDark = (): boolean =>
   typeof window !== "undefined" &&
   !!window.matchMedia &&
   window.matchMedia("(prefers-color-scheme: dark)").matches;

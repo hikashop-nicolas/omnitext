@@ -2,6 +2,8 @@ import { archiveOrder, readArchiveAsync, type ArchiveEntry } from "../core/archi
 import { openArchiveStream, type ArchiveHandle } from "../core/archive-stream";
 import { archiveLocks } from "../core/archive-locks";
 import { LEGACY_NAME_ENCODINGS } from "../core/encoding";
+import { keepWith, spoolStream, SpoolSpaceError } from "../core/spool";
+import { formatSize } from "../remote-consent";
 import { extractWithLibarchive, isLibarchiveArchive } from "../core/libarchive";
 import type { ArchiveLock } from "../core/sevenzip";
 import type { EditorInstance, EditorModule, EditorMountContext, HostAPI } from "../core/types";
@@ -16,6 +18,22 @@ import { askPassword } from "./ui/password-dialog";
 // Fully in-browser.
 
 const STYLE_ID = "omnitext-archive-style";
+/** Larger entries are unpacked to a temporary file on disk rather than into memory. */
+export const SPOOL_ABOVE = 32 * 1024 * 1024;
+
+/** An entry to open: on disk when it is large and the archive can stream it, else its bytes. */
+export async function entryToOpen(handle: ArchiveHandle, name: string, size: number, base: string): Promise<Uint8Array | Blob> {
+  if (size <= SPOOL_ABOVE) return handle.read(name);
+  // Stored as is in an archive on disk: read it in place.
+  const inPlace = await handle.entryBlob?.(name);
+  if (inPlace) return keepWith(new File([inPlace], base), inPlace);
+  const stream = handle.stream?.(name);
+  if (stream) {
+    const file = await spoolStream(stream, base, size);
+    if (file) return file;
+  }
+  return handle.read(name);
+}
 
 function ensureStyles(): void {
   injectStyle(STYLE_ID, `
@@ -81,7 +99,9 @@ class ArchiveInstance implements EditorInstance {
 
     const files = archiveOrder(handle.entries);
     // The opened entry steps through the same rows, read only when it gets there.
-    const listed = { names: files.map((f) => f.name), read: (n: string) => handle.read(n) };
+    const sizes = new Map(files.map((f) => [f.name, f.size]));
+    const open = (n: string): Promise<Uint8Array | Blob> => entryToOpen(handle, n, sizes.get(n) ?? 0, n.split("/").pop() || n);
+    const listed = { names: files.map((f) => f.name), read: (n: string) => handle.read(n), open };
     const head = document.createElement("div");
     head.className = "ot-arc-head";
     head.textContent = t("archive.count", { n: files.length, count: files.length });
@@ -106,7 +126,27 @@ class ArchiveInstance implements EditorInstance {
           /* a single unreadable entry shouldn't break the listing */
         }
       };
-      const open = btn(t("archive.open"), withData((data) => this.host.workspace.openFile?.(base, data, undefined, name, this.lock ?? undefined, listed)));
+      const openBtn = btn(t("archive.open"), async () => {
+        let data: Uint8Array | Blob;
+        // A large entry takes seconds to unpack: say so on the button meanwhile.
+        const slow = size > SPOOL_ABOVE;
+        if (slow) {
+          openBtn.disabled = true;
+          openBtn.textContent = t("archive.unpacking");
+        }
+        try {
+          data = await open(name);
+        } catch (e) {
+          if (e instanceof SpoolSpaceError) this.host.notifications.error(t("archive.noSpace", { name: base, size: formatSize(e.needed / 1e6) }));
+          return;
+        } finally {
+          if (slow) {
+            openBtn.disabled = false;
+            openBtn.textContent = t("archive.open");
+          }
+        }
+        this.host.workspace.openFile?.(base, data, undefined, name, this.lock ?? undefined, listed);
+      });
       // Extract hands the file to the system (Android then offers its "Open with" chooser,
       // which cannot open it here): say once that Open is the way to read it in the app.
       const extract = btn(
@@ -119,7 +159,7 @@ class ArchiveInstance implements EditorInstance {
           }
         }),
       );
-      row.append(nm, sz, open, extract);
+      row.append(nm, sz, openBtn, extract);
       wrap.append(row);
     }
     if (files.length === 0) wrap.append(msg(t("archive.empty")));

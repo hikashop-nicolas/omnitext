@@ -197,6 +197,7 @@ const zh: Dict = {
     encodingUtf8: "注意：此文件的编码将以 UTF-8 保存。",
     tooLargeForText: "文件过大，无法在此编辑：以只读方式显示。",
     largeTextReading: "正在读取文件… {percent}%",
+    largeText: "大文件：滚动时从磁盘读取，只有您的更改保存在内存中。",
   },
   notify: {
     formatLoadFailed: "无法加载 {format} 格式。",
@@ -327,6 +328,8 @@ const zh: Dict = {
     extract: "解压",
     extractedHint: "{name} 已下载。点击“打开”可在 Omnitext 中查看。",
     nameEncoding: "文件名编码",
+    noSpace: "可用存储空间不足，无法解压 {name}：大约需要 {size}。",
+    unpacking: "正在解压…",
   },
   consent: {
     title: "需要下载",
@@ -1693,6 +1696,9 @@ const zh: Dict = {
     close: "关闭",
     searching: "正在搜索…",
     noMatch: "无匹配项",
+    editing: "正在编辑第 {from}–{to} 行。按“完成”或 Esc 返回整个文件。",
+    done: "完成",
+    lineTooLong: "这一行太长，无法在此编辑。",
   },
 };
 

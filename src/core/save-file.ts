@@ -20,8 +20,8 @@ export async function saveFile(bytes: Uint8Array, name: string, mime: string): P
 
 /** Hands bytes to the browser as a download. The URL is revoked later: revoking it at once
  *  can cancel the download before the browser has read the blob (seen in Firefox and Safari). */
-export function downloadBytes(bytes: Uint8Array, name: string, mime = "application/octet-stream"): void {
-  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: mime }));
+export function downloadBytes(bytes: Uint8Array | Blob, name: string, mime = "application/octet-stream"): void {
+  const url = URL.createObjectURL(bytes instanceof Blob ? bytes : new Blob([bytes as BlobPart], { type: mime }));
   const a = document.createElement("a");
   a.href = url;
   a.download = name;

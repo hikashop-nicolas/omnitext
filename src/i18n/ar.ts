@@ -193,6 +193,7 @@ const ar: Dict = {
     encodingUtf8: "ملاحظة: سيُحفظ ترميز هذا الملف بتنسيق UTF-8.",
     tooLargeForText: "أكبر من أن يُحرَّر هنا: معروض للقراءة فقط.",
     largeTextReading: "جارٍ قراءة الملف… {percent}٪",
+    largeText: "ملف كبير: يُقرأ من القرص أثناء التمرير؛ ولا تُحفظ في الذاكرة سوى تغييراتك.",
   },
   notify: {
     formatLoadFailed: "تعذر تحميل تنسيق {format}.",
@@ -323,6 +324,8 @@ const ar: Dict = {
     extract: "استخراج",
     extractedHint: "تم تنزيل {name}. استخدم \"فتح\" لقراءته داخل Omnitext.",
     nameEncoding: "ترميز أسماء الملفات",
+    noSpace: "لا توجد مساحة تخزين كافية لفك ضغط {name}: يلزم نحو {size}.",
+    unpacking: "جارٍ فك الضغط…",
   },
   consent: {
     title: "يلزم التنزيل",
@@ -1688,6 +1691,9 @@ const ar: Dict = {
     close: "إغلاق",
     searching: "جارٍ البحث…",
     noMatch: "لا توجد نتائج",
+    editing: "تحرير الأسطر {from}–{to}. «تم» أو Esc يعيدك إلى الملف كاملًا.",
+    done: "تم",
+    lineTooLong: "هذا السطر أطول من أن يُحرَّر هنا.",
   },
 };
 

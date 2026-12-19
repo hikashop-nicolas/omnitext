@@ -195,6 +195,7 @@ const en: Dict = {
     encodingUtf8: "Note: this file's encoding will be saved as UTF-8.",
     tooLargeForText: "Too large to edit here: shown read-only.",
     largeTextReading: "Reading the file… {percent}%",
+    largeText: "Large file: read from disk as you scroll; only your changes are kept in memory.",
   },
   notify: {
     formatLoadFailed: "Could not load the {format} format.",
@@ -325,6 +326,8 @@ const en: Dict = {
     extract: "Extract",
     extractedHint: "{name} was downloaded. Use Open to read it inside Omnitext.",
     nameEncoding: "File name encoding",
+    noSpace: "Not enough free storage to unpack {name}: it needs about {size}.",
+    unpacking: "Unpacking…",
   },
   consent: {
     title: "Download needed",
@@ -1692,6 +1695,9 @@ const en: Dict = {
     close: "Close",
     searching: "Searching…",
     noMatch: "No match",
+    editing: "Editing lines {from}–{to}. Done or Esc returns to the whole file.",
+    done: "Done",
+    lineTooLong: "This line is too long to edit here.",
   },
 };
 

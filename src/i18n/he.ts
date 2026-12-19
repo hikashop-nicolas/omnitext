@@ -193,6 +193,7 @@ const he: Dict = {
     encodingUtf8: "לתשומת לבך: הקידוד של קובץ זה יישמר כ-UTF-8.",
     tooLargeForText: "גדול מכדי לערוך כאן: מוצג לקריאה בלבד.",
     largeTextReading: "קורא את הקובץ… {percent}%",
+    largeText: "קובץ גדול: נקרא מהדיסק בזמן הגלילה; רק השינויים שלך נשמרים בזיכרון.",
   },
   notify: {
     formatLoadFailed: "לא ניתן לטעון את התבנית {format}.",
@@ -323,6 +324,8 @@ const he: Dict = {
     extract: "חילוץ",
     extractedHint: "{name} הורד. יש להשתמש ב״פתיחה״ כדי לקרוא אותו בתוך Omnitext.",
     nameEncoding: "קידוד שמות הקבצים",
+    noSpace: "אין מספיק אחסון פנוי כדי לחלץ את {name}: נדרשים כ־{size}.",
+    unpacking: "מחלץ…",
   },
   consent: {
     title: "נדרשת הורדה",
@@ -1688,6 +1691,9 @@ const he: Dict = {
     close: "סגירה",
     searching: "מחפש…",
     noMatch: "אין תוצאות",
+    editing: "עריכת שורות {from}–{to}. „סיום” או Esc חוזרים לקובץ כולו.",
+    done: "סיום",
+    lineTooLong: "השורה הזו ארוכה מכדי לערוך אותה כאן.",
   },
 };
 

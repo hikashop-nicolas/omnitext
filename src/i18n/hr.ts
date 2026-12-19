@@ -195,6 +195,7 @@ const hr: Dict = {
     encodingUtf8: "Napomena: kodiranje ove datoteke bit će spremljeno kao UTF-8.",
     tooLargeForText: "Prevelika za uređivanje ovdje: prikazana samo za čitanje.",
     largeTextReading: "Čitanje datoteke… {percent} %",
+    largeText: "Velika datoteka: čita se s diska dok se pomičete; u memoriji su samo vaše promjene.",
   },
   notify: {
     formatLoadFailed: "Učitavanje formata {format} nije uspjelo.",
@@ -325,6 +326,8 @@ const hr: Dict = {
     extract: "Raspakiraj",
     extractedHint: "{name} je preuzeta. Koristite Otvori da biste je pročitali u Omnitextu.",
     nameEncoding: "Kodiranje naziva datoteka",
+    noSpace: "Nema dovoljno slobodnog prostora za raspakiravanje {name}: potrebno je oko {size}.",
+    unpacking: "Raspakiravanje…",
   },
   consent: {
     title: "Potrebno je preuzimanje",
@@ -1691,6 +1694,9 @@ const hr: Dict = {
     close: "Zatvori",
     searching: "Traženje…",
     noMatch: "Nema rezultata",
+    editing: "Uređivanje redaka {from}–{to}. Gotovo ili Esc vraća na cijelu datoteku.",
+    done: "Gotovo",
+    lineTooLong: "Ovaj je redak predug za uređivanje ovdje.",
   },
 };
 

@@ -10,6 +10,7 @@ function shell(over: Partial<Shell> = {}): Shell {
   return {
     mountDoc: vi.fn(async () => true),
     openBuffer: vi.fn(async () => true),
+    openLocalFile: vi.fn(async () => true),
     changeEditor: vi.fn(async () => undefined),
     confirmDiscard: vi.fn(() => true),
     print: vi.fn(),

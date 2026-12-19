@@ -198,3 +198,34 @@ describe("openArchiveStream: zip entry name encodings", () => {
     expect(new TextDecoder().decode(await h!.read(h!.entries[0]!.name))).toBe("jp");
   });
 });
+
+describe("openArchiveStream: stream()", () => {
+  const collect = async (s: ReadableStream<Uint8Array> | null | undefined): Promise<string> => new TextDecoder().decode(new Uint8Array(await new Response(s!).arrayBuffer()));
+  const big = "a line of a log\n".repeat(20000);
+
+  it("streams stored and deflated zip entries, matching read()", async () => {
+    const zip = zipSync({ "log.txt": enc(big), "raw.txt": [enc("stored"), { level: 0 }] });
+    const h = (await openArchiveStream(new Blob([zip as BlobPart])))!;
+    expect(await collect(h.stream?.("log.txt"))).toBe(big);
+    expect(await collect(h.stream?.("raw.txt"))).toBe("stored");
+    expect(h.stream?.("missing")).toBeNull();
+  });
+
+  it("streams tar entries from the archive on disk", async () => {
+    const tar = writeTar([{ name: "a/log.txt", data: enc(big) }]);
+    const h = (await openArchiveStream(new Blob([tar as BlobPart])))!;
+    expect(await collect(h.stream?.("a/log.txt"))).toBe(big);
+  });
+});
+
+describe("openArchiveStream: entryBlob()", () => {
+  it("gives a stored zip entry or a tar entry as a slice of the archive, and nothing for a deflated one", async () => {
+    const zip = zipSync({ "raw.txt": [enc("stored body"), { level: 0 }], "packed.txt": enc("x".repeat(500)) });
+    const z = (await openArchiveStream(new Blob([zip as BlobPart])))!;
+    expect(await (await z.entryBlob!("raw.txt"))!.text()).toBe("stored body");
+    expect(await z.entryBlob!("packed.txt")).toBeNull();
+    const tar = writeTar([{ name: "a.log", data: enc("tar body") }]);
+    const t = (await openArchiveStream(new Blob([tar as BlobPart])))!;
+    expect(await (await t.entryBlob!("a.log"))!.text()).toBe("tar body");
+  });
+});

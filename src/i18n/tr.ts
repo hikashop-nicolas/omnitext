@@ -195,6 +195,7 @@ const tr: Dict = {
     encodingUtf8: "Not: bu dosyanın kodlaması UTF-8 olarak kaydedilecek.",
     tooLargeForText: "Burada düzenlenemeyecek kadar büyük: salt okunur gösteriliyor.",
     largeTextReading: "Dosya okunuyor… %{percent}",
+    largeText: "Büyük dosya: kaydırdıkça diskten okunur; bellekte yalnızca değişiklikleriniz tutulur.",
   },
   notify: {
     formatLoadFailed: "{format} biçimi yüklenemedi.",
@@ -325,6 +326,8 @@ const tr: Dict = {
     extract: "Ayıkla",
     extractedHint: "{name} indirildi. Omnitext içinde okumak için Aç'ı kullanın.",
     nameEncoding: "Dosya adı kodlaması",
+    noSpace: "{name} dosyasını açmak için yeterli boş depolama alanı yok: yaklaşık {size} gerekiyor.",
+    unpacking: "Açılıyor…",
   },
   consent: {
     title: "İndirme gerekiyor",
@@ -1691,6 +1694,9 @@ const tr: Dict = {
     close: "Kapat",
     searching: "Aranıyor…",
     noMatch: "Eşleşme yok",
+    editing: "{from}–{to} satırları düzenleniyor. Bitti veya Esc tüm dosyaya döner.",
+    done: "Bitti",
+    lineTooLong: "Bu satır burada düzenlenemeyecek kadar uzun.",
   },
 };
 

@@ -195,6 +195,7 @@ const pl: Dict = {
     encodingUtf8: "Uwaga: kodowanie tego pliku zostanie zapisane jako UTF-8.",
     tooLargeForText: "Za duży do edycji tutaj: wyświetlany tylko do odczytu.",
     largeTextReading: "Wczytywanie pliku… {percent}%",
+    largeText: "Duży plik: czytany z dysku podczas przewijania; w pamięci są tylko Twoje zmiany.",
   },
   notify: {
     formatLoadFailed: "Nie można załadować formatu {format}.",
@@ -345,6 +346,8 @@ const pl: Dict = {
     extract: "Wyodrębnij",
     extractedHint: "Pobrano {name}. Użyj polecenia Otwórz, aby odczytać go w Omnitext.",
     nameEncoding: "Kodowanie nazw plików",
+    noSpace: "Za mało wolnego miejsca, aby rozpakować {name}: potrzeba około {size}.",
+    unpacking: "Rozpakowywanie…",
   },
   consent: {
     title: "Wymagane pobieranie",
@@ -1711,6 +1714,9 @@ const pl: Dict = {
     close: "Zamknij",
     searching: "Wyszukiwanie…",
     noMatch: "Brak wyników",
+    editing: "Edycja wierszy {from}–{to}. Gotowe lub Esc wraca do całego pliku.",
+    done: "Gotowe",
+    lineTooLong: "Ten wiersz jest zbyt długi, by go tu edytować.",
   },
 };
 

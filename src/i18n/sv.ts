@@ -193,6 +193,7 @@ const sv: Dict = {
     encodingUtf8: "Obs! Filens teckenkodning sparas som UTF-8.",
     tooLargeForText: "För stor för att redigeras här: visas skrivskyddad.",
     largeTextReading: "Läser filen … {percent} %",
+    largeText: "Stor fil: läses från disken medan du rullar; bara dina ändringar hålls i minnet.",
   },
   notify: {
     formatLoadFailed: "Det gick inte att läsa in formatet {format}.",
@@ -323,6 +324,8 @@ const sv: Dict = {
     extract: "Extrahera",
     extractedHint: "{name} har laddats ned. Använd Öppna för att läsa den i Omnitext.",
     nameEncoding: "Teckenkodning för filnamn",
+    noSpace: "Inte tillräckligt med ledigt lagringsutrymme för att packa upp {name}: det behövs ungefär {size}.",
+    unpacking: "Packar upp …",
   },
   consent: {
     title: "Nedladdning krävs",
@@ -1688,6 +1691,9 @@ const sv: Dict = {
     close: "Stäng",
     searching: "Söker …",
     noMatch: "Inga träffar",
+    editing: "Redigerar rad {from}–{to}. Klar eller Esc går tillbaka till hela filen.",
+    done: "Klar",
+    lineTooLong: "Den här raden är för lång för att redigeras här.",
   },
 };
 

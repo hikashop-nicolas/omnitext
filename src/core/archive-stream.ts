@@ -1,4 +1,5 @@
 import { Gunzip, inflateSync } from "fflate";
+import { canSpool, keepWith, spoolStream } from "./spool";
 import { decodeLegacy, guessLegacyEncoding, isValidUtf8 } from "./encoding";
 
 // Streaming archive reader: keeps the archive as its on-disk Blob and reads only the bytes
@@ -24,7 +25,15 @@ export interface ArchiveHandle {
   nameEncoding?: string;
   /** Decompress/extract a single entry by name. Throws if the name is unknown. */
   read(name: string): Promise<Uint8Array>;
+  /** The entry as a stream read from disk, for entries too large to hold; null when it cannot. */
+  stream?(name: string): ReadableStream<Uint8Array> | null;
+  /** An entry stored as is in an archive on disk: a slice of it, nothing copied; null otherwise. */
+  entryBlob?(name: string): Promise<Blob | null>;
 }
+
+/** Raw deflate decompression as a stream, where the browser offers it. */
+const inflating = (): TransformStream<Uint8Array, Uint8Array> | null =>
+  typeof DecompressionStream === "function" ? (new DecompressionStream("deflate-raw" as CompressionFormat) as unknown as TransformStream<Uint8Array, Uint8Array>) : null;
 
 const u16 = (v: DataView, o: number): number => v.getUint16(o, true);
 const u32 = (v: DataView, o: number): number => v.getUint32(o, true);
@@ -40,8 +49,10 @@ async function sliceBytes(blob: Blob, start: number, end: number): Promise<Uint8
 interface ByteSource {
   size: number;
   slice(start: number, end: number): Promise<Uint8Array>;
+  /** Set when the bytes are on disk, so an entry can be streamed from them. */
+  blob?: Blob;
 }
-const blobSource = (blob: Blob): ByteSource => ({ size: blob.size, slice: (s, e) => sliceBytes(blob, s, e) });
+const blobSource = (blob: Blob): ByteSource => ({ size: blob.size, slice: (s, e) => sliceBytes(blob, s, e), blob });
 const memSource = (buf: Uint8Array): ByteSource => ({
   size: buf.length,
   slice: (s, e) => Promise.resolve(buf.subarray(s, Math.min(e, buf.length))),
@@ -203,6 +214,37 @@ async function openZip(blob: Blob, nameEncoding?: string): Promise<ArchiveHandle
       if (e.method === 8) return inflateSync(comp); // raw deflate
       throw new Error(`zip: unsupported compression method ${e.method} for ${name}`);
     },
+    async entryBlob(name) {
+      const e = byName.get(name);
+      if (!e || e.dir || e.encrypted || e.method !== 0) return null;
+      const lh = await sliceBytes(blob, e.localOffset, e.localOffset + 30);
+      const lv = new DataView(lh.buffer, lh.byteOffset, lh.byteLength);
+      const dataStart = e.localOffset + 30 + u16(lv, 26) + u16(lv, 28);
+      return keepWith(blob.slice(dataStart, dataStart + e.compressedSize), blob);
+    },
+    stream(name) {
+      const e = byName.get(name);
+      if (!e || e.dir || e.encrypted || (e.method !== 0 && e.method !== 8)) return null;
+      const inflate = e.method === 8 ? inflating() : null;
+      if (e.method === 8 && !inflate) return null;
+      // The data offset is known only after reading the local header, so the stream starts with that read.
+      let body: ReadableStreamDefaultReader<Uint8Array> | null = null;
+      const raw = new ReadableStream<Uint8Array>({
+        async pull(ctl) {
+          if (!body) {
+            const lh = await sliceBytes(blob, e.localOffset, e.localOffset + 30);
+            const lv = new DataView(lh.buffer, lh.byteOffset, lh.byteLength);
+            const dataStart = e.localOffset + 30 + u16(lv, 26) + u16(lv, 28);
+            body = blob.slice(dataStart, dataStart + e.compressedSize).stream().getReader();
+          }
+          const { done, value } = await body.read();
+          if (done) ctl.close();
+          else ctl.enqueue(value);
+        },
+        cancel: () => body?.cancel(),
+      });
+      return inflate ? raw.pipeThrough(inflate) : raw;
+    },
   };
 }
 
@@ -211,6 +253,7 @@ async function openZip(blob: Blob, nameEncoding?: string): Promise<ArchiveHandle
 // source only when read() is called. Handles the name+prefix fields and GNU long names.
 
 const TBLOCK = 512;
+const TGZ_SPOOL_ABOVE = 64 * 1024 * 1024;
 
 const cstr = (b: Uint8Array, off: number, len: number): string => {
   let end = off;
@@ -270,6 +313,16 @@ async function walkTar(src: ByteSource): Promise<ArchiveHandle> {
       if (m.dir) return new Uint8Array(0);
       return src.slice(m.offset, m.offset + m.size);
     },
+    async entryBlob(name) {
+      const m = byName.get(name);
+      if (!m || m.dir || !src.blob) return null;
+      return keepWith(src.blob.slice(m.offset, m.offset + m.size), src.blob);
+    },
+    stream(name) {
+      const m = byName.get(name);
+      if (!m || m.dir || !src.blob) return null;
+      return src.blob.slice(m.offset, m.offset + m.size).stream() as ReadableStream<Uint8Array>;
+    },
   };
 }
 
@@ -277,6 +330,14 @@ async function walkTar(src: ByteSource): Promise<ArchiveHandle> {
 // compressed bytes off the Blob so we never hold the whole compressed archive), then walk the
 // resulting tar in memory. Peak memory is the decompressed tar, not N separate entry copies.
 async function openTgz(blob: Blob): Promise<ArchiveHandle> {
+  // A large tarball is unpacked to a temporary file rather than into memory.
+  // The gzip trailer gives the unpacked size modulo 4 GiB; smaller than the file means it wrapped.
+  const isize = blob.size >= 18 ? new DataView((await sliceBytes(blob, blob.size - 4, blob.size)).buffer).getUint32(0, true) : 0;
+  const unpacked = isize < blob.size ? Infinity : isize;
+  if (unpacked > TGZ_SPOOL_ABOVE && typeof DecompressionStream === "function" && canSpool()) {
+    const tar = await spoolStream(blob.stream().pipeThrough(new DecompressionStream("gzip")), "archive.tar").catch(() => null);
+    if (tar) return walkTar(blobSource(tar));
+  }
   const chunks: Uint8Array[] = [];
   let total = 0;
   const gz = new Gunzip((chunk) => {

@@ -195,6 +195,7 @@ const ko: Dict = {
     encodingUtf8: "참고: 이 파일의 인코딩은 UTF-8로 저장됩니다.",
     tooLargeForText: "여기서 편집하기에는 너무 커서 읽기 전용으로 표시합니다.",
     largeTextReading: "파일 읽는 중… {percent}%",
+    largeText: "큰 파일: 스크롤할 때 디스크에서 읽으며, 변경한 부분만 메모리에 보관합니다.",
   },
   notify: {
     formatLoadFailed: "{format} 형식을 로드할 수 없습니다.",
@@ -325,6 +326,8 @@ const ko: Dict = {
     extract: "압축 풀기",
     extractedHint: "{name}을(를) 다운로드했습니다. Omnitext 안에서 읽으려면 열기를 사용하세요.",
     nameEncoding: "파일 이름 인코딩",
+    noSpace: "{name}의 압축을 풀 저장 공간이 부족합니다. 약 {size}가 필요합니다.",
+    unpacking: "압축 푸는 중…",
   },
   consent: {
     title: "다운로드 필요",
@@ -1691,6 +1694,9 @@ const ko: Dict = {
     close: "닫기",
     searching: "검색 중…",
     noMatch: "결과 없음",
+    editing: "{from}–{to}행 편집 중입니다. 완료 또는 Esc를 누르면 전체 파일로 돌아갑니다.",
+    done: "완료",
+    lineTooLong: "이 줄은 너무 길어서 여기서 편집할 수 없습니다.",
   },
 };
 

@@ -8,6 +8,7 @@ import { formatSize, installRemoteConsent } from "./remote-consent";
 import { marker as heavyMarker, memoryBudget, openRisk, override as heavyOverride, viewCost, type OpeningMarker } from "./app/heavy-open";
 import { chooseBetween } from "./ui/choice-dialog";
 import { applyDocumentCanvas, initSettingsDialog } from "./settings-dialog";
+import { canSpool, spoolStream, SpoolSpaceError, sweepSpool } from "./core/spool";
 import { decodeBytes, editableTextLimit, hasUtf16Bom, looksBinary, looksUtf16, textLineEnding } from "./core/encoding";
 import {
   createDocumentNative,
@@ -657,6 +658,8 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
   // no such document, and unsaved work waiting to be recovered is left alone.
   const freshDoc = !isSwitch && !opts.recovered;
   if (freshDoc && !kept && previous?.editor && previous.id) void store.remove(previous.id).catch(() => undefined);
+  // Large text read from inside an archive cannot be written back into it: shown, not edited.
+  const largeInArchive = formatId === GENERIC_LARGE_TEXT && !!(opts.links?.archive ?? carry?.archive);
   state.session = {
     id: opts.sessionId ?? carry?.id ?? (freshDoc ? crypto.randomUUID() : (previous?.id ?? crypto.randomUUID())),
     uri: opts.uri ?? null,
@@ -670,7 +673,7 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
     dirty: false,
     binary,
     mime: opts.mime ?? descriptor?.manifest.mimeTypes?.[0] ?? null,
-    readOnly: !!chosen.editor.manifest.readOnly || !!descriptor?.manifest.readOnly,
+    readOnly: !!chosen.editor.manifest.readOnly || !!descriptor?.manifest.readOnly || largeInArchive,
     unprintable: !!chosen.editor.manifest.unprintable,
     secret: !!chosen.editor.manifest.secret || !!(opts.links?.lock ?? carry?.lock) || !!(opts.links?.archive ?? carry?.archive)?.lock,
     gzipName: opts.gzipName ?? carry?.gzipName ?? null,
@@ -709,6 +712,7 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
       view: chosen.view,
       docOptions: opts.docOptions,
       created: !!opts.created,
+      readOnly: largeInArchive,
       onChange: () => {
         if (state.session?.editor !== instance) return;
         const s = state.session;
@@ -871,6 +875,10 @@ async function openLocalFile(file: File, scheme: string, handle: FsHandle | null
       links,
     });
   }
+  // A .gz that unpacks past what memory can hold is unpacked to a temporary file instead.
+  const unpacked = buffer ? null : await gunzipToDisk(file);
+  if (unpacked === "stop") return false;
+  if (unpacked) return openLocalFile(unpacked, scheme, null, links);
   // Text too large to edit here: shown read-only, read from the file where it is shown.
   if (!buffer && file.size > editableTextLimit(isNative())) {
     const head = await file.slice(0, 65536).arrayBuffer();
@@ -887,11 +895,36 @@ async function openLocalFile(file: File, scheme: string, handle: FsHandle | null
         mime: file.type || undefined,
         links,
       });
-      if (mounted) setStatus(t("status.tooLargeForText"));
+      if (mounted) setStatus(t(links?.archive ? "status.tooLargeForText" : "status.largeText"));
       return mounted;
     }
   }
   return openBuffer(buffer ?? await file.arrayBuffer(), file.name, scheme, handle, file.type, null, links);
+}
+
+/** A large single-file .gz whose content would not fit in memory, unpacked to disk; null to read
+ *  it the usual way, "stop" when there is not enough storage (already said). */
+async function gunzipToDisk(file: File): Promise<File | "stop" | null> {
+  const lower = file.name.toLowerCase();
+  if (!lower.endsWith(".gz") || lower.endsWith(".tar.gz") || file.size < 16 * 1024 * 1024) return null;
+  if (typeof DecompressionStream !== "function" || !canSpool()) return null;
+  const head = new Uint8Array(await file.slice(0, 2).arrayBuffer());
+  if (head[0] !== 0x1f || head[1] !== 0x8b) return null;
+  // The trailer holds the unpacked size modulo 4 GiB: smaller than the file means it wrapped.
+  const tail = new DataView(await file.slice(file.size - 4).arrayBuffer());
+  const isize = tail.getUint32(0, true);
+  const wrapped = isize < file.size;
+  if (!wrapped && isize <= editableTextLimit(isNative())) return null;
+  try {
+    return await spoolStream(file.stream().pipeThrough(new DecompressionStream("gzip")), file.name.slice(0, -3), wrapped ? file.size * 4 : isize);
+  } catch (e) {
+    if (e instanceof SpoolSpaceError) {
+      engine.notificationSink.error(t("archive.noSpace", { name: file.name, size: formatSize(e.needed / 1e6) }));
+      return "stop";
+    }
+    console.error("unpacking to disk failed", e);
+    return null;
+  }
 }
 
 /** Opens a score PDF in the score editor (mountDoc's result); null (with a notice when reading
@@ -983,7 +1016,7 @@ async function runOpenDecision(
       gzipName: route.keepGzipName ? gzipName : null,
       links: opened,
     });
-    if (mounted && route.tooLargeForText) setStatus(t("status.tooLargeForText"));
+    if (mounted && route.tooLargeForText) setStatus(t(opened?.archive ? "status.tooLargeForText" : "status.largeText"));
     return mounted;
   }
   const decoded = decodeBytes(buffer);
@@ -1318,7 +1351,7 @@ function refuseWrongType(s: Session, name: string): boolean {
  * they cancelled, so the document stays dirty instead of being called saved.
  */
 let askingWhereToSave = false;
-async function saveAsNative(s: Session, bytes: Uint8Array, name: string): Promise<boolean> {
+async function saveAsNative(s: Session, bytes: Uint8Array | Blob, name: string): Promise<boolean> {
   // A second Save while the sheet is open would open a second one, and the document it
   // created would be left empty.
   if (askingWhereToSave) return false;
@@ -1405,7 +1438,8 @@ async function writeSession(s: Session): Promise<void> {
   let snapshot: ReturnType<typeof captureSave>;
   let historyBytes: Uint8Array | undefined;
   try {
-    let bytes: Uint8Array;
+    let bytes: Uint8Array | Blob;
+    let rewritten: File | null = null;
     // A vault that changed on disk meanwhile (a synced folder) is merged, never written over.
     const onDisk = async (): Promise<Uint8Array | null> => {
       const file = isNative() ? (s.nativeUri && s.nativeWritable ? (await reopenDocumentNative(s.nativeUri))?.file : undefined) : chosen ? undefined : await s.fileHandle?.getFile();
@@ -1418,7 +1452,10 @@ async function writeSession(s: Session): Promise<void> {
     }
     if (s !== state.session) return;
     snapshot = captureSave(s);
-    if (s.binary) {
+    if (s.binary && s.editor.getBlob) {
+      // Too large to hold: the file's unchanged parts and the edits, written out as they are read.
+      bytes = await s.editor.getBlob();
+    } else if (s.binary) {
       const b = await snapshot.binaryBytes();
       if (!b) {
         engine.notificationSink.error(t("notify.cannotSave"));
@@ -1457,7 +1494,7 @@ async function writeSession(s: Session): Promise<void> {
     let name = s.filename;
     if (s.gzipName) {
       // Opened from a gzip wrapper: write back compressed, under the original .gz name.
-      bytes = await gzipAsync(bytes);
+      bytes = bytes instanceof Blob ? await new Response(bytes.stream().pipeThrough(new CompressionStream("gzip"))).blob() : await gzipAsync(bytes);
       name = s.gzipName;
     }
     const handle = s.fileHandle;
@@ -1480,6 +1517,11 @@ async function writeSession(s: Session): Promise<void> {
       const w = await target.createWritable();
       await w.write(bytes);
       await w.close();
+      // Written over in place: the editor's snapshot of the old file can no longer be read.
+      if (!chosen && s.editor.savedBlob) {
+        rewritten = await handle!.getFile();
+        s.editor.savedBlob(rewritten);
+      }
       if (chosen) {
         s.fileHandle = chosen as unknown as FsHandle;
         s.filename = chosen.name;
@@ -1488,13 +1530,13 @@ async function writeSession(s: Session): Promise<void> {
     } else {
       downloadBytes(bytes, name);
     }
-    if (s.editor.savedToDisk) {
+    if (s.editor.savedToDisk && bytes instanceof Uint8Array) {
       const back = isNative() ? await onDisk() : s.fileHandle ? new Uint8Array(await (await s.fileHandle.getFile()).arrayBuffer()) : null;
       if (back && (back.length !== bytes.length || back.some((x, i) => x !== bytes[i]))) throw new Error("the saved file does not match");
       s.editor.savedToDisk(bytes);
     }
     // The file on disk changed: the reading position now goes with the new content.
-    if (s.fileHandle || s.nativeUri) void fingerprint(new Blob([bytes as BlobPart])).then((fp) => positions.contentSaved(s.id, fp));
+    if (s.fileHandle || s.nativeUri) void fingerprint(rewritten ?? new Blob([bytes as BlobPart])).then((fp) => positions.contentSaved(s.id, fp));
   } catch (e) {
     console.error("save failed", e);
     const key = saveFailureKey(e, !isNative() && !!window.showSaveFilePicker && !!s.fileHandle);
@@ -1732,7 +1774,7 @@ async function openSibling(from: Session, set: SiblingSet, at: number): Promise<
   const a = from.archive;
   const name = set.names[at]!;
   if (!a) return false;
-  let data: Uint8Array;
+  let data: Uint8Array | Blob;
   try {
     data = await readSibling(set, name);
   } catch (e) {
@@ -1740,8 +1782,11 @@ async function openSibling(from: Session, set: SiblingSet, at: number): Promise<
     engine.notificationSink.error(t("notify.readFailed", { what: name }));
     return false;
   }
+  const base = name.split("/").pop() || name;
+  const links = { archive: { ...a, path: name }, siblings };
+  if (!(data instanceof Uint8Array)) return openLocalFile(data instanceof File ? data : new File([data], base), "archive", null, links);
   const buf = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer;
-  return openBuffer(buf, name.split("/").pop() || name, "archive", null, undefined, null, { archive: { ...a, path: name }, siblings });
+  return openBuffer(buf, base, "archive", null, undefined, null, links);
 }
 
 // Return to the archive (or other document) the current entry was opened from.
@@ -2382,6 +2427,7 @@ window.addEventListener("beforeunload", (e) => {
 engine.workspace = createWorkspace({
   mountDoc,
   openBuffer,
+  openLocalFile: (file, scheme, handle, links) => openLocalFile(file, scheme, handle, links),
   changeEditor,
   confirmDiscard,
   print: printDoc,
@@ -2506,6 +2552,8 @@ async function start(): Promise<void> {
 
   // The app died opening a large file in a heavy view: ask how to open it before Android
   // hands the same file over again, or recovery brings it back, and it dies once more.
+  // Temporary files left by a crash or a closed tab.
+  void sweepSpool().catch(() => undefined);
   const crashed = heavyMarker.take(localStorage);
   if (crashed) {
     const view = editorLabel(crashed.editorId);

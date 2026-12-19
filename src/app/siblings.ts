@@ -8,6 +8,8 @@ export interface ArchiveSiblings {
   kind: "archive";
   names: readonly string[];
   read(name: string): Promise<Uint8Array>;
+  /** A large entry as a temporary file on disk rather than in memory. */
+  open?(name: string): Promise<Uint8Array | Blob>;
   /** Entries saved back since the listing read the archive: these bytes win over read(). */
   written: Map<string, Uint8Array>;
 }
@@ -32,10 +34,10 @@ export function fileOrder<P extends { file: File }>(picked: readonly P[]): P[] {
   return [...picked].sort((a, b) => naturalCompare(relativePath(a.file), relativePath(b.file)));
 }
 
-export function archiveSiblings(names: readonly string[], read: (name: string) => Promise<Uint8Array>, path: string): SiblingLink | undefined {
+export function archiveSiblings(names: readonly string[], read: (name: string) => Promise<Uint8Array>, path: string, open?: (name: string) => Promise<Uint8Array | Blob>): SiblingLink | undefined {
   const at = names.indexOf(path);
   if (at < 0 || names.length < 2) return undefined;
-  return { set: { kind: "archive", names, read, written: new Map() }, at };
+  return { set: { kind: "archive", names, read, ...(open ? { open } : {}), written: new Map() }, at };
 }
 
 /** null for a single file: there is nothing to step to. */
@@ -51,9 +53,9 @@ export function stepTarget(link: SiblingLink, delta: number): number | null {
 }
 
 /** An entry's bytes, with what was saved back into the archive since it was listed. */
-export function readSibling(set: ArchiveSiblings, name: string): Promise<Uint8Array> {
+export function readSibling(set: ArchiveSiblings, name: string): Promise<Uint8Array | Blob> {
   const saved = set.written.get(name);
-  return saved ? Promise.resolve(saved) : set.read(name);
+  return saved ? Promise.resolve(saved) : (set.open ?? set.read)(name);
 }
 
 /**

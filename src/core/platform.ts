@@ -328,7 +328,7 @@ export async function reopenDocumentNative(uri: string, needsBytes?: NeedsBytes)
 }
 
 /** Write bytes back to a picked document, through a cache file so no bytes cross the bridge twice. */
-export async function writeDocumentNative(uri: string, bytes: Uint8Array): Promise<void> {
+export async function writeDocumentNative(uri: string, bytes: Uint8Array | Blob): Promise<void> {
   const { Filesystem, Directory } = await import("@capacitor/filesystem");
   const path = `writeback-${Date.now()}`;
   await writeCacheFile(path, bytes);
@@ -361,13 +361,15 @@ export const CACHE_WRITE_CHUNK = 3 * 256 * 1024;
  * Write bytes to the app cache in pieces. One message holding a whole file as base64 costs the
  * native side 6 to 8 times its size and crashed low-memory phones with OutOfMemoryError.
  */
-export async function writeCacheFile(path: string, bytes: Uint8Array, recursive = false): Promise<void> {
+export async function writeCacheFile(path: string, bytes: Uint8Array | Blob, recursive = false): Promise<void> {
   const { Filesystem, Directory } = await import("@capacitor/filesystem");
-  const first = bytes.subarray(0, CACHE_WRITE_CHUNK);
-  await Filesystem.writeFile({ path, data: bytesToBase64(first), directory: Directory.Cache, recursive });
-  for (let i = CACHE_WRITE_CHUNK; i < bytes.length; i += CACHE_WRITE_CHUNK) {
-    const data = bytesToBase64(bytes.subarray(i, i + CACHE_WRITE_CHUNK));
-    await Filesystem.appendFile({ path, data, directory: Directory.Cache });
+  // A Blob (a large file and its edits) is read a piece at a time, never whole.
+  const size = bytes instanceof Blob ? bytes.size : bytes.length;
+  const piece = async (i: number): Promise<Uint8Array> =>
+    bytes instanceof Blob ? new Uint8Array(await bytes.slice(i, i + CACHE_WRITE_CHUNK).arrayBuffer()) : bytes.subarray(i, i + CACHE_WRITE_CHUNK);
+  await Filesystem.writeFile({ path, data: bytesToBase64(await piece(0)), directory: Directory.Cache, recursive });
+  for (let i = CACHE_WRITE_CHUNK; i < size; i += CACHE_WRITE_CHUNK) {
+    await Filesystem.appendFile({ path, data: bytesToBase64(await piece(i)), directory: Directory.Cache });
   }
 }
 
@@ -390,7 +392,7 @@ function bytesToBase64(bytes: Uint8Array): string {
  * it (Files, Drive, email, ...). The plugins load lazily so the web bundle is
  * unaffected. A rejected share (including dismissal) leaves the document unsaved.
  */
-export async function saveBytesNative(bytes: Uint8Array, filename: string): Promise<boolean> {
+export async function saveBytesNative(bytes: Uint8Array | Blob, filename: string): Promise<boolean> {
   if (!isNative()) return false;
   const { Filesystem, Directory } = await import("@capacitor/filesystem");
   const { Share } = await import("@capacitor/share");

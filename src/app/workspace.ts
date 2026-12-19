@@ -10,6 +10,8 @@ import { state } from "./state";
 export interface Shell {
   mountDoc(opts: MountOpts): Promise<boolean>;
   openBuffer(buffer: ArrayBuffer, filename: string, scheme: string, handle: FsHandle | null, mime?: string, gzipName?: string | null, links?: SessionLinks): Promise<boolean>;
+  /** Opens a file read from disk (a large archive entry unpacked to a temporary file). */
+  openLocalFile(file: File, scheme: string, handle: FsHandle | null, links?: SessionLinks): Promise<boolean>;
   changeEditor(editorId: string, opts: { remember?: boolean }): Promise<void>;
   confirmDiscard(): boolean;
   print(): void;
@@ -143,7 +145,6 @@ export function createWorkspace(shell: Shell): Workspace {
     },
     openFile(name, bytes, mime, archivePath, archiveLock, entries) {
       // An archive entry remembers its archive: Save writes back into it, Back returns to it.
-      const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
       void (async () => {
         let archive: ArchiveContext | undefined;
         let siblings: SiblingLink | undefined;
@@ -153,9 +154,13 @@ export function createWorkspace(shell: Shell): Workspace {
           const archiveBlob = s.blob ?? new Blob([((await s.editor.getBytes?.()) ?? new Uint8Array()) as BlobPart]);
           archive = { archiveBlob, path: archivePath, parentName: s.filename ?? "archive", parentHandle: s.fileHandle, ...(archiveLock ? { lock: archiveLock } : {}) };
           shell.pushNav({ binary: true, blob: archiveBlob, filename: s.filename, formatId: s.formatId, encoding: s.encoding, fileHandle: s.fileHandle });
-          if (entries) siblings = archiveSiblings(entries.names, entries.read, archivePath);
+          if (entries) siblings = archiveSiblings(entries.names, entries.read, archivePath, entries.open);
         }
-        await shell.openBuffer(buf, name, "archive", null, mime, null, archive ? { archive, ...(siblings ? { siblings } : {}) } : undefined);
+        const links = archive ? { archive, ...(siblings ? { siblings } : {}) } : undefined;
+        if (bytes instanceof Uint8Array) {
+          const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+          await shell.openBuffer(buf, name, "archive", null, mime, null, links);
+        } else await shell.openLocalFile(bytes instanceof File ? bytes : new File([bytes], name, mime ? { type: mime } : {}), "archive", null, links);
       })();
     },
     // An editor produced a derived document (e.g. sheetedit's CSV-to-XLSX conversion).

@@ -8,7 +8,7 @@ import type { SiblingLink } from "./siblings";
 export interface FsHandle {
   name: string;
   getFile(): Promise<File>;
-  createWritable(): Promise<{ write(data: Uint8Array): Promise<void>; close(): Promise<void> }>;
+  createWritable(): Promise<{ write(data: Uint8Array | Blob): Promise<void>; close(): Promise<void> }>;
 }
 
 export interface ArchiveContext {
