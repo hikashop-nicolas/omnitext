@@ -55,6 +55,7 @@ import { state } from "./app/state";
 import { fileOrder, fileSiblings, guardedStep, readSibling, stepKey, stepTarget, type SiblingSet } from "./app/siblings";
 import { captureSave, pickDestination, saveFailureKey, serializedSave } from "./app/save";
 import { entryBytes, withEntry } from "./app/archive-save";
+import { parkedSnapshot, sessionSnapshot } from "./app/recovery";
 import { carryOver, dirtyAfterSwitch, isPrivate, type ArchiveContext, type FsHandle, type MountOpts, type NavSnapshot, type Session, type SessionLinks } from "./app/session";
 import { historyTool } from "./tools/history";
 import { collabTool } from "./tools/collab";
@@ -239,28 +240,10 @@ function park(prev: Session): boolean {
 
 /** Unsaved work in a kept document survives the app being killed (Android does that to background apps). */
 async function saveParked(doc: ParkedDoc): Promise<void> {
-  // A file opened with its password never lands unlocked in storage.
-  if (!doc.dirty || !docList.has(doc.id) || doc.private) return;
-  const base: DocSnapshot = {
-    id: doc.id,
-    uri: doc.uri,
-    filename: doc.filename,
-    formatId: doc.formatId,
-    encoding: doc.encoding,
-    updatedAt: Date.now(),
-    nativeUri: doc.links.nativeUri ?? null,
-    nativeWritable: !!doc.links.nativeWritable,
-    text: doc.text ?? "",
-    lineEnding: doc.lineEnding,
-    parked: true,
-  };
+  if (!docList.has(doc.id)) return;
   try {
-    if (doc.binary) {
-      if (!doc.content) return;
-      await store.save({ ...base, text: "", binary: true, mime: doc.mime, bytes: new Uint8Array(await doc.content.arrayBuffer()) }, false);
-    } else {
-      await store.save(base, false);
-    }
+    const snap = await parkedSnapshot(doc);
+    if (snap) await store.save(snap, false);
   } catch (e) {
     console.error("saving a kept document failed", e);
   }
@@ -773,33 +756,14 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
 }
 
 async function snapshot(): Promise<DocSnapshot | null> {
-  if (!state.session?.editor || isPrivate(state.session)) return null;
-  const base = {
-    id: state.session.id,
-    uri: state.session.uri,
-    filename: state.session.filename,
-    formatId: state.session.formatId,
-    encoding: state.session.encoding,
-    updatedAt: Date.now(),
-    nativeUri: state.session.nativeUri ?? null,
-    nativeWritable: !!state.session.nativeWritable,
-  };
-  if (!state.session.binary) {
-    const s = state.session;
-    const text = s.editor!.getText();
-    // Edits are immediately dirty. A revert in a large tree can clear the dot
-    // here, when we already have the text for recovery, instead of on each key.
-    if (s.editor!.deferTextComparison && s.touched && text === s.lastSavedText) {
-      s.dirty = false;
-      updateUI();
-      await store.remove(s.id);
-      return null;
-    }
-    return { ...base, text, lineEnding: s.lineEnding };
-  }
-  const bytes = await state.session.editor.getBytes?.();
-  if (!bytes) return null;
-  return { ...base, text: "", bytes, binary: true, mime: state.session.mime };
+  const s = state.session;
+  if (!s) return null;
+  const snap = await sessionSnapshot(s);
+  if (snap !== "reverted") return snap;
+  s.dirty = false;
+  updateUI();
+  await store.remove(s.id);
+  return null;
 }
 
 let autosaveBusy = false;
