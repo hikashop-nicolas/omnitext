@@ -42,6 +42,8 @@ interface Shell {
 /** A modal card over `root`; Escape or a tap on the backdrop dismisses it through `onCancel`. */
 function shell(root: HTMLElement, title: string, onCancel: () => void): Shell {
   ensureStyles();
+  // Keys go back where they were on close: the editor's shortcuts listen on its own root.
+  const returnFocus = document.activeElement as HTMLElement | null;
   const back = el("div", "ot-pcd");
   const card = el("div", "ot-pcd-card");
   card.setAttribute("role", "dialog");
@@ -57,7 +59,12 @@ function shell(root: HTMLElement, title: string, onCancel: () => void): Shell {
   back.addEventListener("keydown", (e) => {
     if (e.key === "Escape") onCancel();
   });
-  return { card, actions, close: () => back.remove() };
+  const close = (): void => {
+    const inside = back.contains(document.activeElement);
+    back.remove();
+    if (inside && returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+  };
+  return { card, actions, close };
 }
 
 function button(label: string, primary: boolean, onClick: () => void): HTMLButtonElement {
