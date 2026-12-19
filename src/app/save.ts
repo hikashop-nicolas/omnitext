@@ -80,3 +80,13 @@ export async function serializedSave(s: Session, write: () => Promise<void>): Pr
     if (pending.get(s) === next) pending.delete(s);
   }
 }
+
+/** Why a write failed, in the words the person can act on. `canChooseAgain`: the next Save asks where. */
+export function saveFailureKey(e: unknown, canChooseAgain: boolean): "notify.saveFailed" | "notify.saveNoSpace" | "notify.saveRefused" | "notify.saveFileGone" {
+  const name = (e as { name?: unknown } | null)?.name;
+  if (name === "QuotaExceededError") return "notify.saveNoSpace";
+  if (!canChooseAgain) return "notify.saveFailed";
+  if (name === "NotAllowedError" || name === "NoModificationAllowedError") return "notify.saveRefused";
+  if (name === "NotFoundError") return "notify.saveFileGone";
+  return "notify.saveFailed";
+}

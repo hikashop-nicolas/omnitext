@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { captureSave, pickDestination, serializedSave } from "./save";
+import { captureSave, pickDestination, saveFailureKey, serializedSave } from "./save";
 import type { ParkedDoc } from "./doc-list";
 import type { Session } from "./session";
 
@@ -144,5 +144,23 @@ describe("a save that ends after its document left the screen", () => {
     back.revision = 2;
     snapshot.finish(back);
     expect(back.dirty).toBe(true);
+  });
+});
+
+describe("save failure messages", () => {
+  const err = (name: string) => new DOMException("x", name);
+  it("names a full disk, a refused write and a missing file", () => {
+    expect(saveFailureKey(err("QuotaExceededError"), true)).toBe("notify.saveNoSpace");
+    expect(saveFailureKey(err("NotAllowedError"), true)).toBe("notify.saveRefused");
+    expect(saveFailureKey(err("NoModificationAllowedError"), true)).toBe("notify.saveRefused");
+    expect(saveFailureKey(err("NotFoundError"), true)).toBe("notify.saveFileGone");
+  });
+  it("offers another place only when the next Save can ask for one", () => {
+    expect(saveFailureKey(err("NotFoundError"), false)).toBe("notify.saveFailed");
+    expect(saveFailureKey(err("QuotaExceededError"), false)).toBe("notify.saveNoSpace");
+  });
+  it("falls back to the general message", () => {
+    expect(saveFailureKey(new Error("boom"), true)).toBe("notify.saveFailed");
+    expect(saveFailureKey(null, true)).toBe("notify.saveFailed");
   });
 });

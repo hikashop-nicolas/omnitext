@@ -54,7 +54,7 @@ import { sheetExportFormatFor } from "./formats/sheet-export";
 import { createEngine, NEW_FORMATS } from "./app/modules";
 import { state } from "./app/state";
 import { fileOrder, fileSiblings, guardedStep, readSibling, stepKey, stepTarget, type SiblingSet } from "./app/siblings";
-import { captureSave, pickDestination, serializedSave } from "./app/save";
+import { captureSave, pickDestination, saveFailureKey, serializedSave } from "./app/save";
 import { carryOver, dirtyAfterSwitch, isPrivate, type ArchiveContext, type FsHandle, type MountOpts, type NavSnapshot, type Session, type SessionLinks } from "./app/session";
 import { historyTool } from "./tools/history";
 import { collabTool } from "./tools/collab";
@@ -1473,7 +1473,10 @@ async function writeSession(s: Session): Promise<void> {
     if (s.fileHandle || s.nativeUri) void fingerprint(new Blob([bytes as BlobPart])).then((fp) => positions.contentSaved(s.id, fp));
   } catch (e) {
     console.error("save failed", e);
-    engine.notificationSink.error(t("notify.saveFailed"));
+    const key = saveFailureKey(e, !isNative() && !!window.showSaveFilePicker && !!s.fileHandle);
+    // Refused or gone: forget the file, so the next Save asks where to put it.
+    if (key === "notify.saveRefused" || key === "notify.saveFileGone") s.fileHandle = null;
+    engine.notificationSink.error(t(key));
     return;
   }
 
@@ -1563,7 +1566,7 @@ async function saveConverted(target: { ext: string; mime: string; notice: string
     }
   } catch (e) {
     console.error("save failed", e);
-    engine.notificationSink.error(t("notify.saveFailed"));
+    engine.notificationSink.error(t(saveFailureKey(e, false)));
     return;
   }
   // Never replace newer work with the exported copy.
@@ -1666,7 +1669,7 @@ async function saveIntoArchive(a: ArchiveContext): Promise<void> {
     }
   } catch (e) {
     console.error("archive save failed", e);
-    engine.notificationSink.error(t("notify.saveFailed"));
+    engine.notificationSink.error(t(saveFailureKey(e, false)));
     return;
   }
   // Keep the archive + the back-target current so a later edit or "back" sees it.
