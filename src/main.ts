@@ -525,10 +525,11 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
   }
   if (superseded()) return false;
 
-  // Pre-parse content into the format's model (from text or bytes) for the editor.
+  // Pre-parse content into the format's model (from text or bytes) for the editor. The text
+  // view edits the text itself: a large CSV opened there must not build every row too.
   let model: unknown = text;
   let parseError: unknown = null;
-  if (formatModule) {
+  if (formatModule && (binary || chosen.view !== "text")) {
     try {
       model = binary
         ? (formatModule.parseBinary?.(bytes ?? new Uint8Array())?.model ?? null)
