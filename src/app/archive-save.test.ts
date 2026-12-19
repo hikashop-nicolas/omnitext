@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { gunzipSync, strFromU8, strToU8, zipSync } from "fflate";
 import { readArchive, writeArchive } from "../core/archive";
-import { entryBytes, withEntry } from "./archive-save";
+import { archiveDestination, entryBytes, usableExport, withEntry } from "./archive-save";
 
 const names = (bytes: Uint8Array) => Object.fromEntries(readArchive(bytes).map((e) => [e.name, strFromU8(e.data)]));
 
@@ -35,5 +35,28 @@ describe("saving an entry back into its archive", () => {
     expect(strFromU8(gunzipSync(await entryBytes("logs/app.log.gz", strToU8("line"))))).toBe("line");
     expect(strFromU8(await entryBytes("notes.txt", strToU8("line")))).toBe("line");
     expect(strFromU8(await entryBytes("bundle.tar.gz", strToU8("raw")))).toBe("raw");
+  });
+});
+
+describe("archiveDestination", () => {
+  it("writes the archive's own Android document only with a write grant, and asks otherwise", () => {
+    expect(archiveDestination({ parentNativeUri: "content://a.zip", parentNativeWritable: true }, true)).toBe("original");
+    expect(archiveDestination({ parentNativeUri: "content://a.zip", parentNativeWritable: false }, true)).toBe("ask");
+    expect(archiveDestination({}, true)).toBe("ask");
+  });
+
+  it("uses the file handle in a browser, else a download", () => {
+    expect(archiveDestination({ parentHandle: { createWritable: () => null } }, false)).toBe("handle");
+    expect(archiveDestination({ parentHandle: null, parentNativeUri: "content://a.zip", parentNativeWritable: true }, false)).toBe("download");
+  });
+});
+
+describe("usableExport", () => {
+  it("refuses a missing export, and an empty one from a binary editor", () => {
+    expect(usableExport(undefined, true)).toBe(false);
+    expect(usableExport(new Uint8Array(), true)).toBe(false);
+    expect(usableExport(new Uint8Array([1]), true)).toBe(true);
+    // An emptied text file is a real edit.
+    expect(usableExport(new Uint8Array(), false)).toBe(true);
   });
 });

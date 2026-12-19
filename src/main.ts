@@ -60,7 +60,7 @@ import { createEngine, NEW_FORMATS } from "./app/modules";
 import { state } from "./app/state";
 import { fileOrder, fileSiblings, guardedStep, readSibling, stepTarget, type SiblingSet } from "./app/siblings";
 import { captureSave, pickDestination, saveFailureKey, serializedSave } from "./app/save";
-import { entryBytes, withEntry } from "./app/archive-save";
+import { archiveDestination, entryBytes, usableExport, withEntry } from "./app/archive-save";
 import { parkedSnapshot, sessionSnapshot } from "./app/recovery";
 import { carryOver, dirtyAfterSwitch, isPrivate, type ArchiveContext, type FsHandle, type MountOpts, type NavSnapshot, type Session, type SessionLinks } from "./app/session";
 import { historyTool } from "./tools/history";
@@ -1464,7 +1464,7 @@ async function writeSession(s: Session): Promise<void> {
       bytes = await s.editor.getBlob();
     } else if (s.binary) {
       const b = await snapshot.binaryBytes();
-      if (!b) {
+      if (!usableExport(b, true)) {
         engine.notificationSink.error(t("notify.cannotSave"));
         return;
       }
@@ -1675,6 +1675,29 @@ function confirmLossySave(): boolean {
 
 // Saving an archive entry rebuilds the archive with the edited entry and writes the whole
 // archive back (in place via the handle on the web, else share/download).
+/** An archive with no write grant on Android: the person picks where it goes, and later saves go there.
+ *  False when cancelled (the edit stays unsaved). An older app with no document creator shares a copy. */
+async function saveArchiveAsNative(a: ArchiveContext, bytes: Uint8Array): Promise<boolean> {
+  let picked: PickedDocument | null;
+  try {
+    picked = await createDocumentNative(a.parentName, "application/octet-stream");
+  } catch (e) {
+    if (e instanceof NoDocumentCreatorError) return saveBytesNative(bytes, a.parentName);
+    throw e;
+  }
+  if (!picked) return false;
+  try {
+    await writeDocumentNative(picked.uri, bytes);
+  } catch (e) {
+    void deleteDocumentNative(picked.uri); // created empty by the sheet
+    throw e;
+  }
+  a.parentNativeUri = picked.uri;
+  a.parentNativeWritable = true;
+  a.parentName = picked.name;
+  return true;
+}
+
 async function saveIntoArchive(a: ArchiveContext): Promise<void> {
   const s = state.session;
   if (!s?.editor) return;
@@ -1689,7 +1712,7 @@ async function saveIntoArchive(a: ArchiveContext): Promise<void> {
       ? await snapshot.binaryBytes()
       : snapshot.textBytes(() => confirmUtf8(s.encoding.label));
     if (plainEntry === null) return;
-    if (!plainEntry) {
+    if (!usableExport(plainEntry, s.binary)) {
       engine.notificationSink.error(t("notify.cannotSave"));
       return;
     }
@@ -1714,10 +1737,13 @@ async function saveIntoArchive(a: ArchiveContext): Promise<void> {
     return;
   }
   try {
-    if (isNative()) {
-      if (!(await saveBytesNative(newArchive, a.parentName))) return;
-    } else if (a.parentHandle?.createWritable) {
-      const w = await a.parentHandle.createWritable();
+    const where = archiveDestination(a, isNative());
+    if (where === "original") {
+      await writeDocumentNative(a.parentNativeUri!, newArchive);
+    } else if (where === "ask") {
+      if (!(await saveArchiveAsNative(a, newArchive))) return;
+    } else if (where === "handle") {
+      const w = await a.parentHandle!.createWritable();
       await w.write(newArchive);
       await w.close();
     } else {

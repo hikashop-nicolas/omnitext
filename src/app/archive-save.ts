@@ -11,6 +11,18 @@ export async function entryBytes(path: string, data: Uint8Array): Promise<Uint8A
 }
 
 /**
+ * Where a saved-back archive goes. On Android: over the archive's own document when it was opened
+ * with a write grant, else to one the person picks ("ask"); in a browser: its file handle, else a download.
+ */
+export function archiveDestination(a: { parentHandle?: { createWritable?: unknown } | null; parentNativeUri?: string | null; parentNativeWritable?: boolean }, native: boolean): "original" | "ask" | "handle" | "download" {
+  if (native) return a.parentNativeUri && a.parentNativeWritable ? "original" : "ask";
+  return a.parentHandle?.createWritable ? "handle" : "download";
+}
+
+/** An export that produced nothing must never stand in for the entry or file it was meant to write. */
+export const usableExport = (bytes: Uint8Array | null | undefined, binary: boolean): bytes is Uint8Array => !!bytes && (!binary || bytes.length > 0);
+
+/**
  * The archive with the entry at `path` replaced, or added. Null when the archive cannot be
  * written (a RAR, say): going on would write a tar holding only this file over the original.
  */

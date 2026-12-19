@@ -17,6 +17,9 @@ export interface ArchiveContext {
   parentName: string; // the archive's filename (for saving)
   parentHandle: FsHandle | null; // the archive's file handle, for in-place save on the web
   lock?: ArchiveLock; // a password-protected archive: read and written back with its password
+  /** Android: the archive's own document, and whether it was opened with a write grant. */
+  parentNativeUri?: string | null;
+  parentNativeWritable?: boolean;
 }
 
 export interface Session {

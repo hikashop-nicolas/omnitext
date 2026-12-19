@@ -152,7 +152,14 @@ export function createWorkspace(shell: Shell): Workspace {
         if (archivePath && s?.editor && s.binary) {
           // Prefer the streaming source; an in-memory (nested) archive has only its bytes.
           const archiveBlob = s.blob ?? new Blob([((await s.editor.getBytes?.()) ?? new Uint8Array()) as BlobPart]);
-          archive = { archiveBlob, path: archivePath, parentName: s.filename ?? "archive", parentHandle: s.fileHandle, ...(archiveLock ? { lock: archiveLock } : {}) };
+          archive = {
+            archiveBlob,
+            path: archivePath,
+            parentName: s.filename ?? "archive",
+            parentHandle: s.fileHandle,
+            ...(s.nativeUri ? { parentNativeUri: s.nativeUri, parentNativeWritable: !!s.nativeWritable } : {}),
+            ...(archiveLock ? { lock: archiveLock } : {}),
+          };
           shell.pushNav({ binary: true, blob: archiveBlob, filename: s.filename, formatId: s.formatId, encoding: s.encoding, fileHandle: s.fileHandle });
           if (entries) siblings = archiveSiblings(entries.names, entries.read, archivePath, entries.open);
         }
