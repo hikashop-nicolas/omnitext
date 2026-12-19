@@ -963,6 +963,10 @@ export class PdfCraftInstance implements EditorInstance {
     return "";
   }
 
+  async commitPending(): Promise<void> {
+    if (this.editing) await this.finishEdit(true);
+  }
+
   async getBytes(): Promise<Uint8Array> {
     if (!this.doc || !this.edited) return this.original;
     return this.doc.save(this.fullSave);

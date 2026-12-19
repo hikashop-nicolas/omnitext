@@ -334,6 +334,9 @@ export interface EditorInstance {
   matchesText?(saved: string): boolean;
   /** Expensive structured serializers compare the saved text at the autosave boundary. */
   readonly deferTextComparison?: boolean;
+  /** Finish an edit still open in the editor (a PDF text box being typed into), so that a save
+   *  or a switch to another document takes it. Autosave does not call it, to leave typing alone. */
+  commitPending?(): Promise<void>;
   /** Current content as bytes (binary editors); may be async; undefined if N/A. */
   getBytes?(): Uint8Array | Promise<Uint8Array> | undefined;
   /** A serialisable editing-session snapshot for lossless history (editors whose export is

@@ -65,10 +65,19 @@ export const textEditMethods = {
     }
     slot.append(area, bar);
     // Grow to show all the text, up to a limit; the buttons follow the box.
-    const grown = Math.min(Math.max(area.scrollHeight + 4, minH), 360);
-    area.style.height = `${grown}px`;
-    bar.style.left = `${x0 * z - 2}px`;
-    bar.style.top = `${y0 * z - 2 + grown + 4}px`;
+    const grow = (): void => {
+      area.style.height = `${minH}px`;
+      const grown = Math.min(Math.max(area.scrollHeight + 4, minH), 360);
+      area.style.height = `${grown}px`;
+      bar.style.left = `${x0 * z - 2}px`;
+      bar.style.top = `${y0 * z - 2 + grown + 4}px`;
+    };
+    grow();
+    // Typing is an unsaved change even before Done: Save and switching commit it (commitPending).
+    area.addEventListener("input", () => {
+      grow();
+      this.onChange?.();
+    });
     this.editing = { page, obj, box, area, bar, field };
     area.focus();
   },

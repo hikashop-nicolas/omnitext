@@ -215,6 +215,7 @@ function park(prev: Session): boolean {
     parkHolder.appendChild(live.el);
     doc.ready = (async () => {
       try {
+        await instance.commitPending?.();
         const bytes = await instance.getBytes?.();
         doc.content = bytes ? new Blob([bytes as BlobPart]) : original();
         if (!bytes) doc.stream = prev.blob;
@@ -1382,6 +1383,7 @@ async function writeSession(s: Session): Promise<void> {
       const file = isNative() ? (s.nativeUri && s.nativeWritable ? (await reopenDocumentNative(s.nativeUri))?.file : undefined) : chosen ? undefined : await s.fileHandle?.getFile();
       return file ? new Uint8Array(await file.arrayBuffer()) : null;
     };
+    await s.editor.commitPending?.();
     if (s.editor.takeDisk) {
       const disk = await onDisk();
       if (disk?.length && !(await s.editor.takeDisk(disk))) return;
@@ -1527,6 +1529,8 @@ async function saveConverted(target: { ext: string; mime: string; notice: string
     }
   }
   if (current !== state.session) return;
+  await editor.commitPending?.(); // before the revision is taken: committing is a change
+  if (current !== state.session) return;
   const revision = current.revision;
   let bytes: Uint8Array | undefined;
   let picked: PickedDocument | null = null;
@@ -1598,6 +1602,7 @@ async function saveIntoArchive(a: ArchiveContext): Promise<void> {
   let snapshot: ReturnType<typeof captureSave>;
   let entryData: Uint8Array;
   try {
+    await s.editor.commitPending?.();
     snapshot = captureSave(s);
     const lock = s.lock;
     const plainEntry = s.binary
