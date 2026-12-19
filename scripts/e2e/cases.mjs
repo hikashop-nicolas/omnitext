@@ -42,10 +42,10 @@ export const cases = [
     keeps: ["Title", "kept paragraph"],
     make: () => "# Title\n\nA kept paragraph with **bold**.\n\nLast paragraph.\n",
     // The code view shows first; the Markdown editor replaces it once loaded.
-    ready: (page) => page.waitForSelector(".ProseMirror"),
-    edit: (page, mark) => typeAtEnd(page, ".ProseMirror > p", mark),
+    ready: (page) => page.waitForSelector(".ProseMirror:visible"),
+    edit: (page, mark) => typeAtEnd(page, ".ProseMirror:visible > p", mark),
     read: (bytes) => new TextDecoder().decode(bytes),
-    shown: (page) => page.locator(".ProseMirror").innerText(),
+    shown: (page) => page.locator(".ProseMirror:visible").innerText(),
   },
   {
     name: "docx",

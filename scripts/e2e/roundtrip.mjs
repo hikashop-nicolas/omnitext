@@ -179,6 +179,50 @@ for (const c of cases) {
   await a.ctx.close();
 }
 
+// Markdown: an edit survives switching to the code view and back, and so does one made there.
+for (const c of cases.filter((c) => c.name.startsWith("md"))) {
+  if (only && !only.includes(c.name)) continue;
+  const src = path.join(work, `views-${c.file}`);
+  fs.writeFileSync(src, await c.make(zip));
+  const marker = `MARK${Math.random().toString(36).slice(2, 8)}`;
+  const second = `CODE${Math.random().toString(36).slice(2, 8)}`;
+  const a = await openApp();
+  const pickView = async (selector) => {
+    await a.page.click("#view-btn");
+    const items = a.page.locator(".view-pop [role=menuitem]:not(.is-current)");
+    for (let i = 0; i < (await items.count()); i++) {
+      await items.nth(i).click();
+      if (await a.page.locator(`${selector}:visible`).first().waitFor({ timeout: 5000 }).then(() => true, () => false)) return;
+      await a.page.click("#view-btn");
+    }
+    throw new Error(`no view shows ${selector}`);
+  };
+  try {
+    await load(a.page, src);
+    await c.ready(a.page);
+    await c.edit(a.page, marker);
+    await a.page.waitForTimeout(300);
+    await pickView(".cm-content");
+    const code = a.page.locator(".cm-content:visible");
+    await code.filter({ hasText: marker }).waitFor({ timeout: 10_000 });
+    await code.click();
+    await a.page.keyboard.press("ControlOrMeta+End");
+    await a.page.keyboard.type(`\n${second}\n`);
+    await pickView(".ProseMirror");
+    const shown = await c.shown(a.page, [marker, second]);
+    if (!shown.includes(marker) || !shown.includes(second)) throw new Error("an edit is missing after switching views");
+    const content = await c.read(await save(a.page, path.join(work, `views-saved-${c.file}`)), zip);
+    if (!content.includes(marker) || !content.includes(second)) throw new Error("the saved file lacks an edit");
+    const wrong = c.check?.(content);
+    if (wrong) throw new Error(wrong);
+    console.log(`ok   ${c.name.padEnd(6)} edits in both views survive switching, and save`);
+  } catch (e) {
+    failed++;
+    console.log(`FAIL ${c.name.padEnd(6)} views: ${e.message.split("\n")[0]}${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
+  }
+  await a.ctx.close();
+}
+
 // Unsaved edits come back when the page is reloaded, as after the app was killed.
 for (const c of cases) {
   if (only && !only.includes(c.name)) continue;
