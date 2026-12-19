@@ -378,6 +378,47 @@ for (const c of cases) {
   await a.ctx.close();
 }
 
+// A text entry of a zip, edited and saved back into the zip; an edit during that write stays unsaved.
+if (!only || only.includes("zip")) {
+  const txt = cases.find((c) => c.name === "txt");
+  const info = '{\n  "a": 1\n}\n';
+  const bundle = zipSync({ "notes.txt": strToU8(await txt.make(zip)), "data/info.json": strToU8(info) });
+  const first = `MARK${Math.random().toString(36).slice(2, 8)}`;
+  const second = `MARK${Math.random().toString(36).slice(2, 8)}`;
+  const a = await openAppWithDisk("bundle.zip", bundle);
+  const entries = async () => unzipSync(await diskBytes(a.page));
+  try {
+    await a.page.keyboard.press("ControlOrMeta+o");
+    await a.page.locator(".ot-arc-row").filter({ has: a.page.locator('.ot-arc-name[title="notes.txt"]') }).getByRole("button", { name: "Open" }).click();
+    await txt.ready(a.page);
+    await txt.edit(a.page, first, { finish: true });
+    await a.page.waitForTimeout(300);
+    await a.page.evaluate(() => (window.__disk.hold = true));
+    await a.page.keyboard.press("ControlOrMeta+s");
+    await a.page.waitForFunction(() => window.__disk.waiting > 0, null, { timeout: 30_000 });
+    await txt.edit(a.page, second, { finish: true });
+    await a.page.waitForTimeout(300);
+    await a.page.evaluate(() => window.__disk.release());
+    await a.page.waitForFunction(() => window.__disk.writes === 1, null, { timeout: 30_000 });
+    await a.page.waitForTimeout(500);
+    let files = await entries();
+    if (!strFromU8(files["notes.txt"]).includes(first)) throw new Error("the zip lacks the entry's edit");
+    if (strFromU8(files["data/info.json"]) !== info) throw new Error("the other entry changed");
+    if (!(await isModified(a.page))) throw new Error("the edit made during the write is marked saved");
+    await a.page.keyboard.press("ControlOrMeta+s");
+    await a.page.waitForFunction(() => window.__disk.writes === 2, null, { timeout: 30_000 });
+    await a.page.waitForTimeout(300);
+    files = await entries();
+    if (!strFromU8(files["notes.txt"]).includes(second)) throw new Error("the second save lacks the later edit");
+    if (await isModified(a.page)) throw new Error("still marked unsaved after the second save");
+    console.log(`ok   zip    an entry saves into its zip, and an edit during that write stays unsaved${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
+  } catch (e) {
+    failed++;
+    console.log(`FAIL zip    entry: ${e.message.split("\n")[0]}${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
+  }
+  await a.ctx.close();
+}
+
 // A file locked with a password: asked for, kept out of storage while open, and locked again on save.
 const { encryptOoxml } = await import("../../src/formats/locked/ooxml.ts");
 const { lockedFile } = await import("../../src/formats/locked/index.ts");
