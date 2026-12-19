@@ -792,6 +792,9 @@ if (!only || only.includes("large")) {
     // The standard bar: search opens the find bar, the slider sizes the text.
     await page.click(".cm-statusbar .cm-statusbar-btn");
     if (!(await page.locator(".ot-lt-bar input").isVisible())) throw new Error("search did not open the find bar");
+    // Just above the search button, as in the code editor, not at the top.
+    const below = await page.evaluate(() => document.querySelector(".ot-lt-bar").getBoundingClientRect().top >= document.querySelector(".ot-lt-scroll").getBoundingClientRect().bottom - 1);
+    if (!below) throw new Error("the find bar is not under the text");
     await page.keyboard.press("Escape");
     const rowHeight = () => page.evaluate(() => document.querySelector(".ot-lt-line")?.getBoundingClientRect().height ?? 0);
     const before = await rowHeight();

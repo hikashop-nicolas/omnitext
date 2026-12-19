@@ -32,7 +32,7 @@ function ensureStyles(): void {
   s.id = STYLE_ID;
   s.textContent = `
     .ot-lt { --ot-lt-font:calc(13px * var(--ot-zoom, 1)); height:100%; display:flex; flex-direction:column; background:var(--canvas); color:var(--text); }
-    .ot-lt-bar { display:flex; gap:8px; align-items:center; padding:6px 12px; border-bottom:1px solid var(--border); font-size:13px; color:var(--muted); }
+    .ot-lt-bar { display:flex; gap:8px; align-items:center; padding:6px 12px; border-top:1px solid var(--border); font-size:13px; color:var(--muted); }
     .ot-lt-bar[hidden], .ot-lt-note[hidden], .ot-lt-scroll[hidden], .ot-lt-edit[hidden] { display:none; }
     .ot-lt-bar input { font:inherit; padding:4px 8px; border:1px solid var(--border); border-radius:6px; background:var(--surface); color:var(--text); flex:1; min-width:0; max-width:320px; }
     .ot-lt-btn { font:inherit; font-size:12px; padding:4px 12px; border:1px solid var(--border); border-radius:6px; background:var(--surface); color:var(--text); cursor:pointer; }
@@ -155,7 +155,8 @@ class LargeTextInstance implements EditorInstance {
     this.editHost = document.createElement("div");
     this.editHost.className = "ot-lt-edit";
     this.editHost.hidden = true;
-    root.append(this.bar, this.note, this.scroll, this.editHost);
+    // The find bar sits at the bottom, just above the search button, as the code editor's does.
+    root.append(this.note, this.scroll, this.editHost, this.bar);
     container.append(root);
     this.root = root;
     this.measure();
