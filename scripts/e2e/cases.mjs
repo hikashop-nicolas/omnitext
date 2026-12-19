@@ -300,3 +300,25 @@ cases.push(
     shown: pageText,
   },
 );
+
+cases.push({
+  name: "json",
+  file: "data.json",
+  keeps: ["list"],
+  make: () => '{\n    "name": "e2e",\n    "list": [1, 2, 3],\n    "flag": true\n}\n',
+  ready: (page) => page.waitForSelector(".ot-tree input"),
+  async edit(page, mark) {
+    const name = page.locator(".ot-tree input:not(.ot-keyinput)").first(); // the value of "name"
+    await name.click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(mark);
+    await page.keyboard.press("Tab"); // leave the field
+  },
+  read: (bytes) => new TextDecoder().decode(bytes),
+  check: (content) => {
+    const data = JSON.parse(content);
+    if (JSON.stringify(data.list) !== "[1,2,3]" || data.flag !== true) return `the other values changed: ${JSON.stringify(data)}`;
+    return content.startsWith('{\n    "name"') && content.endsWith("\n") ? null : "the file lost its 4-space indent or final newline";
+  },
+  shown: pageText,
+});
