@@ -65,6 +65,26 @@ describe("SessionStore", () => {
     expect((await store.loadLatest())?.id).toBe("new");
   });
 
+  it("loadLatest finds a snapshot whose id never reached localStorage", async () => {
+    const store = new SessionStore();
+    await store.save(snap("old", { updatedAt: 1000 }));
+    await store.save(snap("lost", { updatedAt: 2000 }));
+    localStorage.setItem("omnitext:lastSessionId", "old"); // the pointer write was cut off by a kill
+    expect((await store.loadLatest())?.id).toBe("lost");
+    localStorage.clear();
+    expect((await store.loadLatest())?.id).toBe("lost");
+  });
+
+  it("loadLatest never brings back a parked document", async () => {
+    const store = new SessionStore();
+    await store.save(snap("current", { updatedAt: 1000 }));
+    await store.save(snap("kept", { updatedAt: 2000, parked: true }), false);
+    expect((await store.loadLatest())?.id).toBe("current");
+    localStorage.clear();
+    await store.remove("current");
+    expect(await store.loadLatest()).toBeUndefined();
+  });
+
   it("sheds other sessions and retries when the first put hits quota, keeping the current one", async () => {
     const store = new SessionStore();
     // Seed an older, unrelated session that pruning is allowed to drop.

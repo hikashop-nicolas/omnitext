@@ -136,8 +136,13 @@ export class SessionStore {
     } catch {
       /* ignore */
     }
-    if (!id) return undefined;
-    return this.get(id);
+    // The pointer can lag: Android's WebView writes localStorage seconds after IndexedDB, so an
+    // app killed just after hiding keeps the snapshot but not its id. The newer of the two wins.
+    const db = await this.db();
+    const all = await tx<DocSnapshot[]>(db, "readonly", (s) => s.getAll());
+    const pointed = id ? all.find((d) => d.id === id) : undefined;
+    const newest = all.filter((d) => !d.parked).sort((a, b) => b.updatedAt - a.updatedAt)[0];
+    return newest && (!pointed || newest.updatedAt > pointed.updatedAt) ? newest : pointed;
   }
 
   /** Best-effort: ask the browser to keep our storage from being evicted. */
