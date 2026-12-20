@@ -23,9 +23,7 @@ import {
   stageDocumentNative,
   stagedBlob,
   takeSharedSelection,
-  type NativeDoc,
   isNative,
-  OpenedFileError,
   printFileNative,
   printNative,
   reopenDocumentNative,
@@ -61,10 +59,12 @@ import { pdfScoreXml } from "./editors/score-pdf";
 import { sheetExportFormatFor } from "./formats/sheet-export";
 import { createEngine, NEW_FORMATS } from "./app/modules";
 import { state } from "./app/state";
-import { queueHead, type QueueTests } from "./app/queue-head";
+import { type QueueTests } from "./app/queue-head";
 import { renamed } from "./app/rename";
-import { fileOrder, fileSiblings, guardedStep, readSibling, stepTarget, type SiblingSet } from "./app/siblings";
+import { guardedStep, readSibling, stepTarget, type SiblingSet } from "./app/siblings";
 import { nativeSaver } from "./app/native-save";
+import { loadingIndicator } from "./app/loading";
+import { opener } from "./app/open";
 import { backStep, mountFromSnapshot } from "./app/navigation";
 import { recentView as recentViewOf, usableHere } from "./app/recent-view";
 import { brokenWrite, captureSave, pickDestination, saveFailureKey, serializedSave } from "./app/save";
@@ -372,6 +372,7 @@ const $ = <T extends HTMLElement>(id: string): T => {
   return el as T;
 };
 const editorEl = $("editor");
+const loading = loadingIndicator(editorEl, (name) => (name ? t("loading.openingFile", { name }) : t("loading.opening")));
 
 // Where the reader is in a file opened from disk, kept on its recent entry (see openedFromDisk).
 const positions = new PositionTracker<NewRecent>({
@@ -532,7 +533,7 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
   const binary = !!opts.binary;
   const carry = opts.carry;
   const isSwitch = !!carry;
-  if (!isSwitch) beginLoading(opts.filename ?? null);
+  if (!isSwitch) loading.begin(opts.filename ?? null);
   const text = opts.text ?? "";
   const bytes = opts.bytes ?? null;
 
@@ -633,7 +634,7 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
   // The editor parses its document synchronously inside mount(), so a timer cannot fire during
   // it: for anything sizeable, put the indicator on screen before starting.
   const size = bytes?.length ?? opts.blob?.size ?? text.length;
-  if (!isSwitch && size > 100_000) await paintLoading(opts.filename ?? null);
+  if (!isSwitch && size > 100_000) await loading.paint(opts.filename ?? null);
   // The last await: from here on this open owns the session and the screen.
   if (superseded()) return false;
   positions.flush(); // the outgoing editor's last position, while it is still on screen
@@ -775,7 +776,7 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
       // A throwing editor must not wedge the app: tell the user and fall back to a
       // safe surface (hex viewer for binary content, the text editor otherwise).
       if (heavy) heavyMarker.release(localStorage, heavy);
-      endLoading();
+      loading.end();
       console.error("editor mount failed", e);
       engine.notificationSink.error(t("notify.readFailed", { what: formatId ?? t("notify.documentWord") }));
       try {
@@ -805,7 +806,7 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
     const settled = heavy;
     setTimeout(() => heavyMarker.release(localStorage, settled), 10_000);
   }
-  endLoading();
+  loading.end();
   const starting =
     !isSwitch &&
     welcomeWanted({ filename: opts.filename, text, binary, formatId, recovered: !!opts.recovered, created: !!opts.created });
@@ -990,14 +991,14 @@ async function openScorePdf(buffer: ArrayBuffer, filename: string, scheme: strin
   // The light sniff first: the full library is 2 MB, and most PDFs are not scores.
   const sniff = await import("scoredit/sniff").catch(() => null);
   if (!sniff?.isScorePdf(bytes)) return null;
-  beginLoading(filename);
+  loading.begin(filename);
   let xml: string;
   try {
     const scoredit = await import("scoredit");
     xml = new XMLSerializer().serializeToString(await scoredit.readPdfScore(bytes));
   } catch (e) {
     console.error("score PDF not read", e);
-    endLoading();
+    loading.end();
     engine.notificationSink.warn(t("notify.scorePdfFallback"));
     return null;
   }
@@ -1132,75 +1133,22 @@ function queueTests<T>(name: (x: T) => string, mime: (x: T) => string | undefine
   };
 }
 
-/** A file chosen or dropped, with the handle that lets Save write back where it came from. */
-interface Picked {
-  file: File;
-  handle: FsHandle | null;
-}
-
-/**
- * Several files at once. Audio or video among them, or a playlist file, becomes one queue: the
- * first file is the document and the rest are handed to the media editor that mounts for it.
- * Anything else keeps the old rule, that the first file is the one that opens. Returns the one
- * that opened, so the caller can remember it.
- */
-async function openSelection(picked: Picked[], scheme: string): Promise<Picked | null> {
-  const [only] = picked;
-  if (!only) return null;
-  const first = queueHead(picked, queueTests((p) => p.file.name, (p) => p.file.type, (p) => relativePath(p.file)));
-  if (!first) {
-    // Files that came together (a dropped folder) step from one to the next, in path order.
-    const ordered = fileOrder(picked);
-    const set = fileSiblings(ordered);
-    if (!set) {
-      await openLocalFile(only.file, scheme, only.handle);
-      return only;
-    }
-    const start = ordered[0]!;
-    await openLocalFile(start.file, scheme, start.handle, { siblings: { set, at: 0 } });
-    return start;
-  }
-  handOverFiles(picked.map((p) => p.file));
-  try {
-    await openLocalFile(first.file, scheme, first.handle);
-  } finally {
-    handOverFiles(null);
-  }
-  return first;
-}
-
-/**
- * What Android's pickers and share sheet hand over, described and not yet copied. One document
- * opens as it always did. Several become a queue whose files are copied out of their provider
- * one at a time, as they play, so a long queue costs the cache one file and not all of them.
- */
-async function openNativeSelection(docs: NativeDoc[]): Promise<void> {
-  beginLoading(docs.length === 1 ? docs[0]!.name : null);
-  try {
-    await openNativeDocs(docs);
-  } finally {
-    endLoading();
-  }
-}
-async function openNativeDocs(docs: NativeDoc[]): Promise<void> {
-  const [only] = docs;
-  if (!only) return;
-  if (docs.length === 1) {
-    await openPicked(await stageDocumentNative(only.uri, needsBytes));
-    return;
-  }
-  const first = queueHead(docs, queueTests((d) => d.name, (d) => d.mime, (d) => d.name));
-  if (!first) {
-    await openPicked(await stageDocumentNative(only.uri, needsBytes));
-    return;
-  }
-  handOverFiles(docs.map((d) => ({ name: d.name, type: d.mime, load: () => stagedBlob(d.uri) })));
-  try {
-    await openPicked(await stageDocumentNative(first.uri, needsBytes), { remember: false });
-  } finally {
-    handOverFiles(null);
-  }
-}
+const opening = opener({
+  openLocalFile,
+  openedFromDisk,
+  keepingCurrent,
+  loading,
+  handOverFiles,
+  queueTests,
+  relativePath,
+  stage: (uri) => stageDocumentNative(uri, needsBytes),
+  stagedBlob,
+  pendingFile: () => getOpenedFile(needsBytes),
+  takeSharedSelection,
+  error: (message) => engine.notificationSink.error(message),
+  t,
+});
+const { openSelection, openPicked, openNativeSelection, maybeOpenSharedFile, maybeOpenPendingFile } = opening;
 
 /** Pick a folder and play what is in it. */
 async function openFolderAsPlaylist(): Promise<void> {
@@ -2012,51 +1960,6 @@ async function createNew(
   });
 }
 
-// --- opening indicator -------------------------------------------------------
-
-/** A large document is read in one synchronous pass, during which the page cannot paint. Opening
-    anything used to leave the previous screen frozen with no sign that work was happening. */
-let loadingEl: HTMLElement | null = null;
-let loadingTimer = 0;
-let loadingSince = 0;
-function beginLoading(name: string | null): void {
-  // Already under way (Android reads the file before it is mounted): name it, keep the clock.
-  if (loadingEl) {
-    if (name) loadingEl.querySelector(".ot-loading-label")!.textContent = t("loading.openingFile", { name });
-    return;
-  }
-  window.clearTimeout(loadingTimer);
-  const since = loadingSince || Date.now();
-  loadingSince = since;
-  // Not shown at all for a quick open, so ordinary files do not flash a spinner.
-  loadingTimer = window.setTimeout(() => showLoading(name), Math.max(0, 250 - (Date.now() - since)));
-}
-function showLoading(name: string | null): void {
-  window.clearTimeout(loadingTimer);
-  if (loadingEl) return;
-  const el = document.createElement("div");
-  el.className = "ot-loading";
-  el.setAttribute("role", "status");
-  const label = document.createElement("span");
-  label.className = "ot-loading-label";
-  label.textContent = name ? t("loading.openingFile", { name }) : t("loading.opening");
-  el.append(document.createElement("span"), label);
-  (el.firstElementChild as HTMLElement).className = "ot-loading-spinner";
-  editorEl.appendChild(el);
-  loadingEl = el;
-}
-/** Show now and let it paint, before work that blocks the main thread. */
-async function paintLoading(name: string | null): Promise<void> {
-  showLoading(name);
-  await new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r, 0)));
-}
-function endLoading(): void {
-  window.clearTimeout(loadingTimer);
-  loadingSince = 0;
-  loadingEl?.remove();
-  loadingEl = null;
-}
-
 // --- start screen ------------------------------------------------------------
 
 let welcomeEl: HTMLElement | null = null;
@@ -2105,12 +2008,6 @@ const recentView = (e: RecentEntry): RecentView => recentViewOf(e, getLocale());
 async function refreshWelcomeRecent(): Promise<void> {
   const list = await usableRecent();
   if (welcomeEl && list.length) setWelcomeRecent(welcomeEl, list.map(recentView));
-}
-
-async function openPicked(picked: PickedDocument, opts: { source?: string; remember?: boolean } = {}): Promise<void> {
-  await openLocalFile(picked.file, opts.source ?? "content", null, { nativeUri: picked.uri, nativeWritable: picked.writable }, picked.buffer);
-  // A grant that dies with this run would leave a recent entry that cannot be reopened.
-  openedFromDisk({ kind: "android", name: picked.name, uri: picked.uri, key: picked.key }, picked.file, opts.remember !== false);
 }
 
 async function openRecent(id: string): Promise<void> {
@@ -2611,83 +2508,7 @@ engine.ui = toolUi.ui;
 
 // --- startup: an "Open with" file, else crash recovery, else a blank doc ------
 
-// A file shared to the installed PWA via the OS share sheet: the service worker caught
-// the POST, stashed the file in a cache, and redirected here with a marker. Returns true
-// if one was opened. The marker is cleared from the URL either way so a reload does not
-// re-open the same file.
-async function maybeOpenSharedFile(): Promise<boolean> {
-  if (!location.search.includes("share-target") || typeof caches === "undefined") return false;
-  history.replaceState(null, "", location.pathname);
-  try {
-    const cache = await caches.open("omnitext-share");
-    const res = await cache.match("shared-file");
-    if (!res) return false;
-    await cache.delete("shared-file");
-    const blob = await res.blob();
-    if (!blob.size) return false;
-    const name = decodeURIComponent(res.headers.get("X-Filename") ?? "shared");
-    const type = res.headers.get("Content-Type") ?? "";
-    // As a File through openLocalFile, so a shared video or archive streams from the blob
-    // rather than being read into memory whole.
-    await openLocalFile(new File([blob], name, type ? { type } : {}), "intent", null);
-    return true;
-  } catch (e) {
-    console.error("shared file open failed", e);
-    return false;
-  }
-}
-
-// Open a file handed to us via the OS "Open with"; returns true if one was pending.
-// It goes through openLocalFile, the same path a dropped file takes, so a video or an archive
-// streams from the staged copy instead of being read into memory whole.
 let startupDone = false;
-async function maybeOpenPendingFile(): Promise<boolean> {
-  // Reading a large file from its content URI takes a while: the spinner covers that too.
-  beginLoading(null);
-  try {
-    return await openPendingFile();
-  } finally {
-    endLoading();
-  }
-}
-async function openPendingFile(): Promise<boolean> {
-  let opened;
-  try {
-    opened = await getOpenedFile(needsBytes);
-  } catch (e) {
-    // The OS did ask us to open something. Say that it failed rather than showing a blank
-    // document and letting it look as though nothing had been asked for.
-    const name = e instanceof OpenedFileError ? e.filename : "";
-    console.error("opened-file read failed", e);
-    engine.notificationSink.error(t("notify.readFailed", { what: name || t("notify.documentWord") }));
-    return false;
-  }
-  if (!opened) {
-    const shared = takeSharedSelection();
-    if (!shared) return false;
-    try {
-      await keepingCurrent(() => openNativeSelection(shared));
-    } catch (e) {
-      console.error("shared files open failed", e);
-      engine.notificationSink.error(t("notify.readFailed", { what: t("notify.documentWord") }));
-    }
-    return true;
-  }
-  // Already running: the document on screen is kept in Previous documents, not discarded.
-  // Opened from the file explorer with write access: the same link a picked document gets,
-  // so Save writes back to the file rather than offering a copy to share.
-  await keepingCurrent(async () => {
-    if (opened.uri && opened.writable) {
-      const key = opened.key || opened.uri;
-      await openPicked({ ...opened, uri: opened.uri, key, writable: true }, { source: "intent", remember: opened.persisted });
-    } else {
-      // Read-only: the link cannot save, but it tells a second open of the same file.
-      await openLocalFile(opened.file, "intent", null, opened.uri ? { nativeUri: opened.uri, nativeWritable: false } : undefined, opened.buffer);
-      if (opened.uri) openedFromDisk({ kind: "android", name: opened.name, uri: opened.uri, key: opened.key || opened.uri }, opened.file, false);
-    }
-  });
-  return true;
-}
 
 async function start(): Promise<void> {
   await i18nReady;
