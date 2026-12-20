@@ -51,6 +51,7 @@ interface FileOpenerPlugin {
   writeDocument(options: { uri: string; path: string }): Promise<void>;
   deleteDocument(options: { uri: string }): Promise<void>;
   forgetDocument(options: { uri: string }): Promise<void>;
+  statDocument(options: { uri: string }): Promise<{ size?: number; modified?: number }>;
 }
 const FileOpener = registerPlugin<FileOpenerPlugin>("FileOpener");
 
@@ -334,6 +335,14 @@ export async function writeDocumentNative(uri: string, bytes: Uint8Array | Blob)
   await writeCacheFile(path, bytes);
   const { uri: fileUri } = await Filesystem.getUri({ path, directory: Directory.Cache });
   await FileOpener.writeDocument({ uri, path: decodeURIComponent(fileUri.replace(/^file:\/\//, "")) });
+}
+
+/** A document's size and last change as its provider reports them, without reading it. Null when it says neither. */
+export async function statDocumentNative(uri: string): Promise<{ size: number; modified: number | null } | null> {
+  const p = await FileOpener.statDocument({ uri }); // an older app build without it throws: no check
+  const size = typeof p?.size === "number" && p.size >= 0 ? p.size : -1;
+  const modified = typeof p?.modified === "number" && p.modified > 0 ? p.modified : null;
+  return size < 0 && modified === null ? null : { size, modified };
 }
 
 /** Remove a document, to clear away one just created that could not be written. */

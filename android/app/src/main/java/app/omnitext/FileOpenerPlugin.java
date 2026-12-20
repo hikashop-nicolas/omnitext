@@ -385,6 +385,27 @@ public class FileOpenerPlugin extends Plugin {
         return -1;
     }
 
+    /** Size and last change of a document as its provider reports them, for noticing edits by other apps. */
+    @PluginMethod
+    public void statDocument(PluginCall call) {
+        String s = call.getString("uri");
+        JSObject ret = new JSObject();
+        if (s != null) {
+            // No projection: a provider without a last-modified column would refuse to name it.
+            try (Cursor c = getContext().getContentResolver().query(Uri.parse(s), null, null, null, null)) {
+                if (c != null && c.moveToFirst()) {
+                    int z = c.getColumnIndex(OpenableColumns.SIZE);
+                    if (z >= 0 && !c.isNull(z)) ret.put("size", c.getLong(z));
+                    int m = c.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED);
+                    if (m >= 0 && !c.isNull(m)) ret.put("modified", c.getLong(m));
+                }
+            } catch (Exception ignored) {
+                // Gone or refused: the save itself reports it.
+            }
+        }
+        call.resolve(ret);
+    }
+
     /** Remove a document, used to clear away one just created that could not be written. */
     @PluginMethod
     public void deleteDocument(PluginCall call) {

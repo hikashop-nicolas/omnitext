@@ -365,6 +365,8 @@ async function openAppWithDisk(name, bytes) {
       const held = [];
       const st = {
         bytes,
+        // A fixed modification time that moves only when the file is written, as on a real disk.
+        modified: 1_700_000_000_000,
         writes: 0,
         hold: false,
         fail: false,
@@ -378,7 +380,7 @@ async function openAppWithDisk(name, bytes) {
       const handle = {
         kind: "file",
         name: fileName,
-        getFile: async () => new File([st.bytes], fileName),
+        getFile: async () => new File([st.bytes], fileName, { lastModified: st.modified }),
         queryPermission: async () => "granted",
         requestPermission: async () => "granted",
         isSameEntry: async (other) => other === handle,
@@ -396,6 +398,7 @@ async function openAppWithDisk(name, bytes) {
                 st.waiting--;
               }
               st.bytes = new Uint8Array(await new Blob(parts).arrayBuffer());
+              st.modified += 1000;
               st.writes++;
             },
           };
@@ -817,6 +820,63 @@ if (!only || only.includes("lossy")) {
     } catch (e) {
       failed++;
       console.log(`FAIL lossy ${choice}: ${e.message.split("\n")[0]}${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
+    }
+    await a.ctx.close();
+  }
+}
+
+// A file another app changed since it was opened (a sync client, another editor): Save asks
+// before writing over it. "Save a copy" leaves it alone, "Overwrite" replaces it, and Cancel or
+// Escape write nothing. A file nobody else touched saves without asking.
+if (!only || only.includes("changed")) {
+  const txt = cases.find((c) => c.name === "txt");
+  const theirs = "Changed by another app\n";
+  for (const choice of ["copy", "overwrite", "cancel", "escape"]) {
+    const a = await openAppWithDisk("notes.txt", await txt.make(zip));
+    try {
+      await a.page.keyboard.press("ControlOrMeta+o");
+      await txt.ready(a.page);
+      await a.page.waitForTimeout(500); // the stamp taken at open
+      await txt.edit(a.page, `MARK${choice}`);
+      await a.page.evaluate((text) => {
+        window.__disk.offerCopy = true;
+        window.__disk.bytes = new TextEncoder().encode(text);
+        window.__disk.modified += 5000;
+      }, theirs);
+      await a.page.keyboard.press("ControlOrMeta+s");
+      const card = await a.page.waitForSelector(".choice-dialog .modal-card", { timeout: 30_000 });
+      const said = await card.innerText();
+      if (!/notes\.txt/.test(said) || !/another app/i.test(said)) throw new Error(`the question does not name the file: ${said.slice(0, 160)}`);
+      if (!(await a.page.evaluate(() => document.activeElement?.classList.contains("btn-primary")))) throw new Error("focus is not on Save a copy");
+      if (choice === "copy") await a.page.keyboard.press("Enter");
+      else if (choice === "overwrite") await a.page.click(".choice-dialog button:has-text('Overwrite')");
+      else if (choice === "cancel") await a.page.click(".choice-dialog button:has-text('Cancel')");
+      else await a.page.keyboard.press("Escape");
+      await a.page.waitForTimeout(2000);
+      if (await a.page.$(".choice-dialog")) throw new Error("the question stayed open");
+      const copies = await a.page.evaluate(() => window.__copies.map((c) => new TextDecoder().decode(c.bytes)));
+      const writes = await a.page.evaluate(() => window.__disk.writes);
+      const onDisk = new TextDecoder().decode(await diskBytes(a.page));
+      if (choice === "copy") {
+        if (copies.length !== 1 || !copies[0].includes("MARKcopy") || writes !== 0) throw new Error(`copy: ${copies.length} copies, ${writes} writes to the original`);
+        if (onDisk !== theirs) throw new Error("the other app's version was written over");
+        if (await isModified(a.page)) throw new Error("the saved copy is marked unsaved");
+      } else if (choice === "overwrite") {
+        if (copies.length || writes !== 1 || !onDisk.includes("MARKoverwrite")) throw new Error(`overwrite: ${copies.length} copies, ${writes} writes`);
+        if (await isModified(a.page)) throw new Error("marked unsaved after saving");
+        // Our own write is the version compared with now: the next Save does not ask.
+        await txt.edit(a.page, "MARKagain");
+        await a.page.keyboard.press("ControlOrMeta+s");
+        await a.page.waitForFunction(() => window.__disk.writes === 2, null, { timeout: 30_000 });
+        if (await a.page.$(".choice-dialog")) throw new Error("asked again after our own save");
+      } else {
+        if (copies.length || writes !== 0 || onDisk !== theirs) throw new Error(`${choice}: ${copies.length} copies, ${writes} writes`);
+        if (!(await isModified(a.page))) throw new Error("the edit lost its unsaved mark");
+      }
+      console.log(`ok   changed ${{ copy: "Save a copy writes a new file and leaves the other app's version", overwrite: "Overwrite writes over it, and the next Save does not ask", cancel: "Cancel writes nothing and keeps the edit unsaved", escape: "Escape writes nothing and keeps the edit unsaved" }[choice]}${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
+    } catch (e) {
+      failed++;
+      console.log(`FAIL changed ${choice}: ${e.message.split("\n")[0]}${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
     }
     await a.ctx.close();
   }

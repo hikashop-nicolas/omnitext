@@ -31,6 +31,7 @@ import {
   reopenDocumentNative,
   saveBytesNative,
   setImmersive,
+  statDocumentNative,
   writeDocumentNative,
   type PickedDocument,
 } from "./core/platform";
@@ -66,7 +67,8 @@ import { fileOrder, fileSiblings, guardedStep, readSibling, stepTarget, type Sib
 import { nativeSaver } from "./app/native-save";
 import { backStep, mountFromSnapshot } from "./app/navigation";
 import { recentView as recentViewOf, usableHere } from "./app/recent-view";
-import { captureSave, pickDestination, saveFailureKey, serializedSave } from "./app/save";
+import { brokenWrite, captureSave, pickDestination, saveFailureKey, serializedSave } from "./app/save";
+import { diskWatch } from "./app/disk-change";
 import { archiveDestination, entryBytes, usableExport, withEntry } from "./app/archive-save";
 import { parkedSnapshot, sessionSnapshot } from "./app/recovery";
 import { carryOver, dirtyAfterSwitch, isPrivate, type ArchiveContext, type FsHandle, type MountOpts, type NavSnapshot, type Session, type SessionLinks } from "./app/session";
@@ -1424,6 +1426,22 @@ function officeHistoryBytes(s: Session, bytes?: Uint8Array | null): Uint8Array |
   if (s.formatId === "xlsx" || s.formatId === "docx" || s.formatId === "pptx") return bytes;
 }
 
+// A file another app changed since it was opened or saved here: Save asks before writing over it.
+const diskChanges = diskWatch<Session>({
+  stat: async (s) => {
+    if (isNative()) return s.nativeUri && s.nativeWritable ? statDocumentNative(s.nativeUri) : null;
+    const file = await s.fileHandle?.getFile();
+    return file ? { size: file.size, modified: file.lastModified } : null;
+  },
+  ask: async (name) => {
+    const a = await chooseBetween(t("app.changedTitle"), t("app.changedBody", { name }), t("app.lossyCopy"), t("app.changedOverwrite"), t("app.cancel"));
+    return a === "first" ? "copy" : a === "second" ? "overwrite" : null;
+  },
+});
+engine.events.on("documentOpened", ({ sessionId }) => {
+  if (state.session?.id === sessionId) diskChanges.opened(state.session);
+});
+
 async function saveFile(): Promise<void> {
   // The session this save is for, whatever opens while it awaits.
   const s = state.session;
@@ -1441,10 +1459,16 @@ async function writeSession(s: Session): Promise<void> {
   const loss = await askLossySave(s);
   if (loss === "cancel" || s !== state.session) return;
   // A copy goes to a new file the person picks; the original is not written.
-  const asCopy = loss === "copy";
+  let asCopy = loss === "copy";
   if (s.archive) {
     await saveIntoArchive(s.archive);
     return;
+  }
+  // A vault merges what changed on disk itself (takeDisk below).
+  if (!asCopy && !s.editor.takeDisk) {
+    const changed = await diskChanges.beforeSave(s);
+    if (changed === "cancel" || s !== state.session) return;
+    asCopy = changed === "copy";
   }
 
   // A browser writes back only to a file it handed us a handle for. Without one (uploaded,
@@ -1564,6 +1588,8 @@ async function writeSession(s: Session): Promise<void> {
       if (back && (back.length !== bytes.length || back.some((x, i) => x !== bytes[i]))) throw new Error("the saved file does not match");
       s.editor.savedToDisk(bytes);
     }
+    // What is on disk now is ours: later saves compare with it.
+    if (s.fileHandle || s.nativeUri) void diskChanges.note(s);
     // The file on disk changed: the reading position now goes with the new content.
     if (s.fileHandle || s.nativeUri) void fingerprint(rewritten ?? new Blob([bytes as BlobPart])).then((fp) => positions.contentSaved(s.id, fp));
   } catch (e) {
@@ -1571,6 +1597,8 @@ async function writeSession(s: Session): Promise<void> {
     const key = saveFailureKey(e, !isNative() && !!window.showSaveFilePicker && !!s.fileHandle);
     // Refused or gone: forget the file, so the next Save asks where to put it.
     if (key === "notify.saveRefused" || key === "notify.saveFileGone") s.fileHandle = null;
+    // Put back or cut short by our own write: not another app's change.
+    if (brokenWrite(e)) void diskChanges.note(s);
     engine.notificationSink.error(t(key));
     return;
   }
