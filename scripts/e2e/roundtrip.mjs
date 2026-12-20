@@ -398,6 +398,34 @@ async function setCellE2e(page, ref, text) {
 const diskBytes = async (page) => new Uint8Array(Buffer.from(await page.evaluate(() => { let s = ""; for (const b of window.__disk.bytes) s += String.fromCharCode(b); return btoa(s); }), "base64"));
 const isModified = (page) => page.locator("#dirty").evaluate((el) => el.classList.contains("is-modified"));
 
+// The page goes away while a save is still writing (a closed tab, a killed app): the write never
+// finished, so the edit must come back on the next start, as unsaved.
+for (const c of cases) {
+  if (!["txt", "md", "docx", "xlsx", "json"].includes(c.name) || (only && !only.includes(c.name))) continue;
+  const marker = `MARK${Math.random().toString(36).slice(2, 8)}`;
+  const a = await openAppWithDisk(c.file, await c.make(zip));
+  try {
+    await a.page.keyboard.press("ControlOrMeta+o");
+    await c.ready(a.page);
+    await c.edit(a.page, marker, { finish: true });
+    await a.page.waitForTimeout(4500); // the recovery snapshot is written (binary ones wait 3 s)
+    await a.page.evaluate(() => (window.__disk.hold = true));
+    await a.page.keyboard.press("ControlOrMeta+s");
+    await a.page.waitForFunction(() => window.__disk.waiting > 0, null, { timeout: 30_000 });
+    await a.page.waitForTimeout(1000); // long enough for a snapshot dropped too early to be gone
+    await a.page.reload();
+    await c.ready(a.page);
+    const shown = await c.shown(a.page, [marker, ...c.keeps]);
+    if (!shown.includes(marker)) throw new Error("the edit was lost with the unfinished write");
+    if (!(await isModified(a.page))) throw new Error("the recovered edit is marked saved");
+    console.log(`ok   ${c.name.padEnd(6)} a save cut off by the page closing keeps the edit${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
+  } catch (e) {
+    failed++;
+    console.log(`FAIL ${c.name.padEnd(6)} save cut off: ${e.message.split("\n")[0]}${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
+  }
+  await a.ctx.close();
+}
+
 // An edit made while a save is still writing stays unsaved, and the next Save writes it.
 for (const c of cases) {
   if (only && !only.includes(c.name)) continue;
