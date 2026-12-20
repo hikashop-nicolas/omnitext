@@ -1,6 +1,5 @@
 import "./app.css";
-import { gunzipAsync } from "./core/zip";
-import { binaryFormatFor, mediaFormatForFile as mediaFormatForIn, isPlaylistFile, routeOpen, streamFormatFor, traceArchiveFormat, type OpenDecision } from "./core/route-open";
+import { mediaFormatForFile as mediaFormatForIn, isPlaylistFile, streamFormatFor, traceArchiveFormat } from "./core/route-open";
 import { bootDocument } from "./core/boot";
 import { printDocument, printPdfBytes } from "./core/print";
 import { installBundledOcrEngine } from "./ocr-engine";
@@ -9,9 +8,8 @@ import { marker as heavyMarker, memoryBudget, openRisk, override as heavyOverrid
 import { keepCaretOnKeyboard } from "./app/keep-caret";
 import { chooseBetween } from "./ui/choice-dialog";
 import { applyDocumentCanvas, initSettingsDialog } from "./settings-dialog";
-import { canSpool, spoolStream, SpoolSpaceError, sweepSpool } from "./core/spool";
-import type { PieceEdits } from "./core/piece-doc";
-import { decodeBytes, editableTextLimit, hasUtf16Bom, looksBinary, looksUtf16, textLineEnding } from "./core/encoding";
+import { sweepSpool } from "./core/spool";
+import { decodeBytes, textLineEnding } from "./core/encoding";
 import {
   createDocumentNative,
   NoDocumentCreatorError,
@@ -42,7 +40,6 @@ import { createPalette, shortcutLabel } from "./ui/palette";
 import { buildFormatRows, openFormatsCatalogue } from "./ui/formats-catalogue";
 import { createToolUi } from "./ui/tool-ui";
 import { createSiblingNav, toolbarFits } from "./ui/sibling-nav";
-import { unlockOnOpen } from "./app/unlock";
 import { createWorkspace } from "./app/workspace";
 import { encodingPillLabel, initEncodingPill } from "./ui/encoding-pill";
 import { editorLabel, initViewSwitcher } from "./ui/view-switcher";
@@ -50,11 +47,11 @@ import { trapModalTab } from "./ui/modal";
 import { buildNewFormatOptions, initNewDialog, type NewChoice } from "./ui/new-dialog";
 import { initDocSwitcher } from "./ui/doc-switcher";
 import { DocList, worthKeeping, type ParkedDoc } from "./app/doc-list";
+import { fileOpener } from "./app/open-file";
+import { restorer } from "./app/restore";
 import { isQuotaError } from "./core/retention";
 import { SessionStore, type DocSnapshot } from "./core/session-store";
 import { openingExternal } from "./core/external";
-import { pdfScoreXml } from "./editors/score-pdf";
-import { sheetExportFormatFor } from "./formats/sheet-export";
 import { createEngine, NEW_FORMATS } from "./app/modules";
 import { state } from "./app/state";
 import { type QueueTests } from "./app/queue-head";
@@ -69,7 +66,7 @@ import { captureSave, saveInFlight } from "./app/save";
 import { diskWatch } from "./app/disk-change";
 import { saveFlow } from "./app/save-flow";
 import { parkedSnapshot, sessionSnapshot } from "./app/recovery";
-import { carryOver, dirtyAfterSwitch, isPrivate, type FsHandle, type MountOpts, type NavSnapshot, type Session, type SessionLinks } from "./app/session";
+import { carryOver, dirtyAfterSwitch, isPrivate, type FsHandle, type MountOpts, type NavSnapshot, type Session } from "./app/session";
 import { historyTool } from "./tools/history";
 import { collabActive, collabTool } from "./tools/collab";
 import { turnServers } from "./tools/collab/turn";
@@ -895,202 +892,24 @@ const mediaFormatForFile = (name: string, mime?: string): string | null => media
 
 const needsBytes = (name: string, mime?: string): boolean => !streamFormatFor(engine.formats, name, mime);
 
-// Open a File from disk. Archives and media stream from the Blob (listed / played on demand
-// without loading the whole file); everything else reads its bytes as before.
-// False when a later open superseded this one (see mountDoc).
-async function openLocalFile(file: File, scheme: string, handle: FsHandle | null, links?: SessionLinks, buffer?: ArrayBuffer): Promise<boolean> {
-  // The same Android document with unsaved edits: show that copy rather than a second one.
-  // Opened again with write access, that copy can now save in place.
-  const reused = (): true => {
-    const s = state.session;
-    if (links?.nativeWritable && s && s.nativeUri === links.nativeUri) s.nativeWritable = true;
-    return true;
-  };
-  if (links?.nativeUri && state.session?.dirty && state.session.nativeUri === links.nativeUri) return reused();
-  const kept = docList.dirtyCopy(links?.nativeUri);
-  if (kept) {
-    await switchToDoc(kept.id);
-    return reused();
-  }
-  const streamFormat = streamFormatFor(engine.formats, file.name, file.type);
-  if (streamFormat) {
-    return mountDoc({
-      blob: file,
-      binary: true,
-      formatId: streamFormat,
-      filename: file.name,
-      encoding: { label: "binary", bom: false },
-      uri: `${scheme}://${file.name}`,
-      fileHandle: handle,
-      mime: file.type || undefined,
-      links,
-    });
-  }
-  // A .gz that unpacks past what memory can hold is unpacked to a temporary file instead.
-  const unpacked = buffer ? null : await gunzipToDisk(file);
-  if (unpacked === "stop") return false;
-  if (unpacked) return openLocalFile(unpacked, scheme, null, links);
-  // Text too large to edit here: shown read-only, read from the file where it is shown.
-  if (!buffer && file.size > editableTextLimit(isNative())) {
-    const head = await file.slice(0, 65536).arrayBuffer();
-    const text = hasUtf16Bom(head) || looksUtf16(head) || !looksBinary(head);
-    if (text && !binaryFormatFor(engine.formats, file.name, new Uint8Array(head))) {
-      // Edits a crash left behind for this file (Android could not reopen it at the time).
-      const pending = isNative() && !links?.archive ? await store.pendingEdits(file.name, file.size).catch(() => undefined) : undefined;
-      const restore = pending ? (({ modified: _copyTime, ...rest }) => rest)(pending.edits as PieceEdits) : null;
-      const mounted = await mountDoc({
-        blob: file,
-        binary: true,
-        formatId: GENERIC_LARGE_TEXT,
-        filename: file.name,
-        encoding: { label: "binary", bom: false },
-        uri: `${scheme}://${file.name}`,
-        fileHandle: handle,
-        mime: file.type || undefined,
-        links,
-        ...(pending && restore ? { recovered: true, sessionId: pending.id, restoreEdits: restore } : {}),
-      });
-      if (mounted && !pending && links?.archive) setStatus(t("status.tooLargeForText"));
-      return mounted;
-    }
-  }
-  return openBuffer(buffer ?? await file.arrayBuffer(), file.name, scheme, handle, file.type, null, links);
-}
-
-/** A large single-file .gz whose content would not fit in memory, unpacked to disk; null to read
- *  it the usual way, "stop" when there is not enough storage (already said). */
-async function gunzipToDisk(file: File): Promise<File | "stop" | null> {
-  const lower = file.name.toLowerCase();
-  if (!lower.endsWith(".gz") || lower.endsWith(".tar.gz") || file.size < 16 * 1024 * 1024) return null;
-  if (typeof DecompressionStream !== "function" || !canSpool()) return null;
-  const head = new Uint8Array(await file.slice(0, 2).arrayBuffer());
-  if (head[0] !== 0x1f || head[1] !== 0x8b) return null;
-  // The trailer holds the unpacked size modulo 4 GiB: smaller than the file means it wrapped.
-  const tail = new DataView(await file.slice(file.size - 4).arrayBuffer());
-  const isize = tail.getUint32(0, true);
-  const wrapped = isize < file.size;
-  if (!wrapped && isize <= editableTextLimit(isNative())) return null;
-  try {
-    return await spoolStream(file.stream().pipeThrough(new DecompressionStream("gzip")), file.name.slice(0, -3), wrapped ? file.size * 4 : isize);
-  } catch (e) {
-    if (e instanceof SpoolSpaceError) {
-      engine.notificationSink.error(t("archive.noSpace", { name: file.name, size: formatSize(e.needed / 1e6) }));
-      return "stop";
-    }
-    console.error("unpacking to disk failed", e);
-    return null;
-  }
-}
-
-/** Opens a score PDF in the score editor (mountDoc's result); null (with a notice when reading
- *  failed) when it is not one. */
-async function openScorePdf(buffer: ArrayBuffer, filename: string, scheme: string, handle: FsHandle | null, mime?: string, links?: SessionLinks): Promise<boolean | null> {
-  const bytes = new Uint8Array(buffer);
-  // The light sniff first: the full library is 2 MB, and most PDFs are not scores.
-  const sniff = await import("scoredit/sniff").catch(() => null);
-  if (!sniff?.isScorePdf(bytes)) return null;
-  loading.begin(filename);
-  let xml: string;
-  try {
-    const scoredit = await import("scoredit");
-    xml = new XMLSerializer().serializeToString(await scoredit.readPdfScore(bytes));
-  } catch (e) {
-    console.error("score PDF not read", e);
-    loading.end();
-    engine.notificationSink.warn(t("notify.scorePdfFallback"));
-    return null;
-  }
-  pdfScoreXml.set(buffer, xml);
-  return mountDoc({ bytes, binary: true, formatId: "score-pdf", filename, encoding: { label: "binary", bom: false }, uri: `${scheme}://${filename}`, fileHandle: handle, mime, links });
-}
-
-async function openBuffer(
-  buffer: ArrayBuffer,
-  filename: string,
-  scheme: string,
-  handle: FsHandle | null,
-  mime?: string,
-  gzipName: string | null = null,
-  links?: SessionLinks,
-): Promise<boolean> {
-  // Opening a fresh file (anything but drilling into an archive entry) is a new nav root.
-  if (scheme !== "archive") {
+const { openLocalFile, openBuffer } = fileOpener({
+  formats: engine.formats,
+  mountDoc,
+  dirtyCopy: (uri) => docList.dirtyCopy(uri),
+  switchToDoc,
+  pendingEdits: (name, size) => store.pendingEdits(name, size),
+  newNavRoot: () => {
     navStack.length = 0;
     updateBackBtn();
-  }
-  return runOpenDecision(routeOpen(buffer, filename, mime, engine.formats), { buffer, filename, scheme, handle, gzipName, links });
-}
-
-/** Carries out routeOpen's decision. */
-async function runOpenDecision(
-  decision: OpenDecision,
-  src: { buffer: ArrayBuffer; filename: string; scheme: string; handle: FsHandle | null; gzipName: string | null; links?: SessionLinks | undefined },
-): Promise<boolean> {
-  const { buffer, filename, scheme, handle, gzipName, links } = src;
-  if (decision.scorePdf) {
-    const score = await openScorePdf(buffer, filename, scheme, handle, decision.scorePdf.mime, links);
-    if (score !== null) return score;
-  }
-  const route = decision.route;
-  if (route.kind === "gunzip") {
-    // foo.json.gz opens as foo.json; the wrapper name and handle ride along so Save re-compresses.
-    let inner: Uint8Array;
-    try {
-      inner = await gunzipAsync(new Uint8Array(buffer));
-    } catch (e) {
-      console.error("gunzip failed", e);
-      engine.notificationSink.warn(t("notify.gzipCorrupt"));
-      return runOpenDecision(route.orElse, src);
-    }
-    try {
-      const innerBuf = inner.buffer.slice(inner.byteOffset, inner.byteOffset + inner.byteLength) as ArrayBuffer;
-      return await openBuffer(innerBuf, route.innerName, scheme, handle, undefined, filename, links);
-    } catch (e) {
-      console.error("gunzip failed", e);
-      return runOpenDecision(route.orElse, src);
-    }
-  }
-  if (route.kind === "binary") {
-    let bytes: Uint8Array = new Uint8Array(buffer);
-    let opened = links;
-    const lock = await unlockOnOpen(bytes, filename, { error: (m) => engine.notificationSink.error(m), status: setStatus });
-    if (lock.kind === "stop") return false;
-    if (lock.kind === "unlocked") {
-      bytes = lock.bytes;
-      opened = { ...links, lock: lock.lock };
-    }
-    const mounted = await mountDoc({
-      bytes,
-      binary: true,
-      formatId: route.formatId,
-      filename,
-      encoding: { label: "binary", bom: false },
-      uri: `${scheme}://${filename}`,
-      fileHandle: handle,
-      mime: route.mime,
-      gzipName: route.keepGzipName ? gzipName : null,
-      links: opened,
-    });
-    if (mounted && route.tooLargeForText && opened?.archive) setStatus(t("status.tooLargeForText"));
-    return mounted;
-  }
-  const decoded = decodeBytes(buffer);
-  // A spreadsheet saved as XML or a web page opens in the sheet editor; other XML and pages as before.
-  const sheetExport = await sheetExportFormatFor(new Uint8Array(buffer), filename, (ext) => engine.formats.byExtension(ext).length > 0);
-  const mounted = await mountDoc({
-    text: decoded.text,
-    formatId: sheetExport,
-    filename,
-    encoding: decoded.encoding,
-    uri: `${scheme}://${filename}`,
-    fileHandle: handle,
-    gzipName,
-    srcBytes: buffer,
-    links,
-  });
-  if (mounted && decoded.lossyOnSave) setStatus(t("status.encodingUtf8"));
-  return mounted;
-}
+  },
+  loading,
+  isNative,
+  setStatus,
+  error: (message) => engine.notificationSink.error(message),
+  warn: (message) => engine.notificationSink.warn(message),
+  formatSize,
+  t,
+});
 
 // Replacing the current document (Open / New / drop / Back) must not silently discard
 // unsaved edits; beforeunload only covers leaving the page.
@@ -2244,103 +2063,16 @@ async function start(): Promise<void> {
   void relistKeptDocs();
 }
 
-type PermissionHandle = FileSystemFileHandle & {
-  queryPermission?(o: { mode: string }): Promise<PermissionState>;
-  requestPermission?(o: { mode: string }): Promise<PermissionState>;
-};
-
-/** A file too large to store came back with only its edits: reopen the file and put them back over it. */
-async function mountRecoveredEdits(last: DocSnapshot): Promise<boolean> {
-  const name = last.filename ?? "";
-  let edits = last.edits as PieceEdits;
-  let file: File | null = null;
-  let links: SessionLinks | undefined;
-  const handle = last.fileHandle as PermissionHandle | null | undefined;
-  if (last.nativeUri && isNative()) {
-    file = (await reopenDocumentNative(last.nativeUri).catch(() => null))?.file ?? null;
-    links = { nativeUri: last.nativeUri, nativeWritable: !!last.nativeWritable };
-    // The app reads a fresh copy of the document, dated now: only its size and lines can be checked.
-    const { modified: _copyTime, ...rest } = edits;
-    edits = rest;
-  } else if (handle) {
-    if ((await handle.queryPermission?.({ mode: "readwrite" }).catch(() => "denied")) !== "granted") {
-      // Reading the file again needs the person's say-so, and a click to ask the browser with.
-      const answer = await chooseBetween(t("large.recoverTitle"), t("large.recoverBody", { name }), t("large.recoverOpen"), t("large.recoverDiscard"));
-      if (answer === "second") {
-        await store.remove(last.id).catch(() => undefined);
-        return false;
-      }
-      if (answer !== "first" || (await handle.requestPermission?.({ mode: "readwrite" }).catch(() => "denied")) !== "granted") return false;
-    }
-    file = await handle.getFile().catch(() => null);
-  }
-  if (!file) {
-    // A file manager's grant ends with the app: keep the edits for when the file is opened again.
-    if (last.nativeUri && isNative()) {
-      engine.notificationSink.error(t("large.recoverReopen", { name }));
-      return false;
-    }
-    engine.notificationSink.error(t("large.recoverChanged", { name }));
-    await store.remove(last.id).catch(() => undefined);
-    return false;
-  }
-  return mountDoc({
-    blob: file,
-    binary: true,
-    formatId: GENERIC_LARGE_TEXT,
-    filename: last.filename,
-    encoding: last.encoding,
-    uri: last.uri,
-    fileHandle: (handle as unknown as FsHandle) ?? null,
-    mime: last.mime,
-    recovered: true,
-    sessionId: last.id,
-    restoreEdits: edits,
-    ...(links ? { links } : {}),
-  });
-}
-
-/** Put the crash-recovery snapshot back on screen; false if there was nothing to restore. */
-async function mountRecovered(last: DocSnapshot): Promise<boolean> {
-  if (last.edits) return mountRecoveredEdits(last);
-  // A recovered read-only viewer (media/image/archive) has nothing to restore; skip it
-  // so it does not auto-reopen a large file that collides with the users own open.
-  const recDesc = last.formatId ? engine.formats.byId(last.formatId) : null;
-  const recReadOnly = !!(recDesc && engine.resolve(recDesc)?.editor?.manifest?.readOnly);
-  // Recovered work is unsaved by definition, or it would not have been kept; shown as saved, it
-  // could be dropped like a saved file. From a picked Android document it still saves back there.
-  const native = { startDirty: true, ...(last.nativeUri ? { links: { nativeUri: last.nativeUri, nativeWritable: !!last.nativeWritable } } : {}) };
-  if (last.binary && last.bytes?.length && !recReadOnly) {
-    await mountDoc({
-      bytes: last.bytes,
-      binary: true,
-      filename: last.filename,
-      encoding: last.encoding,
-      uri: last.uri,
-      formatId: last.formatId,
-      mime: last.mime,
-      recovered: true,
-      sessionId: last.id,
-      ...native,
-    });
-    return true;
-  }
-  if (last.text) {
-    await mountDoc({
-      text: last.text,
-      lineEnding: last.lineEnding,
-      filename: last.filename,
-      encoding: last.encoding,
-      uri: last.uri,
-      formatId: last.formatId,
-      recovered: true,
-      sessionId: last.id,
-      ...native,
-    });
-    return true;
-  }
-  return false;
-}
+const { mountRecovered } = restorer({
+  engine,
+  mountDoc,
+  forget: (id) => store.remove(id),
+  reopenDocumentNative: (uri) => reopenDocumentNative(uri),
+  isNative,
+  chooseBetween,
+  error: (message) => engine.notificationSink.error(message),
+  t,
+});
 
 void start();
 
