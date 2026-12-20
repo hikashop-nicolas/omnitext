@@ -366,7 +366,13 @@ const positions = new PositionTracker<NewRecent>({
 // Scroll does not bubble, so listen in the capture phase; keys and taps turn slides and pages.
 for (const type of ["scroll", "keyup", "pointerup"]) editorEl.addEventListener(type, () => positions.poke(), { capture: true, passive: true });
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "hidden") positions.flush();
+  if (document.visibilityState !== "hidden") return;
+  positions.flush();
+  // A hidden app may be killed before the debounce runs out: an edit just made would be lost.
+  if (autosavePending) {
+    clearTimeout(autosaveTimer);
+    runAutosave();
+  }
 });
 window.addEventListener("pagehide", () => positions.flush());
 
@@ -824,6 +830,7 @@ async function snapshot(): Promise<DocSnapshot | null> {
 }
 
 let autosaveBusy = false;
+let autosavePending = false;
 let storageFullWarned = false;
 function scheduleAutosave(): void {
   clearTimeout(autosaveTimer);
@@ -832,29 +839,33 @@ function scheduleAutosave(): void {
   // recovery would then auto-reopen (a second media player fighting the user's own open).
   if (state.session?.readOnly) return;
   // Binary snapshots run the editor's full export; give them a longer debounce.
-  autosaveTimer = setTimeout(() => {
-    if (autosaveBusy) {
-      scheduleAutosave(); // an export is still running; retry after another delay
-      return;
-    }
-    autosaveBusy = true;
-    // Recovery is for unsaved work. A document with nothing unsaved drops its snapshot, so a
-    // saved file is not brought back at the next launch as though its changes had been lost.
-    const cleanId = state.session && !state.session.dirty ? state.session.id : null;
-    void (cleanId ? store.remove(cleanId) : snapshot().then((snap) => (snap ? store.save(snap) : undefined)))
-      .catch((e) => {
-        console.error("autosave failed", e);
-        // Quota exhaustion even after pruning: tell the user once instead of
-        // silently losing crash recovery for the rest of the session.
-        if (isQuotaError(e) && !storageFullWarned) {
-          storageFullWarned = true;
-          engine.notificationSink.error(t("notify.storageFull"));
-        }
-      })
-      .finally(() => {
-        autosaveBusy = false;
-      });
-  }, state.session?.binary ? 3000 : 400);
+  autosavePending = true;
+  autosaveTimer = setTimeout(runAutosave, state.session?.binary ? 3000 : 400);
+}
+/** Write the recovery snapshot now: the debounce ran out, or the page is being hidden. */
+function runAutosave(): void {
+  autosavePending = false;
+  if (autosaveBusy) {
+    scheduleAutosave(); // an export is still running; retry after another delay
+    return;
+  }
+  autosaveBusy = true;
+  // Recovery is for unsaved work. A document with nothing unsaved drops its snapshot, so a
+  // saved file is not brought back at the next launch as though its changes had been lost.
+  const cleanId = state.session && !state.session.dirty ? state.session.id : null;
+  void (cleanId ? store.remove(cleanId) : snapshot().then((snap) => (snap ? store.save(snap) : undefined)))
+    .catch((e) => {
+      console.error("autosave failed", e);
+      // Quota exhaustion even after pruning: tell the user once instead of
+      // silently losing crash recovery for the rest of the session.
+      if (isQuotaError(e) && !storageFullWarned) {
+        storageFullWarned = true;
+        engine.notificationSink.error(t("notify.storageFull"));
+      }
+    })
+    .finally(() => {
+      autosaveBusy = false;
+    });
 }
 
 // --- open / save -------------------------------------------------------------
