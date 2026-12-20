@@ -1301,6 +1301,8 @@ const da: Dict = {
     position: "Linje {line}, kolonne {col}",
     positionShort: "Lin. {line}, kol. {col}",
     search: "Søg og erstat",
+    undo: "Fortryd",
+    redo: "Annuller fortryd",
     fullscreen: "Fuld skærm",
     exitFullscreen: "Afslut fuld skærm",
     matchOf: "{n} af {total}",

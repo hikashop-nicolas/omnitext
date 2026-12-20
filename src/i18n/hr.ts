@@ -1301,6 +1301,8 @@ const hr: Dict = {
     position: "Redak {line}, stupac {col}",
     positionShort: "Red. {line}, stup. {col}",
     search: "Traži i zamijeni",
+    undo: "Poništi",
+    redo: "Ponovi",
     fullscreen: "Cijeli zaslon",
     exitFullscreen: "Izađi iz cijelog zaslona",
     matchOf: "{n} od {total}",

@@ -1301,6 +1301,8 @@ const ja: Dict = {
     position: "{line} 行、{col} 列",
     positionShort: "{line} 行、{col} 列",
     search: "検索と置換",
+    undo: "元に戻す",
+    redo: "やり直し",
     fullscreen: "全画面表示",
     exitFullscreen: "全画面表示を終了",
     matchOf: "{n} / {total}",

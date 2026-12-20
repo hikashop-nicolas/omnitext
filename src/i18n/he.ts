@@ -1299,6 +1299,8 @@ const he: Dict = {
     position: "שורה {line}, עמודה {col}",
     positionShort: "שורה {line}, עמ׳ {col}",
     search: "חיפוש והחלפה",
+    undo: "ביטול פעולה",
+    redo: "ביצוע מחדש",
     fullscreen: "מסך מלא",
     exitFullscreen: "יציאה ממסך מלא",
     matchOf: "{n} מתוך {total}",

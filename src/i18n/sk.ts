@@ -1301,6 +1301,8 @@ const sk: Dict = {
     position: "Riadok {line}, stĺpec {col}",
     positionShort: "R {line}, S {col}",
     search: "Nájsť a nahradiť",
+    undo: "Späť",
+    redo: "Znova",
     fullscreen: "Celá obrazovka",
     exitFullscreen: "Ukončiť celú obrazovku",
     matchOf: "{n} z {total}",

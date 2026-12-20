@@ -608,6 +608,8 @@ body.ot-own-bar #status { display: none; }
   #toolbar { gap: 4px; padding: 8px; }
   #toolbar .sep { display: none; }
   #toolbar .group .btn.icon { padding: 6px; }
+  /* Printing from a phone is rare: Print stays in Commands, and the file name gets the room. */
+  #toolbar #btn-print { display: none; }
 }
 /* Narrow windows: the Format label gives way before the file name and close button do. */
 #toolbar > .field { min-width: 0; overflow: hidden; white-space: nowrap; flex-shrink: 100; }

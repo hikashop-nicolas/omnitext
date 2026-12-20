@@ -1324,6 +1324,8 @@ const uk: Dict = {
     position: "Рядок {line}, стовпець {col}",
     positionShort: "Рд {line}, Ст {col}",
     search: "Знайти й замінити",
+    undo: "Скасувати",
+    redo: "Повторити",
     fullscreen: "На весь екран",
     exitFullscreen: "Вийти з повноекранного режиму",
     matchOf: "{n} з {total}",

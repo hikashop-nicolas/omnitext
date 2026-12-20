@@ -1284,6 +1284,8 @@ const zhTW: Dict = {
     position: "第 {line} 行，第 {col} 欄",
     positionShort: "行 {line}，欄 {col}",
     search: "尋找及取代",
+    undo: "復原",
+    redo: "取消復原",
     fullscreen: "全螢幕",
     exitFullscreen: "結束全螢幕",
     matchOf: "{n} / {total}",

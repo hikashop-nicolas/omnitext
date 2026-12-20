@@ -1299,6 +1299,8 @@ const nb: Dict = {
     position: "Linje {line}, kolonne {col}",
     positionShort: "Ln {line}, Kol {col}",
     search: "Søk og erstatt",
+    undo: "Angre",
+    redo: "Gjør om",
     fullscreen: "Fullskjerm",
     exitFullscreen: "Avslutt fullskjerm",
     matchOf: "{n} av {total}",

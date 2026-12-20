@@ -1299,6 +1299,8 @@ const it: Dict = {
     position: "Riga {line}, colonna {col}",
     positionShort: "Rg {line}, Col {col}",
     search: "Trova e sostituisci",
+    undo: "Annulla",
+    redo: "Ripeti",
     fullscreen: "Schermo intero",
     exitFullscreen: "Esci da schermo intero",
     matchOf: "{n} di {total}",

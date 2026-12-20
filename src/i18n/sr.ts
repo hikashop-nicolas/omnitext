@@ -1304,6 +1304,8 @@ const sr: Dict = {
     position: "Ред {line}, колона {col}",
     positionShort: "Ред {line}, Кол {col}",
     search: "Пронађи и замени",
+    undo: "Опозови",
+    redo: "Понови",
     fullscreen: "Цео екран",
     exitFullscreen: "Изађи из целог екрана",
     matchOf: "{n} од {total}",

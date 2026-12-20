@@ -409,6 +409,7 @@ const filenameEl = $("filename");
 const dirtyEl = $("dirty");
 const saveBtn = $("btn-save");
 const newBtn = $("btn-new");
+const commandsBtn = $<HTMLButtonElement>("btn-commands");
 const printBtn = $("btn-print");
 const exportBtn = $("btn-export");
 const backBtn = $<HTMLButtonElement>("btn-back");
@@ -466,6 +467,7 @@ function updateUI(): void {
   saveBtn.hidden = readOnly;
   dirtyEl.hidden = readOnly;
   newBtn.hidden = readOnly;
+  commandsBtn.hidden = !state.session;
   toolUi.setReadOnly(readOnly);
   const modified = !!state.session?.dirty;
   dirtyEl.classList.toggle("is-modified", modified);
@@ -1171,6 +1173,14 @@ async function openSelection(picked: Picked[], scheme: string): Promise<Picked |
  * one at a time, as they play, so a long queue costs the cache one file and not all of them.
  */
 async function openNativeSelection(docs: NativeDoc[]): Promise<void> {
+  beginLoading(docs.length === 1 ? docs[0]!.name : null);
+  try {
+    await openNativeDocs(docs);
+  } finally {
+    endLoading();
+  }
+}
+async function openNativeDocs(docs: NativeDoc[]): Promise<void> {
   const [only] = docs;
   if (!only) return;
   if (docs.length === 1) {
@@ -1980,10 +1990,18 @@ async function createNew(
     anything used to leave the previous screen frozen with no sign that work was happening. */
 let loadingEl: HTMLElement | null = null;
 let loadingTimer = 0;
+let loadingSince = 0;
 function beginLoading(name: string | null): void {
-  endLoading();
+  // Already under way (Android reads the file before it is mounted): name it, keep the clock.
+  if (loadingEl) {
+    if (name) loadingEl.querySelector(".ot-loading-label")!.textContent = t("loading.openingFile", { name });
+    return;
+  }
+  window.clearTimeout(loadingTimer);
+  const since = loadingSince || Date.now();
+  loadingSince = since;
   // Not shown at all for a quick open, so ordinary files do not flash a spinner.
-  loadingTimer = window.setTimeout(() => showLoading(name), 250);
+  loadingTimer = window.setTimeout(() => showLoading(name), Math.max(0, 250 - (Date.now() - since)));
 }
 function showLoading(name: string | null): void {
   window.clearTimeout(loadingTimer);
@@ -2006,6 +2024,7 @@ async function paintLoading(name: string | null): Promise<void> {
 }
 function endLoading(): void {
   window.clearTimeout(loadingTimer);
+  loadingSince = 0;
   loadingEl?.remove();
   loadingEl = null;
 }
@@ -2105,10 +2124,14 @@ async function forgetRecentFile(id: string): Promise<void> {
 
 // The start screen's header: Commands (the same palette as Ctrl/Cmd+K) and Settings.
 document.getElementById("btn-start-commands")?.addEventListener("click", () => openPalette());
+// With a document open: a phone has no Ctrl+K, and everything else lives in the palette.
+commandsBtn.addEventListener("click", () => openPalette());
 document.getElementById("btn-start-settings")?.addEventListener("click", () => settingsDialog.open());
 {
   const kbd = document.getElementById("start-cmd-kbd");
-  if (kbd) kbd.textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘ K" : "Ctrl K";
+  const keys = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘ K" : "Ctrl K";
+  if (kbd) kbd.textContent = keys;
+  commandsBtn.title = `${t("welcome.commands")} (${keys.replace(" ", "+")})`;
 }
 
 function hideWelcome(): void {
@@ -2591,6 +2614,15 @@ async function maybeOpenSharedFile(): Promise<boolean> {
 // streams from the staged copy instead of being read into memory whole.
 let startupDone = false;
 async function maybeOpenPendingFile(): Promise<boolean> {
+  // Reading a large file from its content URI takes a while: the spinner covers that too.
+  beginLoading(null);
+  try {
+    return await openPendingFile();
+  } finally {
+    endLoading();
+  }
+}
+async function openPendingFile(): Promise<boolean> {
   let opened;
   try {
     opened = await getOpenedFile(needsBytes);

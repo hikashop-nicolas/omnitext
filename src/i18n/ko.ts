@@ -1301,6 +1301,8 @@ const ko: Dict = {
     position: "{line}행, {col}열",
     positionShort: "{line}행, {col}열",
     search: "찾기 및 바꾸기",
+    undo: "실행 취소",
+    redo: "다시 실행",
     fullscreen: "전체 화면",
     exitFullscreen: "전체 화면 종료",
     matchOf: "{n}/{total}",

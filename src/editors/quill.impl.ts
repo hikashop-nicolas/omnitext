@@ -13,6 +13,8 @@ import { injectStyle } from "./ui/dom";
 import { bodyOf, relaxSpaces, spliceBody } from "./quill-html";
 import { holdHtmlPictures, realAddress, restoreHeldAddresses } from "./web-pictures";
 import { requestWebPictures } from "../remote-consent";
+import { REDO_ICON, svgIcon, UNDO_ICON } from "./text-zoom";
+import { t } from "../i18n";
 
 /** Where the shared rich text lives. One name per editor: a session pins the editor. */
 const SHARED_TEXT = "quill";
@@ -81,6 +83,26 @@ class QuillInstance implements EditorInstance {
       }
     });
     this.quill = quill;
+    this.addUndoButtons(wrap);
+  }
+
+  /** Undo and Redo first in the toolbar, as in the other editors: a phone keyboard has neither. */
+  private addUndoButtons(wrap: HTMLElement): void {
+    const bar = wrap.querySelector(".ql-toolbar");
+    if (!bar) return;
+    const group = document.createElement("span");
+    group.className = "ql-formats";
+    for (const [redo, icon, label] of [[false, UNDO_ICON, t("code.undo")], [true, REDO_ICON, t("code.redo")]] as const) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.title = label;
+      b.setAttribute("aria-label", label);
+      b.innerHTML = svgIcon(icon).replace(/<path /g, '<path class="ql-stroke" '); // Quill's own icon colours
+      b.addEventListener("pointerdown", (e) => e.preventDefault());
+      b.addEventListener("click", () => (redo ? this.quill?.history.redo() : this.quill?.history.undo()));
+      group.append(b);
+    }
+    bar.prepend(group);
   }
 
   collab(): CollabBinding {

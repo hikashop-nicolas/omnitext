@@ -1273,6 +1273,54 @@ if (!only || only.includes("phone")) {
     }
     await a.ctx.close();
   }
+  // No Ctrl+K on a phone: the top bar's Commands button opens the palette, where Print now lives.
+  {
+    const src = path.join(work, "kb-text.txt");
+    const a = await phone();
+    try {
+      await load(a.page, src);
+      await a.page.waitForFunction(() => document.getElementById("filename")?.textContent === "kb-text.txt");
+      if (await a.page.locator("#btn-print").isVisible()) throw new Error("Print still takes a toolbar slot on a phone");
+      await a.page.locator("#btn-commands").tap();
+      const print = a.page.locator(".palette-item, [role=option]", { hasText: /^Print/ });
+      await print.first().waitFor({ timeout: 3000 });
+      const fits = await a.page.evaluate(() => { const f = document.getElementById("filename"); return f.scrollWidth <= f.clientWidth + 1 || f.clientWidth > 90; });
+      if (!fits) throw new Error("the file name has no room left");
+      console.log("ok   phone          the Commands button opens the palette, with Print in it");
+    } catch (e) {
+      failed++;
+      console.log(`FAIL phone          commands: ${e.message.split("\n")[0]}`);
+    }
+    await a.ctx.close();
+  }
+  // A phone keyboard has no undo: each text editor has Undo and Redo buttons that work.
+  for (const [name, editable] of [["kb-text.txt", ".cm-content"], ["kb-notes.md", ".ProseMirror"], ["kb-page.html", ".ql-editor"]]) {
+    const a = await phone();
+    try {
+      await load(a.page, path.join(work, name));
+      await a.page.waitForFunction((n) => document.getElementById("filename")?.textContent === n, name);
+      await a.page.waitForTimeout(1500);
+      const text = () => a.page.evaluate((sel) => document.querySelector(sel)?.textContent ?? "", editable);
+      const before = await text();
+      await a.page.locator(editable).first().tap({ position: { x: 30, y: 12 } });
+      await a.page.keyboard.insertText("UNDOME ");
+      await a.page.waitForTimeout(400);
+      if (!(await text()).includes("UNDOME")) throw new Error("typing did not reach the document");
+      await a.page.locator("button[aria-label='Undo']").first().tap();
+      await a.page.waitForTimeout(400);
+      const undone = await text();
+      if (undone.includes("UNDOME")) throw new Error("Undo left the typed word");
+      if (undone !== before) throw new Error("Undo did not bring the text back as it was");
+      await a.page.locator("button[aria-label='Redo']").first().tap();
+      await a.page.waitForTimeout(400);
+      if (!(await text()).includes("UNDOME")) throw new Error("Redo did not bring the word back");
+      console.log(`ok   ${name.padEnd(14)} the Undo and Redo buttons work without a keyboard${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
+    } catch (e) {
+      failed++;
+      console.log(`FAIL ${name.padEnd(14)} undo: ${e.message.split("\n")[0]}`);
+    }
+    await a.ctx.close();
+  }
   // Pinch: the editor's zoom (its slider or readout) goes up and back down; the page stays at scale 1.
   const zoomOf = (page) => page.evaluate(() => {
     const slider = [...document.querySelectorAll("input[type=range]")].find((e) => e.offsetParent);

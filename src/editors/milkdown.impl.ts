@@ -13,7 +13,7 @@ import type {
   ViewPosition,
 } from "../core/types";
 import { ScrollPosition } from "./ui/position";
-import { DomTextZoom, iconButton } from "./text-zoom";
+import { DomTextZoom, iconButton, undoButtons } from "./text-zoom";
 import { t } from "../i18n";
 import { diagramEngine, diagramMarkup } from "./preview-diagrams";
 import { dropEmptyLineMarkers } from "./milkdown-text";
@@ -200,7 +200,7 @@ class MilkdownInstance implements EditorInstance {
     this.wrap = wrap;
     this.root = root;
     const symbols = this.switchButton("omnitext:mdSymbols", SYMBOLS_ICON, t("viewers.richMarkdown.symbols"), (on) => this.showSymbols(on));
-    this.zoom = new DomTextZoom(wrap, root, [symbols, this.smallPicturesButton(root)]);
+    this.zoom = new DomTextZoom(wrap, root, [...undoButtons(() => root.querySelector<HTMLElement>(".ProseMirror")), symbols, this.smallPicturesButton(root)]);
     this.unTopBar = enhanceTopBar(root, wrap);
 
     // Web pictures show a placeholder until the user allows their site.

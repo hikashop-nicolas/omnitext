@@ -1299,6 +1299,8 @@ const de: Dict = {
     position: "Zeile {line}, Spalte {col}",
     positionShort: "Z {line}, Sp {col}",
     search: "Suchen und ersetzen",
+    undo: "Rückgängig",
+    redo: "Wiederholen",
     fullscreen: "Vollbild",
     exitFullscreen: "Vollbild beenden",
     matchOf: "{n} von {total}",

@@ -1303,6 +1303,8 @@ const zh: Dict = {
     position: "第 {line} 行，第 {col} 列",
     positionShort: "行 {line}，列 {col}",
     search: "查找和替换",
+    undo: "撤销",
+    redo: "重做",
     fullscreen: "全屏",
     exitFullscreen: "退出全屏",
     matchOf: "第 {n} 个，共 {total} 个",

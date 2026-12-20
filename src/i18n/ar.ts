@@ -1299,6 +1299,8 @@ const ar: Dict = {
     position: "السطر {line}، العمود {col}",
     positionShort: "س {line}، ع {col}",
     search: "بحث واستبدال",
+    undo: "تراجع",
+    redo: "إعادة",
     fullscreen: "ملء الشاشة",
     exitFullscreen: "إنهاء ملء الشاشة",
     matchOf: "{n} من {total}",

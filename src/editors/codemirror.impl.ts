@@ -15,7 +15,7 @@ import type {
   EditorMountContext,
   ViewPosition,
 } from "../core/types";
-import { clampZoom, followZoom, iconButton, listenZoomGestures, savedZoom, storeZoom, ZoomBar } from "./text-zoom";
+import { clampZoom, followZoom, iconButton, listenZoomGestures, savedZoom, storeZoom, undoButtons, ZoomBar } from "./text-zoom";
 import { t } from "../i18n";
 
 // The universal text editor (lazy-loaded). It consumes the "text" view, so it is the
@@ -168,7 +168,7 @@ class CodeMirrorInstance implements EditorInstance {
     });
     this.bar = new ZoomBar({
       wrap,
-      lead: [search, pos],
+      lead: [search, ...undoButtons(() => this.view?.contentDOM), pos],
       zoom: this.zoom,
       onInput: (z) => this.setZoom(z),
       onCommit: () => storeZoom(this.zoom, this.follow),

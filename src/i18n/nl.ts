@@ -1301,6 +1301,8 @@ const nl: Dict = {
     position: "Regel {line}, kolom {col}",
     positionShort: "Rg {line}, Kol {col}",
     search: "Zoeken en vervangen",
+    undo: "Ongedaan maken",
+    redo: "Opnieuw",
     fullscreen: "Volledig scherm",
     exitFullscreen: "Volledig scherm sluiten",
     matchOf: "{n} van {total}",

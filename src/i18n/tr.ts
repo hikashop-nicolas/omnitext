@@ -1301,6 +1301,8 @@ const tr: Dict = {
     position: "Satır {line}, sütun {col}",
     positionShort: "Sat {line}, Süt {col}",
     search: "Bul ve değiştir",
+    undo: "Geri al",
+    redo: "Yinele",
     fullscreen: "Tam ekran",
     exitFullscreen: "Tam ekrandan çık",
     matchOf: "{n} / {total}",

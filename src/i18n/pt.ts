@@ -1299,6 +1299,8 @@ const pt: Dict = {
     position: "Linha {line}, coluna {col}",
     positionShort: "Lin {line}, Col {col}",
     search: "Localizar e substituir",
+    undo: "Desfazer",
+    redo: "Refazer",
     fullscreen: "Ecrã inteiro",
     exitFullscreen: "Sair do ecrã inteiro",
     matchOf: "{n} de {total}",

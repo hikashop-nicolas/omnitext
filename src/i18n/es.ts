@@ -1299,6 +1299,8 @@ const es: Dict = {
     position: "Línea {line}, columna {col}",
     positionShort: "Lín {line}, Col {col}",
     search: "Buscar y reemplazar",
+    undo: "Deshacer",
+    redo: "Rehacer",
     fullscreen: "Pantalla completa",
     exitFullscreen: "Salir de pantalla completa",
     matchOf: "{n} de {total}",

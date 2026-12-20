@@ -1299,6 +1299,8 @@ const sv: Dict = {
     position: "Rad {line}, kolumn {col}",
     positionShort: "Rad {line}, Kol {col}",
     search: "Sök och ersätt",
+    undo: "Ångra",
+    redo: "Gör om",
     fullscreen: "Helskärm",
     exitFullscreen: "Avsluta helskärm",
     matchOf: "{n} av {total}",

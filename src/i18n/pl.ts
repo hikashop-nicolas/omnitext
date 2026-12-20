@@ -1321,6 +1321,8 @@ const pl: Dict = {
     position: "Wiersz {line}, kolumna {col}",
     positionShort: "Wiersz {line}, kol. {col}",
     search: "Znajdź i zamień",
+    undo: "Cofnij",
+    redo: "Ponów",
     fullscreen: "Pełny ekran",
     exitFullscreen: "Zamknij pełny ekran",
     matchOf: "{n} z {total}",

@@ -54,6 +54,26 @@ export function iconButton(svg: string, label: string, run: () => void): HTMLBut
   return b;
 }
 
+export const UNDO_ICON = '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>';
+export const REDO_ICON = '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>';
+
+/** Undo and Redo for a phone, whose keyboard has neither: they press Ctrl/Cmd+Z in the editor,
+ *  so each editor's own history (a shared session's included) does the work. */
+export function undoButtons(target: () => HTMLElement | null | undefined): HTMLButtonElement[] {
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform);
+  const press = (redo: boolean): void => {
+    const el = target();
+    if (!el) return;
+    if (document.activeElement !== el && !el.contains(document.activeElement)) el.focus({ preventScroll: true });
+    const at = document.activeElement && el.contains(document.activeElement) ? document.activeElement : el;
+    at.dispatchEvent(new KeyboardEvent("keydown", { key: redo ? "Z" : "z", code: "KeyZ", keyCode: 90, ctrlKey: !mac, metaKey: mac, shiftKey: redo, bubbles: true, cancelable: true }));
+  };
+  return [iconButton(UNDO_ICON, t("code.undo"), () => press(false)), iconButton(REDO_ICON, t("code.redo"), () => press(true))].map((b) => {
+    b.addEventListener("pointerdown", (e) => e.preventDefault()); // the keyboard stays open
+    return b;
+  });
+}
+
 export interface ZoomBarOptions {
   /** What goes fullscreen: the text and, while fullscreen lasts, the bar under it. */
   wrap: HTMLElement;

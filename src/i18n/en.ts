@@ -1301,6 +1301,8 @@ const en: Dict = {
     position: "Line {line}, column {col}",
     positionShort: "Ln {line}, Col {col}",
     search: "Find and replace",
+    undo: "Undo",
+    redo: "Redo",
     fullscreen: "Fullscreen",
     exitFullscreen: "Exit fullscreen",
     matchOf: "{n} of {total}",

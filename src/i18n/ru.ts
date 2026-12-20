@@ -1322,6 +1322,8 @@ const ru: Dict = {
     position: "Строка {line}, столбец {col}",
     positionShort: "Стр {line}, Стлб {col}",
     search: "Найти и заменить",
+    undo: "Отменить",
+    redo: "Повторить",
     fullscreen: "Во весь экран",
     exitFullscreen: "Выйти из полноэкранного режима",
     matchOf: "{n} из {total}",

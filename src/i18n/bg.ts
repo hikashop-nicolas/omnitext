@@ -1301,6 +1301,8 @@ const bg: Dict = {
     position: "Ред {line}, колона {col}",
     positionShort: "Р {line}, К {col}",
     search: "Търсене и замяна",
+    undo: "Отмяна",
+    redo: "Повторение",
     fullscreen: "Цял екран",
     exitFullscreen: "Изход от цял екран",
     matchOf: "{n} от {total}",

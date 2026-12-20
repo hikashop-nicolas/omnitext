@@ -1284,6 +1284,8 @@ const fa: Dict = {
     position: "سطر {line}، ستون {col}",
     positionShort: "سطر {line}، ستون {col}",
     search: "یافتن و جایگزینی",
+    undo: "واگرد",
+    redo: "از نو",
     fullscreen: "تمام‌صفحه",
     exitFullscreen: "خروج از تمام‌صفحه",
     matchOf: "{n} از {total}",

@@ -1302,6 +1302,8 @@ const fr: Dict = {
     position: "Ligne {line}, colonne {col}",
     positionShort: "Li {line}, Col {col}",
     search: "Rechercher et remplacer",
+    undo: "Annuler",
+    redo: "Rétablir",
     fullscreen: "Plein écran",
     exitFullscreen: "Quitter le plein écran",
     matchOf: "{n} sur {total}",

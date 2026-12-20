@@ -1301,6 +1301,8 @@ const cs: Dict = {
     position: "Řádek {line}, sloupec {col}",
     positionShort: "Ř {line}, Sl {col}",
     search: "Najít a nahradit",
+    undo: "Zpět",
+    redo: "Znovu",
     fullscreen: "Celá obrazovka",
     exitFullscreen: "Ukončit celou obrazovku",
     matchOf: "{n} z {total}",
