@@ -39,20 +39,35 @@ export interface WelcomeActions {
   open(): void;
   newDialog(): void;
   create(id: string | null): void;
-  palette(): void;
   dismiss(): void;
+  formats(): void;
   openRecent(id: string): void;
   forgetRecent(id: string): void;
 }
+
+/** Recent files shown before "Show all"; the list itself holds up to RECENT_CAP. */
+export const RECENT_SHOWN = 3;
 
 const svg = (d: string): string =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 
 const ICON = {
   open: svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
-  new: svg('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6M9 14h6"/>'),
+  plus: svg('<path d="M12 5v14M5 12h14"/>'),
   lock: svg('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
+  more: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12h.4M12 12h.4M19 12h.4"/></svg>',
 };
+
+// Decorative only: a folder with a picture, a page and a sheet. Shown on wide screens in a browser.
+const ART = `<svg class="ot-welcome-art" viewBox="0 0 260 182" aria-hidden="true" focusable="false"><defs><linearGradient id="ot-wa-folder" x2=".35" y2="1"><stop stop-color="#857aff"/><stop offset="1" stop-color="#493dd3"/></linearGradient><linearGradient id="ot-wa-sky" x2=".2" y2="1"><stop stop-color="#58dfec"/><stop offset="1" stop-color="#4f88fc"/></linearGradient></defs><ellipse cx="136" cy="164" rx="83" ry="7" fill="#6860ba" opacity=".12"/><g transform="translate(39 13) rotate(-5 90 75)"><path d="M17 53Q17 44 26 44H77L91 56H170Q179 56 179 65V140H17Z" fill="#3c31b6"/><g transform="translate(33 27) rotate(-13 35 40)"><rect width="68" height="90" rx="7" fill="url(#ot-wa-sky)"/><circle cx="19" cy="17" r="6" fill="#fff"/><path d="M4 51L23 31L33 41L48 24L64 47V60H4Z" fill="#dbfaff"/></g><g transform="translate(73 6) rotate(5)"><rect width="72" height="104" rx="8" fill="#fff" stroke="#d3d9fa" stroke-width="2"/><path d="M13 18H42M13 30H58M13 40H58M13 50H48" stroke="#8179ea" stroke-width="5" stroke-linecap="round"/></g><g transform="translate(137 27) rotate(20)"><rect width="61" height="77" rx="7" fill="#23b797"/><path d="M10 15H51V44H10ZM10 25H51M10 35H51M24 15V44M38 15V44" fill="none" stroke="#d7fff1" stroke-width="2"/></g><path d="M18 146L7 72Q6 63 16 63H73Q79 63 84 70L91 79H177Q186 79 183 89L169 146Q167 153 157 153H30Q19 153 18 146" fill="url(#ot-wa-folder)"/><path d="M82 112H109M82 121H100" stroke="#fff" opacity=".85" stroke-width="5" stroke-linecap="round"/></g><path d="M27 29V45M19 37H35M229 118V130M223 124H235" stroke="#827bf5" stroke-width="3" stroke-linecap="round"/><circle cx="39" cy="136" r="4" fill="#25c8d3"/></svg>`;
+
+const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+
+/** A page with its type on a coloured label, for recent files and the create tiles. */
+function paper(ext: string, tint: string): string {
+  const label = esc(ext.slice(0, 4));
+  return `<svg class="ot-welcome-paper" viewBox="0 0 38 44" style="color:${esc(tint)}" aria-hidden="true"><path d="M5 4Q5 1 9 1H24L35 12V39Q35 43 31 43H9Q5 43 5 39Z" fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-opacity=".5"/><path d="M24 1V9Q24 12 27 12H35" fill="currentColor" opacity=".55"/><rect x="1" y="19" width="32" height="16" rx="4" fill="currentColor"/><text x="17" y="30.2" text-anchor="middle" fill="#fff" font-size="${label.length > 3 ? 8 : 9}" font-weight="700" font-family="system-ui,sans-serif">${label}</text></svg>`;
+}
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] => {
   const e = document.createElement(tag);
@@ -61,103 +76,194 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: 
   return e;
 };
 
-/** Build the welcome panel. `tr` is the app's translate function; `native` hides the drop hint. */
-export function renderWelcome(tr: (k: string) => string, quick: QuickNew[], actions: WelcomeActions, opts: { native: boolean; mac: boolean; recent?: RecentView[] }): HTMLElement {
+const button = (cls: string, html: string, run: () => void): HTMLButtonElement => {
+  const b = el("button", cls);
+  b.type = "button";
+  b.innerHTML = html;
+  b.addEventListener("click", run);
+  return b;
+};
+
+type Tr = (k: string, vars?: Record<string, string | number>) => string;
+
+interface WelcomeState {
+  tr: Tr;
+  actions: WelcomeActions;
+  expanded: boolean;
+  /** Set when a row was removed: the row to move focus to once the list comes back. */
+  refocus: number | null;
+  recent: RecentView[];
+}
+const states = new WeakMap<HTMLElement, WelcomeState>();
+
+/** Build the start screen. Recent files arrive later through setWelcomeRecent. */
+export function renderWelcome(tr: Tr, quick: QuickNew[], actions: WelcomeActions, opts: { native: boolean; recent?: RecentView[] }): HTMLElement {
   const root = el("section", "ot-welcome");
   root.setAttribute("aria-labelledby", "ot-welcome-title");
+  if (opts.native) root.classList.add("native");
   const inner = el("div", "ot-welcome-inner");
   root.appendChild(inner);
 
   const hero = el("div", "ot-welcome-hero");
+  const heroText = el("div", "ot-welcome-hero-text");
   const title = el("h1", "ot-welcome-title", tr("welcome.title"));
   title.id = "ot-welcome-title";
-  hero.append(title, el("p", "ot-welcome-lead", tr("welcome.lead")));
+  heroText.appendChild(title);
+  if (!opts.native) heroText.appendChild(el("p", "ot-welcome-lead", tr("welcome.lead")));
+  const actionsRow = el("div", "ot-welcome-actions");
+  const openBtn = button("ot-welcome-btn primary", `${ICON.open}<span></span>`, actions.open);
+  openBtn.lastElementChild!.textContent = tr("welcome.openFile");
+  const newBtn = button("ot-welcome-btn", `${ICON.plus}<span></span>`, actions.newDialog);
+  newBtn.lastElementChild!.textContent = tr("welcome.newDoc");
+  actionsRow.append(openBtn, newBtn);
+  heroText.appendChild(actionsRow);
+  hero.appendChild(heroText);
+  if (!opts.native) hero.insertAdjacentHTML("beforeend", ART);
   inner.appendChild(hero);
 
-  const mod = opts.mac ? "⌘" : "Ctrl";
-  const big = (icon: string, label: string, hint: string, primary: boolean, run: () => void, shortcut?: string): HTMLButtonElement => {
-    const b = el("button", `ot-welcome-action${primary ? " primary" : ""}`);
-    b.type = "button";
-    b.innerHTML = `<span class="ot-welcome-action-icon">${icon}</span>`;
-    const txt = el("span", "ot-welcome-action-text");
-    const hintEl = el("span", "ot-welcome-action-hint");
-    // The shortcut is its own span so a touch screen, which has no keyboard, can drop it.
-    if (shortcut) {
-      // Isolated left to right, so a right-to-left locale does not reorder "Ctrl+N".
-      const keys = el("bdi", undefined, shortcut);
-      keys.dir = "ltr";
-      const span = el("span", "ot-welcome-shortcut");
-      span.append(keys, " · ");
-      hintEl.append(span);
-    }
-    hintEl.append(hint);
-    txt.append(el("span", "ot-welcome-action-label", label), hintEl);
-    b.appendChild(txt);
-    b.addEventListener("click", run);
-    return b;
-  };
-  const actionsRow = el("div", "ot-welcome-actions");
-  actionsRow.append(
-    opts.native
-      ? big(ICON.open, tr("welcome.openFile"), tr("welcome.openHintNative"), true, actions.open)
-      : big(ICON.open, tr("welcome.openFile"), tr("welcome.orDrop"), true, actions.open, `${mod}+O`),
-    big(ICON.new, tr("welcome.newDoc"), tr("welcome.newHint"), false, actions.newDialog, opts.native ? undefined : `${mod}+Alt+N`),
-  );
-  inner.appendChild(actionsRow);
+  const recentSlot = el("div", "ot-welcome-recent-slot");
+  inner.appendChild(recentSlot);
 
-  if (opts.recent?.length) {
-    const head = el("h2", "ot-welcome-subhead", tr("welcome.recent"));
-    const list = el("ul", "ot-welcome-recent");
-    for (const r of opts.recent) {
-      const li = el("li", "ot-welcome-recent-item");
-      const open = el("button", "ot-welcome-recent-open");
-      open.type = "button";
-      const badge = el("span", "ot-welcome-tile-badge", r.ext);
-      badge.style.setProperty("--tint", r.tint);
-      const text = el("span", "ot-welcome-recent-text");
-      text.append(el("span", "ot-welcome-recent-name", r.name), el("span", "ot-welcome-recent-when", r.when));
-      open.append(badge, text);
-      open.addEventListener("click", () => actions.openRecent(r.id));
-      const forget = el("button", "ot-welcome-recent-forget", "×");
-      forget.type = "button";
-      forget.title = tr("welcome.forget");
-      forget.setAttribute("aria-label", `${tr("welcome.forget")}: ${r.name}`);
-      forget.addEventListener("click", () => actions.forgetRecent(r.id));
-      li.append(open, forget);
-      list.appendChild(li);
-    }
-    inner.append(head, list);
-  }
-
-  const quickHead = el("h2", "ot-welcome-subhead", tr(opts.recent?.length ? "welcome.orNew" : "welcome.startWith"));
+  const quickSec = el("section", "ot-welcome-section");
+  quickSec.setAttribute("aria-labelledby", "ot-welcome-quick-title");
+  const quickHead = el("div", "ot-welcome-section-head");
+  const qh = el("h2", "ot-welcome-subhead", tr("welcome.quickCreate"));
+  qh.id = "ot-welcome-quick-title";
+  const formatsLink = button("ot-welcome-link", "", actions.formats);
+  formatsLink.textContent = `${tr("welcome.formats")} ↗`;
+  formatsLink.setAttribute("aria-haspopup", "dialog");
+  quickHead.append(qh, formatsLink);
   const grid = el("div", "ot-welcome-quick");
   for (const q of quick) {
-    const b = el("button", "ot-welcome-tile");
-    b.type = "button";
-    b.style.setProperty("--tint", q.tint);
-    const badge = el("span", "ot-welcome-tile-badge", q.ext);
-    b.append(badge, el("span", "ot-welcome-tile-label", q.label));
-    b.addEventListener("click", () => actions.create(q.id));
+    const b = button("ot-welcome-tile", paper(q.ext, q.tint), () => actions.create(q.id));
+    b.appendChild(el("span", "ot-welcome-tile-label", q.label));
     grid.appendChild(b);
   }
-  inner.append(quickHead, grid);
+  // On a phone the sixth place opens the full New dialog.
+  const more = button("ot-welcome-tile ot-welcome-more", ICON.plus, actions.newDialog);
+  more.appendChild(el("span", "ot-welcome-tile-label", tr("welcome.more")));
+  grid.appendChild(more);
+  quickSec.append(quickHead, grid);
+  inner.appendChild(quickSec);
 
   const foot = el("div", "ot-welcome-foot");
   const privacy = el("span", "ot-welcome-note");
   privacy.innerHTML = ICON.lock;
   privacy.appendChild(el("span", undefined, tr("welcome.private")));
-  const links = el("span", "ot-welcome-links");
-  const link = (label: string, run: () => void): HTMLButtonElement => {
-    const b = el("button", "ot-welcome-link", label);
-    b.type = "button";
-    b.addEventListener("click", run);
-    return b;
-  };
-  const kbd = el("kbd", undefined, `${mod}+K`);
-  const pal = link(tr("welcome.commands"), actions.palette);
-  pal.append(" ", kbd);
-  links.append(pal, link(tr("welcome.justType"), actions.dismiss));
-  foot.append(privacy, links);
+  const type = button("ot-welcome-link", "", actions.dismiss);
+  type.textContent = `${tr("welcome.justType")} →`;
+  foot.append(privacy, type);
   inner.appendChild(foot);
+
+  states.set(root, { tr, actions, expanded: false, refocus: null, recent: [] });
+  if (opts.recent) setWelcomeRecent(root, opts.recent);
   return root;
+}
+
+/**
+ * Fill or refresh the recent files in place. Focus is left where it is, so a list that arrives
+ * late never interrupts someone already moving through the screen; only a removal moves it on.
+ */
+export function setWelcomeRecent(root: HTMLElement, recent: RecentView[]): void {
+  const st = states.get(root);
+  const slot = root.querySelector<HTMLElement>(".ot-welcome-recent-slot");
+  if (!st || !slot) return;
+  st.recent = recent;
+  const { tr, actions } = st;
+  slot.textContent = "";
+  if (!recent.length) {
+    if (st.refocus !== null) root.querySelector<HTMLElement>(".ot-welcome-btn.primary")?.focus();
+    st.refocus = null;
+    return;
+  }
+  if (recent.length <= RECENT_SHOWN) st.expanded = false;
+  const sec = el("section", "ot-welcome-section");
+  sec.setAttribute("aria-labelledby", "ot-welcome-recent-title");
+  const head = el("div", "ot-welcome-section-head");
+  const h = el("h2", "ot-welcome-subhead", tr("welcome.recent"));
+  h.id = "ot-welcome-recent-title";
+  head.appendChild(h);
+  const list = el("ul", "ot-welcome-recent");
+  list.id = "ot-welcome-recent-list";
+  if (recent.length > RECENT_SHOWN) {
+    const toggle = button("ot-welcome-link", "", () => {
+      st.expanded = !st.expanded;
+      setWelcomeRecent(root, st.recent);
+      root.querySelector<HTMLElement>(".ot-welcome-recent-toggle")?.focus();
+    });
+    toggle.classList.add("ot-welcome-recent-toggle");
+    toggle.textContent = st.expanded ? tr("welcome.showLess") : tr("welcome.showAll", { n: recent.length });
+    toggle.setAttribute("aria-expanded", String(st.expanded));
+    toggle.setAttribute("aria-controls", list.id);
+    head.appendChild(toggle);
+  }
+  const shown = st.expanded ? recent : recent.slice(0, RECENT_SHOWN);
+  shown.forEach((r, i) => {
+    const li = el("li", "ot-welcome-recent-item");
+    const open = button("ot-welcome-recent-open", paper(r.ext, r.tint), () => actions.openRecent(r.id));
+    const text = el("span", "ot-welcome-recent-text");
+    text.append(el("span", "ot-welcome-recent-name", r.name), el("span", "ot-welcome-recent-when", r.when));
+    open.appendChild(text);
+    const moreBtn = button("ot-welcome-recent-more", ICON.more, () => openRowMenu(moreBtn, tr("welcome.forget"), () => {
+      st.refocus = i;
+      actions.forgetRecent(r.id);
+    }));
+    const label = tr("welcome.fileOptions", { name: r.name });
+    moreBtn.title = label;
+    moreBtn.setAttribute("aria-label", label);
+    moreBtn.setAttribute("aria-haspopup", "menu");
+    moreBtn.setAttribute("aria-expanded", "false");
+    li.append(open, moreBtn);
+    list.appendChild(li);
+  });
+  sec.append(head, list);
+  slot.appendChild(sec);
+  if (st.refocus !== null) {
+    const opens = slot.querySelectorAll<HTMLElement>(".ot-welcome-recent-open");
+    opens[Math.min(st.refocus, opens.length - 1)]?.focus();
+    st.refocus = null;
+  }
+}
+
+/** A one-item menu under a row's ⋯ button. It only removes the entry, never the file. */
+function openRowMenu(anchor: HTMLButtonElement, label: string, run: () => void): void {
+  document.querySelector(".ot-welcome-menu")?.remove();
+  const menu = el("div", "ot-welcome-menu");
+  menu.setAttribute("role", "menu");
+  const item = el("button", "ot-welcome-menu-item", label);
+  item.type = "button";
+  item.setAttribute("role", "menuitem");
+  menu.appendChild(item);
+  const r = anchor.getBoundingClientRect();
+  menu.style.top = `${r.bottom + 4}px`;
+  menu.style.insetInlineEnd = `${Math.max(8, document.documentElement.clientWidth - r.right)}px`;
+  if (getComputedStyle(anchor).direction === "rtl") {
+    menu.style.insetInlineEnd = "";
+    menu.style.left = `${Math.max(8, r.left)}px`;
+  }
+  anchor.setAttribute("aria-expanded", "true");
+  const close = (focusBack: boolean): void => {
+    menu.remove();
+    anchor.setAttribute("aria-expanded", "false");
+    document.removeEventListener("pointerdown", onDown, true);
+    document.removeEventListener("keydown", onKey, true);
+    if (focusBack) anchor.focus();
+  };
+  const onDown = (e: PointerEvent): void => {
+    if (!menu.contains(e.target as Node)) close(false);
+  };
+  const onKey = (e: KeyboardEvent): void => {
+    if (e.key === "Escape" || e.key === "Tab") {
+      if (e.key === "Escape") e.preventDefault();
+      close(e.key === "Escape");
+    }
+  };
+  item.addEventListener("click", () => {
+    close(false);
+    run();
+  });
+  document.addEventListener("pointerdown", onDown, true);
+  document.addEventListener("keydown", onKey, true);
+  document.body.appendChild(menu);
+  item.focus();
 }

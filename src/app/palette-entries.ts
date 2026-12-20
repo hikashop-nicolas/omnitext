@@ -11,6 +11,7 @@ export interface PaletteSources {
     print(): void;
     close(): void;
     settings(): void;
+    formats(): void;
     openFolder(): void;
     savePlaylist(): void;
     step(by: -1 | 1): void;
@@ -36,6 +37,7 @@ export function paletteEntries(s: PaletteSources): PaletteEntry[] {
     { label: t("app.print"), hint: shortcutLabel("Ctrl+P"), run: () => r.print() },
     { label: t("app.close"), hint: shortcutLabel("Ctrl+Alt+W"), run: () => r.close() },
     { label: t("app.settings"), hint: shortcutLabel("Ctrl+Alt+,"), run: () => r.settings() },
+    { label: t("welcome.formats"), run: () => r.formats() },
     { label: t("app.openFolder"), hint: shortcutLabel("Ctrl+Alt+F"), run: () => r.openFolder() },
   ];
   if (s.hasPlaylist) out.push({ label: t("app.savePlaylist"), run: () => r.savePlaylist() });

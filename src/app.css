@@ -779,90 +779,113 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
 .ot-welcome {
   position: absolute; inset: 0; z-index: 5; overflow: auto;
   display: flex; justify-content: center; align-items: flex-start;
-  padding: clamp(24px, 7vh, 88px) 20px 32px;
-  background:
-    radial-gradient(1200px 520px at 50% -120px, color-mix(in srgb, var(--accent) 13%, transparent), transparent 70%),
-    var(--bg);
+  padding: clamp(24px, 6vh, 72px) 20px 28px;
+  background: color-mix(in srgb, var(--accent) 3%, var(--bg));
 }
 .ot-welcome[hidden] { display: none; }
-.ot-welcome-inner { width: 100%; max-width: 680px; display: flex; flex-direction: column; gap: 28px; }
-.ot-welcome-title { margin: 0; font-size: clamp(24px, 3.4vw, 34px); line-height: 1.15; letter-spacing: -0.02em; font-weight: 700; }
-.ot-welcome-lead { margin: 10px 0 0; font-size: 15px; line-height: 1.5; color: var(--muted); max-width: 52ch; }
-.ot-welcome-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
-.ot-welcome-action {
-  display: flex; align-items: center; gap: 14px; text-align: start;
-  padding: 16px 18px; border-radius: 14px; cursor: pointer; font: inherit; color: var(--text);
-  background: var(--chrome); border: 1px solid var(--border); box-shadow: var(--shadow);
-  transition: border-color .15s, transform .08s, box-shadow .15s;
+.ot-welcome-inner { width: 100%; max-width: 780px; display: flex; flex-direction: column; gap: 22px; }
+.ot-welcome-hero { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.ot-welcome-hero-text { min-width: 0; flex: 1; }
+.ot-welcome-title { margin: 0; font-size: clamp(26px, 3.8vw, 40px); line-height: 1.16; letter-spacing: -0.035em; font-weight: 700; text-wrap: balance; }
+.ot-welcome-lead { margin: 11px 0 0; font-size: 15px; line-height: 1.45; color: var(--muted); }
+.ot-welcome-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+.ot-welcome-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 48px; min-width: 146px;
+  padding: 0 20px; border-radius: 10px; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;
+  color: var(--text); background: var(--chrome); border: 1px solid color-mix(in srgb, var(--text) 18%, var(--border));
+  box-shadow: var(--shadow); transition: border-color .15s, filter .15s, transform .08s;
 }
-.ot-welcome-action:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); box-shadow: 0 6px 22px rgba(0,0,0,.12); }
-.ot-welcome-action:active { transform: translateY(1px); }
-.ot-welcome-action-icon {
-  flex: none; width: 42px; height: 42px; border-radius: 11px; display: grid; place-items: center;
-  background: var(--surface); color: var(--accent);
-}
-.ot-welcome-action.primary .ot-welcome-action-icon { background: var(--accent); color: var(--accent-fg); }
-.ot-welcome-action-icon svg { width: 22px; height: 22px; }
-.ot-welcome-action-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.ot-welcome-action-label { font-size: 15px; font-weight: 600; }
-.ot-welcome-action-hint { font-size: 12.5px; color: var(--muted); }
-.ot-welcome-subhead { margin: 0 0 -16px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-.ot-welcome-quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 10px; }
-.ot-welcome-tile {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
-  padding: 12px; border-radius: 12px; cursor: pointer; font: inherit; color: var(--text); text-align: start;
-  background: var(--chrome); border: 1px solid var(--border);
-  transition: border-color .15s, background .15s;
-}
-.ot-welcome-tile:hover { border-color: var(--tint); background: color-mix(in srgb, var(--tint) 7%, var(--chrome)); }
-.ot-welcome-tile-badge {
-  font: 700 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .02em;
-  padding: 6px 7px; border-radius: 6px; color: #fff; background: var(--tint);
-}
-.ot-welcome-tile-label { font-size: 13px; font-weight: 500; }
-.ot-welcome-action:focus-visible, .ot-welcome-tile:focus-visible, .ot-welcome-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.ot-welcome-foot {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px;
-  padding-top: 18px; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--muted);
-}
-.ot-welcome-note { display: inline-flex; align-items: center; gap: 7px; }
-.ot-welcome-note svg { width: 14px; height: 14px; flex: none; color: var(--ok); }
-.ot-welcome-links { display: inline-flex; gap: 4px; flex-wrap: wrap; }
-.ot-welcome-link { font: inherit; color: var(--text); background: none; border: 0; padding: 5px 8px; border-radius: 7px; cursor: pointer; }
+.ot-welcome-btn svg { width: 20px; height: 20px; flex: none; }
+.ot-welcome-btn:hover { border-color: var(--accent); color: var(--accent); }
+.ot-welcome-btn.primary { background: var(--accent); color: var(--accent-fg); border-color: transparent; box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 28%, transparent); }
+.ot-welcome-btn.primary:hover { filter: brightness(1.08); color: var(--accent-fg); }
+.ot-welcome-btn:active { transform: translateY(1px); }
+.ot-welcome-art { flex: none; width: 32%; max-width: 250px; height: auto; }
+.ot-welcome-section { display: flex; flex-direction: column; gap: 8px; }
+.ot-welcome-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; }
+.ot-welcome-subhead { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: -0.02em; }
+.ot-welcome-link { font: inherit; font-size: 14px; font-weight: 550; color: var(--accent); background: none; border: 0; padding: 8px 6px; border-radius: 7px; cursor: pointer; min-height: 36px; }
 .ot-welcome-link:hover { background: var(--surface); }
-.ot-welcome-link kbd {
-  font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; padding: 2px 5px; border-radius: 5px;
-  border: 1px solid var(--border); background: var(--surface); color: var(--muted);
-}
-.ot-welcome-recent { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--chrome); }
-.ot-welcome-recent-item { display: flex; align-items: center; }
+.ot-welcome-paper { width: 34px; height: 39px; flex: none; }
+.ot-welcome-recent { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: var(--chrome); box-shadow: var(--shadow); }
+.ot-welcome-recent-item { display: flex; align-items: center; padding-inline-end: 6px; }
 .ot-welcome-recent-item + .ot-welcome-recent-item { border-top: 1px solid var(--border); }
 .ot-welcome-recent-open {
-  flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 14px;
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 8px 14px;
   font: inherit; color: var(--text); text-align: start; background: none; border: 0; cursor: pointer;
 }
 .ot-welcome-recent-open:hover { background: var(--surface); }
-.ot-welcome-recent-open .ot-welcome-tile-badge { min-width: 44px; text-align: center; }
-.ot-welcome-recent-text { display: flex; flex-direction: column; min-width: 0; }
-.ot-welcome-recent-name { font-size: 13.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ot-welcome-recent-when { font-size: 12px; color: var(--muted); }
-.ot-welcome-recent-forget {
-  flex: none; width: 34px; height: 34px; margin-inline-end: 8px; border-radius: 8px; border: 0; background: none;
-  color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer;
+.ot-welcome-recent-text { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 12px; }
+.ot-welcome-recent-name { flex: 1; min-width: 0; font-size: 15px; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ot-welcome-recent-when { flex: none; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.ot-welcome-recent-more { flex: none; width: 44px; height: 44px; border-radius: 10px; border: 0; background: none; color: var(--muted); cursor: pointer; display: grid; place-items: center; }
+.ot-welcome-recent-more svg { width: 20px; height: 20px; }
+.ot-welcome-recent-more:hover, .ot-welcome-recent-more[aria-expanded="true"] { background: var(--surface); color: var(--text); }
+.ot-welcome-menu {
+  position: fixed; z-index: 60; min-width: 220px; padding: 6px; border-radius: 12px;
+  background: var(--chrome); border: 1px solid var(--border); box-shadow: 0 10px 28px rgba(0,0,0,.18);
 }
-.ot-welcome-recent-forget:hover { background: var(--surface); color: var(--text); }
-.ot-welcome-recent-open:focus-visible, .ot-welcome-recent-forget:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-@media (max-width: 520px) {
-  .ot-welcome { padding-top: 22px; }
-  .ot-welcome-inner { gap: 22px; }
-  .ot-welcome-quick { grid-template-columns: repeat(2, 1fr); }
-  .ot-welcome-tile:last-child:nth-child(odd) { grid-column: 1 / -1; } /* no lone half-width tile */
+.ot-welcome-menu-item { width: 100%; min-height: 44px; padding: 0 12px; text-align: start; font: inherit; font-size: 14px; color: var(--text); background: none; border: 0; border-radius: 8px; cursor: pointer; }
+.ot-welcome-menu-item:hover, .ot-welcome-menu-item:focus-visible { background: var(--surface); outline: none; }
+.ot-welcome-quick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 11px; }
+.ot-welcome-tile {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 100px; padding: 10px 4px;
+  border-radius: 14px; cursor: pointer; font: inherit; font-size: 14px; font-weight: 550; color: var(--text); text-align: center;
+  background: var(--chrome); border: 1px solid var(--border); box-shadow: var(--shadow); transition: border-color .15s;
 }
+.ot-welcome-tile:hover { border-color: var(--accent); }
+.ot-welcome-tile .ot-welcome-paper { width: 38px; height: 44px; }
+.ot-welcome-more { display: none; }
+.ot-welcome-more svg { width: 30px; height: 30px; color: var(--accent); }
+.ot-welcome-foot {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px;
+  margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted);
+}
+.ot-welcome-note { display: inline-flex; align-items: center; gap: 7px; }
+.ot-welcome-note svg { width: 15px; height: 15px; flex: none; }
+.ot-welcome-btn:focus-visible, .ot-welcome-tile:focus-visible, .ot-welcome-link:focus-visible,
+.ot-welcome-recent-more:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ot-welcome-recent-open:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* Phone width: no picture or drop hint, two equal buttons, three tiles a row with More last. */
+@media (max-width: 680px) {
+  .ot-welcome { padding: 24px 18px 24px; }
+  .ot-welcome-inner { gap: 16px; }
+  .ot-welcome-art, .ot-welcome-lead { display: none; }
+  .ot-welcome-title { font-size: clamp(24px, 6.6vw, 32px); }
+  .ot-welcome-actions { margin-top: 18px; }
+  .ot-welcome-btn { flex: 1; min-width: 0; padding: 0 12px; }
+  .ot-welcome-recent-text { flex-direction: column; gap: 1px; align-items: flex-start; }
+  .ot-welcome-recent-name { width: 100%; }
+  .ot-welcome-recent-when { font-size: 12px; }
+  .ot-welcome-subhead { font-size: 17px; }
+  .ot-welcome-quick { grid-template-columns: repeat(3, 1fr); gap: 7px; }
+  .ot-welcome-tile { min-height: 84px; font-size: 13px; gap: 5px; }
+  .ot-welcome-tile .ot-welcome-paper { width: 30px; height: 35px; }
+  .ot-welcome-more { display: flex; }
+  .ot-welcome-foot { flex-direction: column-reverse; align-items: center; text-align: center; }
+}
+/* Supported formats: a searchable list, read only. */
+.ot-formats .modal-card { width: min(520px, 94vw); max-height: min(640px, 86vh); display: flex; flex-direction: column; gap: 10px; }
+.ot-formats-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ot-formats-head .modal-title { margin: 0; }
+.ot-formats-search { width: 100%; box-sizing: border-box; padding: 10px 12px; font: inherit; font-size: 15px; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 9px; }
+.ot-formats-search:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.ot-formats-count { margin: 0; font-size: 12.5px; color: var(--muted); }
+.ot-formats-list { list-style: none; margin: 0; padding: 0; overflow: auto; flex: 1; min-height: 0; border-top: 1px solid var(--border); }
+.ot-formats-row { display: flex; flex-direction: column; gap: 2px; padding: 9px 2px; border-bottom: 1px solid var(--border); }
+.ot-formats-exts { font: 600 13.5px ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+.ot-formats-meta { font-size: 12.5px; color: var(--muted); }
 @media print { .ot-welcome { display: none !important; } }
-/* A touch screen has no keyboard to press the shortcuts on. */
-@media (pointer: coarse) {
-  .ot-welcome-shortcut, .ot-welcome-link kbd { display: none; }
+/* The start screen's header: Commands and Settings, only while it shows. */
+#toolbar .start-head { display: none; margin-inline-start: auto; align-items: center; gap: 4px; }
+#app.ot-starting #toolbar .start-head { display: flex; }
+#toolbar .start-cmd { display: inline-flex; align-items: center; gap: 7px; width: auto; padding: 0 10px; font-weight: 550; }
+#toolbar .start-cmd svg { width: 18px; height: 18px; }
+#toolbar .start-cmd kbd {
+  font: 11.5px system-ui, sans-serif; padding: 2px 6px; border-radius: 5px;
+  border: 1px solid var(--border); color: var(--muted); background: var(--surface);
 }
+@media (pointer: coarse), (max-width: 680px) { #toolbar .start-cmd kbd { display: none; } }
 /* On the start screen there is no document: keep the brand (Settings), drop what acts on a document. */
 #app.ot-starting #toolbar .sep,
 #app.ot-starting #toolbar .group,

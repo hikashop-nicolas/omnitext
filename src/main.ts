@@ -33,13 +33,14 @@ import {
   writeDocumentNative,
   type PickedDocument,
 } from "./core/platform";
-import { renderWelcome, welcomeWanted, type QuickNew, type RecentView } from "./core/welcome";
+import { renderWelcome, setWelcomeRecent, welcomeWanted, type QuickNew, type RecentView } from "./core/welcome";
 import { forgetRecent, getRecent, listRecent, recentPosition, rememberRecent, saveRecentPosition, type NewRecent, type RecentEntry } from "./core/recent-files";
 import { fingerprint, PositionTracker } from "./core/reading-position";
 import { type PaletteEntry } from "./core/palette";
 import { paletteEntries as buildPaletteEntries } from "./app/palette-entries";
 import { hostShortcut, type HostAction } from "./app/shortcuts";
 import { createPalette, shortcutLabel } from "./ui/palette";
+import { buildFormatRows, openFormatsCatalogue } from "./ui/formats-catalogue";
 import { createToolUi } from "./ui/tool-ui";
 import { createSiblingNav, toolbarFits } from "./ui/sibling-nav";
 import { unlockOnOpen } from "./app/unlock";
@@ -48,7 +49,7 @@ import { createWorkspace } from "./app/workspace";
 import { encodingPillLabel, initEncodingPill } from "./ui/encoding-pill";
 import { editorLabel, initViewSwitcher } from "./ui/view-switcher";
 import { trapModalTab } from "./ui/modal";
-import { initNewDialog, type NewChoice } from "./ui/new-dialog";
+import { buildNewFormatOptions, initNewDialog, type NewChoice } from "./ui/new-dialog";
 import { initDocSwitcher } from "./ui/doc-switcher";
 import { DocList, worthKeeping, type ParkedDoc } from "./app/doc-list";
 import { isQuotaError } from "./core/retention";
@@ -2017,10 +2018,10 @@ function showWelcome(recent?: RecentView[]): void {
       open: () => void openFile(),
       newDialog: () => openNewDialog(),
       create: (id) => void keepingCurrent(() => createNew(id, { paper: s.pageSize as Paper, orient: "portrait", paginated: s.paginated, direction: "ltr" })),
-      palette: () => openPalette(),
+      formats: () => openFormats(),
       dismiss: () => { hideWelcome(); state.session?.editor?.focus(); },
     },
-    { native: isNative(), mac: /Mac|iPhone|iPad/.test(navigator.platform), recent },
+    { native: isNative(), recent },
   );
   editorEl.appendChild(welcomeEl);
   document.getElementById("app")?.classList.add("ot-starting");
@@ -2039,7 +2040,7 @@ const recentView = (e: RecentEntry): RecentView => recentViewOf(e, getLocale());
 
 async function refreshWelcomeRecent(): Promise<void> {
   const list = await usableRecent();
-  if (welcomeEl && list.length) showWelcome(list.map(recentView));
+  if (welcomeEl && list.length) setWelcomeRecent(welcomeEl, list.map(recentView));
 }
 
 async function openPicked(picked: PickedDocument, opts: { source?: string; remember?: boolean } = {}): Promise<void> {
@@ -2082,7 +2083,15 @@ async function reopenRecent(id: string): Promise<void> {
 async function forgetRecentFile(id: string): Promise<void> {
   const entry = await forgetRecent(id).catch(() => undefined);
   if (entry?.kind === "android") void forgetDocumentNative(entry.uri);
-  if (welcomeEl) showWelcome((await usableRecent()).map(recentView));
+  if (welcomeEl) setWelcomeRecent(welcomeEl, (await usableRecent()).map(recentView));
+}
+
+// The start screen's header: Commands (the same palette as Ctrl/Cmd+K) and Settings.
+document.getElementById("btn-start-commands")?.addEventListener("click", () => openPalette());
+document.getElementById("btn-start-settings")?.addEventListener("click", () => settingsDialog.open());
+{
+  const kbd = document.getElementById("start-cmd-kbd");
+  if (kbd) kbd.textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘ K" : "Ctrl K";
 }
 
 function hideWelcome(): void {
@@ -2359,6 +2368,27 @@ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () 
 // One searchable list over everything actionable: core actions, every command in
 // the engine registry (tools contribute there), and the current document's views.
 const palette = createPalette();
+/** The Supported formats catalogue, from the registered manifests (no editor is loaded). */
+function openFormats(): void {
+  const creatable = new Set(buildNewFormatOptions(engine.formats.list()).flatMap((o) => (o.id ? [o.id] : [])));
+  const rows = buildFormatRows({
+    formats: engine.formats.list(),
+    editorOf: (f) => engine.resolve(f).editor.manifest,
+    editable: (f) => engine.editorChoices(f).some((c) => c.reason !== "fallback" && !c.editor.manifest.readOnly),
+    creatable,
+    viewLabel: editorLabel,
+  });
+  openFormatsCatalogue(rows, {
+    title: t("welcome.formats"),
+    search: t("welcome.formatsSearch"),
+    none: (q) => t("welcome.formatsNone", { q }),
+    count: (n) => t("welcome.formatsCount", { n }),
+    opensIn: (view) => t("welcome.opensIn", { view }),
+    cap: { create: t("welcome.capCreate"), edit: t("welcome.capEdit"), view: t("welcome.capView") },
+    close: t("app.close"),
+  });
+}
+
 const openPalette = (entries?: PaletteEntry[]): void => palette.open(entries ?? paletteEntries());
 const closePalette = (): void => palette.close();
 
@@ -2372,6 +2402,7 @@ function paletteEntries(): PaletteEntry[] {
       print: () => printDoc(),
       close: () => void closeDocument(),
       settings: () => settingsDialog.open(),
+      formats: () => openFormats(),
       openFolder: () => void openFolderAsPlaylist(),
       savePlaylist: () => void savePlaylist(),
       step: (by) => void stepSibling(by),

@@ -34,7 +34,7 @@ async function until(expr, what, limit = 20000) {
   }
   throw new Error(`timed out: ${what}`);
 }
-const state = () => c.evaluate(`({ file: document.getElementById("filename")?.textContent ?? "", welcome: !!document.querySelector(".ot-welcome-action-icon"), dirty: !!document.querySelector("#dirty.is-modified"), docs: !!document.querySelector("dialog[open], .ot-docs[open], [aria-expanded=true]#btn-docs") })`);
+const state = () => c.evaluate(`({ file: document.getElementById("filename")?.textContent ?? "", welcome: !!document.querySelector(".ot-welcome"), dirty: !!document.querySelector("#dirty.is-modified"), docs: !!document.querySelector("dialog[open], .ot-docs[open], [aria-expanded=true]#btn-docs") })`);
 async function fresh() {
   sh(`shell am force-stop ${PKG}`);
   sh(`shell pm clear ${PKG}`);
