@@ -95,6 +95,10 @@ const button = (label: string, primary = false): HTMLButtonElement => {
   return b;
 };
 
+/** Whether a live session is running, for features that must not run alongside one. */
+let live: ToolState | null = null;
+export const collabActive = (): boolean => !!live?.session;
+
 /** State the tool keeps between panel openings. */
 interface ToolState {
   session: CollabSession | null;
@@ -650,6 +654,7 @@ export const collabTool: ToolModule = {
       approveJoins: false,
       announced: new Set<string>(),
     };
+    live = state;
 
     /** Slide the panel in or out, rather than only ever opening it. */
     const toggle = (): void => {

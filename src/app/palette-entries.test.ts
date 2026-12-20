@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { paletteEntries, type PaletteSources } from "./palette-entries";
 
 const sources = (over: Partial<PaletteSources> = {}): PaletteSources => ({
-  run: { newDocument: vi.fn(), open: vi.fn(), save: vi.fn(), print: vi.fn(), close: vi.fn(), settings: vi.fn(), formats: vi.fn(), openFolder: vi.fn(), savePlaylist: vi.fn(), step: vi.fn(), switchTo: vi.fn(), changeEditor: vi.fn() },
+  run: { newDocument: vi.fn(), open: vi.fn(), save: vi.fn(), print: vi.fn(), close: vi.fn(), settings: vi.fn(), formats: vi.fn(), transfer: vi.fn(), openFolder: vi.fn(), savePlaylist: vi.fn(), step: vi.fn(), switchTo: vi.fn(), changeEditor: vi.fn() },
   hasPlaylist: false,
   docs: [],
   exports: [],
@@ -14,6 +14,16 @@ const sources = (over: Partial<PaletteSources> = {}): PaletteSources => ({
 describe("paletteEntries", () => {
   it("lists the eight app actions when nothing else applies", () => {
     expect(paletteEntries(sources())).toHaveLength(8);
+  });
+
+  it("offers the transfer side that fits the device", () => {
+    const recv = sources({ transfer: "receive" });
+    const entries = paletteEntries(recv);
+    expect(entries).toHaveLength(9);
+    expect(entries[8]!.label).toBe("Receive from phone");
+    entries[8]!.run();
+    expect(recv.run.transfer).toHaveBeenCalled();
+    expect(paletteEntries(sources({ transfer: "send" }))[8]!.label).toBe("Send a copy to computer");
   });
 
   it("offers only the file steps that exist", () => {

@@ -70,7 +70,9 @@ import { archiveDestination, entryBytes, usableExport, withEntry } from "./app/a
 import { parkedSnapshot, sessionSnapshot } from "./app/recovery";
 import { carryOver, dirtyAfterSwitch, isPrivate, type ArchiveContext, type FsHandle, type MountOpts, type NavSnapshot, type Session, type SessionLinks } from "./app/session";
 import { historyTool } from "./tools/history";
-import { collabTool } from "./tools/collab";
+import { collabActive, collabTool } from "./tools/collab";
+import { turnServers } from "./tools/collab/turn";
+import { MAX_BYTES as TRANSFER_MAX } from "./tools/transfer/protocol";
 import { blankTemplate, type Paper } from "./formats/blank-templates";
 import { GENERIC_BINARY, GENERIC_LARGE_TEXT } from "./core/generic-formats";
 import { applyDom, getLocale, initI18n, t } from "./i18n";
@@ -2392,6 +2394,43 @@ function openFormats(): void {
 const openPalette = (entries?: PaletteEntry[]): void => palette.open(entries ?? paletteEntries());
 const closePalette = (): void => palette.close();
 
+/** The open file's saved bytes, or why it cannot be sent as it stands. */
+async function transferSource(): Promise<{ name: string; type: string; bytes: Uint8Array } | { blocked: string }> {
+  const s = state.session;
+  if (!s?.editor || !s.filename) return { blocked: "transfer.blockedNone" };
+  if (s.secret || isPrivate(s)) return { blocked: "transfer.blockedPrivate" };
+  if (collabActive()) return { blocked: "transfer.blockedCollab" };
+  // Only the saved file goes for now: never stale disk bytes in place of a draft.
+  if (s.dirty) return { blocked: "transfer.blockedDirty" };
+  const type = s.mime ?? "";
+  const tooBig = (n: number) => n > TRANSFER_MAX;
+  let bytes: Uint8Array | null = null;
+  if (!s.binary) bytes = captureSave(s).textBytes(() => false);
+  else if (!s.touched && s.srcBinary) bytes = s.srcBinary;
+  else {
+    const blob = !s.touched && s.blob ? s.blob
+      : s.nativeUri ? await stagedBlob(s.nativeUri).catch(() => null)
+      : s.fileHandle ? await s.fileHandle.getFile().catch(() => null)
+      : null;
+    if (blob && tooBig(blob.size)) return { blocked: "transfer.failTooBig" };
+    if (blob) bytes = new Uint8Array(await blob.arrayBuffer());
+  }
+  if (!bytes) return { blocked: "transfer.blockedUnavailable" };
+  if (tooBig(bytes.byteLength)) return { blocked: "transfer.failTooBig" };
+  return { name: s.filename, type, bytes };
+}
+
+async function openTransfer(): Promise<void> {
+  const deps = {
+    turnServers: () => turnServers(getSettings().turn).servers,
+    openCopy: async (file: File) => void (await keepingCurrent(() => openSelection([{ file, handle: null }], "upload"))),
+  };
+  if (!isNative()) return (await import("./tools/transfer/ui")).openReceive(deps);
+  const src = await transferSource();
+  if ("blocked" in src) return void engine.notificationSink.warn(t(src.blocked));
+  (await import("./tools/transfer/ui")).openSend(deps, src);
+}
+
 function paletteEntries(): PaletteEntry[] {
   const sib = state.session?.siblings;
   return buildPaletteEntries({
@@ -2403,6 +2442,7 @@ function paletteEntries(): PaletteEntry[] {
       close: () => void closeDocument(),
       settings: () => settingsDialog.open(),
       formats: () => openFormats(),
+      transfer: () => void openTransfer(),
       openFolder: () => void openFolderAsPlaylist(),
       savePlaylist: () => void savePlaylist(),
       step: (by) => void stepSibling(by),
@@ -2410,6 +2450,7 @@ function paletteEntries(): PaletteEntry[] {
       changeEditor: (id) => void changeEditor(id),
     },
     hasPlaylist: !!activeQueue(),
+    transfer: isNative() ? (state.session?.filename ? "send" : undefined) : "receive",
     siblings: sib ? { at: sib.at, count: sib.set.names.length } : undefined,
     docs: docList.list(),
     exports: exportTargets().map(exportEntry),
