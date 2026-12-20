@@ -101,7 +101,8 @@ for (const [loc, s] of Object.entries(strings)) {
     }, [n.pdf, n.docx, n.xlsx, n.pptx]);
     await page.reload({ waitUntil: "networkidle2" });
     await wait(1500);
-    await page.evaluate((hint) => { const h = document.querySelector(".ot-welcome-action.primary .ot-welcome-action-hint"); if (h) h.textContent = hint; }, dict.welcome.openHintNative);
+    // the Android app leaves out the lead paragraph
+    await page.evaluate(() => { document.querySelector(".ot-welcome")?.classList.add("native"); document.querySelector(".ot-welcome-lead")?.remove(); });
     return page;
   };
   const shoot = async (page) => {
@@ -125,7 +126,6 @@ for (const [loc, s] of Object.entries(strings)) {
   }
   const p7 = await home(false); // the end of the start screen, with the privacy line
   await p7.evaluate(() => {
-    document.querySelector(".ot-welcome-links")?.remove(); // keyboard shortcuts, nothing for a phone
     document.querySelector(".ot-welcome-foot").scrollIntoView({ block: "end" });
   });
   await wait(600);
