@@ -6,6 +6,7 @@ import { printDocument, printPdfBytes } from "./core/print";
 import { installBundledOcrEngine } from "./ocr-engine";
 import { formatSize, installRemoteConsent } from "./remote-consent";
 import { marker as heavyMarker, memoryBudget, openRisk, override as heavyOverride, viewCost, type OpeningMarker } from "./app/heavy-open";
+import { keepCaretOnKeyboard } from "./app/keep-caret";
 import { chooseBetween } from "./ui/choice-dialog";
 import { applyDocumentCanvas, initSettingsDialog } from "./settings-dialog";
 import { canSpool, spoolStream, SpoolSpaceError, sweepSpool } from "./core/spool";
@@ -86,6 +87,7 @@ import type {
   ExportTarget,
   FormatDescriptor,
   FormatModule,
+  ViewPosition,
 } from "./core/types";
 
 declare global {
@@ -179,6 +181,15 @@ async function keepingCurrent<T>(fn: () => Promise<T>): Promise<T | undefined> {
   }
 }
 
+/** The editor's position, or null when it cannot say (hidden, or it throws). */
+function safePosition(editor: EditorInstance): ViewPosition | null {
+  try {
+    return editor.getPosition?.() ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Serialise the outgoing document into the list and let its editor go; false when there is nothing to keep. */
 function park(prev: Session): boolean {
   const live = prev.editorId ? liveEditors.get(prev.editorId) : undefined;
@@ -206,6 +217,7 @@ function park(prev: Session): boolean {
     ready: Promise.resolve(),
     parkedAt: Date.now(),
     private: isPrivate(prev),
+    place: safePosition(instance),
   };
   const finish = (): void => {
     try {
@@ -306,6 +318,8 @@ async function switchToDoc(id: string): Promise<void> {
   navStack.splice(0, navStack.length, ...doc.nav);
   updateBackBtn();
   if (state.session) state.session.lossAccepted = doc.lossAccepted;
+  // Back where the reader left it, when the same editor shows it again.
+  if (doc.place && state.session?.editorId === doc.editorId) state.session.editor?.setPosition?.(doc.place);
   scheduleAutosave(); // its recovery copy is the current document's again
 }
 
@@ -480,6 +494,7 @@ window.addEventListener("resize", () => {
   siblingNav.refit();
   refreshStatusBar();
 });
+keepCaretOnKeyboard();
 
 function setStatus(msg: string): void {
   statusTextEl.textContent = msg;
