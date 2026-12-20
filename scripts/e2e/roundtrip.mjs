@@ -1195,6 +1195,134 @@ if ((!only || only.includes("offline")) && fs.existsSync(path.join(dist, "sw.js"
   await ctx.close();
 }
 
+// A phone: tap low in a long document, then the window shrinks by a keyboard's height (what Android
+// does when it opens): the caret must stay in sight. Then a two-finger pinch zooms each editor, never
+// the page, and on slides selects nothing. Measured on a moto g85 first (the plan, items 138 and 145).
+if (!only || only.includes("phone")) {
+  const words = "the quick brown fox jumps over the lazy dog again and again to fill a line";
+  const para = (i) => `<w:p><w:r><w:t>Paragraph ${i}: ${words}.</w:t></w:r></w:p>`;
+  const tc = (sec) => `00:${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")},000`;
+  const longFiles = {
+    "kb-text.txt": Array.from({ length: 300 }, (_, i) => `Line ${i}: ${words}`).join("\n") + "\n",
+    "kb-notes.md": "# Notes\n\n" + Array.from({ length: 120 }, (_, i) => `Paragraph ${i}: ${words}.`).join("\n\n") + "\n",
+    "kb-page.html": "<!doctype html><html><head><meta charset=utf-8><title>Page</title></head><body>\n" + Array.from({ length: 100 }, (_, i) => `<p>Paragraph ${i}: ${words}.</p>`).join("\n") + "\n</body></html>\n",
+    "kb-data.json": JSON.stringify({ items: Array.from({ length: 150 }, (_, i) => ({ id: i, note: words })) }, null, 2) + "\n",
+    "kb-table.csv": "id,item,note\n" + Array.from({ length: 200 }, (_, i) => `${i},Item ${i},${words}`).join("\n") + "\n",
+    "kb-subs.srt": Array.from({ length: 80 }, (_, i) => `${i + 1}\n${tc(i * 4)} --> ${tc(i * 4 + 3)}\nCue ${i}: ${words}\n`).join("\n"),
+    "kb-letter.docx": zipSync({
+      "[Content_Types].xml": strToU8('<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'),
+      "_rels/.rels": strToU8('<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'),
+      "word/document.xml": strToU8(`<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${Array.from({ length: 80 }, (_, i) => para(i)).join("")}</w:body></w:document>`),
+    }),
+  };
+  const phone = async () => {
+    const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 412, height: 869 }, deviceScaleFactor: 2.5, isMobile: true, hasTouch: true });
+    const page = await ctx.newPage();
+    const problems = [];
+    page.on("pageerror", (e) => problems.push(e.message));
+    await page.goto(origin);
+    await page.waitForSelector("#file-input", { state: "attached" });
+    return { ctx, page, problems };
+  };
+  // The caret's box, the room above the keyboard and any bottom bar, and what lies on the caret.
+  const caretView = (page) => page.evaluate(() => {
+    const a = document.activeElement;
+    let r = document.querySelector(".cm-focused .cm-cursor")?.getBoundingClientRect() ?? null;
+    if (!r && a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) r = a.getBoundingClientRect();
+    if (!r && a?.isContentEditable) {
+      const s = getSelection();
+      if (s?.rangeCount) {
+        const rr = s.getRangeAt(0).getClientRects();
+        r = rr.length ? rr[rr.length - 1] : null;
+        if (!r || !r.height) r = (s.focusNode?.nodeType === 1 ? s.focusNode : s.focusNode?.parentElement)?.getBoundingClientRect() ?? null;
+      }
+    }
+    const bars = [...document.querySelectorAll("#statusbar, [class*=bottombar]")].filter((b) => b.offsetParent).map((b) => b.getBoundingClientRect().top).filter((t) => t > innerHeight / 2);
+    const room = Math.min(visualViewport.height, ...bars);
+    return r && r.height ? { top: Math.round(r.top), bottom: Math.round(r.bottom), room: Math.round(room), active: a?.tagName } : { active: a?.tagName ?? null };
+  });
+  for (const [name, content] of Object.entries(longFiles)) {
+    const src = path.join(work, name);
+    fs.writeFileSync(src, content);
+    const a = await phone();
+    try {
+      await load(a.page, src);
+      await a.page.waitForFunction((n) => document.getElementById("filename")?.textContent === n, name);
+      await a.page.waitForTimeout(2500);
+      const at = await a.page.evaluate(() => {
+        const ed = document.getElementById("editor").getBoundingClientRect();
+        const bars = [...document.querySelectorAll("#statusbar, [class*=bottombar]")].filter((b) => b.offsetParent).map((b) => b.getBoundingClientRect().top).filter((t) => t > innerHeight / 2);
+        return { x: Math.round(innerWidth / 2), y: Math.round(ed.top + (Math.min(ed.bottom, ...bars) - ed.top) * 0.78) };
+      });
+      await a.page.touchscreen.tap(at.x, at.y);
+      await a.page.waitForTimeout(600);
+      if (name.endsWith(".csv")) { await a.page.touchscreen.tap(at.x, at.y); await a.page.waitForTimeout(600); } // a grid edits on the second tap
+      const before = await caretView(a.page);
+      if (before.top === undefined) throw new Error(`no caret after the tap (focus on ${before.active})`);
+      await a.page.setViewportSize({ width: 412, height: 581 }); // the keyboard takes 288 px
+      await a.page.waitForTimeout(800);
+      const open = await caretView(a.page);
+      if (open.top === undefined || open.top < 0 || open.bottom > open.room + 1) throw new Error(`the keyboard covers the caret: ${JSON.stringify(open)}`);
+      await a.page.setViewportSize({ width: 412, height: 869 });
+      await a.page.waitForTimeout(500);
+      if ((await a.page.evaluate(() => document.getElementById("filename")?.textContent)) !== name) throw new Error("the document closed");
+      console.log(`ok   ${name.padEnd(14)} caret ${before.top}px stays in sight above the keyboard (${open.top}px of ${open.room})${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
+    } catch (e) {
+      failed++;
+      console.log(`FAIL ${name.padEnd(14)} keyboard: ${e.message.split("\n")[0]}`);
+    }
+    await a.ctx.close();
+  }
+  // Pinch: the editor's zoom (its slider or readout) goes up and back down; the page stays at scale 1.
+  const zoomOf = (page) => page.evaluate(() => {
+    const slider = [...document.querySelectorAll("input[type=range]")].find((e) => e.offsetParent);
+    if (slider) return Number(slider.value);
+    const field = [...document.querySelectorAll("input[type=number]")].find((e) => e.offsetParent && /zoom|%/i.test(e.getAttribute("aria-label") ?? ""));
+    if (field) return Number(field.value);
+    const label = [...document.querySelectorAll("body *")].find((e) => e.children.length === 0 && e.offsetParent && /^\s*\d{2,3}\s*%?\s*$/.test(e.textContent) && e.closest("[class*=bottom], [class*=zoom], #statusbar"));
+    return label ? Number(label.textContent.replace(/\D/g, "")) : null;
+  });
+  const pptx = cases.find((c) => c.name === "pptx");
+  const pdf = cases.find((c) => c.name === "pdf");
+  const pinchFiles = [["kb-text.txt", longFiles["kb-text.txt"]], ["kb-notes.md", longFiles["kb-notes.md"]], ["kb-table.csv", longFiles["kb-table.csv"]], ["kb-letter.docx", longFiles["kb-letter.docx"]], [pdf.file, await pdf.make(zip)], [pptx.file, await pptx.make(zip)]];
+  for (const [name, content] of pinchFiles) {
+    const src = path.join(work, `pinch-${name}`);
+    fs.writeFileSync(src, content);
+    const a = await phone();
+    try {
+      await load(a.page, src);
+      await a.page.waitForFunction((n) => document.getElementById("filename")?.textContent === n, path.basename(src));
+      await a.page.waitForTimeout(name.endsWith(".pdf") || name.endsWith(".pptx") ? 6000 : 2500);
+      const cdp = await a.ctx.newCDPSession(a.page);
+      const c = await a.page.evaluate(() => { const r = document.getElementById("editor").getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; });
+      const pinch = async (from, to) => {
+        const pts = (d) => [{ x: c.x - d, y: c.y, id: 1 }, { x: c.x + d, y: c.y, id: 2 }];
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pts(from) });
+        for (let i = 1; i <= 12; i++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pts(from + ((to - from) * i) / 12) });
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+        await a.page.waitForTimeout(700);
+      };
+      const z0 = await zoomOf(a.page);
+      await pinch(60, 150);
+      const z1 = await zoomOf(a.page);
+      const scale = await a.page.evaluate(() => visualViewport.scale);
+      const float = await a.page.evaluate(() => { const f = document.querySelector(".ot-px-float"); return !!f && !f.hidden; });
+      await pinch(150, 60);
+      const z2 = await zoomOf(a.page);
+      if (z0 === null) throw new Error("no zoom readout found");
+      if (!(z1 > z0 * 1.3)) throw new Error(`a pinch out did not zoom in: ${z0} -> ${z1}`);
+      if (!(z2 < z1)) throw new Error(`a pinch in did not zoom back out: ${z1} -> ${z2}`);
+      if (scale !== 1) throw new Error(`the page itself zoomed (${scale})`);
+      if (float) throw new Error("the pinch selected a box and opened its format bar");
+      console.log(`ok   ${name.padEnd(14)} pinch zooms the editor ${z0} -> ${z1} -> ${z2}, not the page${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
+    } catch (e) {
+      failed++;
+      console.log(`FAIL ${name.padEnd(14)} pinch: ${e.message.split("\n")[0]}`);
+    }
+    await a.ctx.close();
+  }
+}
+
 // Teardown: one file of each case, three rounds in a row in one page. An editor that leaves its
 // DOM or listeners behind grows the counts every round; round 3 must stay close to round 2.
 if (!only || only.includes("teardown")) {
