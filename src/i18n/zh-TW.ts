@@ -367,6 +367,8 @@ const zhTW: Dict = {
     kindList: "清單 [ ]",
     kindObject: "物件 { }",
     kindLocked: "請先移除項目：轉換會遺失資料。",
+    lock: "鎖定（唯讀）",
+    unlock: "解除鎖定以編輯",
   },
   sheet: {
     passwordTitle: "受密碼保護的活頁簿",

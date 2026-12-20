@@ -384,6 +384,8 @@ const da: Dict = {
     kindList: "liste [ ]",
     kindObject: "objekt { }",
     kindLocked: "Fjern først elementerne: konvertering ville miste data.",
+    lock: "Lås (skrivebeskyttet)",
+    unlock: "Lås op for at redigere",
   },
   sheet: {
     passwordTitle: "Adgangskodebeskyttet projektmappe",

@@ -382,6 +382,8 @@ const it: Dict = {
     kindList: "elenco [ ]",
     kindObject: "oggetto { }",
     kindLocked: "Rimuovere prima le voci: la conversione perderebbe dati.",
+    lock: "Blocca (sola lettura)",
+    unlock: "Sblocca per modificare",
   },
   sheet: {
     passwordTitle: "Cartella di lavoro protetta da password",

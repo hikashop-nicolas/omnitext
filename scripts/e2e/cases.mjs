@@ -311,7 +311,7 @@ cases.push({
   make: () => '{\n    "name": "e2e",\n    "list": [1, 2, 3],\n    "flag": true\n}\n',
   ready: (page) => page.waitForSelector(".ot-tree input"),
   async edit(page, mark) {
-    const name = page.locator(".ot-tree input:not(.ot-keyinput)").first(); // the value of "name"
+    const name = page.locator(".ot-tree .ot-leaf").first(); // the value of "name"
     await name.click();
     await page.keyboard.press("End");
     await page.keyboard.type(mark);

@@ -384,6 +384,8 @@ const tr: Dict = {
     kindList: "liste [ ]",
     kindObject: "nesne { }",
     kindLocked: "Önce girdileri kaldırın: dönüştürme veri kaybına yol açar.",
+    lock: "Kilitle (salt okunur)",
+    unlock: "Düzenlemek için kilidi aç",
   },
   sheet: {
     passwordTitle: "Parola korumalı çalışma kitabı",

@@ -384,6 +384,8 @@ const ko: Dict = {
     kindList: "목록 [ ]",
     kindObject: "객체 { }",
     kindLocked: "먼저 항목을 삭제하세요: 변환하면 데이터가 손실됩니다.",
+    lock: "잠금(읽기 전용)",
+    unlock: "잠금 해제하여 편집",
   },
   sheet: {
     passwordTitle: "암호로 보호된 통합 문서",

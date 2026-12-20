@@ -6,6 +6,7 @@ import type {
 } from "../core/types";
 import { t } from "../i18n";
 import { injectStyle } from "./ui/dom";
+import { DomTextZoom, iconButton, svgIcon } from "./text-zoom";
 
 // Tree editor for structured data (JSON/JSON5/YAML). It asks the format for a "tree"
 // view (a parsed value + a stringify fn), renders an editable collapsible tree, and
@@ -24,50 +25,65 @@ const FIRST_PAGE = 20;
 const AUTO_ROWS = 60;
 /** Nodes deeper than this start folded and build their entries only when opened. */
 export const OPEN_DEPTH = 30;
+const LOCK_KEY = "omnitext:treeLocked";
+const LOCK_ICON = '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>';
+const UNLOCK_ICON = '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>';
 
 function ensureStyles(): void {
   injectStyle(STYLE_ID, `
+    .ot-zoom-wrap > .ot-tree { flex: 1 1 auto; min-height: 0; height: auto; }
     .ot-tree {
       height: 100%; overflow: auto; background: var(--canvas); color: var(--text); padding: 14px 18px;
-      font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font: calc(13px * var(--ot-zoom, 1))/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       /* Borders mixed from the text colour stay visible on both themes; the theme's own
          --border is tuned for panels and all but vanishes against the dark canvas. */
       --ot-line: color-mix(in srgb, var(--text) 24%, transparent);
     }
-    .ot-tree .ot-head, .ot-tree .ot-row { display: flex; align-items: center; gap: 6px; margin: 3px 0; }
-    .ot-tree .ot-kids { margin-left: 22px; padding-left: 10px; border-left: 1px solid var(--ot-line); }
+    .ot-tree .ot-head, .ot-tree .ot-row { display: flex; align-items: flex-start; gap: 0.45em; margin: 0.25em 0; }
+    .ot-tree .ot-head > *, .ot-tree .ot-row > * { flex: 0 0 auto; }
+    /* No room beside the key: a long value takes a line of its own below it. */
+    /* The indent lines leaf keys up with the keys of nested nodes, past their toggle. */
+    .ot-tree .ot-row { flex-wrap: wrap; padding-left: 1.85em; }
+    .ot-tree .ot-kids { margin-left: 1.7em; padding-left: 0.75em; border-left: 1px solid var(--ot-line); }
     .ot-tree .ot-kids[hidden] { display: none; }
     .ot-tree .ot-toggle {
-      width: 18px; height: 18px; flex: 0 0 18px; padding: 0; border: 0; border-radius: 4px;
-      background: transparent; color: var(--muted); cursor: pointer; font-size: 11px; line-height: 18px;
+      width: 1.4em; height: 1.4em; flex: 0 0 1.4em; margin-top: 0.2em; padding: 0; border: 0; border-radius: 4px;
+      background: transparent; color: var(--muted); cursor: pointer; font-size: 0.85em; line-height: 1.4em;
     }
     .ot-tree .ot-toggle:hover { background: var(--surface-hover); color: var(--text); }
-    .ot-tree .ot-spacer { width: 18px; flex: 0 0 18px; }
-    .ot-tree .ot-type { color: var(--muted); }
+    .ot-tree .ot-type, .ot-tree .ot-key { color: var(--muted); padding-top: 0.15em; }
     .ot-tree select.ot-kind {
-      font: inherit; font-size: 12px; padding: 1px 2px; border-radius: 5px; cursor: pointer;
+      font: inherit; font-size: 0.92em; padding: 1px 2px; border-radius: 5px; cursor: pointer;
       border: 1px solid var(--ot-line); background: var(--surface); color: var(--muted);
     }
     .ot-tree select.ot-kind:hover { color: var(--text); }
-    .ot-tree .ot-key { color: var(--muted); }
-    .ot-tree input {
+    .ot-tree input, .ot-tree textarea {
       border: 1px solid var(--ot-line); background: var(--surface); color: var(--text);
-      font: inherit; padding: 2px 7px; border-radius: 5px;
+      font: inherit; padding: 0.15em 0.55em; border-radius: 5px; margin: 0;
     }
-    .ot-tree input.ot-leaf { min-width: 160px; }
-    .ot-tree input.ot-keyinput { min-width: 90px; width: auto; color: var(--accent); }
-    .ot-tree input:hover { border-color: color-mix(in srgb, var(--text) 45%, transparent); }
-    .ot-tree input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    /* A value grows with its text up to the row's width, then wraps onto more lines. */
+    .ot-tree .ot-leaf {
+      field-sizing: content; min-width: 6em; max-width: 100%; flex: 0 1 auto;
+      resize: none; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere;
+    }
+    @supports not (field-sizing: content) { .ot-tree .ot-leaf { flex: 1 1 auto; } }
+    .ot-tree input.ot-keyinput { field-sizing: content; min-width: 7em; max-width: 50%; color: var(--accent); }
+    .ot-tree input:hover, .ot-tree textarea:hover { border-color: color-mix(in srgb, var(--text) 45%, transparent); }
+    .ot-tree input:focus, .ot-tree textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
     .ot-tree .ot-del {
       border: 0; background: transparent; color: var(--muted); cursor: pointer;
-      font-size: 15px; line-height: 1; padding: 2px 6px; border-radius: 4px;
+      font-size: 1.15em; line-height: 1; padding: 0.15em 0.45em; border-radius: 4px;
     }
     .ot-tree .ot-del:hover { color: #e5484d; background: var(--surface-hover); }
     .ot-tree .ot-add {
       border: 1px dashed var(--ot-line); background: transparent; color: var(--text);
-      cursor: pointer; font: inherit; font-size: 12px; padding: 2px 10px; border-radius: 6px;
+      cursor: pointer; font: inherit; font-size: 0.92em; padding: 0.15em 0.75em; border-radius: 6px;
     }
     .ot-tree .ot-add:hover { border-color: var(--accent); color: var(--accent); }
+    /* Locked: values read as text, nothing to add, remove or convert. */
+    .ot-tree.ot-locked .ot-add, .ot-tree.ot-locked .ot-del, .ot-tree.ot-locked .ot-kind { display: none; }
+    .ot-tree.ot-locked input, .ot-tree.ot-locked textarea { border-color: transparent; background: transparent; cursor: text; }
+    .ot-tree.ot-locked input.ot-keyinput { color: var(--accent); }
     .ot-tree-error { padding: 16px; color: var(--muted); }
   `);
 }
@@ -128,6 +144,25 @@ function canConvertKind(value: unknown, to: Kind): boolean {
   return keys.length === 0 || (to === "value" && keys.length === 1 && !isContainer(value[keys[0]!]));
 }
 
+function readLocked(): boolean {
+  try {
+    return localStorage.getItem(LOCK_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+let sizing: boolean | null = null;
+/** Chrome sizes a field to its text with CSS; elsewhere the height follows the text from script. */
+const fieldSizing = (): boolean => (sizing ??= typeof CSS !== "undefined" && !!CSS.supports?.("field-sizing", "content"));
+
+function autoHeight(el: HTMLTextAreaElement): void {
+  requestAnimationFrame(() => {
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight + 2}px`;
+  });
+}
+
 class TreeInstance implements EditorInstance {
   private remaining = AUTO_ROWS;
   private serialized: string | null = null;
@@ -143,11 +178,18 @@ class TreeInstance implements EditorInstance {
   private opened = new WeakMap<object, boolean>();
   private notifyChange: () => void = () => {};
   private wrap: HTMLElement | null = null;
+  private outer: HTMLElement | null = null;
+  private zoom: DomTextZoom | null = null;
+  /** The host cannot save this document: always locked, no toggle. */
+  private hostReadOnly = false;
+  private locked = false;
+  private lockBtn: HTMLButtonElement | null = null;
 
   mount(container: HTMLElement, ctx: EditorMountContext): void {
     ensureStyles();
     this.originalText = ctx.text;
     this.notifyChange = ctx.onChange;
+    this.hostReadOnly = !!ctx.readOnly;
 
     const fmt = ctx.format;
     if (!fmt?.toView) {
@@ -169,8 +211,44 @@ class TreeInstance implements EditorInstance {
 
     const wrap = document.createElement("div");
     wrap.className = "ot-tree";
-    container.appendChild(wrap);
+    const outer = document.createElement("div");
+    outer.className = "ot-zoom-wrap";
+    outer.appendChild(wrap);
+    container.appendChild(outer);
     this.wrap = wrap;
+    this.outer = outer;
+    const lead: HTMLElement[] = [];
+    if (!this.hostReadOnly) {
+      this.lockBtn = iconButton(LOCK_ICON, t("tree.lock"), () => this.setLocked(!this.locked, true));
+      lead.push(this.lockBtn);
+    }
+    this.zoom = new DomTextZoom(outer, wrap, lead);
+    this.setLocked(this.hostReadOnly || readLocked(), false);
+  }
+
+  statusItems(): HTMLElement | null {
+    return this.zoom?.bar.el ?? null;
+  }
+
+  /** Locked shows the data without letting a stray tap change it; the choice is remembered. */
+  private setLocked(on: boolean, remember: boolean): void {
+    this.locked = on;
+    this.wrap?.classList.toggle("ot-locked", on);
+    const b = this.lockBtn;
+    if (b) {
+      const label = t(on ? "tree.unlock" : "tree.lock");
+      b.innerHTML = svgIcon(on ? LOCK_ICON : UNLOCK_ICON);
+      b.title = label;
+      b.setAttribute("aria-label", label);
+      b.setAttribute("aria-pressed", String(on));
+    }
+    if (remember) {
+      try {
+        localStorage.setItem(LOCK_KEY, on ? "1" : "0");
+      } catch {
+        // storage off: the choice lasts until the editor closes
+      }
+    }
     this.render();
   }
 
@@ -250,6 +328,7 @@ class TreeInstance implements EditorInstance {
         const keyInput = document.createElement("input");
         keyInput.className = "ot-keyinput";
         keyInput.value = key;
+        keyInput.readOnly = this.locked;
         keyInput.addEventListener("change", () => this.renameKey(obj, key, keyInput.value));
         const colon = document.createElement("span");
         colon.className = "ot-key";
@@ -270,9 +349,7 @@ class TreeInstance implements EditorInstance {
       } else {
         const row = document.createElement("div");
         row.className = "ot-row";
-        const spacer = document.createElement("span");
-        spacer.className = "ot-spacer"; // lines leaf keys up with the keys of nested nodes
-        row.append(spacer, ...keyEls, this.buildKind(obj, key), this.buildLeaf(child, (v) => (obj[key] = v)), del);
+        row.append(...keyEls, this.buildKind(obj, key), del, this.buildLeaf(child, (v) => (obj[key] = v)));
         kids.appendChild(row);
       }
     };
@@ -281,8 +358,6 @@ class TreeInstance implements EditorInstance {
     if (tail > end) {
       const moreRow = document.createElement("div");
       moreRow.className = "ot-row";
-      const pad = document.createElement("span");
-      pad.className = "ot-spacer";
       const more = document.createElement("button");
       more.type = "button";
       more.className = "ot-add";
@@ -292,7 +367,7 @@ class TreeInstance implements EditorInstance {
         this.shown.set(obj, limit + PAGE);
         this.render();
       });
-      moreRow.append(pad, more);
+      moreRow.append(more);
       kids.appendChild(moreRow);
     }
 
@@ -300,14 +375,12 @@ class TreeInstance implements EditorInstance {
     for (let i = tail; i < n; i++) append(i);
     const addRow = document.createElement("div");
     addRow.className = "ot-row";
-    const spacer = document.createElement("span");
-    spacer.className = "ot-spacer";
     const addBtn = document.createElement("button");
     addBtn.type = "button";
     addBtn.className = "ot-add";
     addBtn.textContent = isArray ? t("tree.addItem") : t("tree.addField");
     addBtn.addEventListener("click", () => this.addEntry(obj, isArray));
-    addRow.append(spacer, addBtn);
+    addRow.append(addBtn);
     kids.appendChild(addRow);
 
   }
@@ -344,10 +417,21 @@ class TreeInstance implements EditorInstance {
   }
 
   private buildLeaf(value: unknown, set: (v: unknown) => void): HTMLElement {
-    const input = document.createElement("input");
+    const input = document.createElement("textarea");
     input.className = "ot-leaf";
+    input.rows = 1;
+    input.spellcheck = false;
+    input.readOnly = this.locked;
     input.value = value === null ? "null" : String(value);
+    if (!fieldSizing()) autoHeight(input);
+    // Enter commits as it did in a one-line field; Shift+Enter starts a new line in the text.
+    input.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" || e.shiftKey || e.isComposing || input.readOnly) return;
+      e.preventDefault();
+      input.dispatchEvent(new Event("change"));
+    });
     input.addEventListener("input", () => {
+      if (!fieldSizing()) autoHeight(input);
       set(parsePrimitive(input.value));
       this.markDirty();
     });
@@ -409,12 +493,15 @@ class TreeInstance implements EditorInstance {
   }
 
   focus(): void {
-    this.wrap?.querySelector("input")?.focus();
+    this.wrap?.querySelector<HTMLElement>("input, textarea")?.focus();
   }
 
   dispose(): void {
-    this.wrap?.remove();
+    this.zoom?.dispose();
+    this.zoom = null;
+    (this.outer ?? this.wrap)?.remove();
     this.wrap = null;
+    this.outer = null;
   }
 }
 

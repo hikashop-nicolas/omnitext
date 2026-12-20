@@ -384,6 +384,8 @@ const en: Dict = {
     kindList: "list [ ]",
     kindObject: "object { }",
     kindLocked: "Remove entries first: converting would lose data.",
+    lock: "Lock (read only)",
+    unlock: "Unlock to edit",
   },
   sheet: {
     passwordTitle: "Password-protected workbook",

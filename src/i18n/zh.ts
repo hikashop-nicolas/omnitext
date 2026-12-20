@@ -386,6 +386,8 @@ const zh: Dict = {
     kindList: "列表 [ ]",
     kindObject: "对象 { }",
     kindLocked: "请先删除条目：转换会丢失数据。",
+    lock: "锁定（只读）",
+    unlock: "解锁以编辑",
   },
   sheet: {
     passwordTitle: "受密码保护的工作簿",

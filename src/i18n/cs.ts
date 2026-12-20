@@ -384,6 +384,8 @@ const cs: Dict = {
     kindList: "seznam [ ]",
     kindObject: "objekt { }",
     kindLocked: "Nejdříve odeberte položky: převodem by se ztratila data.",
+    lock: "Zamknout (jen pro čtení)",
+    unlock: "Odemknout pro úpravy",
   },
   sheet: {
     passwordTitle: "Sešit chráněný heslem",

@@ -382,6 +382,8 @@ const de: Dict = {
     kindList: "Liste [ ]",
     kindObject: "Objekt { }",
     kindLocked: "Zuerst Einträge entfernen: die Umwandlung würde Daten verlieren.",
+    lock: "Sperren (nur lesen)",
+    unlock: "Zum Bearbeiten entsperren",
   },
   sheet: {
     passwordTitle: "Passwortgeschützte Arbeitsmappe",

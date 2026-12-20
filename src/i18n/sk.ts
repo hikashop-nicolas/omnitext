@@ -384,6 +384,8 @@ const sk: Dict = {
     kindList: "zoznam [ ]",
     kindObject: "objekt { }",
     kindLocked: "Najprv odstráňte položky: prevodom by sa stratili údaje.",
+    lock: "Zamknúť (iba na čítanie)",
+    unlock: "Odomknúť na úpravy",
   },
   sheet: {
     passwordTitle: "Zošit chránený heslom",

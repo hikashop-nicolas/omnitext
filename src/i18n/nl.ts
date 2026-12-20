@@ -384,6 +384,8 @@ const nl: Dict = {
     kindList: "lijst [ ]",
     kindObject: "object { }",
     kindLocked: "Verwijder eerst de items: omzetten zou gegevens doen verloren gaan.",
+    lock: "Vergrendelen (alleen lezen)",
+    unlock: "Ontgrendelen om te bewerken",
   },
   sheet: {
     passwordTitle: "Met wachtwoord beveiligde werkmap",

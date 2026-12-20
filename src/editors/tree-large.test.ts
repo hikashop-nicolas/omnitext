@@ -24,7 +24,7 @@ describe("large structured documents", () => {
     const rows = Array.from({length: 10000}, (_, id) => ({id, active: true, name: "test"}));
     const { editor, el, stringify, onChange, text } = open(rows);
     expect(editor.deferTextComparison).toBe(true);
-    expect(el.querySelectorAll("input").length).toBeLessThan(150);
+    expect(el.querySelectorAll("input, textarea").length).toBeLessThan(150);
     expect(editor.getText()).toBe(text);
     const field = el.querySelector<HTMLInputElement>(".ot-leaf")!;
     for (const value of ["8", "80", "801"]) {

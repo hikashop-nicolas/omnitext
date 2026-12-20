@@ -384,6 +384,8 @@ const ja: Dict = {
     kindList: "リスト [ ]",
     kindObject: "オブジェクト { }",
     kindLocked: "先に項目を削除してください。変換するとデータが失われます。",
+    lock: "ロック（読み取り専用）",
+    unlock: "ロックを解除して編集",
   },
   sheet: {
     passwordTitle: "パスワードで保護されたブック",

@@ -384,6 +384,8 @@ const hr: Dict = {
     kindList: "popis [ ]",
     kindObject: "objekt { }",
     kindLocked: "Najprije uklonite unose: pretvaranje bi izgubilo podatke.",
+    lock: "Zaključaj (samo za čitanje)",
+    unlock: "Otključaj za uređivanje",
   },
   sheet: {
     passwordTitle: "Radna knjiga zaštićena lozinkom",

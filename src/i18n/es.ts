@@ -382,6 +382,8 @@ const es: Dict = {
     kindList: "lista [ ]",
     kindObject: "objeto { }",
     kindLocked: "Elimine antes algunas entradas: la conversión perdería datos.",
+    lock: "Bloquear (solo lectura)",
+    unlock: "Desbloquear para editar",
   },
   sheet: {
     passwordTitle: "Libro protegido con contraseña",

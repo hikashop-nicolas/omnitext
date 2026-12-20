@@ -404,6 +404,8 @@ const pl: Dict = {
     kindList: "lista [ ]",
     kindObject: "obiekt { }",
     kindLocked: "Najpierw usuń wpisy: konwersja spowodowałaby utratę danych.",
+    lock: "Zablokuj (tylko do odczytu)",
+    unlock: "Odblokuj, aby edytować",
   },
   sheet: {
     passwordTitle: "Skoroszyt chroniony hasłem",

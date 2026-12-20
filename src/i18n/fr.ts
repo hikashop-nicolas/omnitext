@@ -385,6 +385,8 @@ const fr: Dict = {
     kindList: "liste [ ]",
     kindObject: "objet { }",
     kindLocked: "Supprimez d'abord des entrées : la conversion perdrait des données.",
+    lock: "Verrouiller (lecture seule)",
+    unlock: "Déverrouiller pour modifier",
   },
   sheet: {
     passwordTitle: "Classeur protégé par mot de passe",

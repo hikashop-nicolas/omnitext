@@ -382,6 +382,8 @@ const sv: Dict = {
     kindList: "lista [ ]",
     kindObject: "objekt { }",
     kindLocked: "Ta bort posterna först: en konvertering skulle förlora data.",
+    lock: "Lås (skrivskyddad)",
+    unlock: "Lås upp för att redigera",
   },
   sheet: {
     passwordTitle: "Lösenordsskyddad arbetsbok",

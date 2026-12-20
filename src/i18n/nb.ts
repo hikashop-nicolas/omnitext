@@ -382,6 +382,8 @@ const nb: Dict = {
     kindList: "liste [ ]",
     kindObject: "objekt { }",
     kindLocked: "Fjern oppføringene først: en konvertering ville miste data.",
+    lock: "Lås (skrivebeskyttet)",
+    unlock: "Lås opp for å redigere",
   },
   sheet: {
     passwordTitle: "Passordbeskyttet arbeidsbok",
