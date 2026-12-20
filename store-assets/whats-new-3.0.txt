@@ -1,0 +1,11 @@
+New in this update:
+
+• A new start screen built around opening and creating files
+• Send a file from your phone to your computer with a QR code
+• Huge text files open, edit and come back after a crash
+• Safer saving: changes made by another app are noticed, and a failed save says why
+• JSON, YAML and JSON5 trees keep comments and layout, with undo and zoom
+• Phones: a commands button, undo buttons, and the cursor stays above the keyboard
+• Faster spreadsheets, long Word documents and large JSON files
+
+Still offline unless you choose to share or get fonts.

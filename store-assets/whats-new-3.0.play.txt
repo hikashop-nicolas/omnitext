@@ -1,0 +1,252 @@
+<en-US>
+• A new start screen built around opening and creating files
+• Send a file from your phone to your computer with a QR code
+• Huge text files open, edit and come back after a crash
+• Safer saving: changes made by another app are noticed, and a failed save says why
+• JSON, YAML and JSON5 trees keep comments and layout, with undo and zoom
+• Phones: a commands button, undo buttons, and the cursor stays above the keyboard
+• Faster spreadsheets, long Word documents and large JSON files
+</en-US>
+<fr-FR>
+• Nouvel écran d'accueil pour ouvrir et créer des fichiers
+• Envoyez un fichier du téléphone à l'ordinateur par QR code
+• Très gros fichiers texte : ouverture, édition et récupération après plantage
+• Enregistrement plus sûr : changements d'une autre app détectés, échecs expliqués
+• Arbres JSON, YAML et JSON5 : commentaires et mise en forme gardés, annuler et zoom
+• Téléphones : bouton commandes, boutons annuler, curseur au-dessus du clavier
+• Tableurs, longs Word et gros JSON plus rapides
+</fr-FR>
+<ja-JP>
+• ファイルを開く・作ることを中心にした新しいスタート画面
+• QR コードでスマホからパソコンへファイルを送信
+• 巨大なテキストファイルを開いて編集でき、クラッシュ後も復元
+• より安全な保存：他のアプリによる変更を検知し、保存に失敗した理由を表示
+• JSON・YAML・JSON5 のツリー表示でコメントと書式を保持、元に戻すとズームに対応
+• スマホ：コマンドボタン、元に戻すボタン、カーソルがキーボードの上に表示
+• 表計算、長い Word 文書、大きな JSON がより高速に
+</ja-JP>
+<de-DE>
+• Ein neuer Startbildschirm zum Öffnen und Erstellen von Dateien
+• Eine Datei per QR-Code vom Handy an den Computer senden
+• Riesige Textdateien öffnen, bearbeiten und nach Abstürzen retten
+• Sichereres Speichern: Änderungen anderer Apps erkannt, Fehler erklärt
+• JSON-, YAML- und JSON5-Bäume behalten Kommentare und Layout, mit Rückgängig und Zoom
+• Handys: Befehlsknopf, Rückgängig-Knöpfe, Cursor bleibt über der Tastatur
+• Schnellere Tabellen, lange Word-Dokumente und große JSON-Dateien
+</de-DE>
+<es-ES>
+• Una nueva pantalla de inicio para abrir y crear archivos
+• Envía un archivo del móvil al ordenador con un código QR
+• Archivos de texto enormes: se abren, se editan y se recuperan tras un fallo
+• Guardado más seguro: detecta cambios de otra app y explica los fallos
+• Árboles JSON, YAML y JSON5: conservan comentarios y formato, con deshacer y zoom
+• Móviles: botón de comandos, deshacer y cursor sobre el teclado
+• Hojas de cálculo, documentos Word largos y JSON grandes más rápidos
+</es-ES>
+<es-419>
+• Una nueva pantalla de inicio para abrir y crear archivos
+• Envía un archivo del celular a la computadora con un código QR
+• Archivos de texto enormes: se abren, se editan y se recuperan tras un fallo
+• Guardado más seguro: detecta cambios de otra app y explica los fallos
+• Árboles JSON, YAML y JSON5: conservan comentarios y formato, con deshacer y zoom
+• Celulares: botón de comandos, deshacer y cursor sobre el teclado
+• Hojas de cálculo, documentos Word largos y JSON grandes más rápidos
+</es-419>
+<pt-BR>
+• Uma nova tela inicial para abrir e criar arquivos
+• Envie um arquivo do celular para o computador com um código QR
+• Arquivos de texto enormes abrem, são editados e se recuperam após uma falha
+• Salvamento mais seguro: detecta mudanças de outro app e explica falhas
+• Árvores JSON, YAML e JSON5 mantêm comentários e formato, com desfazer e zoom
+• Celulares: botão de comandos, botões de desfazer e cursor acima do teclado
+• Planilhas, documentos Word longos e JSON grandes mais rápidos
+</pt-BR>
+<pt-PT>
+• Um novo ecrã inicial para abrir e criar ficheiros
+• Envie um ficheiro do telemóvel para o computador com um código QR
+• Ficheiros de texto enormes abrem, editam-se e recuperam-se após uma falha
+• Gravação mais segura: deteta alterações de outra app e explica falhas
+• Árvores JSON, YAML e JSON5 mantêm comentários e formato, com anular e zoom
+• Telemóveis: botão de comandos, botões de anular e cursor acima do teclado
+• Folhas de cálculo, documentos Word longos e JSON grandes mais rápidos
+</pt-PT>
+<it-IT>
+• Una nuova schermata iniziale per aprire e creare file
+• Invia un file dal telefono al computer con un codice QR
+• I file di testo enormi si aprono, si modificano e si recuperano dopo un crash
+• Salvataggio più sicuro: rileva modifiche di altre app e spiega gli errori
+• Gli alberi JSON, YAML e JSON5 mantengono commenti e formato, con annulla e zoom
+• Telefoni: pulsante comandi, pulsanti annulla e cursore sopra la tastiera
+• Fogli di calcolo, documenti Word lunghi e JSON grandi più veloci
+</it-IT>
+<nl-NL>
+• Nieuw startscherm om bestanden te openen en te maken
+• Stuur een bestand van je telefoon naar je computer met een QR-code
+• Enorme tekstbestanden openen, bewerken en na een crash herstellen
+• Veiliger opslaan: wijzigingen door andere apps opgemerkt, fouten uitgelegd
+• JSON-, YAML- en JSON5-bomen houden opmerkingen en opmaak, met herstel en zoom
+• Telefoons: opdrachtknop, ongedaan-maken-knoppen, cursor boven het toetsenbord
+• Snellere spreadsheets, lange Word-documenten en grote JSON-bestanden
+</nl-NL>
+<pl-PL>
+• Nowy ekran startowy do otwierania i tworzenia plików
+• Wyślij plik z telefonu na komputer za pomocą kodu QR
+• Ogromne pliki tekstowe otwierają się, dają się edytować i wracają po awarii
+• Bezpieczniejszy zapis: zmiany z innej aplikacji są wykrywane, a błąd zapisu wyjaśniony
+• Drzewa JSON, YAML i JSON5 zachowują komentarze i układ, z cofaniem i powiększeniem
+• Telefony: przycisk poleceń, przyciski cofania, kursor nad klawiaturą
+• Szybsze arkusze, długie dokumenty Word i duże pliki JSON
+</pl-PL>
+<ru-RU>
+• Новый стартовый экран для открытия и создания файлов
+• Отправка файла с телефона на компьютер по QR-коду
+• Огромные текстовые файлы открываются, редактируются и восстанавливаются после сбоя
+• Надёжнее сохранение: изменения другим приложением замечаются, ошибка объясняется
+• Деревья JSON, YAML и JSON5 сохраняют комментарии и оформление, есть отмена и масштаб
+• Телефоны: кнопка команд, кнопки отмены, курсор над клавиатурой
+• Быстрее таблицы, длинные документы Word и большие JSON
+</ru-RU>
+<uk>
+• Новий стартовий екран для відкриття та створення файлів
+• Надсилання файлу з телефона на комп'ютер за QR-кодом
+• Величезні текстові файли відкриваються, редагуються й відновлюються після збою
+• Надійніше збереження: зміни іншою програмою помічаються, помилка пояснюється
+• Дерева JSON, YAML і JSON5 зберігають коментарі та оформлення, є скасування й масштаб
+• Телефони: кнопка команд, кнопки скасування, курсор над клавіатурою
+• Швидші таблиці, довгі документи Word і великі JSON
+</uk>
+<cs-CZ>
+• Nová úvodní obrazovka pro otevírání a vytváření souborů
+• Pošlete soubor z telefonu do počítače pomocí QR kódu
+• Obrovské textové soubory se otevřou, upraví a obnoví po pádu
+• Bezpečnější ukládání: změny jinou aplikací jsou rozpoznány a chyba je vysvětlena
+• Stromy JSON, YAML a JSON5 zachovají komentáře a rozvržení, s funkcí zpět a zoomem
+• Telefony: tlačítko příkazů, tlačítka zpět, kurzor nad klávesnicí
+• Rychlejší tabulky, dlouhé dokumenty Word a velké soubory JSON
+</cs-CZ>
+<sk>
+• Nová úvodná obrazovka na otváranie a vytváranie súborov
+• Pošlite súbor z telefónu do počítača pomocou QR kódu
+• Obrovské textové súbory sa otvoria, upravia a obnovia po páde
+• Bezpečnejšie ukladanie: zmeny inou aplikáciou sú rozpoznané a chyba je vysvetlená
+• Stromy JSON, YAML a JSON5 zachovajú komentáre a rozloženie, so späť a priblížením
+• Telefóny: tlačidlo príkazov, tlačidlá späť, kurzor nad klávesnicou
+• Rýchlejšie tabuľky, dlhé dokumenty Word a veľké súbory JSON
+</sk>
+<bg>
+• Нов начален екран за отваряне и създаване на файлове
+• Изпращане на файл от телефона към компютъра с QR код
+• Огромни текстови файлове се отварят, редактират и възстановяват след срив
+• По-сигурно запазване: промени от друго приложение се засичат, грешката се обяснява
+• Дърветата JSON, YAML и JSON5 пазят коментарите и оформлението, с отмяна и мащаб
+• Телефони: бутон за команди, бутони за отмяна, курсорът стои над клавиатурата
+• По-бързи таблици, дълги документи на Word и големи JSON файлове
+</bg>
+<sr>
+• Нови почетни екран за отварање и прављење датотека
+• Пошаљите датотеку са телефона на рачунар помоћу QR кода
+• Огромне текстуалне датотеке се отварају, уређују и враћају после пада
+• Сигурније чување: измене друге апликације се примећују, а грешка се објашњава
+• Стабла JSON, YAML и JSON5 чувају коментаре и изглед, уз опозив и зумирање
+• Телефони: дугме за команде, дугмад за опозив, курсор изнад тастатуре
+• Брже табеле, дуги Word документи и велике JSON датотеке
+</sr>
+<hr>
+• Novi početni zaslon za otvaranje i stvaranje datoteka
+• Pošaljite datoteku s mobitela na računalo pomoću QR koda
+• Ogromne tekstne datoteke se otvaraju, uređuju i vraćaju nakon pada
+• Sigurnije spremanje: izmjene druge aplikacije se primjećuju, a pogreška se objašnjava
+• Stabla JSON, YAML i JSON5 čuvaju komentare i izgled, uz poništavanje i zumiranje
+• Mobiteli: gumb za naredbe, gumbi za poništavanje, kursor iznad tipkovnice
+• Brže tablice, dugi Word dokumenti i velike JSON datoteke
+</hr>
+<sv-SE>
+• En ny startskärm för att öppna och skapa filer
+• Skicka en fil från mobilen till datorn med en QR-kod
+• Enorma textfiler öppnas, redigeras och återställs efter en krasch
+• Säkrare sparande: ändringar från en annan app upptäcks och ett fel förklaras
+• JSON-, YAML- och JSON5-träd behåller kommentarer och layout, med ångra och zoom
+• Mobiler: kommandoknapp, ångraknappar och markören ovanför tangentbordet
+• Snabbare kalkylark, långa Word-dokument och stora JSON-filer
+</sv-SE>
+<da-DK>
+• En ny startskærm til at åbne og oprette filer
+• Send en fil fra telefonen til computeren med en QR-kode
+• Enorme tekstfiler åbnes, redigeres og gendannes efter et nedbrud
+• Sikrere gemning: ændringer fra en anden app opdages, og en fejl forklares
+• JSON-, YAML- og JSON5-træer bevarer kommentarer og layout, med fortryd og zoom
+• Telefoner: kommandoknap, fortrydknapper og markøren over tastaturet
+• Hurtigere regneark, lange Word-dokumenter og store JSON-filer
+</da-DK>
+<no-NO>
+• En ny startskjerm for å åpne og lage filer
+• Send en fil fra mobilen til datamaskinen med en QR-kode
+• Enorme tekstfiler åpnes, redigeres og gjenopprettes etter et krasj
+• Tryggere lagring: endringer fra en annen app oppdages, og en feil forklares
+• JSON-, YAML- og JSON5-trær beholder kommentarer og oppsett, med angre og zoom
+• Mobiler: kommandoknapp, angreknapper og markøren over tastaturet
+• Raskere regneark, lange Word-dokumenter og store JSON-filer
+</no-NO>
+<tr-TR>
+• Dosya açmak ve oluşturmak için yeni bir başlangıç ekranı
+• QR kodla telefondan bilgisayara dosya gönderin
+• Çok büyük metin dosyaları açılır, düzenlenir ve çökmeden sonra geri gelir
+• Daha güvenli kaydetme: başka uygulamanın değişiklikleri fark edilir, hata açıklanır
+• JSON, YAML ve JSON5 ağaçları yorumları ve düzeni korur, geri alma ve yakınlaştırma ile
+• Telefonlar: komut düğmesi, geri alma düğmeleri, imleç klavyenin üstünde
+• Daha hızlı tablolar, uzun Word belgeleri ve büyük JSON dosyaları
+</tr-TR>
+<ko-KR>
+• 파일 열기와 만들기 중심의 새 시작 화면
+• QR 코드로 휴대폰에서 컴퓨터로 파일 보내기
+• 아주 큰 텍스트 파일을 열고 편집하며 충돌 후에도 복구
+• 더 안전한 저장: 다른 앱의 변경을 감지하고 저장 실패 이유를 알려 줌
+• JSON, YAML, JSON5 트리가 주석과 서식을 유지하고 실행 취소와 확대 지원
+• 휴대폰: 명령 버튼, 실행 취소 버튼, 키보드 위에 머무는 커서
+• 더 빨라진 스프레드시트, 긴 Word 문서, 큰 JSON 파일
+</ko-KR>
+<zh-CN>
+• 全新的开始界面，围绕打开和创建文件
+• 用二维码把文件从手机发送到电脑
+• 超大文本文件可打开、编辑，崩溃后也能恢复
+• 保存更安全：能发现其他应用所做的更改，并说明保存失败的原因
+• JSON、YAML 和 JSON5 树视图保留注释和格式，支持撤销和缩放
+• 手机：命令按钮、撤销按钮，光标保持在键盘上方
+• 电子表格、长 Word 文档和大型 JSON 更快
+</zh-CN>
+<zh-TW>
+• 全新的開始畫面，圍繞開啟和建立檔案
+• 用 QR 碼把檔案從手機傳送到電腦
+• 超大文字檔可開啟、編輯，當機後也能復原
+• 儲存更安全：能發現其他應用程式所做的變更，並說明儲存失敗的原因
+• JSON、YAML 和 JSON5 樹狀檢視保留註解和格式，支援復原和縮放
+• 手機：命令按鈕、復原按鈕，游標保持在鍵盤上方
+• 試算表、長 Word 文件和大型 JSON 更快
+</zh-TW>
+<ar>
+• شاشة بدء جديدة لفتح الملفات وإنشائها
+• أرسل ملفًا من الهاتف إلى الكمبيوتر برمز QR
+• الملفات النصية الضخمة تُفتح وتُحرَّر وتُستعاد بعد التعطل
+• حفظ أكثر أمانًا: تُكتشف تغييرات تطبيق آخر ويُشرح سبب فشل الحفظ
+• أشجار JSON وYAML وJSON5 تحتفظ بالتعليقات والتنسيق، مع التراجع والتكبير
+• الهواتف: زر الأوامر وأزرار التراجع والمؤشر فوق لوحة المفاتيح
+• جداول بيانات ومستندات Word طويلة وملفات JSON كبيرة أسرع
+</ar>
+<iw-IL>
+• מסך פתיחה חדש לפתיחה וליצירה של קבצים
+• שליחת קובץ מהטלפון למחשב עם קוד QR
+• קובצי טקסט ענקיים נפתחים, נערכים ומשוחזרים אחרי קריסה
+• שמירה בטוחה יותר: שינויים של אפליקציה אחרת מזוהים, וכשל בשמירה מוסבר
+• עצי JSON,‏ YAML ו-JSON5 שומרים הערות ועיצוב, עם ביטול וזום
+• טלפונים: כפתור פקודות, כפתורי ביטול, והסמן נשאר מעל המקלדת
+• גיליונות, מסמכי Word ארוכים וקובצי JSON גדולים מהירים יותר
+</iw-IL>
+<fa>
+• صفحه شروع تازه برای باز کردن و ساختن فایل‌ها
+• ارسال فایل از گوشی به رایانه با کد QR
+• فایل‌های متنی بسیار بزرگ باز، ویرایش و پس از خرابی بازیابی می‌شوند
+• ذخیره امن‌تر: تغییرات برنامه‌ای دیگر شناسایی و دلیل خطای ذخیره گفته می‌شود
+• درخت‌های JSON، YAML و JSON5 توضیحات و قالب را نگه می‌دارند، با واگرد و بزرگ‌نمایی
+• گوشی‌ها: دکمه فرمان‌ها، دکمه‌های واگرد و نشانگر بالای صفحه‌کلید
+• صفحه‌گسترده‌ها، اسناد بلند Word و فایل‌های بزرگ JSON سریع‌تر
+</fa>
