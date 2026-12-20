@@ -4,15 +4,15 @@ import { chooseBetween } from "../../ui/choice-dialog";
 import { encode } from "uqr";
 import { newRoomKey } from "../collab/link";
 import { transferPipe } from "./net";
-import { MAX_BYTES, PAIR_MS, Receiver, Sender, codeFor, parseCode, type Failure, type Offer, type Pipe } from "./protocol";
+import { MAX_BYTES, PAIR_MS, Receiver, Sender, codeFor, parseCode, type Failure, type Offer, type Outgoing, type Pipe } from "./protocol";
 
 // The two dialogs of a phone-to-computer copy. The computer shows a one-use code and takes
 // the file only after Accept; the phone scans it in the app and sends after the words match.
 
 export interface TransferDeps {
   turnServers(): RTCIceServer[];
-  /** Open the received copy as a new, never-saved document. */
-  openCopy(file: File): Promise<void>;
+  /** Open the received copy as a new, never-saved document; a draft also opens as unsaved, at its place. */
+  openCopy(file: File, offer: Offer): Promise<void>;
 }
 
 /** How long the phone waits for the computer to answer a scanned code. */
@@ -181,7 +181,7 @@ export function openReceive(deps: TransferDeps): void {
       offered(o) {
         const name = el("p", "ot-transfer-file");
         name.append(el("bdi", undefined, o.name), el("span", "ot-transfer-muted", ` · ${size(o.size)}`));
-        m.show(el("p", undefined, t("transfer.offer")), name, wordsBox(wordsShown),
+        m.show(el("p", undefined, t("transfer.offer")), name, ...(o.draft ? [el("p", "ot-transfer-note", t("transfer.draftNote"))] : []), wordsBox(wordsShown),
           row(btn(t("transfer.accept"), () => {
             receiver?.accept();
             prog.set(0, o.size);
@@ -200,7 +200,7 @@ export function openReceive(deps: TransferDeps): void {
               used = true;
               const f = file();
               m.close(true);
-              void deps.openCopy(f);
+              void deps.openCopy(f, o);
             }, true),
             btn(t("transfer.download"), () => {
               used = true;
@@ -233,11 +233,7 @@ export function openReceive(deps: TransferDeps): void {
   start();
 }
 
-export interface Outgoing {
-  name: string;
-  type: string;
-  bytes: Uint8Array;
-}
+export type { Outgoing };
 
 /** The phone: scan the computer's code in the app, confirm the words, send. */
 export function openSend(deps: TransferDeps, file: Outgoing): void {
@@ -342,7 +338,7 @@ export function openSend(deps: TransferDeps, file: Outgoing): void {
       failed(why) {
         sender = null;
         pipe = null;
-        again(why === "lost" && allAcked ? t("transfer.ackLost") : failText(why));
+        again((why === "lost" || why === "stalled") && allAcked ? t("transfer.ackLost") : failText(why));
       },
     });
   }

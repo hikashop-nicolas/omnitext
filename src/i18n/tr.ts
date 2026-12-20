@@ -111,6 +111,10 @@ const tr: Dict = {
     dirLtr: "Soldan sağa",
     dirRtl: "Sağdan sola (Arapça, İbranice)",
     dirVertical: "Dikey (Japonca)",
+    imageSize: "Boyut (piksel)",
+    imageBackground: "Arka plan",
+    imageWhite: "Beyaz",
+    imageTransparent: "Saydam",
     turnTitle: "Birlikte çalışma için aktarma sunucusu",
     turnHint: "Çoğu oturum buna hiç ihtiyaç duymaz. Ağları doğrudan bağlanamayan iki kişinin belgeyi iletmek için bir aktarma (TURN) sunucusuna ihtiyacı vardır ve bu uygulama böyle bir sunucu çalıştırmaz: kendi sunucunuzu belirtebilirsiniz. Bu bilgi, diğer ayarlar gibi bu tarayıcıda düz metin olarak saklanır.",
     turnUrl: "Sunucu adresi",
@@ -1768,6 +1772,9 @@ const tr: Dict = {
     blockedPrivate: "Parolayla açılan dosyalar gönderilemez.",
     blockedCollab: "Kopya göndermeden önce canlı oturumdan ayrılın.",
     blockedUnavailable: "Bu dosyanın içeriği gönderilmek üzere okunamıyor.",
+    sendDraft: "Değişikliklerle birlikte kopya gönder",
+    draftNote: "Bu kopya, telefonda kaydedilmemiş değişiklikler içeriyor. Kaydedilmemiş bir belge olarak açılır.",
+    draftFailed: "Değişiklikler bu dosyanın kodlamasında yazılamıyor. Hiçbir şey gönderilmedi.",
   },
 };
 

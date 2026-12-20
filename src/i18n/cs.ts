@@ -111,6 +111,10 @@ const cs: Dict = {
     dirLtr: "Zleva doprava",
     dirRtl: "Zprava doleva (arabština, hebrejština)",
     dirVertical: "Svisle (japonština)",
+    imageSize: "Velikost (pixely)",
+    imageBackground: "Pozadí",
+    imageWhite: "Bílé",
+    imageTransparent: "Průhledné",
     turnTitle: "Přenosový server pro spolupráci",
     turnHint: "Většina relací ho nikdy nepotřebuje. Dva lidé, jejichž sítě nelze propojit přímo, potřebují přenosový server (TURN), přes který dokument projde, a tato aplikace žádný neprovozuje: můžete zadat vlastní. Ukládá se v tomto prohlížeči jako prostý text, stejně jako ostatní nastavení.",
     turnUrl: "Adresa serveru",
@@ -1768,6 +1772,9 @@ const cs: Dict = {
     blockedPrivate: "Soubory otevřené s heslem nelze odeslat.",
     blockedCollab: "Před odesláním kopie opusťte živou relaci.",
     blockedUnavailable: "Obsah tohoto souboru nelze přečíst, a proto ho nelze odeslat.",
+    sendDraft: "Odeslat kopii se změnami",
+    draftNote: "Tato kopie obsahuje změny, které nejsou v telefonu uložené. Otevře se jako neuložený dokument.",
+    draftFailed: "Změny nelze zapsat v kódování tohoto souboru. Nic nebylo odesláno.",
   },
 };
 

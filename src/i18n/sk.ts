@@ -111,6 +111,10 @@ const sk: Dict = {
     dirLtr: "Zľava doprava",
     dirRtl: "Sprava doľava (arabčina, hebrejčina)",
     dirVertical: "Zvislo (japončina)",
+    imageSize: "Veľkosť (pixely)",
+    imageBackground: "Pozadie",
+    imageWhite: "Biele",
+    imageTransparent: "Priehľadné",
     turnTitle: "Prenosový server pre spoluprácu",
     turnHint: "Väčšina relácií ho nikdy nepotrebuje. Dvaja ľudia, ktorých siete sa nedajú prepojiť priamo, potrebujú prenosový server (TURN), cez ktorý dokument prejde, a táto aplikácia žiadny neprevádzkuje: môžete zadať vlastný. Ukladá sa v tomto prehliadači ako obyčajný text, rovnako ako ostatné nastavenia.",
     turnUrl: "Adresa servera",
@@ -1768,6 +1772,9 @@ const sk: Dict = {
     blockedPrivate: "Súbory otvorené s heslom nemožno odoslať.",
     blockedCollab: "Pred odoslaním kópie opustite živú reláciu.",
     blockedUnavailable: "Obsah tohto súboru sa nedá prečítať, a preto ho nemožno odoslať.",
+    sendDraft: "Odoslať kópiu so zmenami",
+    draftNote: "Táto kópia obsahuje zmeny, ktoré nie sú v telefóne uložené. Otvorí sa ako neuložený dokument.",
+    draftFailed: "Zmeny nemožno zapísať v kódovaní tohto súboru. Nič sa neodoslalo.",
   },
 };
 

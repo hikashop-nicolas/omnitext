@@ -111,6 +111,10 @@ const hr: Dict = {
     dirLtr: "Slijeva nadesno",
     dirRtl: "Zdesna nalijevo (arapski, hebrejski)",
     dirVertical: "Okomito (japanski)",
+    imageSize: "Veličina (pikseli)",
+    imageBackground: "Pozadina",
+    imageWhite: "Bijela",
+    imageTransparent: "Prozirna",
     turnTitle: "Relejni poslužitelj za suradnju",
     turnHint: "Većini sesija ovo nikad nije potrebno. Dvjema osobama čije se mreže ne mogu izravno povezati treba relejni (TURN) poslužitelj kroz koji prolazi dokument, a ova aplikacija ga nema: možete navesti vlastiti. Pohranjuje se u ovom pregledniku, kao običan tekst, kao i ostale postavke.",
     turnUrl: "Adresa poslužitelja",
@@ -1768,6 +1772,9 @@ const hr: Dict = {
     blockedPrivate: "Datoteke otvorene lozinkom ne mogu se slati.",
     blockedCollab: "Napustite sesiju uživo prije slanja kopije.",
     blockedUnavailable: "Sadržaj ove datoteke ne može se pročitati radi slanja.",
+    sendDraft: "Pošalji kopiju s izmjenama",
+    draftNote: "Ova kopija sadrži izmjene koje nisu spremljene na telefonu. Otvara se kao nespremljeni dokument.",
+    draftFailed: "Izmjene se ne mogu zapisati u kodiranju ove datoteke. Ništa nije poslano.",
   },
 };
 

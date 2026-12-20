@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  CHUNK, MAX_BYTES, Receiver, Sender, WINDOW, cleanName, codeFor, confirmWords, parseCode, sha256Hex, validOffer,
+  CHUNK, MAX_BYTES, Receiver, Sender, WINDOW, cleanName, codeFor, confirmWords, parseCode, sha256Hex, validOffer, validPlace,
   type Failure, type Pipe, type Stream,
 } from "./protocol";
 
@@ -54,7 +54,7 @@ const until = async (cond: () => boolean, ms = 3000) => {
 
 const bytes = (n: number) => Uint8Array.from({ length: n }, (_, i) => (i * 31 + 7) & 255);
 
-function pair(file: Uint8Array, name = "notes.txt") {
+function pair(file: Uint8Array, name = "notes.txt", extra: { draft?: boolean; place?: unknown } = {}) {
   const r = room();
   const rx = { words: null as string[] | null, offer: null as unknown, got: null as Uint8Array | null, fail: null as Failure | null, progress: 0 };
   const tx = { words: null as string[] | null, waiting: false, delivered: false, fail: null as Failure | null, progress: 0 };
@@ -62,7 +62,7 @@ function pair(file: Uint8Array, name = "notes.txt") {
     paired: (w) => (rx.words = w), offered: (o) => (rx.offer = o), progress: (b) => (rx.progress = b),
     received: (b) => (rx.got = b), failed: (f) => (rx.fail = f),
   });
-  const sender = new Sender(r.pipe("phone"), "s3cret-s3cret-s3cret", { name, type: "text/plain", bytes: file }, {
+  const sender = new Sender(r.pipe("phone"), "s3cret-s3cret-s3cret", { name, type: "text/plain", bytes: file, ...(extra as object) }, {
     paired: (w) => (tx.words = w), waiting: () => (tx.waiting = true), progress: (b) => (tx.progress = b),
     delivered: () => (tx.delivered = true), failed: (f) => (tx.fail = f),
   });
@@ -195,6 +195,16 @@ describe("transfer protocol", () => {
     expect(seen).not.toHaveBeenCalled();
   });
 
+  it("carries a draft flag and a plain position, and nothing else", async () => {
+    const { rx, tx, receiver, sender } = pair(bytes(100), "draft.md", { draft: true, place: { editor: "codemirror", at: { line: 42 } } });
+    await until(() => !!tx.words);
+    await sender.confirm();
+    await until(() => !!rx.offer);
+    expect(rx.offer).toMatchObject({ draft: true, place: { editor: "codemirror", at: { line: 42 } } });
+    receiver.accept();
+    await until(() => tx.delivered);
+  });
+
   it("copies an empty file", async () => {
     const { rx, tx, receiver, sender } = pair(new Uint8Array(0));
     await until(() => !!tx.words);
@@ -228,6 +238,16 @@ describe("transfer helpers", () => {
     expect(validOffer({ ...ok, sha256: "zz" })).toBeNull();
     expect(validOffer({ ...ok, type: "<script>" })?.type).toBe("");
     expect(validOffer(null)).toBeNull();
+  });
+
+  it("drops positions that are not small plain values", () => {
+    expect(validPlace({ editor: "milkdown", at: { pos: 3, top: 0.5 } })).toEqual({ editor: "milkdown", at: { pos: 3, top: 0.5 } });
+    expect(validPlace({ editor: "../x", at: { line: 1 } })).toBeUndefined();
+    expect(validPlace({ editor: "codemirror", at: [1] })).toBeUndefined();
+    expect(validPlace({ editor: "codemirror", at: { nested: { a: 1 } } })).toBeUndefined();
+    expect(validPlace({ editor: "codemirror", at: { line: Infinity } })).toBeUndefined();
+    expect(validPlace({ editor: "codemirror", at: { s: "x".repeat(600) } })).toBeUndefined();
+    expect(validOffer({ name: "a", size: 1, type: "", sha256: "a".repeat(64), draft: "yes" })?.draft).toBeUndefined();
   });
 
   it("only accepts its own code, never a URL", () => {

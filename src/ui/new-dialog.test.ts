@@ -1,7 +1,9 @@
 // @vitest-environment happy-dom
 import fs from "node:fs";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { NEW_FORMATS } from "../app/modules";
+import { NEW_DIALOG_FORMATS as NEW_FORMATS } from "../app/modules";
+import { unzlibSync } from "fflate";
+import { blankTemplate } from "../formats/blank-templates";
 import { buildNewFormatOptions, initNewDialog, matchNewFormats, type NewChoice } from "./new-dialog";
 
 const options = buildNewFormatOptions(NEW_FORMATS);
@@ -30,6 +32,42 @@ describe("New dialog format list", () => {
     expect(ids(matchNewFormats(options, ".md"))).toContain("markdown");
     expect(matchNewFormats(options, "  ")).toBe(options);
     expect(matchNewFormats(options, "no-such-format")).toEqual([]);
+  });
+
+  it("matches by name too: a picture, a Word document", () => {
+    expect(ids(matchNewFormats(options, "image"))).toContain("png");
+    expect(ids(matchNewFormats(options, "photo"))).toContain("png");
+    expect(ids(matchNewFormats(options, "word"))).toContain("docx");
+    expect(ids(matchNewFormats(options, "word"))).not.toContain("png");
+  });
+});
+
+describe("a blank picture", () => {
+  const read = (b: Uint8Array) => {
+    const v = new DataView(b.buffer, b.byteOffset);
+    const chunks: Record<string, Uint8Array> = {};
+    for (let at = 8; at < b.length; ) {
+      const n = v.getUint32(at);
+      chunks[String.fromCharCode(...b.subarray(at + 4, at + 8))] = b.subarray(at + 8, at + 8 + n);
+      at += 12 + n;
+    }
+    const ih = new DataView(chunks.IHDR!.buffer, chunks.IHDR!.byteOffset);
+    return { w: ih.getUint32(0), h: ih.getUint32(4), type: chunks.IHDR![9], pixels: unzlibSync(chunks.IDAT!), end: "IEND" in chunks };
+  };
+
+  it("is a PNG of the chosen size, white or transparent", async () => {
+    const white = read((await blankTemplate("png", "a4", "portrait", "ltr", { w: 3, h: 2, transparent: false }))!);
+    expect(white).toMatchObject({ w: 3, h: 2, type: 2, end: true });
+    expect([...white.pixels]).toEqual([0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255]);
+    const clear = read((await blankTemplate("png", "a4", "portrait", "ltr", { w: 2, h: 1, transparent: true }))!);
+    expect(clear).toMatchObject({ w: 2, h: 1, type: 6 });
+    expect([...clear.pixels]).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  });
+
+  it("starts at 1920 x 1080 and stays small", async () => {
+    const b = (await blankTemplate("png"))!;
+    expect(read(b)).toMatchObject({ w: 1920, h: 1080 });
+    expect(b.length).toBeLessThan(16 * 1024);
   });
 });
 
@@ -76,5 +114,20 @@ describe("New dialog", () => {
     expect(document.getElementById("new-format-opts")!.hidden).toBe(false);
     pick("json");
     expect(document.getElementById("new-format-opts")!.hidden).toBe(true);
+  });
+
+  it("asks a picture's size and background, and passes them on", async () => {
+    create.mockClear();
+    dialog.open();
+    input().value = "png";
+    input().dispatchEvent(new Event("input"));
+    document.querySelector<HTMLElement>('#new-format-list li[data-id="png"]')!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    expect(document.getElementById("new-image-opts")!.hidden).toBe(false);
+    expect(document.getElementById("new-format-opts")!.hidden).toBe(true);
+    (document.getElementById("new-image-size") as HTMLSelectElement).value = "512x512";
+    (document.getElementById("new-image-bg") as HTMLSelectElement).value = "transparent";
+    document.getElementById("new-create")!.click();
+    await vi.waitFor(() => expect(create).toHaveBeenCalledOnce());
+    expect(create.mock.calls[0]![0]).toMatchObject({ formatId: "png", image: { w: 512, h: 512, transparent: true } });
   });
 });

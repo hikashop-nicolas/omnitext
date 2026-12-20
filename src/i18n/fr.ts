@@ -111,6 +111,10 @@ const fr: Dict = {
     dirLtr: "De gauche à droite",
     dirRtl: "De droite à gauche (arabe, hébreu)",
     dirVertical: "Vertical (japonais)",
+    imageSize: "Taille (pixels)",
+    imageBackground: "Fond",
+    imageWhite: "Blanc",
+    imageTransparent: "Transparent",
     turnTitle: "Serveur relais pour la collaboration",
     turnHint: "La plupart des sessions n'en ont pas besoin. Deux personnes dont les réseaux ne peuvent pas être reliés directement ont besoin d'un serveur relais (TURN) par lequel faire passer le document ; cette application n'en fournit aucun, mais vous pouvez indiquer le vôtre. Il est conservé dans ce navigateur, en clair, comme le reste de ces réglages.",
     turnUrl: "Adresse du serveur",
@@ -1769,6 +1773,9 @@ const fr: Dict = {
     blockedPrivate: "Les fichiers ouverts avec un mot de passe ne peuvent pas être envoyés.",
     blockedCollab: "Quittez la session partagée avant d'envoyer une copie.",
     blockedUnavailable: "Le contenu de ce fichier ne peut pas être lu pour l'envoyer.",
+    sendDraft: "Envoyer une copie avec les modifications",
+    draftNote: "Cette copie contient des modifications non enregistrées sur le téléphone. Elle s'ouvre comme un document non enregistré.",
+    draftFailed: "Les modifications ne peuvent pas être écrites dans l'encodage de ce fichier. Rien n'a été envoyé.",
   },
 };
 

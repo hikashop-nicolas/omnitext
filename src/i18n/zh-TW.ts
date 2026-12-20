@@ -111,6 +111,10 @@ const zhTW: Dict = {
     dirLtr: "由左至右",
     dirRtl: "由右至左（阿拉伯文、希伯來文）",
     dirVertical: "直書（日文）",
+    imageSize: "尺寸（像素）",
+    imageBackground: "背景",
+    imageWhite: "白色",
+    imageTransparent: "透明",
     turnTitle: "共同編輯用的中繼伺服器",
     turnHint: "大多數工作階段都不需要這個設定。如果兩人的網路無法直接連線，就需要中繼（TURN）伺服器來傳遞文件，而本應用程式並未提供，您可以指定自己的伺服器。它會以純文字儲存在這個瀏覽器中，和其他設定一樣。",
     turnUrl: "伺服器位址",
@@ -1750,6 +1754,9 @@ const zhTW: Dict = {
     blockedPrivate: "以密碼開啟的檔案無法傳送。",
     blockedCollab: "傳送副本前請先離開即時工作階段。",
     blockedUnavailable: "無法讀取此檔案的內容，因此無法傳送。",
+    sendDraft: "傳送包含編輯內容的副本",
+    draftNote: "此副本包含手機上尚未儲存的編輯內容，將以未儲存的文件開啟。",
+    draftFailed: "無法以此檔案的編碼寫入編輯內容。未傳送任何內容。",
   },
 };
 

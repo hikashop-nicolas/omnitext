@@ -59,9 +59,14 @@ describe("start screen", () => {
     expect(root.querySelector(".ot-welcome-recent-more")!.getAttribute("aria-label")).toBe("welcome.fileOptions:file0.md");
   });
 
-  it("has no picture or drop hint on Android", () => {
-    expect(mount(true).root.querySelector(".ot-welcome-art, .ot-welcome-lead")).toBeNull();
-    expect(mount(false).root.querySelector(".ot-welcome-art")).not.toBeNull();
+  it("has no drop hint on Android, and both pictures with their own gradients", () => {
+    expect(mount(true).root.querySelector(".ot-welcome-lead")).toBeNull();
+    const root = mount(false).root;
+    expect(root.querySelector(".ot-welcome-lead")).not.toBeNull();
+    const ids = [...root.querySelectorAll("linearGradient")].map((g) => g.id);
+    expect(ids).toHaveLength(4);
+    expect(new Set(ids).size).toBe(4);
+    expect(root.querySelector(".ot-welcome-art-slot .ot-welcome-art-low")).not.toBeNull();
   });
 
   it("opens the New dialog from the More tile and the formats catalogue from its link", () => {

@@ -1,9 +1,10 @@
 // The New dialog: the format is chosen up front, with page options for formats that have pages.
 import type { FormatDescriptor } from "../core/types";
-import { BLANK_BINARY_FORMATS, PAPER_FORMATS, type Paper } from "../formats/blank-templates";
+import { BLANK_BINARY_FORMATS, IMAGE_SIZES, PAPER_FORMATS, type ImageSize, type Paper } from "../formats/blank-templates";
 import { TEXT_FORMAT_TABLE } from "../formats/codemirror-formats";
 import { t } from "../i18n";
 import { getSettings } from "../settings";
+import { formatWords } from "./format-words";
 import { trapModalTab } from "./modal";
 
 export interface NewFormatOption {
@@ -21,7 +22,7 @@ export function buildNewFormatOptions(formats: readonly FormatDescriptor[]): New
   const add = (id: string, exts: readonly string[]): void => {
     if (seen.has(id)) return;
     seen.add(id);
-    opts.push({ id, label: id, ext: exts.join(" "), search: `${id} ${exts.join(" ")}`.toLowerCase() });
+    opts.push({ id, label: id, ext: exts.join(" "), search: `${id} ${exts.join(" ")} ${formatWords(id, "")}`.toLowerCase() });
   };
   const creatableBinary = BLANK_BINARY_FORMATS as readonly string[];
   for (const f of formats) {
@@ -34,10 +35,14 @@ export function buildNewFormatOptions(formats: readonly FormatDescriptor[]): New
   return [plain!, ...rest];
 }
 
-/** The options whose id or extensions contain the query. */
+/** The options where every word of the query starts a word of the id, extensions or name ("image" finds png). */
 export function matchNewFormats(opts: readonly NewFormatOption[], query: string): readonly NewFormatOption[] {
-  const q = query.trim().toLowerCase();
-  return q ? opts.filter((o) => o.search.includes(q)) : opts;
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return opts;
+  return opts.filter((o) => {
+    const tokens = o.search.split(/[\s/.]+/).filter(Boolean);
+    return words.every((w) => tokens.some((t) => t.startsWith(w.replace(/^\./, ""))));
+  });
 }
 
 /** What the user asked for. A MuseScore score is made from its own form, in score. */
@@ -48,6 +53,8 @@ export interface NewChoice {
   paginated: boolean;
   direction: "ltr" | "rtl" | "vertical";
   score: Uint8Array | null;
+  /** A new picture's size and background. */
+  image: ImageSize;
 }
 
 export interface NewDialog {
@@ -74,6 +81,17 @@ export function initNewDialog(deps: {
   const optsEl = $("new-format-opts");
   // A new MuseScore score: scoredit's own form (title, instruments, key, time...), made on demand.
   const scoreOptsEl = $("new-score-opts");
+  // A new picture: its size and whether it starts white or transparent.
+  const imageOptsEl = $("new-image-opts");
+  const imageSizeSel = $<HTMLSelectElement>("new-image-size");
+  const imageBgSel = $<HTMLSelectElement>("new-image-bg");
+  const px = (n: number): string => new Intl.NumberFormat(document.documentElement.lang || undefined).format(n);
+  imageSizeSel.replaceChildren(...IMAGE_SIZES.map(([w, h]) => {
+    const o = document.createElement("option");
+    o.value = `${w}x${h}`;
+    o.textContent = `${px(w)} × ${px(h)}`;
+    return o;
+  }));
   const paperSel = $<HTMLSelectElement>("new-paper");
   const orientSel = $<HTMLSelectElement>("new-orientation");
   const paginatedChk = $<HTMLInputElement>("new-paginated");
@@ -128,6 +146,7 @@ export function initNewDialog(deps: {
     const id = selectedId ?? "";
     optsEl.hidden = !(PAPER_FORMATS as readonly string[]).includes(id);
     scoreOptsEl.hidden = id !== "mscz";
+    imageOptsEl.hidden = id !== "png";
     if (id === "mscz" && !scoreForm)
       void import("scoredit").then((m) => {
         if (scoreForm) return;
@@ -153,6 +172,9 @@ export function initNewDialog(deps: {
     scoreForm?.el.remove();
     scoreForm = null;
     scoreOptsEl.hidden = true;
+    imageOptsEl.hidden = true;
+    imageSizeSel.selectedIndex = 0;
+    imageBgSel.value = "white";
     dlg.hidden = false;
     input.focus();
     render("");
@@ -177,8 +199,10 @@ export function initNewDialog(deps: {
     const direction = (directionSel.value || "ltr") as NewChoice["direction"];
     // A score: made from the form's title, instruments, key, time, tempo and bars.
     const score = formatId === "mscz" ? await import("scoredit").then((m) => m.newMuseScore((scoreForm ?? m.createNewScoreForm()).value())) : null;
+    const [w, h] = imageSizeSel.value.split("x").map(Number);
+    const image = { w: w || IMAGE_SIZES[0]![0], h: h || IMAGE_SIZES[0]![1], transparent: imageBgSel.value === "transparent" };
     close();
-    await deps.create({ formatId, paper, orient, paginated, direction, score });
+    await deps.create({ formatId, paper, orient, paginated, direction, score, image });
   }
 
   $("new-cancel").addEventListener("click", close);

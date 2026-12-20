@@ -2,6 +2,7 @@
 // Built from the registered manifests only, so no editor is loaded to draw it.
 import type { EditorManifest, FormatDescriptor } from "../core/types";
 import { trapModalTab } from "./modal";
+import { formatWords } from "./format-words";
 
 /** What a format allows, from the most to the least. */
 export type FormatCap = "create" | "edit" | "view";
@@ -37,15 +38,22 @@ export function buildFormatRows(src: CatalogueSources): FormatRow[] {
     const editor = src.editorOf(f);
     const cap: FormatCap = m.readOnly || !src.editable(f) ? "view" : src.creatable.has(m.id) ? "create" : "edit";
     const view = src.viewLabel(editor.id);
-    rows.push({ id: m.id, exts, view, cap, search: [m.id, ...exts, ...exts.map((e) => e.slice(1)), view].join(" ").toLowerCase() });
+    rows.push({ id: m.id, exts, view, cap, search: [m.id, ...exts, ...exts.map((e) => e.slice(1)), view, formatWords(m.id, editor.id)].join(" ").toLowerCase() });
   }
   return rows.sort((a, b) => a.exts[0]!.localeCompare(b.exts[0]!));
 }
 
-/** Rows whose name, extension (with or without its dot) or view contain the query. */
+/**
+ * Rows where every word of the query starts a word of the row: its name, a product, an
+ * extension (with or without its dot) or its view. "word" finds Word, not passwords.
+ */
 export function matchFormatRows(rows: readonly FormatRow[], query: string): readonly FormatRow[] {
-  const q = query.trim().toLowerCase();
-  return q ? rows.filter((r) => r.search.includes(q)) : rows;
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return rows;
+  return rows.filter((r) => {
+    const tokens = r.search.split(/[\s/]+/);
+    return words.every((w) => tokens.some((t) => t.startsWith(w)));
+  });
 }
 
 export interface CatalogueText {

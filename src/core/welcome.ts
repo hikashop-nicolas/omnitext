@@ -58,8 +58,10 @@ const ICON = {
   more: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12h.4M12 12h.4M19 12h.4"/></svg>',
 };
 
-// Decorative only: a folder with a picture, a page and a sheet. Shown on wide screens in a browser.
-const ART = `<svg class="ot-welcome-art" viewBox="0 0 260 182" aria-hidden="true" focusable="false"><defs><linearGradient id="ot-wa-folder" x2=".35" y2="1"><stop stop-color="#857aff"/><stop offset="1" stop-color="#493dd3"/></linearGradient><linearGradient id="ot-wa-sky" x2=".2" y2="1"><stop stop-color="#58dfec"/><stop offset="1" stop-color="#4f88fc"/></linearGradient></defs><ellipse cx="136" cy="164" rx="83" ry="7" fill="#6860ba" opacity=".12"/><g transform="translate(39 13) rotate(-5 90 75)"><path d="M17 53Q17 44 26 44H77L91 56H170Q179 56 179 65V140H17Z" fill="#3c31b6"/><g transform="translate(33 27) rotate(-13 35 40)"><rect width="68" height="90" rx="7" fill="url(#ot-wa-sky)"/><circle cx="19" cy="17" r="6" fill="#fff"/><path d="M4 51L23 31L33 41L48 24L64 47V60H4Z" fill="#dbfaff"/></g><g transform="translate(73 6) rotate(5)"><rect width="72" height="104" rx="8" fill="#fff" stroke="#d3d9fa" stroke-width="2"/><path d="M13 18H42M13 30H58M13 40H58M13 50H48" stroke="#8179ea" stroke-width="5" stroke-linecap="round"/></g><g transform="translate(137 27) rotate(20)"><rect width="61" height="77" rx="7" fill="#23b797"/><path d="M10 15H51V44H10ZM10 25H51M10 35H51M24 15V44M38 15V44" fill="none" stroke="#d7fff1" stroke-width="2"/></g><path d="M18 146L7 72Q6 63 16 63H73Q79 63 84 70L91 79H177Q186 79 183 89L169 146Q167 153 157 153H30Q19 153 18 146" fill="url(#ot-wa-folder)"/><path d="M82 112H109M82 121H100" stroke="#fff" opacity=".85" stroke-width="5" stroke-linecap="round"/></g><path d="M27 29V45M19 37H35M229 118V130M223 124H235" stroke="#827bf5" stroke-width="3" stroke-linecap="round"/><circle cx="39" cy="136" r="4" fill="#25c8d3"/></svg>`;
+// Decorative only: a folder with a picture, a page and a sheet. Beside the title on wide screens,
+// in the free space above the footer on narrow ones. Each copy has its own gradient ids: a
+// gradient defined in a hidden copy would not draw in the other.
+const art = (cls: string, id: string): string => `<svg class="${cls}" viewBox="0 0 260 182" aria-hidden="true" focusable="false"><defs><linearGradient id="${id}-folder" x2=".35" y2="1"><stop stop-color="#857aff"/><stop offset="1" stop-color="#493dd3"/></linearGradient><linearGradient id="${id}-sky" x2=".2" y2="1"><stop stop-color="#58dfec"/><stop offset="1" stop-color="#4f88fc"/></linearGradient></defs><ellipse cx="136" cy="164" rx="83" ry="7" fill="#6860ba" opacity=".12"/><g transform="translate(39 13) rotate(-5 90 75)"><path d="M17 53Q17 44 26 44H77L91 56H170Q179 56 179 65V140H17Z" fill="#3c31b6"/><g transform="translate(33 27) rotate(-13 35 40)"><rect width="68" height="90" rx="7" fill="url(#${id}-sky)"/><circle cx="19" cy="17" r="6" fill="#fff"/><path d="M4 51L23 31L33 41L48 24L64 47V60H4Z" fill="#dbfaff"/></g><g transform="translate(73 6) rotate(5)"><rect width="72" height="104" rx="8" fill="#fff" stroke="#d3d9fa" stroke-width="2"/><path d="M13 18H42M13 30H58M13 40H58M13 50H48" stroke="#8179ea" stroke-width="5" stroke-linecap="round"/></g><g transform="translate(137 27) rotate(20)"><rect width="61" height="77" rx="7" fill="#23b797"/><path d="M10 15H51V44H10ZM10 25H51M10 35H51M24 15V44M38 15V44" fill="none" stroke="#d7fff1" stroke-width="2"/></g><path d="M18 146L7 72Q6 63 16 63H73Q79 63 84 70L91 79H177Q186 79 183 89L169 146Q167 153 157 153H30Q19 153 18 146" fill="url(#${id}-folder)"/><path d="M82 112H109M82 121H100" stroke="#fff" opacity=".85" stroke-width="5" stroke-linecap="round"/></g><path d="M27 29V45M19 37H35M229 118V130M223 124H235" stroke="#827bf5" stroke-width="3" stroke-linecap="round"/><circle cx="39" cy="136" r="4" fill="#25c8d3"/></svg>`;
 
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
@@ -118,7 +120,7 @@ export function renderWelcome(tr: Tr, quick: QuickNew[], actions: WelcomeActions
   actionsRow.append(openBtn, newBtn);
   heroText.appendChild(actionsRow);
   hero.appendChild(heroText);
-  if (!opts.native) hero.insertAdjacentHTML("beforeend", ART);
+  hero.insertAdjacentHTML("beforeend", art("ot-welcome-art", "ot-wa"));
   inner.appendChild(hero);
 
   const recentSlot = el("div", "ot-welcome-recent-slot");
@@ -145,6 +147,10 @@ export function renderWelcome(tr: Tr, quick: QuickNew[], actions: WelcomeActions
   grid.appendChild(more);
   quickSec.append(quickHead, grid);
   inner.appendChild(quickSec);
+
+  const artSlot = el("div", "ot-welcome-art-slot");
+  artSlot.innerHTML = art("ot-welcome-art-low", "ot-wb");
+  inner.appendChild(artSlot);
 
   const foot = el("div", "ot-welcome-foot");
   const privacy = el("span", "ot-welcome-note");

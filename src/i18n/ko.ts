@@ -111,6 +111,10 @@ const ko: Dict = {
     dirLtr: "왼쪽에서 오른쪽",
     dirRtl: "오른쪽에서 왼쪽(아랍어, 히브리어)",
     dirVertical: "세로쓰기(일본어)",
+    imageSize: "크기(픽셀)",
+    imageBackground: "배경",
+    imageWhite: "흰색",
+    imageTransparent: "투명",
     turnTitle: "공동 작업용 릴레이 서버",
     turnHint: "대부분의 세션에는 필요하지 않습니다. 네트워크끼리 직접 연결할 수 없는 두 사람은 문서를 전달할 릴레이(TURN) 서버가 필요하며, 이 앱은 릴레이 서버를 운영하지 않으므로 직접 운영하는 서버를 지정할 수 있습니다. 다른 설정과 마찬가지로 이 브라우저에 일반 텍스트로 저장됩니다.",
     turnUrl: "서버 주소",
@@ -1768,6 +1772,9 @@ const ko: Dict = {
     blockedPrivate: "비밀번호로 연 파일은 보낼 수 없습니다.",
     blockedCollab: "사본을 보내기 전에 라이브 세션에서 나가세요.",
     blockedUnavailable: "이 파일의 내용을 읽을 수 없어 보낼 수 없습니다.",
+    sendDraft: "편집 내용을 포함해 사본 보내기",
+    draftNote: "이 사본에는 휴대폰에서 저장하지 않은 편집 내용이 포함되어 있습니다. 저장되지 않은 문서로 열립니다.",
+    draftFailed: "편집 내용을 이 파일의 인코딩으로 쓸 수 없습니다. 아무것도 보내지 않았습니다.",
   },
 };
 

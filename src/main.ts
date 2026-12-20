@@ -57,7 +57,7 @@ import { SessionStore, type DocSnapshot } from "./core/session-store";
 import { openingExternal } from "./core/external";
 import { pdfScoreXml } from "./editors/score-pdf";
 import { sheetExportFormatFor } from "./formats/sheet-export";
-import { createEngine, NEW_FORMATS } from "./app/modules";
+import { createEngine, NEW_DIALOG_FORMATS } from "./app/modules";
 import { state } from "./app/state";
 import { queueHead, type QueueTests } from "./app/queue-head";
 import { renamed } from "./app/rename";
@@ -72,8 +72,8 @@ import { carryOver, dirtyAfterSwitch, isPrivate, type ArchiveContext, type FsHan
 import { historyTool } from "./tools/history";
 import { collabActive, collabTool } from "./tools/collab";
 import { turnServers } from "./tools/collab/turn";
-import { MAX_BYTES as TRANSFER_MAX } from "./tools/transfer/protocol";
-import { blankTemplate, type Paper } from "./formats/blank-templates";
+import { MAX_BYTES as TRANSFER_MAX, type Offer, type Outgoing } from "./tools/transfer/protocol";
+import { BLANK_EDITOR, blankTemplate, type ImageSize, type Paper } from "./formats/blank-templates";
 import { GENERIC_BINARY, GENERIC_LARGE_TEXT } from "./core/generic-formats";
 import { applyDom, getLocale, initI18n, t } from "./i18n";
 import { initInstall } from "./install";
@@ -1915,16 +1915,16 @@ async function createFromDialog(c: NewChoice): Promise<void> {
 /** Create a blank document of a format (null = plain text) and open it in its editor. */
 async function createNew(
   formatId: string | null,
-  o: { paper: Paper; orient: "portrait" | "landscape"; paginated: boolean; direction: "ltr" | "rtl" | "vertical" },
+  o: { paper: Paper; orient: "portrait" | "landscape"; paginated: boolean; direction: "ltr" | "rtl" | "vertical"; image?: ImageSize },
 ): Promise<void> {
-  const { paper, orient, paginated, direction } = o;
+  const { paper, orient, paginated, direction, image } = o;
   const descriptor = formatId ? engine.formats.byId(formatId) : null;
   navStack.length = 0; // a new document is a fresh nav root
   updateBackBtn();
 
   // Binary formats (docx/odt/sheets/pdf) need a real blank file, opened in their editor.
   if (descriptor?.manifest.binary && formatId) {
-    const bytes = await blankTemplate(formatId, paper, orient, direction);
+    const bytes = await blankTemplate(formatId, paper, orient, direction, image);
     if (!bytes) {
       engine.notificationSink.error(t("notify.formatLoadFailed", { format: formatId }));
       return;
@@ -1935,7 +1935,7 @@ async function createNew(
       filename: null,
       encoding: { label: "utf-8", bom: false },
       formatId,
-      editorId: descriptor.manifest.defaultEditor ?? null,
+      editorId: BLANK_EDITOR[formatId] ?? descriptor.manifest.defaultEditor ?? null,
       docOptions: { paginated },
       created: true,
     });
@@ -2341,7 +2341,7 @@ filenameEl.addEventListener("keydown", (e) => {
   }
 });
 // New keeps the current document in Previous documents (keepingCurrent asks only when it cannot).
-const newDialog = initNewDialog({ formats: NEW_FORMATS, confirmDiscard: () => true, create: (c) => keepingCurrent(() => createFromDialog(c)).then(() => undefined) });
+const newDialog = initNewDialog({ formats: NEW_DIALOG_FORMATS, confirmDiscard: () => true, create: (c) => keepingCurrent(() => createFromDialog(c)).then(() => undefined) });
 
 // --- install dialog (…/#install) --------------------------------------------
 initInstall({ trapModalTab, ready: i18nReady });
@@ -2394,18 +2394,26 @@ function openFormats(): void {
 const openPalette = (entries?: PaletteEntry[]): void => palette.open(entries ?? paletteEntries());
 const closePalette = (): void => palette.close();
 
-/** The open file's saved bytes, or why it cannot be sent as it stands. */
-async function transferSource(): Promise<{ name: string; type: string; bytes: Uint8Array } | { blocked: string }> {
+/** The open file's bytes (a text draft as it stands, edits included), or why it cannot be sent. */
+async function transferSource(): Promise<Outgoing | { blocked: string }> {
   const s = state.session;
   if (!s?.editor || !s.filename) return { blocked: "transfer.blockedNone" };
   if (s.secret || isPrivate(s)) return { blocked: "transfer.blockedPrivate" };
   if (collabActive()) return { blocked: "transfer.blockedCollab" };
-  // Only the saved file goes for now: never stale disk bytes in place of a draft.
-  if (s.dirty) return { blocked: "transfer.blockedDirty" };
+  // Never stale disk bytes in place of a draft: an unsaved binary document is refused for now.
+  if (s.dirty && s.binary) return { blocked: "transfer.blockedDirty" };
   const type = s.mime ?? "";
   const tooBig = (n: number) => n > TRANSFER_MAX;
+  const at = s.editor.getPosition?.();
+  const place = at && s.editorId ? { editor: s.editorId, at } : undefined;
   let bytes: Uint8Array | null = null;
-  if (!s.binary) bytes = captureSave(s).textBytes(() => false);
+  if (!s.binary) {
+    // The revision on screen now, written as Save would write it; the save itself never runs,
+    // so the phone keeps its unsaved edits.
+    bytes = captureSave(s).textBytes(() => false);
+    if (!bytes && s.dirty) return { blocked: "transfer.draftFailed" };
+    if (bytes && s.dirty) return tooBig(bytes.byteLength) ? { blocked: "transfer.failTooBig" } : { name: s.filename, type, bytes, draft: true, ...(place ? { place } : {}) };
+  }
   else if (!s.touched && s.srcBinary) bytes = s.srcBinary;
   else {
     const blob = !s.touched && s.blob ? s.blob
@@ -2417,13 +2425,24 @@ async function transferSource(): Promise<{ name: string; type: string; bytes: Ui
   }
   if (!bytes) return { blocked: "transfer.blockedUnavailable" };
   if (tooBig(bytes.byteLength)) return { blocked: "transfer.failTooBig" };
-  return { name: s.filename, type, bytes };
+  return { name: s.filename, type, bytes, ...(place ? { place } : {}) };
 }
 
 async function openTransfer(): Promise<void> {
   const deps = {
     turnServers: () => turnServers(getSettings().turn).servers,
-    openCopy: async (file: File) => void (await keepingCurrent(() => openSelection([{ file, handle: null }], "upload"))),
+    openCopy: async (file: File, offer: Offer) => {
+      await keepingCurrent(() => openSelection([{ file, handle: null }], "upload"));
+      const s = state.session;
+      if (!s?.editor || s.filename !== file.name) return;
+      if (offer.draft) {
+        // Not saved anywhere yet: closing asks first, and the first Save asks where.
+        if (!s.binary) s.lastSavedText = "";
+        s.dirty = true;
+        updateUI();
+      }
+      if (offer.place && offer.place.editor === s.editorId) s.editor.setPosition?.(offer.place.at);
+    },
   };
   if (!isNative()) return (await import("./tools/transfer/ui")).openReceive(deps);
   const src = await transferSource();
@@ -2450,7 +2469,7 @@ function paletteEntries(): PaletteEntry[] {
       changeEditor: (id) => void changeEditor(id),
     },
     hasPlaylist: !!activeQueue(),
-    transfer: isNative() ? (state.session?.filename ? "send" : undefined) : "receive",
+    transfer: isNative() ? (!state.session?.filename ? undefined : state.session.dirty && !state.session.binary ? "sendDraft" : "send") : "receive",
     siblings: sib ? { at: sib.at, count: sib.set.names.length } : undefined,
     docs: docList.list(),
     exports: exportTargets().map(exportEntry),

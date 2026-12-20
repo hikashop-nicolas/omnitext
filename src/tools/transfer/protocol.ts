@@ -30,11 +30,39 @@ export interface Pipe {
   close(): Promise<void>;
 }
 
+/** Where the sender was in the document, for the same editor on the other side. */
+export interface Place {
+  editor: string;
+  at: Record<string, unknown>;
+}
+
 export interface Offer {
   name: string;
   size: number;
   type: string;
   sha256: string;
+  /** The bytes include edits the phone has not saved: the copy opens as an unsaved document. */
+  draft?: boolean;
+  place?: Place;
+}
+
+/** What the phone sends. */
+export interface Outgoing {
+  name: string;
+  type: string;
+  bytes: Uint8Array;
+  draft?: boolean;
+  place?: Place;
+}
+
+/** A position small and plain enough to pass on; anything else is dropped. */
+export function validPlace(p: unknown): Place | undefined {
+  const x = p as Partial<Place> | null;
+  if (!x || typeof x !== "object" || typeof x.editor !== "string" || !/^[\w-]{1,40}$/.test(x.editor)) return undefined;
+  if (!x.at || typeof x.at !== "object" || Array.isArray(x.at)) return undefined;
+  const ok = (v: unknown): boolean => v === null || ["number", "string", "boolean"].includes(typeof v) && (typeof v !== "number" || Number.isFinite(v));
+  if (!Object.values(x.at).every(ok) || JSON.stringify(x.at).length > 512) return undefined;
+  return { editor: x.editor, at: { ...x.at } };
 }
 
 type Ctl =
@@ -79,7 +107,8 @@ export function validOffer(o: unknown): Offer | null {
   if (typeof x.size !== "number" || !Number.isInteger(x.size) || x.size < 0 || x.size > MAX_BYTES) return null;
   if (typeof x.sha256 !== "string" || !/^[0-9a-f]{64}$/.test(x.sha256)) return null;
   const type = typeof x.type === "string" && /^[\w.+-]+\/[\w.+-]+$/.test(x.type) ? x.type : "";
-  return { name: cleanName(x.name), size: x.size, type, sha256: x.sha256 };
+  const place = validPlace(x.place);
+  return { name: cleanName(x.name), size: x.size, type, sha256: x.sha256, ...(x.draft === true ? { draft: true } : {}), ...(place ? { place } : {}) };
 }
 
 export async function sha256Hex(b: Uint8Array): Promise<string> {
@@ -262,7 +291,7 @@ export class Sender extends Side {
   private acked = 0;
   private seq = 0;
   private confirmed = false;
-  constructor(pipe: Pipe, secret: string, private file: { name: string; type: string; bytes: Uint8Array }, private ev: SenderEvents) {
+  constructor(pipe: Pipe, secret: string, private file: Outgoing, private ev: SenderEvents) {
     super(pipe, secret);
     pipe.onPeerJoin((p) => {
       if (this.peer || this.done) return;
@@ -276,7 +305,11 @@ export class Sender extends Side {
     this.confirmed = true;
     const { bytes } = this.file;
     if (bytes.byteLength > MAX_BYTES) return this.fail("too-big");
-    this.offer = { name: cleanName(this.file.name), size: bytes.byteLength, type: this.file.type, sha256: await sha256Hex(bytes) };
+    const place = validPlace(this.file.place);
+    this.offer = {
+      name: cleanName(this.file.name), size: bytes.byteLength, type: this.file.type, sha256: await sha256Hex(bytes),
+      ...(this.file.draft ? { draft: true } : {}), ...(place ? { place } : {}),
+    };
     if (this.done) return;
     this.ctl({ t: "offer", offer: this.offer });
     this.ev.waiting();

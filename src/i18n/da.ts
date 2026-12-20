@@ -111,6 +111,10 @@ const da: Dict = {
     dirLtr: "Venstre mod højre",
     dirRtl: "Højre mod venstre (arabisk, hebraisk)",
     dirVertical: "Lodret (japansk)",
+    imageSize: "Størrelse (pixels)",
+    imageBackground: "Baggrund",
+    imageWhite: "Hvid",
+    imageTransparent: "Gennemsigtig",
     turnTitle: "Relæserver til samarbejde",
     turnHint: "De fleste sessioner har aldrig brug for dette. To personer, hvis netværk ikke kan forbindes direkte, har brug for en relæserver (TURN) til at sende dokumentet igennem, og denne app kører ingen: du kan angive din egen. Den gemmes i denne browser, i klartekst, ligesom resten af disse indstillinger.",
     turnUrl: "Serveradresse",
@@ -1768,6 +1772,9 @@ const da: Dict = {
     blockedPrivate: "Filer, der er åbnet med en adgangskode, kan ikke sendes.",
     blockedCollab: "Forlad den delte session, før du sender en kopi.",
     blockedUnavailable: "Indholdet af denne fil kan ikke læses, så den kan ikke sendes.",
+    sendDraft: "Send en kopi med ændringer",
+    draftNote: "Denne kopi indeholder ændringer, der ikke er gemt på telefonen. Den åbner som et ikke-gemt dokument.",
+    draftFailed: "Ændringerne kan ikke skrives i filens tegnkodning. Intet blev sendt.",
   },
 };
 

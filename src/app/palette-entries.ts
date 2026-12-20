@@ -21,7 +21,7 @@ export interface PaletteSources {
   };
   hasPlaylist: boolean;
   /** Phone-to-computer copy: the computer receives, the phone sends the open file. */
-  transfer?: "receive" | "send";
+  transfer?: "receive" | "send" | "sendDraft";
   /** Position among the files next to this one, when there are any. */
   siblings?: { at: number; count: number };
   docs: readonly { id: string; filename?: string | null }[];
@@ -43,7 +43,7 @@ export function paletteEntries(s: PaletteSources): PaletteEntry[] {
     { label: t("welcome.formats"), run: () => r.formats() },
     { label: t("app.openFolder"), hint: shortcutLabel("Ctrl+Alt+F"), run: () => r.openFolder() },
   ];
-  if (s.transfer) out.push({ label: t(s.transfer === "send" ? "transfer.send" : "transfer.receive"), run: () => r.transfer() });
+  if (s.transfer) out.push({ label: t(`transfer.${s.transfer}`), run: () => r.transfer() });
   if (s.hasPlaylist) out.push({ label: t("app.savePlaylist"), run: () => r.savePlaylist() });
   const sib = s.siblings;
   if (sib) {

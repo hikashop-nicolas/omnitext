@@ -111,6 +111,10 @@ const de: Dict = {
     dirLtr: "Von links nach rechts",
     dirRtl: "Von rechts nach links (Arabisch, Hebräisch)",
     dirVertical: "Senkrecht (Japanisch)",
+    imageSize: "Größe (Pixel)",
+    imageBackground: "Hintergrund",
+    imageWhite: "Weiß",
+    imageTransparent: "Transparent",
     turnTitle: "Relay-Server für die Zusammenarbeit",
     turnHint: "Die meisten Sitzungen brauchen das nie. Zwei Personen, deren Netzwerke sich nicht direkt verbinden lassen, brauchen einen Relay-Server (TURN), über den das Dokument läuft, und diese App betreibt keinen: Sie können auf Ihren eigenen verweisen. Er wird in diesem Browser im Klartext gespeichert, wie die übrigen Einstellungen auch.",
     turnUrl: "Serveradresse",
@@ -1766,6 +1770,9 @@ const de: Dict = {
     blockedPrivate: "Mit einem Passwort geöffnete Dateien können nicht gesendet werden.",
     blockedCollab: "Verlassen Sie die gemeinsame Sitzung, bevor Sie eine Kopie senden.",
     blockedUnavailable: "Der Inhalt dieser Datei kann zum Senden nicht gelesen werden.",
+    sendDraft: "Kopie mit Änderungen senden",
+    draftNote: "Diese Kopie enthält Änderungen, die auf dem Smartphone nicht gespeichert sind. Sie öffnet sich als ungespeichertes Dokument.",
+    draftFailed: "Die Änderungen lassen sich nicht in der Kodierung dieser Datei schreiben. Es wurde nichts gesendet.",
   },
 };
 

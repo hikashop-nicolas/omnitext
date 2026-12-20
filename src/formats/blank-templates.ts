@@ -126,7 +126,62 @@ async function blankPdf(): Promise<Uint8Array> {
 }
 
 /** Format ids that can be created blank from the New dialog despite being binary. */
-export const BLANK_BINARY_FORMATS = ["docx", "odt", "xlsx", "ods", "xls", "pdf", "mscz", "kdbx"] as const;
+export const BLANK_BINARY_FORMATS = ["docx", "odt", "xlsx", "ods", "xls", "pdf", "mscz", "kdbx", "png"] as const;
+
+/** Where a blank file opens when its format's default is a viewer: a new picture is for drawing on. */
+export const BLANK_EDITOR: Readonly<Record<string, string>> = { png: "imageedit" };
+
+/** A blank picture: its size in pixels, white or transparent. */
+export interface ImageSize {
+  w: number;
+  h: number;
+  transparent: boolean;
+}
+/** The sizes the New dialog offers, the first being the default. */
+export const IMAGE_SIZES: readonly (readonly [number, number])[] = [[1920, 1080], [1280, 720], [1080, 1080], [1080, 1920], [800, 600], [512, 512], [1240, 1754]];
+
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(b: Uint8Array): number {
+  let c = 0xffffffff;
+  for (let i = 0; i < b.length; i++) c = CRC_TABLE[(c ^ b[i]!) & 0xff]! ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+/** One colour PNG, written directly (no canvas, so it works in any worker or test). */
+export async function blankPng({ w, h, transparent }: ImageSize): Promise<Uint8Array> {
+  const { zlibSync } = await import("fflate");
+  const px = transparent ? 4 : 3;
+  const row = 1 + w * px;
+  const raw = new Uint8Array(row * h);
+  if (!transparent) for (let y = 0; y < h; y++) raw.fill(255, y * row + 1, (y + 1) * row);
+  const chunk = (type: string, data: Uint8Array): Uint8Array => {
+    const out = new Uint8Array(12 + data.length);
+    const v = new DataView(out.buffer);
+    v.setUint32(0, data.length);
+    for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
+    out.set(data, 8);
+    v.setUint32(8 + data.length, crc32(out.subarray(4, 8 + data.length)));
+    return out;
+  };
+  const ihdr = new Uint8Array(13);
+  const v = new DataView(ihdr.buffer);
+  v.setUint32(0, w);
+  v.setUint32(4, h);
+  ihdr.set([8, transparent ? 6 : 2, 0, 0, 0], 8);
+  const parts = [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", zlibSync(raw, { level: 9 })), chunk("IEND", new Uint8Array(0))];
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const p of parts) { out.set(p, at); at += p.length; }
+  return out;
+}
 
 /** Formats whose blank template honors a paper size (the New dialog offers the choice). */
 export const PAPER_FORMATS = ["docx", "odt"] as const;
@@ -135,8 +190,9 @@ export const PAPER_FORMATS = ["docx", "odt"] as const;
 export const DIRECTION_FORMATS = ["docx", "odt"] as const;
 
 /** Generate the bytes of a blank document for a binary format, or null if unsupported. */
-export async function blankTemplate(formatId: string, paper: Paper = "a4", orient: Orientation = "portrait", direction: Direction = "ltr"): Promise<Uint8Array | null> {
+export async function blankTemplate(formatId: string, paper: Paper = "a4", orient: Orientation = "portrait", direction: Direction = "ltr", image?: ImageSize): Promise<Uint8Array | null> {
   switch (formatId) {
+    case "png": return blankPng(image ?? { w: IMAGE_SIZES[0]![0], h: IMAGE_SIZES[0]![1], transparent: false });
     case "docx": return blankDocx(paper, orient, direction);
     case "odt": return blankOdt(paper, orient, direction);
     case "xlsx": return blankSheet("xlsx");

@@ -1,6 +1,7 @@
 // Every editor and format the app registers (descriptors only; impls load on demand).
 import { OmnitextEngine } from "../core/engine";
 import type { FormatDescriptor } from "../core/types";
+import { BLANK_BINARY_FORMATS } from "../formats/blank-templates";
 import { makeTextFormats } from "../formats/codemirror-formats";
 import { makeGenericViewerFormats, makeViewerFormats } from "../formats/binary-viewers";
 import { codemirrorEditor } from "../editors/codemirror";
@@ -206,6 +207,12 @@ export const NEW_FORMATS: readonly FormatDescriptor[] = [
   shellFormat,
   dotenvFormat,
   propertiesFormat,
+];
+
+/** What the New dialog lists: the formats above, plus viewer formats that have a blank template (a PNG). */
+export const NEW_DIALOG_FORMATS: readonly FormatDescriptor[] = [
+  ...NEW_FORMATS,
+  ...makeViewerFormats().filter((f) => (BLANK_BINARY_FORMATS as readonly string[]).includes(f.manifest.id)),
 ];
 
 /** The engine with every editor and format registered; tools come later, after i18n. */

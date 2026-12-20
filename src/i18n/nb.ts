@@ -111,6 +111,10 @@ const nb: Dict = {
     dirLtr: "Venstre til høyre",
     dirRtl: "Høyre til venstre (arabisk, hebraisk)",
     dirVertical: "Loddrett (japansk)",
+    imageSize: "Størrelse (piksler)",
+    imageBackground: "Bakgrunn",
+    imageWhite: "Hvit",
+    imageTransparent: "Gjennomsiktig",
     turnTitle: "Reléserver for samarbeid",
     turnHint: "De fleste økter trenger aldri dette. To personer hvis nettverk ikke kan kobles direkte sammen, trenger en reléserver (TURN) som sender dokumentet videre, og denne appen har ingen: du kan angi din egen. Den lagres i denne nettleseren, i klartekst, som resten av disse innstillingene.",
     turnUrl: "Serveradresse",
@@ -1765,6 +1769,9 @@ const nb: Dict = {
     blockedPrivate: "Filer som er åpnet med passord, kan ikke sendes.",
     blockedCollab: "Forlat den delte økten før du sender en kopi.",
     blockedUnavailable: "Innholdet i denne filen kan ikke leses, så den kan ikke sendes.",
+    sendDraft: "Send en kopi med endringer",
+    draftNote: "Denne kopien inneholder endringer som ikke er lagret på telefonen. Den åpnes som et ulagret dokument.",
+    draftFailed: "Endringene kan ikke skrives i filens tegnkoding. Ingenting ble sendt.",
   },
 };
 

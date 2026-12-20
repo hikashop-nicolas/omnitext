@@ -836,6 +836,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
 .ot-welcome-tile:hover { border-color: var(--accent); }
 .ot-welcome-tile .ot-welcome-paper { width: 38px; height: 44px; }
 .ot-welcome-more { display: none; }
+/* The picture again, in the free space above the footer on narrow screens; gone when the space is too small. */
+.ot-welcome-art-slot { display: none; }
 .ot-welcome-more svg { width: 30px; height: 30px; color: var(--accent); }
 .ot-welcome-foot {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px;
@@ -851,6 +853,9 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
   .ot-welcome { padding: 24px 18px 24px; }
   .ot-welcome-inner { gap: 16px; }
   .ot-welcome-art, .ot-welcome-lead { display: none; }
+  .ot-welcome-inner { min-height: 100%; }
+  .ot-welcome-art-slot { display: flex; flex: 1 1 0; min-height: 0; align-items: center; justify-content: center; container-type: size; }
+  .ot-welcome-art-low { height: 100%; max-height: 210px; width: auto; max-width: 80%; }
   .ot-welcome-title { font-size: clamp(24px, 6.6vw, 32px); }
   .ot-welcome-actions { margin-top: 18px; }
   .ot-welcome-btn { flex: 1; min-width: 0; padding: 0 12px; }
@@ -889,6 +894,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
 .ot-transfer-progress progress { width: 100%; height: 10px; accent-color: var(--accent); }
 .ot-transfer-row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 .ot-transfer-row .btn { min-height: 40px; padding: 0 14px; width: auto; }
+@container (max-height: 110px) { .ot-welcome-art-low { display: none; } }
 @media print { .ot-welcome { display: none !important; } }
 /* The start screen's header: Commands and Settings, only while it shows. */
 #toolbar .start-head { display: none; margin-inline-start: auto; align-items: center; gap: 4px; }

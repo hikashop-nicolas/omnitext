@@ -111,6 +111,10 @@ const sv: Dict = {
     dirLtr: "Vänster till höger",
     dirRtl: "Höger till vänster (arabiska, hebreiska)",
     dirVertical: "Lodrät (japanska)",
+    imageSize: "Storlek (pixlar)",
+    imageBackground: "Bakgrund",
+    imageWhite: "Vit",
+    imageTransparent: "Genomskinlig",
     turnTitle: "Reläserver för samarbete",
     turnHint: "De flesta sessioner behöver aldrig detta. Två personer vars nätverk inte kan anslutas direkt behöver en reläserver (TURN) som skickar dokumentet vidare, och den här appen har ingen: du kan ange din egen. Den lagras i den här webbläsaren, i klartext, precis som resten av inställningarna.",
     turnUrl: "Serveradress",
@@ -1765,6 +1769,9 @@ const sv: Dict = {
     blockedPrivate: "Filer som har öppnats med lösenord kan inte skickas.",
     blockedCollab: "Lämna den delade sessionen innan du skickar en kopia.",
     blockedUnavailable: "Innehållet i den här filen kan inte läsas, så den kan inte skickas.",
+    sendDraft: "Skicka en kopia med ändringar",
+    draftNote: "Kopian innehåller ändringar som inte är sparade på telefonen. Den öppnas som ett osparat dokument.",
+    draftFailed: "Ändringarna kan inte skrivas i filens teckenkodning. Inget skickades.",
   },
 };
 

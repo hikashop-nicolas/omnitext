@@ -111,6 +111,10 @@ const nl: Dict = {
     dirLtr: "Van links naar rechts",
     dirRtl: "Van rechts naar links (Arabisch, Hebreeuws)",
     dirVertical: "Verticaal (Japans)",
+    imageSize: "Grootte (pixels)",
+    imageBackground: "Achtergrond",
+    imageWhite: "Wit",
+    imageTransparent: "Transparant",
     turnTitle: "Relayserver voor samenwerking",
     turnHint: "De meeste sessies hebben dit nooit nodig. Twee mensen van wie de netwerken niet rechtstreeks verbonden kunnen worden, hebben een relayserver (TURN) nodig om het document door te geven, en deze app heeft er geen: je kunt hier je eigen server opgeven. Dit wordt in deze browser bewaard, als platte tekst, net als de rest van deze instellingen.",
     turnUrl: "Serveradres",
@@ -1768,6 +1772,9 @@ const nl: Dict = {
     blockedPrivate: "Bestanden die met een wachtwoord zijn geopend, kunnen niet worden verstuurd.",
     blockedCollab: "Verlaat de gedeelde sessie voordat je een kopie stuurt.",
     blockedUnavailable: "De inhoud van dit bestand kan niet worden gelezen om het te versturen.",
+    sendDraft: "Kopie met wijzigingen versturen",
+    draftNote: "Deze kopie bevat wijzigingen die op de telefoon niet zijn opgeslagen. Ze opent als een niet-opgeslagen document.",
+    draftFailed: "De wijzigingen kunnen niet in de codering van dit bestand worden geschreven. Er is niets verstuurd.",
   },
 };
 

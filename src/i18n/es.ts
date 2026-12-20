@@ -111,6 +111,10 @@ const es: Dict = {
     dirLtr: "De izquierda a derecha",
     dirRtl: "De derecha a izquierda (árabe, hebreo)",
     dirVertical: "Vertical (japonés)",
+    imageSize: "Tamaño (píxeles)",
+    imageBackground: "Fondo",
+    imageWhite: "Blanco",
+    imageTransparent: "Transparente",
     turnTitle: "Servidor de retransmisión para la colaboración",
     turnHint: "La mayoría de las sesiones nunca lo necesitan. Dos personas cuyas redes no pueden conectarse directamente necesitan un servidor de retransmisión (TURN) por el que pasar el documento, y esta aplicación no ofrece ninguno: puede indicar el suyo. Se guarda en este navegador, en texto plano, como el resto de estos ajustes.",
     turnUrl: "Dirección del servidor",
@@ -1766,6 +1770,9 @@ const es: Dict = {
     blockedPrivate: "Los archivos abiertos con contraseña no se pueden enviar.",
     blockedCollab: "Salga de la sesión compartida antes de enviar una copia.",
     blockedUnavailable: "No se puede leer el contenido de este archivo para enviarlo.",
+    sendDraft: "Enviar una copia con los cambios",
+    draftNote: "Esta copia incluye cambios no guardados en el teléfono. Se abre como un documento sin guardar.",
+    draftFailed: "Los cambios no se pueden escribir en la codificación de este archivo. No se ha enviado nada.",
   },
 };
 

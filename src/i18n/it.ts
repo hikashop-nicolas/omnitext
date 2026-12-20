@@ -111,6 +111,10 @@ const it: Dict = {
     dirLtr: "Da sinistra a destra",
     dirRtl: "Da destra a sinistra (arabo, ebraico)",
     dirVertical: "Verticale (giapponese)",
+    imageSize: "Dimensioni (pixel)",
+    imageBackground: "Sfondo",
+    imageWhite: "Bianco",
+    imageTransparent: "Trasparente",
     turnTitle: "Server di inoltro per la collaborazione",
     turnHint: "Nella maggior parte delle sessioni non serve. Due persone le cui reti non possono collegarsi direttamente hanno bisogno di un server di inoltro (TURN) per far passare il documento, e questa app non ne gestisce nessuno: è possibile indicarne uno proprio. Viene memorizzato in questo browser, in testo normale, come il resto di queste impostazioni.",
     turnUrl: "Indirizzo del server",
@@ -1766,6 +1770,9 @@ const it: Dict = {
     blockedPrivate: "I file aperti con una password non possono essere inviati.",
     blockedCollab: "Uscire dalla sessione condivisa prima di inviare una copia.",
     blockedUnavailable: "Il contenuto di questo file non può essere letto per inviarlo.",
+    sendDraft: "Invia una copia con le modifiche",
+    draftNote: "Questa copia contiene modifiche non salvate sul telefono. Si apre come documento non salvato.",
+    draftFailed: "Le modifiche non possono essere scritte nella codifica di questo file. Non è stato inviato nulla.",
   },
 };
 

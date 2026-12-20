@@ -111,6 +111,10 @@ const en: Dict = {
     dirLtr: "Left to right",
     dirRtl: "Right to left (Arabic, Hebrew)",
     dirVertical: "Vertical (Japanese)",
+    imageSize: "Size (pixels)",
+    imageBackground: "Background",
+    imageWhite: "White",
+    imageTransparent: "Transparent",
     turnTitle: "Relay server for collaboration",
     turnHint: "Most sessions never need this. Two people whose networks cannot be connected directly need a relay (TURN) server to pass the document through, and this app runs none: you can point it at your own. It is stored in this browser, in plain text, like the rest of these settings.",
     turnUrl: "Server address",
@@ -1769,6 +1773,9 @@ const en: Dict = {
     blockedPrivate: "Files opened with a password cannot be sent.",
     blockedCollab: "Leave the live session before sending a copy.",
     blockedUnavailable: "This file's contents cannot be read to send them.",
+    sendDraft: "Send a copy including edits",
+    draftNote: "This copy includes edits not saved on the phone. It opens as an unsaved document.",
+    draftFailed: "The edits cannot be written in this file's encoding. Nothing was sent.",
   },
 };
 

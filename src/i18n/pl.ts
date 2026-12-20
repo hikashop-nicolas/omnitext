@@ -111,6 +111,10 @@ const pl: Dict = {
     dirLtr: "Od lewej do prawej",
     dirRtl: "Od prawej do lewej (arabski, hebrajski)",
     dirVertical: "Pionowo (japoński)",
+    imageSize: "Rozmiar (piksele)",
+    imageBackground: "Tło",
+    imageWhite: "Białe",
+    imageTransparent: "Przezroczyste",
     turnTitle: "Serwer przekaźnikowy do współpracy",
     turnHint: "Większość sesji nigdy tego nie potrzebuje. Dwie osoby, których sieci nie mogą połączyć się bezpośrednio, potrzebują serwera przekaźnikowego (TURN), który przekaże dokument, a ta aplikacja żadnego nie udostępnia: można wskazać własny. Jest on przechowywany w tej przeglądarce jako zwykły tekst, podobnie jak pozostałe ustawienia.",
     turnUrl: "Adres serwera",
@@ -1788,6 +1792,9 @@ const pl: Dict = {
     blockedPrivate: "Plików otwartych z hasłem nie można wysyłać.",
     blockedCollab: "Opuść sesję na żywo przed wysłaniem kopii.",
     blockedUnavailable: "Nie można odczytać zawartości tego pliku, aby go wysłać.",
+    sendDraft: "Wyślij kopię ze zmianami",
+    draftNote: "Ta kopia zawiera zmiany niezapisane na telefonie. Otworzy się jako niezapisany dokument.",
+    draftFailed: "Zmian nie da się zapisać w kodowaniu tego pliku. Nic nie zostało wysłane.",
   },
 };
 

@@ -153,6 +153,10 @@ declare module "*/sw-lib.mjs" {
   export function classify(path: string): "skip" | "lazy" | "precache";
   export function canCarry(url: string, oldHashes: Record<string, string> | null, newHashes: Record<string, string>): boolean;
 }
+// The website's format pages, whose names the formats catalogue must find (src/ui/formats-catalogue.test.ts).
+declare module "*/format-pages.data.mjs" {
+  export const PAGES: { id: string; name: string; formats?: string[] }[];
+}
 declare module "*/gen-sw.mjs" {
   export function generateSw(dist: string): { files: string[]; lazy: string[]; hashes: Record<string, string>; version: string; core: string[] };
 }
