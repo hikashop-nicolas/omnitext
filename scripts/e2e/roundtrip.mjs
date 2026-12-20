@@ -180,6 +180,42 @@ for (const c of cases) {
   await a.ctx.close();
 }
 
+// A kept document comes back where the reader left it, not at the top.
+for (const [ext, pane] of [["txt", ".cm-scroller"], ["md", ".ot-milkdown"]]) {
+  if (only && !only.includes(ext)) continue;
+  const src = path.join(work, `place-long.${ext}`);
+  fs.writeFileSync(src, Array.from({ length: 300 }, (_, i) => `Line ${i} of a long file, there to be scrolled through.`).join(ext === "md" ? "\n\n" : "\n") + "\n");
+  const otherSrc = path.join(work, `place-other-${other.file}`);
+  fs.writeFileSync(otherSrc, await other.make(zip));
+  const a = await openApp();
+  const topLine = () => a.page.evaluate((sel) => {
+    const r = document.querySelector(sel).getBoundingClientRect();
+    return document.elementFromPoint(r.left + r.width / 2, r.top + 30)?.textContent?.match(/Line (\d+)/)?.[1] ?? null;
+  }, pane);
+  try {
+    await load(a.page, src);
+    await a.page.waitForSelector(pane);
+    await a.page.waitForTimeout(500);
+    await a.page.evaluate((sel) => { document.querySelector(sel).scrollTop = 3000; }, pane);
+    await a.page.waitForTimeout(500);
+    const left = await topLine();
+    await load(a.page, otherSrc);
+    await a.page.waitForFunction((name) => document.getElementById("filename")?.textContent === name, path.basename(otherSrc));
+    await a.page.click("#btn-docs");
+    await a.page.locator(".doc-pop .doc-pick", { hasText: path.basename(src) }).click();
+    await a.page.waitForFunction((name) => document.getElementById("filename")?.textContent === name, path.basename(src));
+    await a.page.waitForTimeout(1000);
+    const back = await topLine();
+    if (!left || left === "0") throw new Error(`the test did not scroll (top line ${left})`);
+    if (Math.abs(Number(back) - Number(left)) > 2) throw new Error(`came back at line ${back}, left at line ${left}`);
+    console.log(`ok   ${ext.padEnd(6)} a kept document comes back at line ${back}, where it was left`);
+  } catch (e) {
+    failed++;
+    console.log(`FAIL ${ext.padEnd(6)} place on switch: ${e.message.split("\n")[0]}`);
+  }
+  await a.ctx.close();
+}
+
 // Structured editors: an edit survives a trip to the Text view and back, and so does one made there.
 for (const c of cases.filter((c) => ["json", "yaml", "csv", "tsv", "html", "srt", "vcf", "ics"].includes(c.name))) {
   if (only && !only.includes(c.name)) continue;

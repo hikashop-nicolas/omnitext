@@ -2,7 +2,7 @@
 // They are serialised, not kept as live editors: a parked PDF or slide engine would
 // hold its wasm heap for nothing, which a phone cannot afford.
 import type { LineEnding } from "../core/encoding";
-import type { TextEncoding } from "../core/types";
+import type { TextEncoding, ViewPosition } from "../core/types";
 import type { FsHandle, NavSnapshot, SessionLinks } from "./session";
 
 export interface ParkedDoc {
@@ -37,6 +37,8 @@ export interface ParkedDoc {
   parkedAt: number;
   /** Opened with its password: never written to storage while kept. */
   private?: boolean;
+  /** Where the reader was (the editor's own position), to come back there on a switch. */
+  place?: ViewPosition | null;
 }
 
 /** Most documents kept at once. Unsaved ones are never dropped to honour it. */
