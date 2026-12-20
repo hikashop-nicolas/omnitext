@@ -10,6 +10,7 @@ import { backgroundDialog, headerFooterDialog, watermarkDialog } from "./pdfcraf
 import { askText, listDialog, messageDialog } from "./ui/dialogs";
 import { isNative } from "../core/platform";
 import { t } from "../i18n";
+import { engineUnreachable } from "./ui/engine-offline";
 import { el } from "./ui/dom";
 import type { MenuHandle } from "./ui/menu";
 import { hideToFit } from "./ui/overflow";
@@ -796,7 +797,7 @@ export class PdfCraftInstance implements EditorInstance {
   }
 
   fail(e: unknown): void {
-    this.showMessage(t("pdfcraft.failed", { message: message(e) }));
+    this.showMessage(engineUnreachable(e) ? t("notify.engineOffline") : t("pdfcraft.failed", { message: message(e) }));
   }
 
   busyEl: HTMLElement | null = null;

@@ -224,6 +224,7 @@ const cs: Dict = {
     scorePdfFallback: "Toto PDF vypadá jako noty, ale nelze ho jako noty přečíst, a proto se otevře jako PDF.",
     gzipCorrupt: "Tento soubor má příponu .gz, ale nelze ho rozbalit, a proto se otevře tak, jak je.",
     scorePdfReengraved: "Uložením se PDF zapíše znovu, vysázené z upravených not.",
+    engineOffline: "Otevření tohoto souboru vyžaduje část Omnitextu, která se stahuje při prvním použití, a není k dispozici připojení. Připojte se jednou a poté to bude fungovat i offline.",
   },
   history: {
     title: "Historie verzí",

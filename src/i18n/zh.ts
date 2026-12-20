@@ -226,6 +226,7 @@ const zh: Dict = {
     scorePdfFallback: "此 PDF 看起来是乐谱，但无法按乐谱读取，因此以 PDF 打开。",
     gzipCorrupt: "此文件名为 .gz，但无法解压，因此按原样打开。",
     scorePdfReengraved: "保存时会根据编辑后的乐谱重新排版 PDF。",
+    engineOffline: "打开此文件需要 Omnitext 的一个组件，它在首次使用时下载，但当前没有网络连接。连接一次后，以后即可离线使用。",
   },
   history: {
     title: "版本历史",

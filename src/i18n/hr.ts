@@ -224,6 +224,7 @@ const hr: Dict = {
     scorePdfFallback: "Ovaj PDF izgleda kao notni zapis, ali ga nije bilo moguće pročitati kao takav, pa se otvara kao PDF.",
     gzipCorrupt: "Ova datoteka ima nastavak .gz, ali je nije bilo moguće raspakirati, pa se otvara kakva jest.",
     scorePdfReengraved: "Spremanje ponovno zapisuje PDF, izrađen iz uređenog notnog zapisa.",
+    engineOffline: "Za otvaranje ove datoteke potreban je dio Omnitexta koji se preuzima pri prvoj upotrebi, a nema veze. Povežite se jednom i nakon toga radit će izvan mreže.",
   },
   history: {
     title: "Povijest verzija",

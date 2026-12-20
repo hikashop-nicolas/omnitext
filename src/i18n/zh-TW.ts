@@ -222,6 +222,7 @@ const zhTW: Dict = {
     scorePdfFallback: "這個 PDF 看起來像樂譜，但無法以樂譜讀取，因此以 PDF 開啟。",
     gzipCorrupt: "此檔案名稱為 .gz，但無法解壓縮，因此依原樣開啟。",
     scorePdfReengraved: "儲存時會根據編輯後的樂譜重新排版並寫出 PDF。",
+    engineOffline: "開啟此檔案需要 Omnitext 的一個元件，它會在首次使用時下載，但目前沒有網路連線。連線一次後，之後即可離線使用。",
   },
   history: {
     title: "版本歷程記錄",

@@ -224,6 +224,7 @@ const nl: Dict = {
     scorePdfFallback: "Deze PDF lijkt op een partituur maar kon niet als partituur worden gelezen, dus wordt hij als PDF geopend.",
     gzipCorrupt: "Dit bestand heet .gz maar kon niet worden uitgepakt, dus wordt het geopend zoals het is.",
     scorePdfReengraved: "Opslaan schrijft de PDF opnieuw, gezet vanuit de bewerkte partituur.",
+    engineOffline: "Voor het openen van dit bestand is een onderdeel van Omnitext nodig dat bij het eerste gebruik wordt gedownload, en er is geen verbinding. Maak één keer verbinding, daarna werkt het ook offline.",
   },
   history: {
     title: "Versiegeschiedenis",

@@ -224,6 +224,7 @@ const en: Dict = {
     scorePdfFallback: "This PDF looks like a score but could not be read as one, so it opens as a PDF.",
     gzipCorrupt: "This file is named .gz but could not be decompressed, so it opens as it is.",
     scorePdfReengraved: "Saving writes the PDF again, engraved from the edited score.",
+    engineOffline: "Opening this file needs a part of Omnitext that is downloaded the first time it is used, and there is no connection. Connect once, and it works offline from then on.",
   },
   history: {
     title: "Version history",

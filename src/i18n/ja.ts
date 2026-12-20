@@ -224,6 +224,7 @@ const ja: Dict = {
     scorePdfFallback: "この PDF は楽譜のようですが、楽譜として読み込めなかったため PDF として開きます。",
     gzipCorrupt: "このファイルは .gz という名前ですが展開できなかったため、そのまま開きます。",
     scorePdfReengraved: "保存すると、編集した楽譜から PDF をあらためて浄書します。",
+    engineOffline: "このファイルを開くには、初回使用時にダウンロードされる Omnitext の部品が必要ですが、接続がありません。一度接続すれば、それ以降はオフラインでも使えます。",
   },
   history: {
     title: "バージョン履歴",

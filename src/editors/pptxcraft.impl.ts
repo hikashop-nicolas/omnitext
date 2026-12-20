@@ -5,6 +5,7 @@ import { scriptFaces } from "./pptxcraft-scripts";
 import type { EditorInstance, EditorMountContext, EditorModule, ExportTarget, HostAPI, ViewPosition } from "../core/types";
 import { whenReady } from "./ui/position";
 import { getLocale, t } from "../i18n";
+import { engineUnreachable } from "./ui/engine-offline";
 import { messageDialog } from "./ui/dialogs";
 import { SlideFonts } from "./pptxcraft-fonts";
 import { pictureFor } from "../formats/picture-convert";
@@ -342,7 +343,7 @@ export class PptxCraftInstance implements EditorInstance {
   }
 
   fail(e: unknown): void {
-    this.slideEl.replaceChildren(el("div", "ot-px-msg", t("pptxcraft.failed", { message: message(e) })));
+    this.slideEl.replaceChildren(el("div", "ot-px-msg", engineUnreachable(e) ? t("notify.engineOffline") : t("pptxcraft.failed", { message: message(e) })));
     this.slideEl.style.cssText = "";
   }
 

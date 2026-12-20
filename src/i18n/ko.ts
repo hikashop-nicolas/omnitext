@@ -224,6 +224,7 @@ const ko: Dict = {
     scorePdfFallback: "이 PDF는 악보처럼 보이지만 악보로 읽을 수 없어 PDF로 엽니다.",
     gzipCorrupt: "이 파일은 .gz 이름이지만 압축을 풀 수 없어 그대로 엽니다.",
     scorePdfReengraved: "저장하면 편집한 악보로 PDF를 다시 조판하여 씁니다.",
+    engineOffline: "이 파일을 열려면 처음 사용할 때 다운로드되는 Omnitext 구성 요소가 필요한데, 연결이 없습니다. 한 번 연결하면 그 이후로는 오프라인에서도 작동합니다.",
   },
   history: {
     title: "버전 기록",

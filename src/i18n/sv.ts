@@ -222,6 +222,7 @@ const sv: Dict = {
     scorePdfFallback: "Den här PDF-filen ser ut som ett partitur men kunde inte läsas som ett, så den öppnas som PDF.",
     gzipCorrupt: "Filen heter .gz men kunde inte packas upp, så den öppnas som den är.",
     scorePdfReengraved: "När du sparar skrivs PDF-filen om, med ny notsättning från det redigerade partituret.",
+    engineOffline: "För att öppna den här filen behövs en del av Omnitext som laddas ner första gången den används, och det finns ingen anslutning. Anslut en gång, så fungerar det offline därefter.",
   },
   history: {
     title: "Versionshistorik",

@@ -224,6 +224,7 @@ const tr: Dict = {
     scorePdfFallback: "Bu PDF bir notaya benziyor ancak nota olarak okunamadı, bu yüzden PDF olarak açılıyor.",
     gzipCorrupt: "Bu dosyanın uzantısı .gz ancak açılamadı, bu yüzden olduğu gibi açılıyor.",
     scorePdfReengraved: "Kaydetme, PDF'yi düzenlenen notadan yeniden dizerek baştan yazar.",
+    engineOffline: "Bu dosyayı açmak, ilk kullanımda indirilen bir Omnitext bileşenini gerektiriyor ve bağlantı yok. Bir kez bağlanın, sonrasında çevrimdışı da çalışır.",
   },
   history: {
     title: "Sürüm geçmişi",

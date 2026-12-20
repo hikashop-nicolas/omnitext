@@ -222,6 +222,7 @@ const fr: Dict = {
     scorePdfFallback: "Ce PDF ressemble à une partition mais n'a pas pu être lu comme tel : il s'ouvre en PDF.",
     gzipCorrupt: "Ce fichier porte l'extension .gz mais n'a pas pu être décompressé : il s'ouvre tel quel.",
     scorePdfReengraved: "L'enregistrement réécrit le PDF, regravé à partir de la partition modifiée.",
+    engineOffline: "L'ouverture de ce fichier nécessite une partie d'Omnitext téléchargée lors de sa première utilisation, et il n'y a pas de connexion. Connectez-vous une fois, et cela fonctionnera ensuite hors ligne.",
   },
   history: {
     title: "Historique des versions",

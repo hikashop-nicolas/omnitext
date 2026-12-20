@@ -224,6 +224,7 @@ const da: Dict = {
     scorePdfFallback: "Denne PDF ligner noder, men kunne ikke læses som sådan, så den åbnes som PDF.",
     gzipCorrupt: "Denne fil hedder .gz, men kunne ikke dekomprimeres, så den åbnes, som den er.",
     scorePdfReengraved: "Når du gemmer, skrives PDF'en igen, sat ud fra de redigerede noder.",
+    engineOffline: "Åbning af denne fil kræver en del af Omnitext, der hentes første gang den bruges, og der er ingen forbindelse. Opret forbindelse én gang, så virker det offline derefter.",
   },
   history: {
     title: "Versionshistorik",
