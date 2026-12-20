@@ -2636,9 +2636,9 @@ async function mountRecovered(last: DocSnapshot): Promise<boolean> {
   // so it does not auto-reopen a large file that collides with the users own open.
   const recDesc = last.formatId ? engine.formats.byId(last.formatId) : null;
   const recReadOnly = !!(recDesc && engine.resolve(recDesc)?.editor?.manifest?.readOnly);
-  // Recovered work from a picked Android document still saves back to that document, and is
-  // unsaved by definition, or it would not have been kept.
-  const native = last.nativeUri ? { links: { nativeUri: last.nativeUri, nativeWritable: !!last.nativeWritable }, startDirty: true } : {};
+  // Recovered work is unsaved by definition, or it would not have been kept; shown as saved, it
+  // could be dropped like a saved file. From a picked Android document it still saves back there.
+  const native = { startDirty: true, ...(last.nativeUri ? { links: { nativeUri: last.nativeUri, nativeWritable: !!last.nativeWritable } } : {}) };
   if (last.binary && last.bytes?.length && !recReadOnly) {
     await mountDoc({
       bytes: last.bytes,
