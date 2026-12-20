@@ -1,9 +1,9 @@
 // A question with two answers, in the app's modal style. Resolves "first", "second", or null
-// when closed without answering (Escape, or a tap outside the card).
+// when closed without answering (Escape, a tap outside the card, or the optional Cancel button).
 
 let seq = 0;
 
-export function chooseBetween(title: string, body: string, first: string, second: string): Promise<"first" | "second" | null> {
+export function chooseBetween(title: string, body: string, first: string, second: string, cancel?: string): Promise<"first" | "second" | null> {
   return new Promise((resolve) => {
     const returnFocus = document.activeElement as HTMLElement | null;
     const id = `choice-title-${++seq}`;
@@ -31,7 +31,15 @@ export function chooseBetween(title: string, body: string, first: string, second
     b.type = "button";
     b.className = "btn";
     b.textContent = second;
+    const c = cancel ? document.createElement("button") : null;
+    if (c) {
+      c.type = "button";
+      c.className = "btn";
+      c.textContent = cancel!;
+      actions.append(c);
+    }
     actions.append(b, a);
+    const order = [a, b, ...(c ? [c] : [])];
     card.append(h, p, actions);
     back.append(card);
 
@@ -47,11 +55,13 @@ export function chooseBetween(title: string, body: string, first: string, second
         finish(null);
       } else if (e.key === "Tab") {
         e.preventDefault();
-        (document.activeElement === a ? b : a).focus();
+        const at = order.indexOf(document.activeElement as HTMLButtonElement);
+        order[(at + (e.shiftKey ? order.length - 1 : 1)) % order.length]!.focus();
       }
     };
     a.addEventListener("click", () => finish("first"));
     b.addEventListener("click", () => finish("second"));
+    c?.addEventListener("click", () => finish(null));
     back.addEventListener("click", (e) => {
       if (e.target === back) finish(null);
     });
