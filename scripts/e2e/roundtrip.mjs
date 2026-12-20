@@ -426,6 +426,35 @@ for (const c of cases) {
   await a.ctx.close();
 }
 
+// Hidden right after an edit (the app sent to the background, then killed): the snapshot is
+// written on hiding, not 3 s later, so the edit comes back.
+for (const c of cases) {
+  if (!["docx", "xlsx"].includes(c.name) || (only && !only.includes(c.name))) continue;
+  const src = path.join(work, `hidden-${c.file}`);
+  fs.writeFileSync(src, await c.make(zip));
+  const marker = `MARK${Math.random().toString(36).slice(2, 8)}`;
+  const a = await openApp();
+  try {
+    await load(a.page, src);
+    await c.ready(a.page);
+    await c.edit(a.page, marker, { finish: true });
+    await a.page.evaluate(() => {
+      Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await a.page.waitForTimeout(1500); // under the 3 s a binary snapshot otherwise waits
+    await a.page.reload();
+    await c.ready(a.page);
+    const shown = await c.shown(a.page, [marker, ...c.keeps]);
+    if (!shown.includes(marker)) throw new Error("the edit made just before hiding was lost");
+    console.log(`ok   ${c.name.padEnd(6)} an edit just before the app is hidden survives a kill`);
+  } catch (e) {
+    failed++;
+    console.log(`FAIL ${c.name.padEnd(6)} hidden then killed: ${e.message.split("\n")[0]}${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
+  }
+  await a.ctx.close();
+}
+
 // An edit made while a save is still writing stays unsaved, and the next Save writes it.
 for (const c of cases) {
   if (only && !only.includes(c.name)) continue;
