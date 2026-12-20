@@ -57,7 +57,7 @@ import { SessionStore, type DocSnapshot } from "./core/session-store";
 import { openingExternal } from "./core/external";
 import { pdfScoreXml } from "./editors/score-pdf";
 import { sheetExportFormatFor } from "./formats/sheet-export";
-import { createEngine, NEW_DIALOG_FORMATS } from "./app/modules";
+import { createEngine, NEW_FORMATS } from "./app/modules";
 import { state } from "./app/state";
 import { queueHead, type QueueTests } from "./app/queue-head";
 import { renamed } from "./app/rename";
@@ -73,7 +73,7 @@ import { historyTool } from "./tools/history";
 import { collabActive, collabTool } from "./tools/collab";
 import { turnServers } from "./tools/collab/turn";
 import { MAX_BYTES as TRANSFER_MAX, type Offer, type Outgoing } from "./tools/transfer/protocol";
-import { BLANK_EDITOR, blankTemplate, type ImageSize, type Paper } from "./formats/blank-templates";
+import { blankTemplate, type Paper } from "./formats/blank-templates";
 import { GENERIC_BINARY, GENERIC_LARGE_TEXT } from "./core/generic-formats";
 import { applyDom, getLocale, initI18n, t } from "./i18n";
 import { initInstall } from "./install";
@@ -1915,16 +1915,16 @@ async function createFromDialog(c: NewChoice): Promise<void> {
 /** Create a blank document of a format (null = plain text) and open it in its editor. */
 async function createNew(
   formatId: string | null,
-  o: { paper: Paper; orient: "portrait" | "landscape"; paginated: boolean; direction: "ltr" | "rtl" | "vertical"; image?: ImageSize },
+  o: { paper: Paper; orient: "portrait" | "landscape"; paginated: boolean; direction: "ltr" | "rtl" | "vertical" },
 ): Promise<void> {
-  const { paper, orient, paginated, direction, image } = o;
+  const { paper, orient, paginated, direction } = o;
   const descriptor = formatId ? engine.formats.byId(formatId) : null;
   navStack.length = 0; // a new document is a fresh nav root
   updateBackBtn();
 
   // Binary formats (docx/odt/sheets/pdf) need a real blank file, opened in their editor.
   if (descriptor?.manifest.binary && formatId) {
-    const bytes = await blankTemplate(formatId, paper, orient, direction, image);
+    const bytes = await blankTemplate(formatId, paper, orient, direction);
     if (!bytes) {
       engine.notificationSink.error(t("notify.formatLoadFailed", { format: formatId }));
       return;
@@ -1935,7 +1935,7 @@ async function createNew(
       filename: null,
       encoding: { label: "utf-8", bom: false },
       formatId,
-      editorId: BLANK_EDITOR[formatId] ?? descriptor.manifest.defaultEditor ?? null,
+      editorId: descriptor.manifest.defaultEditor ?? null,
       docOptions: { paginated },
       created: true,
     });
@@ -2341,7 +2341,7 @@ filenameEl.addEventListener("keydown", (e) => {
   }
 });
 // New keeps the current document in Previous documents (keepingCurrent asks only when it cannot).
-const newDialog = initNewDialog({ formats: NEW_DIALOG_FORMATS, confirmDiscard: () => true, create: (c) => keepingCurrent(() => createFromDialog(c)).then(() => undefined) });
+const newDialog = initNewDialog({ formats: NEW_FORMATS, confirmDiscard: () => true, create: (c) => keepingCurrent(() => createFromDialog(c)).then(() => undefined) });
 
 // --- install dialog (…/#install) --------------------------------------------
 initInstall({ trapModalTab, ready: i18nReady });
