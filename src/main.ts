@@ -49,6 +49,7 @@ import { initDocSwitcher } from "./ui/doc-switcher";
 import { DocList, worthKeeping, type ParkedDoc } from "./app/doc-list";
 import { fileOpener } from "./app/open-file";
 import { restorer } from "./app/restore";
+import { editorPrefs, viewSwitch } from "./app/views";
 import { isQuotaError } from "./core/retention";
 import { SessionStore, type DocSnapshot } from "./core/session-store";
 import { openingExternal } from "./core/external";
@@ -102,22 +103,7 @@ const engine = createEngine();
 const store = new SessionStore();
 
 // Per-format editor preference, persisted so a choice (e.g. "edit CSV as a table") sticks.
-const PREF_KEY = "omnitext:prefEditor";
-const prefs: Record<string, string> = loadPrefs();
-function loadPrefs(): Record<string, string> {
-  try {
-    return JSON.parse(localStorage.getItem(PREF_KEY) ?? "{}") as Record<string, string>;
-  } catch {
-    return {};
-  }
-}
-function savePrefs(): void {
-  try {
-    localStorage.setItem(PREF_KEY, JSON.stringify(prefs));
-  } catch {
-    /* ignore */
-  }
-}
+const prefs = editorPrefs(localStorage);
 
 // --- session state -----------------------------------------------------------
 
@@ -551,7 +537,7 @@ async function mountDoc(opts: MountOpts): Promise<boolean> {
 
   // Choose the editor: explicit, else a saved per-format preference, else resolution.
   const choices = engine.editorChoices(descriptor);
-  const wantEditorId = opts.editorId ?? (formatId ? prefs[formatId] : undefined);
+  const wantEditorId = opts.editorId ?? (formatId ? prefs.get(formatId) : undefined);
   let chosen =
     choices.find((c) => c.editor.manifest.id === wantEditorId) ?? engine.resolve(descriptor);
 
@@ -1557,50 +1543,7 @@ function hideWelcome(): void {
   document.getElementById("app")?.classList.remove("ot-starting");
 }
 
-// --- editor switching (text is the canonical hand-off) -----------------------
-
-async function changeEditor(
-  editorId: string,
-  opts: { force?: boolean; remember?: boolean } = {},
-): Promise<void> {
-  if (!state.session?.editor || (editorId === state.session.editorId && !opts.force)) return;
-  // Switch protocol: serialize current model to canonical text, then remount. The
-  // hook lets future tools veto or warn on a lossy hand-off. Binary formats have no text,
-  // so carry the current bytes across the switch (e.g. image viewer -> image editor);
-  // otherwise the new editor receives no image and fails to load.
-  const from = state.session;
-  const text = state.session.editor.getText();
-  const switchBytes = state.session.binary ? ((await state.session.editor.getBytes?.()) ?? null) : null;
-  if (state.session !== from) return; // another document opened meanwhile
-  const carry = carryOver(from);
-  const ctx = await engine.events.runHook("willChangeEditor", {
-    sessionId: state.session.id,
-    toEditor: editorId,
-    cancel: false,
-  });
-  if (ctx.cancel || state.session !== from) return;
-  // Remembered as the choice for this format, unless the switch was not the person's:
-  // following a collaboration session into its editor must not rewrite their default.
-  if (state.session.formatId && opts.remember !== false) {
-    prefs[state.session.formatId] = editorId;
-    savePrefs();
-  }
-  const switched = await mountDoc({
-    text,
-    bytes: switchBytes,
-    binary: state.session.binary,
-    mime: state.session.mime,
-    filename: state.session.filename,
-    encoding: state.session.encoding,
-    uri: state.session.uri,
-    fileHandle: state.session.fileHandle,
-    formatId: state.session.formatId,
-    editorId,
-    carry,
-    forceFresh: opts.force,
-  });
-  if (switched) updateUI();
-}
+const { changeEditor, remountForTheme } = viewSwitch({ mountDoc, events: engine.events, prefs, updateUI });
 
 // --- wire up -----------------------------------------------------------------
 
@@ -1811,9 +1754,6 @@ const settingsDialog = initSettingsDialog({
   // their own chrome, so remounting them is pointless and would restart playback.
   onThemeChanged: () => remountForTheme(),
 });
-const remountForTheme = (): void => {
-  if (state.session?.editorId && !state.session.binary) void changeEditor(state.session.editorId, { force: true });
-};
 // index.html marked the root before the first paint; this also puts in the filters dark pages use.
 applyDocumentCanvas();
 window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
