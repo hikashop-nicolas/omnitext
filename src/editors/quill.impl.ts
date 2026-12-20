@@ -42,6 +42,10 @@ function ensureStyles(): void {
     .ot-quill .ql-toolbar { border-color: var(--border); background: var(--chrome); }
     .ot-quill .ql-container { flex: 1; overflow: auto; border-color: var(--border); font-size: 14px; }
     .ot-quill .ql-editor { color: var(--text); }
+    /* Quill's #444 icons were 1.9:1 on the dark bar; hover and active keep Quill's blue. */
+    .ot-quill .ql-snow .ql-stroke { stroke: var(--text); }
+    .ot-quill .ql-snow .ql-fill { fill: var(--text); }
+    .ot-quill .ql-snow .ql-picker { color: var(--text); }
   `);
 }
 
