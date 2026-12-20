@@ -39,6 +39,7 @@ export class PptxCraftInstance implements EditorInstance {
   pinch: { dist: number; zoom: number } | null = null;
   ignoreUntilUp = false;
   hadSelection = false;
+  hadText = false;
   side!: HTMLElement;
   stage!: HTMLElement;
   slideEl!: HTMLElement;
@@ -1151,7 +1152,10 @@ export class PptxCraftInstance implements EditorInstance {
     const p = this.point(e);
     const mods = this.mods(e);
     this.dragging = true;
-    if (this.pointers.size === 1) this.hadSelection = (this.ov.selection?.length ?? 0) > 0;
+    if (this.pointers.size === 1) {
+      this.hadSelection = (this.ov.selection?.length ?? 0) > 0;
+      this.hadText = !!this.ov.text;
+    }
     this.hideFloat();
     const double = e.pointerType === "touch" && e.timeStamp - this.lastTap.t < 350 && Math.hypot(e.clientX - this.lastTap.x, e.clientY - this.lastTap.y) < 24;
     const kind = e.button === 2 ? "contextClick" : double ? "doubleClick" : e.detail === 2 && e.pointerType !== "touch" ? "doubleClick" : e.detail >= 3 ? "tripleClick" : "down";
@@ -1236,6 +1240,8 @@ export class PptxCraftInstance implements EditorInstance {
       this.pendingDrag = null;
       void this.enqueue(async () => {
         await session.pointer({ kind: "up", x, y, tol: 6 / this.zoom, mods: { shift: false, alt: false, cmd: false } });
+        // A pinch selects nothing: ending the first finger's touch is a tap, which can open a box's text.
+        if (!this.hadText) await session.execute("text.exit", {}).catch(() => undefined);
         if (!this.hadSelection) await session.execute("edit.deselect", {});
         await this.refresh();
       });
