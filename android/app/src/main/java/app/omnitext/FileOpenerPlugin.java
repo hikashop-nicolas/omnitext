@@ -13,6 +13,9 @@ import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.os.Process;
+import android.os.ParcelFileDescriptor;
+import android.system.Os;
+import android.system.StructStat;
 import android.content.ClipData;
 
 import java.util.ArrayList;
@@ -386,10 +389,28 @@ public class FileOpenerPlugin extends Plugin {
     }
 
     /** Size and last change of a document as its provider reports them, for noticing edits by other apps. */
+        /** Providers backed by this device's storage, where opening the file costs nothing. */
+    private static final java.util.Set<String> LOCAL_AUTHORITIES = new java.util.HashSet<>(java.util.Arrays.asList(
+        "media", "com.android.externalstorage.documents", "com.android.providers.downloads.documents", "com.android.providers.media.documents"));
+
     @PluginMethod
     public void statDocument(PluginCall call) {
         String s = call.getString("uri");
         JSObject ret = new JSObject();
+        if (s != null && LOCAL_AUTHORITIES.contains(Uri.parse(s).getAuthority())) {
+            // On this device: the file itself, as the media store's record lags behind other apps' writes.
+            try (ParcelFileDescriptor pfd = getContext().getContentResolver().openFileDescriptor(Uri.parse(s), "r")) {
+                if (pfd != null) {
+                    StructStat st = Os.fstat(pfd.getFileDescriptor());
+                    ret.put("size", st.st_size);
+                    ret.put("modified", st.st_mtime * 1000L);
+                    call.resolve(ret);
+                    return;
+                }
+            } catch (Exception ignored) {
+                // Fall back to the provider's own columns.
+            }
+        }
         if (s != null) {
             // No projection: a provider without a last-modified column would refuse to name it.
             try (Cursor c = getContext().getContentResolver().query(Uri.parse(s), null, null, null, null)) {
