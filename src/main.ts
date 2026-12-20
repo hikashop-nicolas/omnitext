@@ -67,7 +67,7 @@ import { loadingIndicator } from "./app/loading";
 import { opener } from "./app/open";
 import { backStep, mountFromSnapshot } from "./app/navigation";
 import { recentView as recentViewOf, usableHere } from "./app/recent-view";
-import { brokenWrite, captureSave, pickDestination, saveFailureKey, serializedSave } from "./app/save";
+import { brokenWrite, captureSave, pickDestination, saveFailureKey, saveInFlight, serializedSave } from "./app/save";
 import { diskWatch } from "./app/disk-change";
 import { archiveDestination, entryBytes, usableExport, withEntry } from "./app/archive-save";
 import { parkedSnapshot, sessionSnapshot } from "./app/recovery";
@@ -1389,6 +1389,39 @@ const diskChanges = diskWatch<Session>({
 engine.events.on("documentOpened", ({ sessionId }) => {
   if (state.session?.id === sessionId) diskChanges.opened(state.session);
 });
+
+// Back in the window: an unedited document another app changed is read again; an edited one
+// is pointed out once (Save asks then). Not while saving, nor for entries, vaults or locked files.
+let returnCheck: Promise<void> | null = null;
+function checkOnReturn(): void {
+  returnCheck ??= (async () => {
+    const s = state.session;
+    if (!s || s.archive || s.lock || s.editor?.takeDisk || saveInFlight(s)) return;
+    const what = await diskChanges.onReturn(s, s.dirty || !!s.blob);
+    if (!what || s !== state.session || saveInFlight(s)) return;
+    const name = s.filename ?? "";
+    // A streamed or very large document (blob) counts as edited: pointed out, not read again whole.
+    if (what === "reload" && (await reloadFromDisk(s))) setStatus(t("app.changedReloaded", { name }));
+    else if (what === "warn") engine.notificationSink.warn(t("app.changedNotice", { name }));
+  })().finally(() => (returnCheck = null));
+}
+window.addEventListener("focus", checkOnReturn);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") checkOnReturn();
+});
+
+/** Reads an unedited document again from its file, in the same editor and place. */
+async function reloadFromDisk(s: Session): Promise<boolean> {
+  const file = isNative() ? (s.nativeUri ? (await reopenDocumentNative(s.nativeUri, needsBytes).catch(() => null))?.file : undefined) : await s.fileHandle?.getFile().catch(() => undefined);
+  if (!file || s !== state.session || s.dirty) return false;
+  const editorId = s.editorId;
+  const place = (() => { try { return s.editor?.getPosition?.() ?? null; } catch { return null; } })();
+  const scheme = s.uri?.split("://")[0] || "file";
+  const ok = await openLocalFile(file, scheme, s.fileHandle ?? null, { nativeUri: s.nativeUri ?? null, nativeWritable: !!s.nativeWritable, siblings: s.siblings });
+  const now = state.session;
+  if (ok && place && now && now !== s && now.editorId === editorId) now.editor?.setPosition?.(place);
+  return ok && now !== s;
+}
 
 async function saveFile(): Promise<void> {
   // The session this save is for, whatever opens while it awaits.

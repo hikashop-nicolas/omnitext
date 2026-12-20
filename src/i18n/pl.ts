@@ -39,6 +39,8 @@ const pl: Dict = {
     changedTitle: "Zmieniony przez inną aplikację",
     changedBody: "Plik {name} został zmieniony przez inną aplikację, odkąd go otwarto.\n\nZapisz kopię, aby zachować obie wersje, albo nadpisz go, aby zastąpić tamte zmiany swoimi.",
     changedOverwrite: "Nadpisz",
+    changedReloaded: "Plik {name} został zmieniony przez inną aplikację i wczytany ponownie.",
+    changedNotice: "Plik {name} został zmieniony przez inną aplikację. Zapisywanie zapyta przed nadpisaniem.",
     convertSaveConfirm: "{notice}\n\nZostanie zapisany jako nowy plik {name}. Oryginał pozostaje bez zmian.",
     saveAsPrompt: "Nazwa pliku:",
     renameTitle: "Zmień nazwę",

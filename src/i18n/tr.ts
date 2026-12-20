@@ -39,6 +39,8 @@ const tr: Dict = {
     changedTitle: "Başka bir uygulama tarafından değiştirildi",
     changedBody: "{name}, siz açtıktan sonra başka bir uygulama tarafından değiştirildi.\n\nİki sürümü de korumak için bir kopya kaydedin ya da diğer değişiklikleri kendinizinkilerle değiştirmek için üzerine yazın.",
     changedOverwrite: "Üzerine yaz",
+    changedReloaded: "{name} başka bir uygulama tarafından değiştirildi ve yeniden okundu.",
+    changedNotice: "{name} başka bir uygulama tarafından değiştirildi. Kaydet, üzerine yazmadan önce soracak.",
     convertSaveConfirm: "{notice}\n\nYeni bir dosya olarak kaydedilir: {name}. Özgün dosya olduğu gibi kalır.",
     saveAsPrompt: "Dosya adı:",
     renameTitle: "Yeniden adlandır",

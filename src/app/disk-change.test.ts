@@ -93,3 +93,29 @@ describe("a file changed by another app", () => {
     expect(ask).not.toHaveBeenCalled();
   });
 });
+
+describe("coming back to the window", () => {
+  it("reloads an unedited document another app changed", async () => {
+    const { w } = watch([stamp(5), stamp(5), stamp(9)]);
+    w.opened(doc);
+    expect(await w.onReturn(doc, false)).toBeNull();
+    expect(await w.onReturn(doc, false)).toBe("reload");
+  });
+
+  it("warns once per change about an edited one, and Save still asks", async () => {
+    const { w, ask } = watch([stamp(5), stamp(9), stamp(9), stamp(12), stamp(12)], "overwrite");
+    w.opened(doc);
+    expect(await w.onReturn(doc, true)).toBe("warn");
+    expect(await w.onReturn(doc, true)).toBeNull();
+    expect(await w.onReturn(doc, true)).toBe("warn");
+    expect(await w.beforeSave(doc)).toBe("save");
+    expect(ask).toHaveBeenCalledOnce();
+  });
+
+  it("does nothing without a stamp or when the file cannot be read", async () => {
+    const { w } = watch([stamp(5), null]);
+    expect(await w.onReturn(doc, false)).toBeNull();
+    w.opened(doc);
+    expect(await w.onReturn(doc, false)).toBeNull();
+  });
+});

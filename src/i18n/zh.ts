@@ -43,6 +43,8 @@ const zh: Dict = {
     changedTitle: "已被其他应用更改",
     changedBody: "{name} 在你打开后已被其他应用更改。\n\n保存副本可保留两个版本；覆盖则会用你的内容替换其他更改。",
     changedOverwrite: "覆盖",
+    changedReloaded: "{name} 已被其他应用更改，已重新读取。",
+    changedNotice: "{name} 已被其他应用更改。保存时会先询问是否覆盖。",
     convertSaveConfirm: "{notice}\n\n将另存为新文件 {name}，原文件保持不变。",
     saveAsPrompt: "文件名：",
     renameTitle: "重命名",

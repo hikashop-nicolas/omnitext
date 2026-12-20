@@ -825,6 +825,63 @@ if (!only || only.includes("lossy")) {
   }
 }
 
+// Back in the window after another app changed the file: an unedited document is read again in
+// place; an edited one is pointed out once and keeps its edits (Save asks before writing over).
+if (!only || only.includes("returned")) {
+  const txt = cases.find((c) => c.name === "txt");
+  const theirs = "Written by another app\nsecond line\n";
+  for (const edited of [false, true]) {
+    const a = await openAppWithDisk("notes.txt", await txt.make(zip));
+    const notices = [];
+    a.page.on("console", (m) => { if (/Save will ask/.test(m.text())) notices.push(m.text()); });
+    try {
+      await a.page.keyboard.press("ControlOrMeta+o");
+      await txt.ready(a.page);
+      await a.page.waitForTimeout(500); // the stamp taken at open
+      if (edited) await txt.edit(a.page, "MARKmine");
+      const back = async () => {
+        await a.page.evaluate(() => window.dispatchEvent(new Event("focus")));
+        await a.page.waitForTimeout(1500);
+      };
+      await back(); // nothing changed yet: nothing happens
+      if (notices.length || (await a.page.$(".choice-dialog"))) throw new Error("a return with nothing changed did something");
+      await a.page.evaluate((text) => {
+        window.__disk.offerCopy = true;
+        window.__disk.bytes = new TextEncoder().encode(text);
+        window.__disk.modified += 5000;
+      }, theirs);
+      await back();
+      const shown = await a.page.evaluate(() => document.querySelector(".cm-content")?.innerText ?? "");
+      if (!edited) {
+        if (!shown.includes("Written by another app")) throw new Error(`not read again: ${shown.slice(0, 80)}`);
+        const kept = await a.page.evaluate(() => document.querySelector("#btn-docs .doc-count")?.textContent?.trim() || "0");
+        if (kept !== "0") throw new Error(`the old version was kept in Previous documents (${kept})`);
+        if (await isModified(a.page)) throw new Error("the document read again is marked unsaved");
+        const status = await a.page.evaluate(() => document.getElementById("status-text")?.textContent ?? "");
+        if (!/read again/.test(status)) throw new Error(`the status does not say so: ${status}`);
+        // Saved after that: no question, the version read is ours now.
+        await txt.edit(a.page, "MARKafter");
+        await a.page.keyboard.press("ControlOrMeta+s");
+        await a.page.waitForFunction(() => window.__disk.writes === 1, null, { timeout: 30_000 });
+        if (await a.page.$(".choice-dialog")) throw new Error("Save asked after the document was read again");
+      } else {
+        if (!shown.includes("MARKmine") || shown.includes("Written by another app")) throw new Error("the edited document was replaced");
+        if (notices.length !== 1) throw new Error(`${notices.length} notices instead of one`);
+        await back();
+        if (notices.length !== 1) throw new Error("the notice came again for the same change");
+        await a.page.keyboard.press("ControlOrMeta+s");
+        await a.page.waitForSelector(".choice-dialog .modal-card", { timeout: 30_000 });
+        await a.page.keyboard.press("Escape");
+      }
+      console.log(`ok   returned ${edited ? "an edited document is pointed out once, keeps its edits, and Save asks" : "an unedited document is read again in place, and saves without asking"}${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
+    } catch (e) {
+      failed++;
+      console.log(`FAIL returned ${edited ? "edited" : "unedited"}: ${e.message.split("\n")[0]}${a.problems.length ? `\n     ${a.problems.join("\n     ")}` : ""}`);
+    }
+    await a.ctx.close();
+  }
+}
+
 // A file another app changed since it was opened (a sync client, another editor): Save asks
 // before writing over it. "Save a copy" leaves it alone, "Overwrite" replaces it, and Cancel or
 // Escape write nothing. A file nobody else touched saves without asking.

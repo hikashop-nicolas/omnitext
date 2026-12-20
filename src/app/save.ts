@@ -81,6 +81,11 @@ export async function serializedSave(s: Session, write: () => Promise<void>): Pr
   }
 }
 
+/** A save of this document is still writing. */
+export function saveInFlight(s: Session): boolean {
+  return pending.has(s);
+}
+
 /** An Android write that broke off after the file was truncated: put back from a copy, or left partial. */
 export function brokenWrite(e: unknown): "restored" | "partial" | null {
   const code = (e as { code?: unknown } | null)?.code;

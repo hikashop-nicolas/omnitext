@@ -39,6 +39,8 @@ const ar: Dict = {
     changedTitle: "غيّره تطبيق آخر",
     changedBody: "غيّر تطبيق آخر الملف {name} منذ أن فتحته.\n\nاحفظ نسخة للإبقاء على الإصدارين، أو استبدله لتحل تغييراتك محل التغييرات الأخرى.",
     changedOverwrite: "استبدال",
+    changedReloaded: "غيّر تطبيق آخر الملف {name} وأُعيدت قراءته.",
+    changedNotice: "غيّر تطبيق آخر الملف {name}. سيسألك الحفظ قبل الكتابة فوقه.",
     convertSaveConfirm: "{notice}\n\nسيُحفظ كملف جديد باسم {name}. ويبقى الأصل كما هو.",
     saveAsPrompt: "اسم الملف:",
     renameTitle: "إعادة التسمية",

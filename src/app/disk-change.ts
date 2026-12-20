@@ -27,6 +27,8 @@ export interface DiskWatchDeps<T extends DiskTarget> {
 export function diskWatch<T extends DiskTarget>(deps: DiskWatchDeps<T>) {
   // Per document (session id): the stamp from when it was opened or last written here.
   const known = new Map<string, Promise<DiskStamp | null>>();
+  // Per document: the changed file already pointed out, so a return does not repeat it.
+  const warned = new Map<string, DiskStamp>();
 
   /** Take the stamp now, as the version this document holds. */
   function note(target: T): Promise<DiskStamp | null> {
@@ -43,6 +45,20 @@ export function diskWatch<T extends DiskTarget>(deps: DiskWatchDeps<T>) {
     },
     forget(id: string): void {
       known.delete(id);
+      warned.delete(id);
+    },
+    /** Coming back to the window: "reload" an unedited document another app changed, "warn" once
+     *  per change for an edited one (Save still asks), null when nothing is to be done. */
+    async onReturn(target: T, edited: boolean): Promise<"reload" | "warn" | null> {
+      const before = await known.get(target.id);
+      if (!before) return null;
+      const now = await deps.stat(target).catch(() => null);
+      if (!now || sameStamp(before, now)) return null;
+      if (!edited) return "reload";
+      const told = warned.get(target.id);
+      if (told && sameStamp(told, now)) return null;
+      warned.set(target.id, now);
+      return "warn";
     },
     /** Before writing in place: go on, save a copy instead, or write nothing. */
     async beforeSave(target: T): Promise<"save" | "copy" | "cancel"> {

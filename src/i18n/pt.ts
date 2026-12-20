@@ -39,6 +39,8 @@ const pt: Dict = {
     changedTitle: "Alterado por outra aplicação",
     changedBody: "{name} foi alterado por outra aplicação desde que o abriu.\n\nGuarde uma cópia para manter as duas versões, ou substitua-o para trocar as outras alterações pelas suas.",
     changedOverwrite: "Substituir",
+    changedReloaded: "{name} foi alterado por outra aplicação e foi lido novamente.",
+    changedNotice: "{name} foi alterado por outra aplicação. Guardar vai perguntar antes de o substituir.",
     convertSaveConfirm: "{notice}\n\nÉ guardado como um novo ficheiro, {name}. O original fica como está.",
     saveAsPrompt: "Nome do ficheiro:",
     renameTitle: "Mudar o nome",

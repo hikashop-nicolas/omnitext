@@ -39,6 +39,8 @@ const ko: Dict = {
     changedTitle: "다른 앱에서 변경됨",
     changedBody: "{name}이(가) 연 뒤에 다른 앱에서 변경되었습니다.\n\n두 버전을 모두 남기려면 사본을 저장하세요. 덮어쓰면 다른 변경 내용이 내 내용으로 바뀝니다.",
     changedOverwrite: "덮어쓰기",
+    changedReloaded: "{name} 파일이 다른 앱에서 변경되어 다시 읽었습니다.",
+    changedNotice: "{name} 파일이 다른 앱에서 변경되었습니다. 저장할 때 덮어쓸지 먼저 묻습니다.",
     convertSaveConfirm: "{notice}\n\n새 파일 {name}(으)로 저장합니다. 원본은 그대로 남습니다.",
     saveAsPrompt: "파일 이름:",
     renameTitle: "이름 바꾸기",

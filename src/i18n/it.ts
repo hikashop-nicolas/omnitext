@@ -39,6 +39,8 @@ const it: Dict = {
     changedTitle: "Modificato da un'altra app",
     changedBody: "{name} è stato modificato da un'altra app da quando l'hai aperto.\n\nSalva una copia per conservare entrambe le versioni, oppure sovrascrivilo per sostituire le altre modifiche con le tue.",
     changedOverwrite: "Sovrascrivi",
+    changedReloaded: "{name} è stato modificato da un'altra app ed è stato riletto.",
+    changedNotice: "{name} è stato modificato da un'altra app. Il salvataggio chiederà prima di sovrascriverlo.",
     convertSaveConfirm: "{notice}\n\nViene salvato come nuovo file, {name}. L'originale resta com'è.",
     saveAsPrompt: "Nome file:",
     renameTitle: "Rinomina",

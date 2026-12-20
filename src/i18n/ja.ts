@@ -39,6 +39,8 @@ const ja: Dict = {
     changedTitle: "別のアプリで変更されました",
     changedBody: "{name} は、開いた後に別のアプリで変更されました。\n\n両方の版を残すにはコピーを保存してください。上書きすると、もう一方の変更はこちらの内容に置き換わります。",
     changedOverwrite: "上書き",
+    changedReloaded: "{name} は別のアプリで変更されたため、読み込み直しました。",
+    changedNotice: "{name} は別のアプリで変更されています。保存するときに上書きするかどうかを確認します。",
     convertSaveConfirm: "{notice}\n\n新しいファイル {name} として保存します。元のファイルはそのまま残ります。",
     saveAsPrompt: "ファイル名：",
     renameTitle: "名前の変更",

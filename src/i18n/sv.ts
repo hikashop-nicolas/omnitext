@@ -39,6 +39,8 @@ const sv: Dict = {
     changedTitle: "Ändrad av en annan app",
     changedBody: "{name} har ändrats av en annan app sedan du öppnade den.\n\nSpara en kopia för att behålla båda versionerna, eller skriv över för att ersätta de andra ändringarna med dina.",
     changedOverwrite: "Skriv över",
+    changedReloaded: "{name} ändrades av en annan app och har lästs in igen.",
+    changedNotice: "{name} ändrades av en annan app. Spara frågar innan filen skrivs över.",
     convertSaveConfirm: "{notice}\n\nDet sparas som en ny fil, {name}. Originalet lämnas som det är.",
     saveAsPrompt: "Filnamn:",
     renameTitle: "Byt namn",

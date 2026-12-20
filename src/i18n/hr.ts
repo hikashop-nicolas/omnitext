@@ -39,6 +39,8 @@ const hr: Dict = {
     changedTitle: "Promijenjeno u drugoj aplikaciji",
     changedBody: "Datoteka {name} promijenjena je u drugoj aplikaciji otkako ste je otvorili.\n\nSpremite kopiju da biste zadržali obje verzije ili je prepišite da biste druge izmjene zamijenili svojima.",
     changedOverwrite: "Prepiši",
+    changedReloaded: "Datoteku {name} promijenila je druga aplikacija i ponovno je učitana.",
+    changedNotice: "Datoteku {name} promijenila je druga aplikacija. Spremanje će pitati prije prepisivanja.",
     convertSaveConfirm: "{notice}\n\nSprema se kao nova datoteka, {name}. Izvornik ostaje nepromijenjen.",
     saveAsPrompt: "Naziv datoteke:",
     renameTitle: "Preimenuj",

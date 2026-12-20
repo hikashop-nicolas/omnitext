@@ -39,6 +39,8 @@ const zhTW: Dict = {
     changedTitle: "已被其他應用程式變更",
     changedBody: "{name} 在你開啟後已被其他應用程式變更。\n\n儲存副本可保留兩個版本；覆寫則會以你的內容取代其他變更。",
     changedOverwrite: "覆寫",
+    changedReloaded: "{name} 已被其他應用程式變更，已重新讀取。",
+    changedNotice: "{name} 已被其他應用程式變更。儲存時會先詢問是否覆寫。",
     convertSaveConfirm: "{notice}\n\n將另存為新檔案 {name}，原始檔案保持不變。",
     saveAsPrompt: "檔案名稱：",
     renameTitle: "重新命名",

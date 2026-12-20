@@ -39,6 +39,8 @@ const fr: Dict = {
     changedTitle: "Modifié par une autre application",
     changedBody: "{name} a été modifié par une autre application depuis que vous l'avez ouvert.\n\nEnregistrez une copie pour garder les deux versions, ou écrasez-le pour remplacer les autres modifications par les vôtres.",
     changedOverwrite: "Écraser",
+    changedReloaded: "{name} a été modifié par une autre application et a été relu.",
+    changedNotice: "{name} a été modifié par une autre application. L'enregistrement vous demandera avant de l'écraser.",
     convertSaveConfirm: "{notice}\n\nIl est enregistré dans un nouveau fichier, {name}. L'original reste tel quel.",
     saveAsPrompt: "Nom du fichier :",
     renameTitle: "Renommer",

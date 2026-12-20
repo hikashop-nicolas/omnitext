@@ -39,6 +39,8 @@ const nl: Dict = {
     changedTitle: "Gewijzigd door een andere app",
     changedBody: "{name} is gewijzigd door een andere app sinds je het opende.\n\nSla een kopie op om beide versies te bewaren, of overschrijf het om de andere wijzigingen door de jouwe te vervangen.",
     changedOverwrite: "Overschrijven",
+    changedReloaded: "{name} is door een andere app gewijzigd en opnieuw ingelezen.",
+    changedNotice: "{name} is door een andere app gewijzigd. Bij opslaan wordt eerst gevraagd of u het wilt overschrijven.",
     convertSaveConfirm: "{notice}\n\nHet wordt opgeslagen als een nieuw bestand, {name}. Het origineel blijft ongewijzigd.",
     saveAsPrompt: "Bestandsnaam:",
     renameTitle: "Naam wijzigen",

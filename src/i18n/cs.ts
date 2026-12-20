@@ -39,6 +39,8 @@ const cs: Dict = {
     changedTitle: "Změněno jinou aplikací",
     changedBody: "Soubor {name} byl od otevření změněn jinou aplikací.\n\nUložte kopii, abyste zachovali obě verze, nebo jej přepište a nahraďte tak ostatní změny svými.",
     changedOverwrite: "Přepsat",
+    changedReloaded: "Soubor {name} změnila jiná aplikace a byl znovu načten.",
+    changedNotice: "Soubor {name} změnila jiná aplikace. Uložení se před přepsáním zeptá.",
     convertSaveConfirm: "{notice}\n\nUloží se jako nový soubor {name}. Původní soubor zůstane beze změny.",
     saveAsPrompt: "Název souboru:",
     renameTitle: "Přejmenovat",

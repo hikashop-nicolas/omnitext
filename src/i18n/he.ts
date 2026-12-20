@@ -39,6 +39,8 @@ const he: Dict = {
     changedTitle: "שונה על ידי אפליקציה אחרת",
     changedBody: "{name} שונה על ידי אפליקציה אחרת מאז שפתחת אותו.\n\nשמור עותק כדי לשמור את שתי הגרסאות, או דרוס כדי להחליף את השינויים האחרים בשלך.",
     changedOverwrite: "דרוס",
+    changedReloaded: "הקובץ {name} שונה על ידי יישום אחר ונטען מחדש.",
+    changedNotice: "הקובץ {name} שונה על ידי יישום אחר. השמירה תשאל לפני שתכתוב עליו.",
     convertSaveConfirm: "{notice}\n\nהוא נשמר כקובץ חדש, {name}. המקור נשאר כפי שהוא.",
     saveAsPrompt: "שם הקובץ:",
     renameTitle: "שינוי שם",

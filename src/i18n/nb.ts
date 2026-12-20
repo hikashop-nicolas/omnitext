@@ -39,6 +39,8 @@ const nb: Dict = {
     changedTitle: "Endret av en annen app",
     changedBody: "{name} er endret av en annen app siden du åpnet den.\n\nLagre en kopi for å beholde begge versjonene, eller overskriv for å erstatte de andre endringene med dine.",
     changedOverwrite: "Overskriv",
+    changedReloaded: "{name} ble endret av en annen app og er lest inn på nytt.",
+    changedNotice: "{name} ble endret av en annen app. Lagre spør før filen overskrives.",
     convertSaveConfirm: "{notice}\n\nDet lagres som en ny fil, {name}. Originalen forblir som den er.",
     saveAsPrompt: "Filnavn:",
     renameTitle: "Gi nytt navn",
