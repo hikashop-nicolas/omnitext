@@ -1,15 +1,15 @@
 import "./app.css";
-import { mediaFormatForFile as mediaFormatForIn, isPlaylistFile, streamFormatFor, traceArchiveFormat } from "./core/route-open";
+import { mediaFormatForFile as mediaFormatForIn, isPlaylistFile, streamFormatFor } from "./core/route-open";
 import { bootDocument } from "./core/boot";
 import { printDocument, printPdfBytes } from "./core/print";
 import { installBundledOcrEngine } from "./ocr-engine";
 import { formatSize, installRemoteConsent } from "./remote-consent";
-import { marker as heavyMarker, memoryBudget, openRisk, override as heavyOverride, viewCost, type OpeningMarker } from "./app/heavy-open";
+import { marker as heavyMarker, override as heavyOverride } from "./app/heavy-open";
 import { keepCaretOnKeyboard } from "./app/keep-caret";
 import { chooseBetween } from "./ui/choice-dialog";
 import { applyDocumentCanvas, initSettingsDialog } from "./settings-dialog";
 import { sweepSpool } from "./core/spool";
-import { decodeBytes, textLineEnding } from "./core/encoding";
+import { decodeBytes } from "./core/encoding";
 import {
   createDocumentNative,
   NoDocumentCreatorError,
@@ -30,7 +30,7 @@ import {
   statDocumentNative,
   writeDocumentNative,
 } from "./core/platform";
-import { renderWelcome, setWelcomeRecent, welcomeWanted, type QuickNew, type RecentView } from "./core/welcome";
+import { renderWelcome, setWelcomeRecent, type QuickNew, type RecentView } from "./core/welcome";
 import { forgetRecent, getRecent, listRecent, recentPosition, rememberRecent, saveRecentPosition, type NewRecent, type RecentEntry } from "./core/recent-files";
 import { fingerprint, PositionTracker } from "./core/reading-position";
 import { type PaletteEntry } from "./core/palette";
@@ -46,10 +46,12 @@ import { editorLabel, initViewSwitcher } from "./ui/view-switcher";
 import { trapModalTab } from "./ui/modal";
 import { buildNewFormatOptions, initNewDialog, type NewChoice } from "./ui/new-dialog";
 import { initDocSwitcher } from "./ui/doc-switcher";
-import { DocList, worthKeeping, type ParkedDoc } from "./app/doc-list";
+import { DocList } from "./app/doc-list";
+import { mounter } from "./app/mount";
+import { docSwitch } from "./app/doc-switch";
+import { editorPrefs, viewSwitch } from "./app/views";
 import { fileOpener } from "./app/open-file";
 import { restorer } from "./app/restore";
-import { editorPrefs, viewSwitch } from "./app/views";
 import { isQuotaError } from "./core/retention";
 import { SessionStore, type DocSnapshot } from "./core/session-store";
 import { openingExternal } from "./core/external";
@@ -66,27 +68,21 @@ import { recentView as recentViewOf, usableHere } from "./app/recent-view";
 import { captureSave, saveInFlight } from "./app/save";
 import { diskWatch } from "./app/disk-change";
 import { saveFlow } from "./app/save-flow";
-import { parkedSnapshot, sessionSnapshot } from "./app/recovery";
-import { carryOver, dirtyAfterSwitch, isPrivate, type FsHandle, type MountOpts, type NavSnapshot, type Session } from "./app/session";
+import { sessionSnapshot } from "./app/recovery";
+import { carryOver, isPrivate, type FsHandle, type NavSnapshot, type Session } from "./app/session";
 import { historyTool } from "./tools/history";
 import { collabActive, collabTool } from "./tools/collab";
 import { turnServers } from "./tools/collab/turn";
 import { MAX_BYTES as TRANSFER_MAX, type Offer, type Outgoing } from "./tools/transfer/protocol";
 import { blankTemplate, type Paper } from "./formats/blank-templates";
-import { GENERIC_BINARY, GENERIC_LARGE_TEXT } from "./core/generic-formats";
+import { GENERIC_LARGE_TEXT } from "./core/generic-formats";
 import { applyDom, getLocale, initI18n, t } from "./i18n";
 import { initInstall } from "./install";
 import { activeQueue, handOverFiles, isSidecarName, naturalCompare, pickFolderFiles, relativePath } from "./core/media-handoff";
 import { dropHandles, readDropped } from "./core/dropped";
 import { downloadBytes, saveFile as saveFileAs } from "./core/save-file";
 import { getSettings } from "./settings";
-import type {
-  EditorInstance,
-  ExportTarget,
-  FormatDescriptor,
-  FormatModule,
-  ViewPosition,
-} from "./core/types";
+import type { ExportTarget } from "./core/types";
 
 declare global {
   interface Window {
@@ -114,236 +110,6 @@ function updateBackBtn(): void {
 }
 
 let autosaveTimer: ReturnType<typeof setTimeout> | undefined;
-
-// Per-document editor cache: switching keeps the previous editor alive (hidden) instead
-// of disposing it, so its undo history survives a "switch away and come back" (when the
-// content has not changed since). Editing in another view recreates this one on return.
-// All entries are disposed when a different document is opened.
-interface LiveEditor {
-  instance: EditorInstance;
-  el: HTMLElement;
-  text: string; // the content this editor currently reflects
-}
-const liveEditors = new Map<string, LiveEditor>();
-function disposeLiveEditors(): void {
-  for (const { instance } of liveEditors.values()) {
-    try {
-      instance.dispose();
-    } catch {
-      /* ignore */
-    }
-  }
-  liveEditors.clear();
-}
-
-// --- previous documents ------------------------------------------------------
-
-const docList = new DocList();
-// Above 0 while an open the user asked for runs: the document it replaces is kept, not dropped.
-let keepDepth = 0;
-let keepNav: NavSnapshot[] = [];
-// An edited binary editor waits here, hidden, while its bytes are exported.
-const parkHolder = document.createElement("div");
-parkHolder.hidden = true;
-document.body.appendChild(parkHolder);
-
-/** Run an open that keeps the current document in Previous documents instead of discarding it. */
-async function keepingCurrent<T>(fn: () => Promise<T>): Promise<T | undefined> {
-  const s = state.session;
-  // Edits held only inside the editor (a sheet read from an export) have no text to keep.
-  if (s?.dirty && s.editor?.saveConverts?.()) {
-    if (!confirmDiscard()) return undefined;
-    return fn();
-  }
-  keepDepth++;
-  keepNav = navStack.slice();
-  try {
-    return await fn();
-  } finally {
-    keepDepth--;
-  }
-}
-
-/** The editor's position, or null when it cannot say (hidden, or it throws). */
-function safePosition(editor: EditorInstance): ViewPosition | null {
-  try {
-    return editor.getPosition?.() ?? null;
-  } catch {
-    return null;
-  }
-}
-
-/** Serialise the outgoing document into the list and let its editor go; false when there is nothing to keep. */
-function park(prev: Session): boolean {
-  const live = prev.editorId ? liveEditors.get(prev.editorId) : undefined;
-  const instance = prev.editor;
-  if (!live || !instance || !worthKeeping(prev)) return false;
-  liveEditors.delete(prev.editorId!);
-  disposeLiveEditors(); // its other views
-  const doc: ParkedDoc = {
-    id: prev.id,
-    filename: prev.filename,
-    formatId: prev.formatId,
-    editorId: prev.editorId,
-    encoding: prev.encoding,
-    uri: prev.uri,
-    fileHandle: prev.fileHandle,
-    mime: prev.mime,
-    gzipName: prev.gzipName,
-    srcBytes: prev.srcBytes,
-    lineEnding: prev.lineEnding,
-    links: { archive: prev.archive, nativeUri: prev.nativeUri ?? null, nativeWritable: !!prev.nativeWritable, lock: prev.lock, siblings: prev.siblings },
-    lossAccepted: prev.lossAccepted,
-    binary: prev.binary,
-    dirty: prev.dirty,
-    nav: keepNav,
-    ready: Promise.resolve(),
-    parkedAt: Date.now(),
-    private: isPrivate(prev),
-    place: safePosition(instance),
-  };
-  const finish = (): void => {
-    try {
-      instance.dispose();
-    } catch {
-      /* ignore */
-    }
-    live.el.remove();
-  };
-  // An editor may have handed its buffer to a worker (detached, length 0): then export instead.
-  const original = (): Blob | null => (prev.srcBinary?.byteLength ? new Blob([prev.srcBinary as BlobPart]) : null);
-  if (!prev.binary) {
-    doc.text = instance.getText();
-    doc.savedText = prev.lastSavedText;
-    finish();
-  } else if (!prev.touched && (prev.blob || prev.srcBinary?.byteLength)) {
-    if (prev.blob) doc.stream = prev.blob;
-    else doc.content = original();
-    finish();
-  } else {
-    // Edited (saved or not): export before the editor goes, kept hidden meanwhile.
-    live.el.style.display = "none";
-    parkHolder.appendChild(live.el);
-    doc.ready = (async () => {
-      try {
-        await instance.commitPending?.();
-        // Too large to hold: the file and its edits as one Blob of slices, reopened from it.
-        if (instance.getBlob) {
-          doc.stream = await instance.getBlob();
-          return;
-        }
-        const bytes = await instance.getBytes?.();
-        doc.content = bytes ? new Blob([bytes as BlobPart]) : original();
-        if (!bytes) doc.stream = prev.blob;
-      } catch (e) {
-        console.error("keeping the document failed", e);
-        doc.content = original();
-        doc.stream = prev.blob;
-        if (doc.dirty) engine.notificationSink.error(t("notify.keepEditsFailed", { name: doc.filename ?? t("app.untitled") }));
-        doc.dirty = false;
-        docList.changed();
-      } finally {
-        finish();
-      }
-    })();
-  }
-  docList.add(doc);
-  if (doc.dirty) void doc.ready.then(() => saveParked(doc));
-  return true;
-}
-
-/** Unsaved work in a kept document survives the app being killed (Android does that to background apps). */
-async function saveParked(doc: ParkedDoc): Promise<void> {
-  if (!docList.has(doc.id)) return;
-  try {
-    const snap = await parkedSnapshot(doc);
-    if (snap) await store.save(snap, false);
-  } catch (e) {
-    console.error("saving a kept document failed", e);
-  }
-}
-
-/** Bring a kept document back on screen; the current one takes its place in the list. */
-async function switchToDoc(id: string): Promise<void> {
-  const doc = docList.get(id);
-  if (!doc) return;
-  await doc.ready;
-  if (!docList.take(id)) return; // closed meanwhile
-  const common = {
-    filename: doc.filename,
-    encoding: doc.encoding,
-    uri: doc.uri,
-    fileHandle: doc.fileHandle,
-    formatId: doc.formatId,
-    editorId: doc.editorId,
-    mime: doc.mime,
-    gzipName: doc.gzipName,
-    links: doc.links,
-    sessionId: doc.id,
-    startDirty: doc.dirty,
-  };
-  let opts: MountOpts;
-  if (doc.binary) {
-    const bytes = doc.content ? new Uint8Array(await doc.content.arrayBuffer()) : null;
-    if (!bytes && !doc.stream) {
-      engine.notificationSink.error(t("notify.readFailed", { what: doc.filename ?? t("notify.documentWord") }));
-      return;
-    }
-    opts = { ...common, binary: true, bytes, blob: bytes ? null : (doc.stream ?? null) };
-  } else {
-    opts = { ...common, text: doc.text ?? "", savedText: doc.savedText, srcBytes: doc.srcBytes, lineEnding: doc.lineEnding };
-  }
-  const mounted = await keepingCurrent(() => mountDoc(opts));
-  if (!mounted) {
-    docList.add(doc, Infinity);
-    return;
-  }
-  navStack.splice(0, navStack.length, ...doc.nav);
-  updateBackBtn();
-  if (state.session) state.session.lossAccepted = doc.lossAccepted;
-  // Back where the reader left it, when the same editor shows it again.
-  if (doc.place && state.session?.editorId === doc.editorId) state.session.editor?.setPosition?.(doc.place);
-  scheduleAutosave(); // its recovery copy is the current document's again
-}
-
-/** Close a kept document, asking first when it has unsaved changes. */
-function closeKeptDoc(id: string): void {
-  const doc = docList.get(id);
-  if (!doc) return;
-  if (doc.dirty && !window.confirm(t("app.closeUnsavedConfirm", { name: doc.filename ?? t("app.untitled") }))) return;
-  docList.take(id);
-  void store.remove(id).catch(() => undefined);
-}
-
-/** List again what a previous run kept unsaved. */
-async function relistKeptDocs(): Promise<void> {
-  const snaps = await store.parked().catch(() => [] as DocSnapshot[]);
-  for (const s of snaps.sort((a, b) => a.updatedAt - b.updatedAt)) {
-    if (s.id === state.session?.id || docList.has(s.id)) continue;
-    if (s.binary ? !s.bytes?.length : !s.text) continue;
-    docList.add({
-      id: s.id,
-      filename: s.filename,
-      formatId: s.formatId,
-      editorId: null,
-      encoding: s.encoding,
-      uri: s.uri,
-      fileHandle: null,
-      mime: s.mime ?? null,
-      gzipName: null,
-      srcBytes: null,
-      links: s.nativeUri ? { nativeUri: s.nativeUri, nativeWritable: !!s.nativeWritable } : {},
-      binary: !!s.binary,
-      text: s.binary ? undefined : s.text,
-      lineEnding: s.lineEnding,
-      content: s.binary && s.bytes ? new Blob([s.bytes as BlobPart]) : null,
-      dirty: true,
-      nav: [],
-      ready: Promise.resolve(),
-      parkedAt: s.updatedAt,
-    }, Infinity);
-  }
-}
 
 // --- DOM ---------------------------------------------------------------------
 
@@ -429,6 +195,69 @@ function setFormatLabel(current: string | null): void {
 }
 
 const viewSwitcher = initViewSwitcher({ editors: engine.editors, changeEditor: (id) => void changeEditor(id), refreshStatusBar });
+
+// --- document lifecycle: mounting, Previous documents, views, files ------------
+
+const docList = new DocList();
+const mount = mounter({
+  engine,
+  editorEl,
+  loading,
+  viewSwitcher,
+  preferredEditor: (formatId) => prefs.get(formatId),
+  keeping: () => docs.keeping(),
+  park: (prev) => docs.park(prev),
+  dropCleanCopies: (uri) => docList.dropCleanCopies(uri),
+  forget: (id) => store.remove(id),
+  flushPosition: () => positions.flush(),
+  officeHistoryBytes,
+  isNative,
+  chooseBetween,
+  showWelcome: () => showWelcome(),
+  hideWelcome,
+  setReason: (text) => void (reasonEl.textContent = text),
+  setFormatLabel,
+  setStatus,
+  updateUI,
+  scheduleAutosave,
+  editorLabel,
+  formatSize,
+  t,
+});
+const { mountDoc } = mount;
+const docs = docSwitch({
+  docList,
+  live: mount.live,
+  mountDoc,
+  store,
+  navStack,
+  updateBackBtn,
+  scheduleAutosave,
+  confirm: (message) => window.confirm(message),
+  error: (message) => engine.notificationSink.error(message),
+  t,
+});
+const { keepingCurrent, switchToDoc, closeKeptDoc, relistKeptDocs, confirmDiscard, closeDocument } = docs;
+const { changeEditor, remountForTheme } = viewSwitch({ mountDoc, events: engine.events, prefs, updateUI });
+const { openLocalFile, openBuffer } = fileOpener({
+  formats: engine.formats,
+  mountDoc,
+  dirtyCopy: (uri) => docList.dirtyCopy(uri),
+  switchToDoc,
+  pendingEdits: (name, size) => store.pendingEdits(name, size),
+  newNavRoot: () => {
+    navStack.length = 0;
+    updateBackBtn();
+  },
+  loading,
+  isNative,
+  setStatus,
+  error: (message) => engine.notificationSink.error(message),
+  warn: (message) => engine.notificationSink.warn(message),
+  formatSize,
+  t,
+});
+
 const docSwitcher = initDocSwitcher({
   button: $<HTMLButtonElement>("btn-docs"),
   docs: docList,
@@ -504,324 +333,6 @@ function refreshStatusBar(): void {
 // --- core flow ---------------------------------------------------------------
 
 
-// Bumped by every mountDoc: an open that is no longer the latest stops at its next await.
-let openSeq = 0;
-
-/** Mounts a document; false when a later open superseded this one (nothing was changed). */
-async function mountDoc(opts: MountOpts): Promise<boolean> {
-  const seq = ++openSeq;
-  const superseded = (): boolean => seq !== openSeq;
-  const binary = !!opts.binary;
-  const carry = opts.carry;
-  const isSwitch = !!carry;
-  if (!isSwitch) loading.begin(opts.filename ?? null);
-  const text = opts.text ?? "";
-  const bytes = opts.bytes ?? null;
-
-  // Resolve the format descriptor (explicit id, else detection on the text).
-  let descriptor: FormatDescriptor | null = null;
-  if (opts.formatId) {
-    descriptor = engine.formats.byId(opts.formatId) ?? null;
-  } else if (!binary) {
-    const filename = opts.filename ?? undefined;
-    const sample = text.slice(0, 8192);
-    const hit = engine.detect(filename !== undefined ? { filename, sample } : { sample });
-    descriptor = hit?.descriptor ?? null;
-  }
-  // An archive of traces opens on one timeline; the archive list stays one switch away.
-  if (descriptor?.manifest.nativeEditor === "archive" && !isSwitch && !opts.editorId && (opts.blob || bytes)) {
-    descriptor = (await traceArchiveFormat(engine.formats, opts.blob ?? new Blob([bytes as BlobPart]), opts.filename ?? "")) ?? descriptor;
-    if (superseded()) return false;
-  }
-  const formatId = descriptor?.manifest.id ?? null;
-
-  // Choose the editor: explicit, else a saved per-format preference, else resolution.
-  const choices = engine.editorChoices(descriptor);
-  const wantEditorId = opts.editorId ?? (formatId ? prefs.get(formatId) : undefined);
-  let chosen =
-    choices.find((c) => c.editor.manifest.id === wantEditorId) ?? engine.resolve(descriptor);
-
-  // A large text file in a view that needs many times its size in memory: the person chooses
-  // first. After a crash during such an open, the view picked then applies once.
-  let heavy: OpeningMarker | null = null;
-  const textChoice = choices.find((c) => c.editor.manifest.id === engine.fallbackEditorId);
-  if (!binary && textChoice && opts.filename) {
-    const size = opts.srcBytes?.byteLength ?? text.length;
-    const forced = isSwitch ? null : heavyOverride.take(localStorage, opts.filename);
-    const picked = forced ? choices.find((c) => c.editor.manifest.id === forced) : undefined;
-    if (picked) chosen = picked;
-    else {
-      const editorId = chosen.editor.manifest.id;
-      const budget = memoryBudget((navigator as { deviceMemory?: number }).deviceMemory, isNative());
-      const risk = openRisk(editorId, size, budget);
-      if (risk === "ask") {
-        const view = editorLabel(editorId);
-        const memory = formatSize((viewCost(editorId, size) ?? 0) / 1e6);
-        const body = t("large.body", { name: opts.filename, size: formatSize(size / 1e6), view, memory });
-        const answer = await chooseBetween(t("large.title"), body, t("large.openText"), t("large.openIn", { view }));
-        if (superseded()) return false;
-        if (answer !== "second") {
-          if (isSwitch) return false;
-          chosen = textChoice;
-        }
-      }
-      if (risk && chosen !== textChoice) heavy = { name: opts.filename, size, editorId };
-    }
-  }
-
-  // Load the (lazy) implementations.
-  let formatModule: FormatModule | null = null;
-  try {
-    if (descriptor) formatModule = await descriptor.load();
-  } catch (e) {
-    console.error("format load failed", e);
-    engine.notificationSink.error(t("notify.formatLoadFailed", { format: formatId ?? "" }));
-  }
-  if (superseded()) return false;
-
-  // Pre-parse content into the format's model (from text or bytes) for the editor. The text
-  // view edits the text itself: a large CSV opened there must not build every row too.
-  let model: unknown = text;
-  let parseError: unknown = null;
-  if (formatModule && (binary || chosen.view !== "text")) {
-    try {
-      model = binary
-        ? (formatModule.parseBinary?.(bytes ?? new Uint8Array())?.model ?? null)
-        : formatModule.textModel ? text : formatModule.parse(text).model;
-    } catch (e) {
-      console.error("parse failed", e);
-      parseError = e;
-      engine.notificationSink.error(t("notify.readFailed", { what: formatId ?? t("notify.documentWord") }));
-    }
-  }
-
-  // A chunk can fail to load (e.g. a stale page after a redeploy). Degrade to the text
-  // editor instead of wedging, and tell the user.
-  let editorModule;
-  try {
-    editorModule = await chosen.editor.load();
-  } catch (e) {
-    console.error("editor load failed", e);
-    // A binary document has no text to show: its last resort is the hex viewer.
-    const fallbackId = binary ? engine.binaryFallbackEditorId : engine.fallbackEditorId;
-    const fallback = fallbackId ? engine.editors.byId(fallbackId) : undefined;
-    if (!fallback || chosen.editor.manifest.id === fallbackId) throw e;
-    engine.notificationSink.warn(
-      t("notify.editorLoadFailed", { editor: editorLabel(chosen.editor.manifest.id) }),
-    );
-    chosen = { editor: fallback, view: binary ? "binary" : "text", reason: "fallback" };
-    editorModule = await fallback.load();
-  }
-  // The editor parses its document synchronously inside mount(), so a timer cannot fire during
-  // it: for anything sizeable, put the indicator on screen before starting.
-  const size = bytes?.length ?? opts.blob?.size ?? text.length;
-  if (!isSwitch && size > 100_000) await loading.paint(opts.filename ?? null);
-  // The last await: from here on this open owns the session and the screen.
-  if (superseded()) return false;
-  positions.flush(); // the outgoing editor's last position, while it is still on screen
-  const targetId = chosen.editor.manifest.id;
-  // Before the outgoing editor is hidden or disposed: the button must not go with it.
-  viewSwitcher.release();
-  const previous = state.session;
-  // An open the user asked for keeps the outgoing document in Previous documents.
-  const kept = !isSwitch && keepDepth > 0 && !opts.fallbackMount && !!previous && park(previous);
-  if (!isSwitch) {
-    // New document (open / create / restore): drop every cached editor and start clean.
-    if (!kept) disposeLiveEditors();
-    editorEl.innerHTML = "";
-    docList.dropCleanCopies(opts.links?.nativeUri);
-  } else if (state.session?.editorId) {
-    // View switch: record what the outgoing editor now holds, then hide (keep alive).
-    const cur = liveEditors.get(state.session.editorId);
-    if (cur) {
-      cur.text = text;
-      cur.el.style.display = "none";
-    }
-  }
-
-  // Reuse a cached editor only when its content still matches (so its undo survives);
-  // otherwise build a fresh one.
-  const cached = isSwitch && !binary && !opts.forceFresh ? liveEditors.get(targetId) : undefined;
-  const reuse = !!cached && cached.text === text;
-  let instance: EditorInstance;
-  let mountEl: HTMLElement | null = null;
-  if (cached && reuse) {
-    instance = cached.instance;
-    cached.el.style.display = "";
-  } else {
-    // Dispose any existing instance under this id before replacing it. For a forced
-    // remount of a binary/read-only editor (e.g. a theme change) `cached` is undefined
-    // yet a live instance still sits in the map; without disposing it the old editor
-    // leaks and keeps running (a second media player, its AudioContext + decoder + subtitle
-    // worker all alive), overlapping the new one.
-    const stale = cached ?? liveEditors.get(targetId);
-    if (stale) {
-      try {
-        stale.instance.dispose();
-      } catch {
-        /* ignore */
-      }
-      stale.el.remove();
-      liveEditors.delete(targetId);
-    }
-    mountEl = document.createElement("div");
-    mountEl.style.height = "100%";
-    // Editors and their documents keep left to right; the shell around them follows the locale.
-    mountEl.dir = "ltr";
-    editorEl.appendChild(mountEl);
-    instance = editorModule.create(engine.host("app"));
-  }
-
-  // A different document gets a session of its own. Reusing the id left the previous document's
-  // recovery copy under it: open an xlsx, then a Markdown file you never edit, and every reload
-  // brought the xlsx back. When the user was looking at a document and moved on (Open, New, a tile),
-  // its copy is dropped with it: they either saved it or agreed to discard it. At launch there is
-  // no such document, and unsaved work waiting to be recovered is left alone.
-  const freshDoc = !isSwitch && !opts.recovered;
-  if (freshDoc && !kept && previous?.editor && previous.id) void store.remove(previous.id).catch(() => undefined);
-  // Large text read from inside an archive cannot be written back into it: shown, not edited.
-  const largeInArchive = formatId === GENERIC_LARGE_TEXT && !!(opts.links?.archive ?? carry?.archive);
-  state.session = {
-    id: opts.sessionId ?? carry?.id ?? (freshDoc ? crypto.randomUUID() : (previous?.id ?? crypto.randomUUID())),
-    uri: opts.uri ?? null,
-    filename: opts.filename,
-    formatId,
-    encoding: opts.encoding,
-    editor: instance,
-    editorId: targetId,
-    fileHandle: opts.fileHandle ?? null,
-    lastSavedText: binary ? "" : text,
-    dirty: false,
-    binary,
-    mime: opts.mime ?? descriptor?.manifest.mimeTypes?.[0] ?? null,
-    readOnly: !!chosen.editor.manifest.readOnly || !!descriptor?.manifest.readOnly || largeInArchive,
-    unprintable: !!chosen.editor.manifest.unprintable,
-    secret: !!chosen.editor.manifest.secret || !!(opts.links?.lock ?? carry?.lock) || !!(opts.links?.archive ?? carry?.archive)?.lock,
-    gzipName: opts.gzipName ?? carry?.gzipName ?? null,
-    srcBytes: opts.srcBytes ?? carry?.srcBytes ?? null,
-    blob: opts.blob ?? carry?.blob ?? null,
-    nativeUri: opts.links?.nativeUri ?? carry?.nativeUri ?? null,
-    nativeWritable: opts.links?.nativeWritable ?? carry?.nativeWritable ?? false,
-    archive: opts.links?.archive ?? carry?.archive,
-    lock: opts.links?.lock ?? carry?.lock,
-    siblings: opts.links?.siblings ?? carry?.siblings,
-    lossAccepted: carry?.lossAccepted,
-    srcBinary: isSwitch ? (previous?.srcBinary ?? null) : binary ? bytes : null,
-    touched: isSwitch ? !!previous?.touched : false,
-  };
-  const mountedId = state.session.id;
-  // The opened file's line ending, for the status-bar indicator and for saving (text documents
-  // only). An editor that writes LF hands over text that has lost it: keep the one known.
-  if (!binary) {
-    state.session.lineEnding = opts.lineEnding ?? (isSwitch ? previous?.lineEnding : undefined) ?? textLineEnding(text);
-  }
-
-  if (mountEl) {
-    liveEditors.set(targetId, { instance, el: mountEl, text });
-    // Still there at the next start if the app dies opening it; released once the view has settled.
-    if (heavy) heavyMarker.set(localStorage, heavy);
-    try {
-      instance.mount(mountEl, {
-      text,
-      bytes,
-      blob: opts.blob ?? null,
-      binary,
-      mime: opts.mime ?? descriptor?.manifest.mimeTypes?.[0],
-      filename: opts.filename ?? undefined,
-      readFailure: opts.readFailure,
-      model,
-      format: formatModule,
-      view: chosen.view,
-      docOptions: opts.docOptions,
-      ...(opts.restoreEdits ? { restoreEdits: opts.restoreEdits, restoreFailed: () => void store.remove(mountedId).catch(() => undefined) } : {}),
-      created: !!opts.created,
-      readOnly: largeInArchive,
-      onChange: () => {
-        if (state.session?.editor !== instance) return;
-        const s = state.session;
-        s.touched = true;
-        s.revision = (s.revision ?? 0) + 1;
-        s.dirty = true;
-        // View switching already snapshots the outgoing editor before hiding it.
-        // An imported spreadsheet can change without changing its source text.
-        if (!s.binary && !instance.deferTextComparison && !instance.saveConverts?.()) {
-          s.dirty = !(instance.matchesText?.(s.lastSavedText) ?? (instance.getText() === s.lastSavedText));
-        }
-        hideWelcome(); // typed straight into the blank start: the start screen has done its job
-        updateUI();
-        scheduleAutosave();
-        engine.events.emit("contentChanged", { sessionId: state.session.id });
-      },
-    });
-    } catch (e) {
-      // A throwing editor must not wedge the app: tell the user and fall back to a
-      // safe surface (hex viewer for binary content, the text editor otherwise).
-      if (heavy) heavyMarker.release(localStorage, heavy);
-      loading.end();
-      console.error("editor mount failed", e);
-      engine.notificationSink.error(t("notify.readFailed", { what: formatId ?? t("notify.documentWord") }));
-      try {
-        instance.dispose();
-      } catch {
-        /* ignore */
-      }
-      mountEl.remove();
-      liveEditors.delete(targetId);
-      if (!opts.fallbackMount) {
-        const err = parseError ?? e;
-        const readFailure = formatId ? { format: formatId, message: String((err as Error)?.message ?? err).slice(0, 300) } : undefined;
-        if (binary) return mountDoc({ ...opts, formatId: GENERIC_BINARY, editorId: null, fallbackMount: true, readFailure });
-        return mountDoc({ ...opts, editorId: engine.fallbackEditorId, fallbackMount: true });
-      }
-      return true;
-    }
-  }
-  // A switch shows the same content but must not pretend it is saved.
-  if (carry) {
-    if (!binary) state.session.lastSavedText = carry.lastSavedText;
-    state.session.dirty = dirtyAfterSwitch(carry, binary, binary ? "" : instance.getText());
-  }
-  if (opts.savedText !== undefined && !binary) state.session.lastSavedText = opts.savedText;
-  if (opts.startDirty) state.session.dirty = true;
-  if (heavy) {
-    const settled = heavy;
-    setTimeout(() => heavyMarker.release(localStorage, settled), 10_000);
-  }
-  loading.end();
-  const starting =
-    !isSwitch &&
-    welcomeWanted({ filename: opts.filename, text, binary, formatId, recovered: !!opts.recovered, created: !!opts.created });
-  // A touch screen raises its keyboard for a focused editor, which would cover the start screen.
-  if (!(starting && (isNative() || matchMedia("(pointer: coarse)").matches))) instance.focus();
-  if (starting) showWelcome();
-  else if (!isSwitch) hideWelcome();
-
-  const reasonKey = `app.reason.${chosen.reason}`;
-  const reasonText = t(reasonKey) === reasonKey ? chosen.reason : t(reasonKey);
-  reasonEl.textContent = `${editorLabel(chosen.editor.manifest.id)} · ${reasonText}`;
-  setFormatLabel(formatId);
-  viewSwitcher.populate(choices, chosen.editor.manifest.id);
-  viewSwitcher.place(instance);
-  updateUI();
-  const opened = state.session;
-  engine.events.emit("documentOpened", {
-    sessionId: opened.id, uri: opened.uri, formatId,
-    historyBytes: freshDoc && !opened.dirty && !opened.touched ? officeHistoryBytes(opened, opened.srcBinary) : undefined,
-  });
-  // No "ready" line for an ordinary open: it took a row of every screen to say nothing.
-  setStatus(
-    opts.recovered ? t("status.recovered")
-    // A player or a viewer is plainly one: nobody opens a video expecting to edit it, and
-    // the note only costs a row of the picture. Say it for the formats that do look
-    // editable (slides, ebooks, RTF, raw photos), where the missing Save needs a reason.
-    // A viewer with its own bars (a Power BI report) is plainly one too.
-    : chosen.editor.manifest.readOnly && chosen.editor.manifest.quietStatus ? ""
-    : state.session.readOnly ? (/^(audio|video|image)\//.test(state.session.mime ?? "") ? "" : t("status.readOnly"))
-    : "",
-  );
-  return true;
-}
-
 async function snapshot(): Promise<DocSnapshot | null> {
   const s = state.session;
   if (!s) return null;
@@ -877,32 +388,6 @@ function runAutosave(): void {
 const mediaFormatForFile = (name: string, mime?: string): string | null => mediaFormatForIn(engine.formats, name, mime);
 
 const needsBytes = (name: string, mime?: string): boolean => !streamFormatFor(engine.formats, name, mime);
-
-const { openLocalFile, openBuffer } = fileOpener({
-  formats: engine.formats,
-  mountDoc,
-  dirtyCopy: (uri) => docList.dirtyCopy(uri),
-  switchToDoc,
-  pendingEdits: (name, size) => store.pendingEdits(name, size),
-  newNavRoot: () => {
-    navStack.length = 0;
-    updateBackBtn();
-  },
-  loading,
-  isNative,
-  setStatus,
-  error: (message) => engine.notificationSink.error(message),
-  warn: (message) => engine.notificationSink.warn(message),
-  formatSize,
-  t,
-});
-
-// Replacing the current document (Open / New / drop / Back) must not silently discard
-// unsaved edits; beforeunload only covers leaving the page.
-function confirmDiscard(): boolean {
-  if (!state.session?.dirty) return true;
-  return window.confirm(t("app.discardConfirm"));
-}
 
 /** Default file name for an unnamed document: "untitled" + the format's extension. */
 function suggestedName(): string {
@@ -1308,15 +793,6 @@ async function openSibling(from: Session, set: SiblingSet, at: number): Promise<
 }
 
 // Return to the archive (or other document) the current entry was opened from.
-/** Close the document and return to the start screen. Its recovery copy goes too, or a reload would reopen it. */
-async function closeDocument(): Promise<void> {
-  if (!confirmDiscard()) return;
-  navStack.length = 0;
-  updateBackBtn();
-  const id = state.session?.id;
-  if (id) await store.remove(id).catch(() => undefined);
-  await mountDoc({ text: "", filename: null, encoding: { label: "utf-8", bom: false } });
-}
 
 async function goBack(): Promise<void> {
   if (!confirmDiscard()) return;
@@ -1542,8 +1018,6 @@ function hideWelcome(): void {
   welcomeEl = null;
   document.getElementById("app")?.classList.remove("ot-starting");
 }
-
-const { changeEditor, remountForTheme } = viewSwitch({ mountDoc, events: engine.events, prefs, updateUI });
 
 // --- wire up -----------------------------------------------------------------
 
