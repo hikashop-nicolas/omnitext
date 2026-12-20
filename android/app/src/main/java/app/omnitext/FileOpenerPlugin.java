@@ -269,11 +269,18 @@ public class FileOpenerPlugin extends Plugin {
         }
         Uri uri = Uri.parse(s);
         UriPermission perm = persisted(uri);
-        if (perm == null || !perm.isReadPermission()) {
+        // Opened with "Open with" this run: the grant is temporary, not persisted, but still holds.
+        boolean read = perm != null ? perm.isReadPermission() : granted(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        boolean write = perm != null ? perm.isWritePermission() : granted(uri, Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        if (!read) {
             call.reject("gone", "gone");
             return;
         }
-        resolveStaged(call, uri, perm.isWritePermission() && supportsWrite(getContext(), uri));
+        resolveStaged(call, uri, write && supportsWrite(getContext(), uri));
+    }
+
+    private boolean granted(Uri uri, int mode) {
+        return getContext().checkUriPermission(uri, Process.myPid(), Process.myUid(), mode) == PackageManager.PERMISSION_GRANTED;
     }
 
     /** Overwrite a picked document with a file already written to the app cache. */
