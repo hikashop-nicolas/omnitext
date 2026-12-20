@@ -1294,13 +1294,13 @@ if (!only || only.includes("phone")) {
     await a.ctx.close();
   }
   // A phone keyboard has no undo: each text editor has Undo and Redo buttons that work.
-  for (const [name, editable] of [["kb-text.txt", ".cm-content"], ["kb-notes.md", ".ProseMirror"], ["kb-page.html", ".ql-editor"]]) {
+  for (const [name, editable] of [["kb-text.txt", ".cm-content"], ["kb-notes.md", ".ProseMirror"], ["kb-page.html", ".ql-editor"], ["kb-data.json", ".ot-leaf"]]) {
     const a = await phone();
     try {
       await load(a.page, path.join(work, name));
       await a.page.waitForFunction((n) => document.getElementById("filename")?.textContent === n, name);
       await a.page.waitForTimeout(1500);
-      const text = () => a.page.evaluate((sel) => document.querySelector(sel)?.textContent ?? "", editable);
+      const text = () => a.page.evaluate((sel) => sel === ".ot-leaf" ? [...document.querySelectorAll(sel)].map((f) => f.value).join("\n") : document.querySelector(sel)?.textContent ?? "", editable);
       const before = await text();
       await a.page.locator(editable).first().tap({ position: { x: 30, y: 12 } });
       await a.page.keyboard.insertText("UNDOME ");

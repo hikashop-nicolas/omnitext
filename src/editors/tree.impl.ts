@@ -6,7 +6,7 @@ import type {
 } from "../core/types";
 import { t } from "../i18n";
 import { injectStyle } from "./ui/dom";
-import { DomTextZoom, iconButton, svgIcon } from "./text-zoom";
+import { DomTextZoom, iconButton, REDO_ICON, svgIcon, UNDO_ICON } from "./text-zoom";
 
 // Tree editor for structured data (JSON/JSON5/YAML). It asks the format for a "tree"
 // view (a parsed value + a stringify fn), renders an editable collapsible tree, and
@@ -23,6 +23,7 @@ export const PAGE = 100;
 // controls across the tree, not just the number of entries in one container.
 const FIRST_PAGE = 20;
 const AUTO_ROWS = 60;
+const UNDO_DEPTH = 50;
 /** Nodes deeper than this start folded and build their entries only when opened. */
 export const OPEN_DEPTH = 30;
 const LOCK_KEY = "omnitext:treeLocked";
@@ -184,6 +185,11 @@ class TreeInstance implements EditorInstance {
   private hostReadOnly = false;
   private locked = false;
   private lockBtn: HTMLButtonElement | null = null;
+  /** Whole values from before each edit; a burst of typing in one field is one step. */
+  private undoStack: unknown[] = [];
+  private redoStack: unknown[] = [];
+  private typing = false;
+  private undoBtns: HTMLButtonElement[] = [];
 
   mount(container: HTMLElement, ctx: EditorMountContext): void {
     ensureStyles();
@@ -220,7 +226,20 @@ class TreeInstance implements EditorInstance {
     const lead: HTMLElement[] = [];
     if (!this.hostReadOnly) {
       this.lockBtn = iconButton(LOCK_ICON, t("tree.lock"), () => this.setLocked(!this.locked, true));
-      lead.push(this.lockBtn);
+      this.undoBtns = ([[false, UNDO_ICON, "code.undo"], [true, REDO_ICON, "code.redo"]] as const).map(([redo, icon, key]) => {
+        const b = iconButton(icon, t(key), () => this.step(redo));
+        b.addEventListener("pointerdown", (e) => e.preventDefault()); // the keyboard stays open
+        return b;
+      });
+      lead.push(...this.undoBtns, this.lockBtn);
+      wrap.addEventListener("keydown", (e) => {
+        if (!(e.ctrlKey || e.metaKey) || e.altKey || e.isComposing) return;
+        const k = e.key.toLowerCase();
+        const redo = k === "y" || (k === "z" && e.shiftKey);
+        if (k !== "z" && k !== "y") return;
+        e.preventDefault(); // the tree's history, not one field's
+        this.step(redo);
+      });
     }
     this.zoom = new DomTextZoom(outer, wrap, lead);
     this.setLocked(this.hostReadOnly || readLocked(), false);
@@ -233,6 +252,7 @@ class TreeInstance implements EditorInstance {
   /** Locked shows the data without letting a stray tap change it; the choice is remembered. */
   private setLocked(on: boolean, remember: boolean): void {
     this.locked = on;
+    this.syncUndo();
     this.wrap?.classList.toggle("ot-locked", on);
     const b = this.lockBtn;
     if (b) {
@@ -409,6 +429,7 @@ class TreeInstance implements EditorInstance {
     sel.addEventListener("change", () => {
       const next = convertKind(parent[key], sel.value as Kind);
       if (!next) return this.render();
+      this.checkpoint();
       parent[key] = next.value;
       this.markDirty();
       this.render();
@@ -430,13 +451,17 @@ class TreeInstance implements EditorInstance {
       e.preventDefault();
       input.dispatchEvent(new Event("change"));
     });
+    input.addEventListener("focus", () => (this.typing = false));
     input.addEventListener("input", () => {
       if (!fieldSizing()) autoHeight(input);
+      if (!this.typing) this.checkpoint();
+      this.typing = true;
       set(parsePrimitive(input.value));
       this.markDirty();
     });
     // On commit, allow turning a leaf into a nested object/array (type [] or {}).
     input.addEventListener("change", () => {
+      this.typing = false;
       const parsed = parseAny(input.value);
       set(parsed);
       this.markDirty();
@@ -450,6 +475,7 @@ class TreeInstance implements EditorInstance {
       this.render();
       return;
     }
+    this.checkpoint();
     const entries = Object.entries(obj);
     for (const k of Object.keys(obj)) delete obj[k];
     for (const [k, v] of entries) obj[k === oldKey ? newKey : k] = v;
@@ -458,6 +484,7 @@ class TreeInstance implements EditorInstance {
   }
 
   private removeEntry(obj: Record<string, unknown>, key: string, isArray: boolean): void {
+    this.checkpoint();
     if (isArray) (obj as unknown as unknown[]).splice(Number(key), 1);
     else delete obj[key];
     this.markDirty();
@@ -465,6 +492,7 @@ class TreeInstance implements EditorInstance {
   }
 
   private addEntry(obj: Record<string, unknown>, isArray: boolean): void {
+    this.checkpoint();
     this.appended.set(obj, (this.appended.get(obj) ?? 0) + 1);
     if (isArray) {
       (obj as unknown as unknown[]).push("");
@@ -476,6 +504,71 @@ class TreeInstance implements EditorInstance {
     }
     this.markDirty();
     this.render();
+  }
+
+  /** Called before an edit: keeps the value as it was, for Undo. */
+  private checkpoint(): void {
+    let copy: unknown;
+    try {
+      copy = structuredClone(this.value);
+    } catch {
+      return; // a value that cannot be copied is edited without history
+    }
+    this.undoStack.push(copy);
+    if (this.undoStack.length > UNDO_DEPTH) this.undoStack.shift();
+    this.redoStack = [];
+    this.syncUndo();
+  }
+
+  private step(redo: boolean): void {
+    if (this.locked) return;
+    const from = redo ? this.redoStack : this.undoStack;
+    const to = redo ? this.undoStack : this.redoStack;
+    if (!from.length) return;
+    const view = this.viewState();
+    to.push(this.value);
+    this.value = from.pop();
+    this.applyViewState(view);
+    this.typing = false;
+    this.markDirty();
+    this.render();
+    this.syncUndo();
+  }
+
+  private syncUndo(): void {
+    const [u, r] = this.undoBtns;
+    if (u) u.disabled = this.locked || !this.undoStack.length;
+    if (r) r.disabled = this.locked || !this.redoStack.length;
+  }
+
+  /** Which branches are open and how far each list is shown, by path, to survive Undo. */
+  private viewState(): Map<string, [boolean | undefined, number | undefined, number | undefined]> {
+    const out = new Map<string, [boolean | undefined, number | undefined, number | undefined]>();
+    const walk = (v: unknown, path: string): void => {
+      if (!isContainer(v)) return;
+      const o = v as object;
+      if (this.opened.has(o) || this.shown.has(o) || this.appended.has(o)) out.set(path, [this.opened.get(o), this.shown.get(o), this.appended.get(o)]);
+      if (this.opened.get(o) === false) return;
+      for (const [k, c] of Object.entries(v)) walk(c, `${path}\u0000${k}`);
+    };
+    walk(this.value, "");
+    return out;
+  }
+
+  private applyViewState(view: Map<string, [boolean | undefined, number | undefined, number | undefined]>): void {
+    const walk = (v: unknown, path: string): void => {
+      if (!isContainer(v)) return;
+      const o = v as object;
+      const s = view.get(path);
+      if (s) {
+        if (s[0] !== undefined) this.opened.set(o, s[0]);
+        if (s[1] !== undefined) this.shown.set(o, s[1]);
+        if (s[2] !== undefined) this.appended.set(o, s[2]);
+      }
+      if (s?.[0] === false) return;
+      for (const [k, c] of Object.entries(v)) walk(c, `${path}\u0000${k}`);
+    };
+    walk(this.value, "");
   }
 
   private markDirty(): void {
