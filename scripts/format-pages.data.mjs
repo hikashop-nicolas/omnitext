@@ -302,7 +302,7 @@ export const PAGES = [
     shot: {
       name: "ass",
       caption:
-        "An ASS file with three styles over its video: a sign at the top and a narrator line in italics, with the style controls of the selected cue below.",
+        "An ASS file with three styles over its video, a line of dialogue on screen, and the style controls of the selected cue below.",
     },
     formats: ["ass"],
     name: "ASS/SSA subtitles",
@@ -378,6 +378,11 @@ export const PAGES = [
   },
   {
     id: "images",
+    shot: {
+      name: "image",
+      caption:
+        "A photo in the image editor, with its filters below; the viewer reads the text in a picture and switches to this editor in one click.",
+    },
     formats: ["png", "jpeg", "gif", "webp", "avif", "jxl", "bmp", "icon", "wmf", "emf"],
     // The card names the formats people know rather than the first few extensions (.apng, .jpeg).
     card: [".png", ".jpg", ".gif", ".webp", ".avif", ".jxl"],

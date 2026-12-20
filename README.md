@@ -27,11 +27,15 @@ uploaded, there is no account, and no file ever fails to open.
 - **Free, with everything included.** No trial, no watermark, no paid tier, no ads.
 - **It works offline.** Visit it once and it keeps working without a connection. Installed
   from your browser menu, it also joins your computer's "Open with" menu.
-- **It speaks your language.** English, French, Japanese, Spanish, German, Portuguese,
-  Russian, Simplified Chinese, Italian, Polish, Korean and Turkish, picked automatically.
+- **It speaks your language.** 26 languages, picked automatically, from English, French,
+  Japanese and Chinese to Arabic, Hebrew and Persian, which are laid out right to left.
 - **Your edits are kept.** Nothing is saved over your file until you say so, but the work in
   progress survives a crash or a closed tab. A file you open again comes back where you left
-  off.
+  off, and if another program changed it in the meantime, Omnitext notices before you save.
+- **Big files open too.** Text files and logs far too large for an ordinary editor open in a
+  moment, and can still be edited and saved.
+- **From your phone to your computer.** Open a file on the phone, scan the code the computer
+  shows, and a copy arrives there, encrypted end to end, with no account and no cloud.
 
 ## What it looks like
 
@@ -56,12 +60,28 @@ Markdown, Word documents and web pages open as rich text, with the raw source on
   <img src="public/shots/markdown.webp" alt="A Markdown file open as rich text" width="1400" />
 </picture>
 
+Portable Markdown (.pmd, experimental) is laid out as pages, with tables whose totals carry the
+formula that checks them:
+
+<picture>
+  <source srcset="public/shots/pmd-light.webp" media="(prefers-color-scheme: light)" />
+  <img src="public/shots/pmd.webp" alt="An invoice written in Portable Markdown, laid out as a page with its order lines and totals" width="1400" />
+</picture>
+
 Sheet music is engraved, played and edited, with tab for guitar and falling notes for
 practising at a keyboard:
 
 <picture>
   <source srcset="public/shots/score-play-light.webp" media="(prefers-color-scheme: light)" />
   <img src="public/shots/score-play.webp" alt="A song for voice and piano playing in the score editor, with the lyrics under the notes" width="1400" />
+</picture>
+
+To practise at a keyboard, the notes fall onto the keys; with a MIDI keyboard connected, the score
+waits for you to play each one:
+
+<picture>
+  <source srcset="public/shots/score-practice-light.webp" media="(prefers-color-scheme: light)" />
+  <img src="public/shots/score-practice.webp" alt="A song shown as notes falling onto a piano keyboard, for practising" width="1400" />
 </picture>
 
 Power BI reports open without Power BI, on a Mac, Linux or a phone: the pages are drawn and
@@ -78,6 +98,38 @@ chemfig and mhchem, drawn in the browser:
 <picture>
   <source srcset="public/shots/latex-light.webp" media="(prefers-color-scheme: light)" />
   <img src="public/shots/latex.webp" alt="A water survey in the LaTeX preview, with a chemical equation, a reaction scheme, a table and a chart" width="1400" />
+</picture>
+
+Subtitles are timed against their video on a waveform timeline, and ASS styles are edited in
+place, with what they look like over the picture:
+
+<picture>
+  <source srcset="public/shots/ass-light.webp" media="(prefers-color-scheme: light)" />
+  <img src="public/shots/ass.webp" alt="An ASS subtitle file over its video, with the cue list, the style controls and the timeline" width="1400" />
+</picture>
+
+JSON opens as a tree: change a value, a key or a type on its own line, add and remove items, and
+undo any of it. The text is one click away:
+
+<picture>
+  <source srcset="public/shots/json-light.webp" media="(prefers-color-scheme: light)" />
+  <img src="public/shots/json.webp" alt="A JSON file open as a tree, each value editable on its own line" width="1400" />
+</picture>
+
+KeePass password files unlock on your device, and every entry is edited and saved back to the
+same file, history included:
+
+<picture>
+  <source srcset="public/shots/keepass-light.webp" media="(prefers-color-scheme: light)" />
+  <img src="public/shots/keepass.webp" alt="A made-up KeePass file unlocked, with the list of entries and one open" width="1400" />
+</picture>
+
+Pictures open in a viewer that reads the text in them, and switch to an editor to crop, rotate,
+filter, annotate and resize:
+
+<picture>
+  <source srcset="public/shots/image-light.webp" media="(prefers-color-scheme: light)" />
+  <img src="public/shots/image.webp" alt="A photo of a harbour in the image editor, with its filters below" width="1400" />
 </picture>
 
 Code and configuration files get highlighting, folding and live checking, in about seventy
@@ -177,6 +229,10 @@ passes between them. What is not private is the room. Finding each other uses a 
 which learns that some browsers are talking, and a session has no identity: names are
 self-chosen, so a name says what someone typed, not who they are. Anyone with the link can
 join.
+
+Sending a copy from the phone to a computer works the same way. The two devices find each other
+through the same public relay, and the file goes from one to the other, encrypted end to end;
+both screens show the same words first, so you can check you are talking to your own computer.
 
 ## Installing it
 
