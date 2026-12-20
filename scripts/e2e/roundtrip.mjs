@@ -1054,6 +1054,54 @@ for (const [file, content] of only ? [] : pristine) {
   await a.ctx.close();
 }
 
+// Offline: visit once online, then with the network gone reload and open, edit and save each
+// case. The PDF and slide engines are cached on first use only (scripts/sw-lib.mjs), so not here.
+if ((!only || only.includes("offline")) && fs.existsSync(path.join(dist, "sw.js"))) {
+  const ctx = await browser.newContext({ acceptDownloads: true, viewport: { width: 1200, height: 900 } });
+  await ctx.addInitScript(() => {
+    Object.defineProperty(window, "showSaveFilePicker", { value: undefined, configurable: true });
+    Object.defineProperty(window, "showOpenFilePicker", { value: undefined, configurable: true });
+  });
+  const page = await ctx.newPage();
+  const problems = [];
+  page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
+  page.on("dialog", (d) => void d.accept());
+  const done = [];
+  try {
+    await page.goto(origin);
+    await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 120_000 });
+    await ctx.setOffline(true);
+    for (const c of cases) {
+      if (/pdf|pptx/.test(c.name)) continue;
+      const src = path.join(work, `offline-${c.file}`);
+      fs.writeFileSync(src, await c.make(zip));
+      await page.reload();
+      await page.waitForSelector("#file-input", { state: "attached" });
+      await load(page, src);
+      await c.ready(page);
+      const marker = `OFF${Math.random().toString(36).slice(2, 8)}`;
+      await c.edit(page, marker);
+      await page.waitForTimeout(300);
+      const content = await c.read(await save(page, path.join(work, `offline-saved-${c.file}`)), zip);
+      if (!content.includes(marker)) throw new Error(`${c.name}: the file saved offline lacks the edit`);
+      done.push(c.name);
+    }
+    // A PDF before its engine was ever fetched: the reason is the connection, not the file.
+    const pdf = cases.find((c) => c.name === "pdf");
+    const pdfSrc = path.join(work, `offline-${pdf.file}`);
+    fs.writeFileSync(pdfSrc, await pdf.make(zip));
+    await page.reload();
+    await page.waitForSelector("#file-input", { state: "attached" });
+    await load(page, pdfSrc);
+    await page.waitForSelector(".ot-pc-msg:has-text('Connect once')", { timeout: 30_000 });
+    console.log(`ok   offline ${done.length} formats opened, edited and saved with no network; a PDF says to connect once${problems.length ? `\n     ${problems.join("\n     ")}` : ""}`);
+  } catch (e) {
+    failed++;
+    console.log(`FAIL offline after ${done.join(", ") || "none"}: ${e.message.split("\n")[0]}${problems.length ? `\n     ${problems.join("\n     ")}` : ""}`);
+  }
+  await ctx.close();
+}
+
 // Teardown: one file of each case, three rounds in a row in one page. An editor that leaves its
 // DOM or listeners behind grows the counts every round; round 3 must stay close to round 2.
 if (!only || only.includes("teardown")) {
