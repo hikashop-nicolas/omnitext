@@ -1,6 +1,6 @@
 New in this update:
 
-• Italian, Polish, Korean and Turkish
+• Italian, Polish, Korean and Turkish added
 • Spreadsheets in your language: local number formats and function names (=SOMME(A1;0,5)), or English formulas
 • Spreadsheets: Name Manager; rules reopen to edit
 • Documents: shapes wrap, layer, drag and reshape
