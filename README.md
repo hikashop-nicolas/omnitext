@@ -18,6 +18,10 @@ uploaded, there is no account, and no file ever fails to open.
   <img src="public/shots/home.webp" alt="The Omnitext start screen" width="1400" />
 </picture>
 
+**Watch the 1-minute tour:**
+
+<a href="https://www.youtube.com/watch?v=-GHFrXPy_a0"><img src="public/shots/video-tour.webp" alt="Omnitext video tour on YouTube" width="640" /></a>
+
 ## Why you might like it
 
 - **It opens the file you have.** Instead of one website for PDFs, another for spreadsheets
