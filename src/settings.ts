@@ -55,7 +55,7 @@ const DEFAULTS: Settings = {
   paginated: true,
   spellcheck: false,
   sheetFormulas: "app",
-  sheetKeys: true,
+  sheetKeys: false,
   theme: "system",
   darkDocuments: false,
   turn: { url: "", username: "", credential: "" },
