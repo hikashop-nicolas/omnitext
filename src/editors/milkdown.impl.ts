@@ -303,7 +303,10 @@ class MilkdownInstance implements EditorInstance {
   }
 
   focus(): void {
-    this.root?.querySelector<HTMLElement>(".milkdown [contenteditable]")?.focus();
+    // asked before the editor exists (a new document): focus it once it is created
+    const go = (): void => this.root?.querySelector<HTMLElement>(".milkdown [contenteditable]")?.focus();
+    if (this.ready) go();
+    else void this.created.then(go);
   }
 
   dispose(): void {

@@ -9,6 +9,7 @@ export const markdownFormat: FormatDescriptor = {
     nativeEditor: "codemirror",
     viewAdapters: ["markdown", "preview"],
     defaultEditor: "milkdown",
+    blankInDefaultEditor: true, // a new note starts in the rich editor, not as source
   },
   detect({ sample }) {
     // Weak heuristic; the extension match in the registry dominates. Returns 0 when
