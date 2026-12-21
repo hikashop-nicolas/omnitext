@@ -7,7 +7,7 @@ import { documentFaces } from "./pdfcraft-fonts";
 import { PdfFontPicker } from "./pdfcraft-picker";
 import { isMac, keyLabel, SHORTCUT_LIST, shortcutFor, typedIntoSelection, type Shortcut } from "./pdfcraft-keys";
 import { backgroundDialog, headerFooterDialog, watermarkDialog } from "./pdfcraft-docs";
-import { askText, listDialog, messageDialog } from "./ui/dialogs";
+import { formDialog, listDialog, messageDialog } from "./ui/dialogs";
 import { isNative } from "../core/platform";
 import { t } from "../i18n";
 import { engineUnreachable } from "./ui/engine-offline";
@@ -17,6 +17,7 @@ import { hideToFit } from "./ui/overflow";
 import { currentPage, fitPageZoom, fitZoom, readPageSizes, type Layout, type PageSize } from "./pdfcraft-layout";
 import { pdfFonts, MIN_ZOOM, MAX_ZOOM, GAP, ensureStyles, type IconName, icon, message, type Tool, type Placing, type Slot, type Selection, type Extras, type TextSel } from "./pdfcraft-shared";
 import { renderMethods } from "./pdfcraft-render";
+import { PageScrubber } from "./pdfcraft-scrubber";
 import { mediaMethods } from "./pdfcraft-media";
 import { pointerMethods } from "./pdfcraft-pointer";
 import { selectionMethods } from "./pdfcraft-selection";
@@ -33,7 +34,8 @@ export class PdfCraftInstance implements EditorInstance {
   sub!: HTMLElement;
   scroller!: HTMLElement;
   content!: HTMLElement;
-  pill!: HTMLElement;
+  pill!: HTMLButtonElement;
+  scrub: PageScrubber | null = null;
   fileInput!: HTMLInputElement;
   pdfInput!: HTMLInputElement;
   doc: PdfDocument | null = null;
@@ -140,10 +142,16 @@ export class PdfCraftInstance implements EditorInstance {
     this.scroller = el("div", "ot-pc-scroll");
     this.content = el("div", "ot-pc-content");
     this.scroller.appendChild(this.content);
-    this.pill = el("div", "ot-pc-pill");
+    // the page indicator is also the way to type a page number
+    this.pill = el("button", "ot-pc-pill");
+    this.pill.type = "button";
     this.pill.hidden = true;
+    this.pill.title = t("pdfcraft.goToPage");
+    this.pill.addEventListener("click", () => void this.askPage());
     const body = el("div", "ot-pc-body");
     body.append(this.scroller);
+    const pageNow = () => `${currentPage(this.layout, this.scroller.scrollTop, this.scroller.clientHeight) + 1} / ${this.sizes.length}`;
+    this.scrub = new PageScrubber(body, this.scroller, () => this.sizes.length, pageNow, t("pdfcraft.goToPage"));
     this.fileInput = el("input");
     this.fileInput.type = "file";
     this.fileInput.accept = "image/*";
@@ -161,7 +169,10 @@ export class PdfCraftInstance implements EditorInstance {
     this.buildFind();
     this.buildSub();
     this.applyMode();
-    this.scroller.addEventListener("scroll", () => this.scheduleRender(), { passive: true });
+    this.scroller.addEventListener("scroll", () => {
+      this.scheduleRender();
+      this.scrub?.update();
+    }, { passive: true });
     this.scroller.addEventListener("pointerdown", (e) => this.onPointerDown(e));
     this.scroller.addEventListener("pointermove", (e) => this.onPointerMove(e));
     this.scroller.addEventListener("pointerup", (e) => this.onPointerUp(e));
@@ -442,9 +453,15 @@ export class PdfCraftInstance implements EditorInstance {
   }
 
   async askPage(): Promise<void> {
-    const text = await askText(this.root, { title: t("pdfcraft.goToPage"), label: t("pdfcraft.goToPageLabel", { total: this.sizes.length }), ok: t("pdfcraft.ok"), cancel: t("pdfcraft.cancel") });
-    const n = parseInt(text ?? "", 10);
-    if (Number.isFinite(n)) this.goToPage(Math.min(this.sizes.length, Math.max(1, n)) - 1);
+    // a number field: phones show the digit keypad, not a full keyboard
+    const values = await formDialog(this.root, {
+      title: t("pdfcraft.goToPage"),
+      ok: t("pdfcraft.ok"),
+      cancel: t("pdfcraft.cancel"),
+      fields: [{ key: "page", label: t("pdfcraft.goToPageLabel", { total: this.sizes.length }), kind: "number", min: 1, max: this.sizes.length }],
+    });
+    const n = Math.round(Number(values?.page));
+    if (values && n > 0) this.goToPage(Math.min(this.sizes.length, n) - 1);
   }
 
   async confirmDeletePage(): Promise<void> {
@@ -1075,6 +1092,8 @@ export class PdfCraftInstance implements EditorInstance {
     this.cancelRubber();
     this.release(null);
     this.fonts?.dispose();
+    this.scrub?.dispose();
+    this.scrub = null;
     this.doc?.close();
     this.doc = null;
     this.root?.remove();

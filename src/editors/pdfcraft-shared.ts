@@ -1,6 +1,7 @@
 import { pdfFontFaces, type PdfFontFace, type FieldAction, type AnnotationInfo, type Box, type FieldInfo, type FieldType, type StampInfo, type LinkInfo, type PageObject } from "craftbridge/pdf";
 import type { DrawnSignature } from "./ui/dialogs";
 import { injectStyle } from "./ui/dom";
+import { SCRUBBER_CSS } from "./pdfcraft-scrubber";
 
 // What the PDF editor's modules share: its stylesheet, icons, types and small helpers.
 let fontFaces: Promise<PdfFontFace[]> | undefined;
@@ -67,7 +68,10 @@ export function ensureStyles(): void {
     .ot-pc-float select { flex:0 0 auto; height:36px; max-width:112px; font:13px system-ui, sans-serif; color:var(--text); background:var(--canvas);
       border:1px solid var(--border); border-radius:7px; padding:0 6px; cursor:pointer; }
     .ot-pc-float select:hover { border-color:var(--accent); }
-    .ot-pc-pill { flex:0 0 auto; padding:3px 4px; color:var(--muted); font:13px system-ui, sans-serif; white-space:nowrap; }
+    .ot-pc-pill { flex:0 0 auto; padding:4px 8px; color:var(--text); font:13px system-ui, sans-serif; white-space:nowrap; cursor:pointer;
+      background:var(--canvas); border:1px solid var(--border); border-radius:7px; font-variant-numeric:tabular-nums; }
+    .ot-pc-pill:hover { border-color:var(--accent); }
+    ${SCRUBBER_CSS}
     .ot-pc-body { flex:1 1 auto; min-height:0; position:relative; display:flex; }
     .ot-pc-scroll { flex:1 1 auto; min-height:0; overflow:auto; position:relative; touch-action:pan-x pan-y; }
     .ot-pc-scroll.tool { touch-action:none; cursor:crosshair; }
