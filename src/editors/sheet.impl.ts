@@ -4,6 +4,7 @@ import { richdocFonts } from "./richdoc-fonts";
 import { createSheetEditorAsync, looksLikeXls, setLocale, setRegionalLocale, xlsPasswordState, type CellInput as SheetCellInput, type SheetEditor, type SheetImageInfo } from "sheetedit";
 import { getLocale, t } from "../i18n";
 import { askWorkbookPassword } from "./sheet-password";
+import { attachSheetKeys } from "./sheet-keys";
 import { getSettings } from "../settings";
 import type * as Y from "yjs";
 import type {
@@ -73,6 +74,7 @@ class SheetInstance implements EditorInstance {
   /** Opened with its password: kept out of storage (the save locks it again). */
   private password = false;
   private fullscreen: ReadingFullscreen | null = null;
+  private detachKeys: (() => void) | null = null;
   /** Set while a session is running; every local cell edit is mirrored into it. */
   private shared: Y.Doc | null = null;
   /** Marks our own transactions, so we neither echo them nor undo anyone else's. */
@@ -100,6 +102,7 @@ class SheetInstance implements EditorInstance {
     this.binary = ctx.binary;
     // The sheet has its own bottom bar on the phone, which takes the status bar's place.
     if (isNative()) document.body.classList.add("ot-own-bar");
+    this.detachKeys = attachSheetKeys(container, () => getSettings().sheetKeys);
     this.text = ctx.text;
     this.bytes = ctx.bytes ?? new TextEncoder().encode(ctx.text);
     // An XML or web page export as text: a BOM, so the charset it declares cannot misread the UTF-8.
@@ -571,6 +574,8 @@ class SheetInstance implements EditorInstance {
     this.disposed = true;
     this.releaseCollab();
     this.fullscreen?.dispose();
+    this.detachKeys?.();
+    this.detachKeys = null;
     document.body.classList.remove("ot-own-bar");
     this.editor?.destroy();
     this.editor = null;

@@ -61,6 +61,7 @@ export function initSettingsDialog(host: SettingsDialogHost): SettingsDialog {
   const pageSizeEl = $("setting-pagesize") as HTMLSelectElement;
   const paginatedEl = $("setting-paginated") as HTMLInputElement;
   const sheetFormulasEl = $("setting-sheetformulas") as HTMLSelectElement;
+  const sheetKeysEl = $("setting-sheetkeys") as HTMLInputElement;
   const themeEl = $("setting-theme") as HTMLSelectElement;
   const darkDocsEl = $("setting-darkdocs") as HTMLInputElement;
   const aiEl = $("setting-ai") as HTMLSelectElement;
@@ -225,6 +226,7 @@ export function initSettingsDialog(host: SettingsDialogHost): SettingsDialog {
     pageSizeEl.value = s.pageSize;
     paginatedEl.checked = s.paginated;
     sheetFormulasEl.value = s.sheetFormulas;
+    sheetKeysEl.checked = s.sheetKeys;
     themeEl.value = s.theme;
     darkDocsEl.checked = s.darkDocuments;
     aiEl.value = s.aiDownloads;
@@ -273,6 +275,7 @@ export function initSettingsDialog(host: SettingsDialogHost): SettingsDialog {
       pageSize: pageSizeEl.value === "letter" ? "letter" : "a4",
       paginated: paginatedEl.checked,
       sheetFormulas: sheetFormulasEl.value === "en" ? "en" : "app",
+      sheetKeys: sheetKeysEl.checked,
       theme,
       darkDocuments: darkDocsEl.checked,
       turn,

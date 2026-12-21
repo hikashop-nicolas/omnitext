@@ -977,6 +977,23 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
 }
 .ot-sheet-locked p { margin: 0; }
 
+/* Spreadsheet keys above the on-screen keyboard (sheet-keys.ts). Always left to right, as on a keyboard. */
+.ot-sheet-keys {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 900; direction: ltr;
+  display: flex; gap: 4px; padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
+  background: var(--chrome); border-top: 1px solid var(--border); box-sizing: border-box;
+}
+.ot-sheet-keys[hidden] { display: none; }
+.ot-sheet-key {
+  flex: 1 1 0; min-width: 0; height: 40px; padding: 0 2px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--surface); color: var(--text); font: 600 15px/1 system-ui, sans-serif;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent; user-select: none;
+}
+.ot-sheet-key:active { background: var(--surface-hover); }
+.ot-sheet-key[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.ot-sheet-key:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
 /* Right-to-left locales: the select arrow sits at the inline end, the side panel's shadow falls inward. */
 [dir="rtl"] .field select, [dir="rtl"] .modal-field select { background-position: left 9px center; }
 [dir="rtl"] .panel { box-shadow: 2px 0 10px rgba(0, 0, 0, 0.18); }

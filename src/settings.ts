@@ -18,6 +18,8 @@ export interface Settings {
   spellcheck: boolean;
   /** Spreadsheet formulas and numbers: the app language's way ("=SOMME(A1;0,5)" in French) or English. */
   sheetFormulas: "app" | "en";
+  /** On a touch screen, a row of arrow, Tab, Enter and modifier keys above the keyboard in spreadsheets. */
+  sheetKeys: boolean;
   /** Color theme: follow the OS, or force light/dark. */
   theme: Theme;
   /** In dark mode, show document pages, sheets and PDF pages dark too, instead of as authored. */
@@ -53,6 +55,7 @@ const DEFAULTS: Settings = {
   paginated: true,
   spellcheck: false,
   sheetFormulas: "app",
+  sheetKeys: true,
   theme: "system",
   darkDocuments: false,
   turn: { url: "", username: "", credential: "" },
