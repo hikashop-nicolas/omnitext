@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { longEnough, scrollForThumb, thumbTop } from "./pdfcraft-scrubber";
+import { longEnough, scrollForThumb, thumbTop } from "./scrubber";
 
-describe("page scroller", () => {
+describe("scroll handle", () => {
   it("puts the handle along its track as the pages scroll", () => {
     expect(thumbTop(0, 10_000, 648, 48)).toBe(0);
     expect(thumbTop(5_000, 10_000, 648, 48)).toBe(300);
@@ -24,8 +24,8 @@ describe("page scroller", () => {
   });
 
   it("shows only on long documents", () => {
-    expect(longEnough(20_000, 700, 40)).toBe(true);
-    expect(longEnough(2_000, 700, 3), "a few pages").toBe(false);
-    expect(longEnough(2_000, 700, 10), "small pages, zoomed out").toBe(false);
+    expect(longEnough(20_000, 700)).toBe(true);
+    expect(longEnough(2_000, 700), "under four screens").toBe(false);
+    expect(longEnough(2_000, 0), "not laid out yet").toBe(false);
   });
 });

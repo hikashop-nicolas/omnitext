@@ -17,7 +17,7 @@ import { hideToFit } from "./ui/overflow";
 import { currentPage, fitPageZoom, fitZoom, readPageSizes, type Layout, type PageSize } from "./pdfcraft-layout";
 import { pdfFonts, MIN_ZOOM, MAX_ZOOM, GAP, ensureStyles, type IconName, icon, message, type Tool, type Placing, type Slot, type Selection, type Extras, type TextSel } from "./pdfcraft-shared";
 import { renderMethods } from "./pdfcraft-render";
-import { PageScrubber } from "./pdfcraft-scrubber";
+import { Scrubber } from "../ui/scrubber";
 import { mediaMethods } from "./pdfcraft-media";
 import { pointerMethods } from "./pdfcraft-pointer";
 import { selectionMethods } from "./pdfcraft-selection";
@@ -35,7 +35,7 @@ export class PdfCraftInstance implements EditorInstance {
   scroller!: HTMLElement;
   content!: HTMLElement;
   pill!: HTMLButtonElement;
-  scrub: PageScrubber | null = null;
+  scrub: Scrubber | null = null;
   fileInput!: HTMLInputElement;
   pdfInput!: HTMLInputElement;
   doc: PdfDocument | null = null;
@@ -151,7 +151,7 @@ export class PdfCraftInstance implements EditorInstance {
     const body = el("div", "ot-pc-body");
     body.append(this.scroller);
     const pageNow = () => `${currentPage(this.layout, this.scroller.scrollTop, this.scroller.clientHeight) + 1} / ${this.sizes.length}`;
-    this.scrub = new PageScrubber(body, this.scroller, () => this.sizes.length, pageNow, t("pdfcraft.goToPage"));
+    this.scrub = new Scrubber(this.scroller, { label: pageNow, name: t("pdfcraft.goToPage"), wanted: () => this.sizes.length >= 4 }, body);
     this.fileInput = el("input");
     this.fileInput.type = "file";
     this.fileInput.accept = "image/*";

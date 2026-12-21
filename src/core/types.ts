@@ -172,6 +172,8 @@ export interface EditorManifest {
   secret?: boolean;
   /** A text encoding means nothing to the reader here: the app hides the encoding pill. */
   hidesEncoding?: boolean;
+  /** Long documents get a handle on the right edge to drag through them (src/ui/scrubber). */
+  scrubber?: boolean;
 }
 
 export interface EditorMountContext {

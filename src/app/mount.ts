@@ -1,4 +1,5 @@
 import { textLineEnding } from "../core/encoding";
+import { scrubLongScrolls } from "../ui/scrubber";
 import type { OmnitextEngine } from "../core/engine";
 import { GENERIC_BINARY, GENERIC_LARGE_TEXT } from "../core/generic-formats";
 import { traceArchiveFormat } from "../core/route-open";
@@ -312,6 +313,7 @@ export function mounter(deps: MountDeps) {
           deps.engine.events.emit("contentChanged", { sessionId: state.session.id });
         },
       });
+        if (chosen.editor.manifest.scrubber) scrubLongScrolls(mountEl); // lives and goes with mountEl
       } catch (e) {
         // A throwing editor must not wedge the app: tell the user and fall back to a
         // safe surface (hex viewer for binary content, the text editor otherwise).
