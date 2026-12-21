@@ -918,11 +918,11 @@ async function createNew(
 
 let welcomeEl: HTMLElement | null = null;
 
-// Word and spreadsheets first: the documents people most often start from scratch.
+// Word, spreadsheets and slides first: the documents people most often start from scratch.
 const QUICK_NEW = (): QuickNew[] => [
   { id: "docx", label: t("welcome.docx"), ext: "DOCX", tint: "#2b579a" },
   { id: "xlsx", label: t("welcome.xlsx"), ext: "XLSX", tint: "#217346" },
-  { id: "pdf", label: t("welcome.pdf"), ext: "PDF", tint: "#d93025" },
+  { id: "pptx", label: t("viewer.slides"), ext: "PPTX", tint: "#c43e1c" },
   { id: "markdown", label: t("welcome.md"), ext: "MD", tint: "#7c3aed" },
   { id: null, label: t("welcome.txt"), ext: "TXT", tint: "#64748b" },
 ];

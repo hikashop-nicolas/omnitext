@@ -118,6 +118,52 @@ async function blankSheet(bookType: "xlsx" | "ods" | "xls"): Promise<Uint8Array>
   return blankWorkbookBytes(bookType);
 }
 
+// A 16:9 deck with one title slide: title and subtitle placeholders, Office's default sizes and fonts.
+const PML = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
+const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+const pptxRels = (list: [string, string, string][]): string =>
+  `${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${list.map(([id, type, target]) => `<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/${type}" Target="${target}"/>`).join("")}</Relationships>`;
+const ph = (id: number, type: string, y: number, h: number, sz: number, body = "<a:p><a:endParaRPr lang=\"en-US\"/></a:p>"): string =>
+  `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${type === "ctrTitle" ? "Title" : "Subtitle"} ${id - 1}"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="${type}"${type === "subTitle" ? ' idx="1"' : ""}/></p:nvPr></p:nvSpPr>` +
+  `<p:spPr><a:xfrm><a:off x="1524000" y="${y}"/><a:ext cx="9144000" cy="${h}"/></a:xfrm></p:spPr>` +
+  `<p:txBody><a:bodyPr anchor="${type === "ctrTitle" ? "b" : "t"}"><a:normAutofit/></a:bodyPr><a:lstStyle><a:lvl1pPr marL="0" indent="0" algn="ctr"><a:buNone/><a:defRPr sz="${sz}"/></a:lvl1pPr></a:lstStyle>${body}</p:txBody></p:sp>`;
+const pptxTree = (shapes: string): string =>
+  `<p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>${shapes}</p:spTree></p:cSld>`;
+const PPTX_THEME = (() => {
+  const clr = ["dk1:000000", "lt1:FFFFFF", "dk2:44546A", "lt2:E7E6E6", "accent1:4472C4", "accent2:ED7D31", "accent3:A5A5A5", "accent4:FFC000", "accent5:5B9BD5", "accent6:70AD47", "hlink:0563C1", "folHlink:954F72"]
+    .map((c) => { const [k, v] = c.split(":"); return `<a:${k}><a:srgbClr val="${v}"/></a:${k}>`; }).join("");
+  const fill = '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>'.repeat(3);
+  const font = (f: string): string => `<a:latin typeface="${f}"/><a:ea typeface=""/><a:cs typeface=""/>`;
+  return `${XML}<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Office Theme"><a:themeElements><a:clrScheme name="Office">${clr}</a:clrScheme>` +
+    `<a:fontScheme name="Office"><a:majorFont>${font("Calibri Light")}</a:majorFont><a:minorFont>${font("Calibri")}</a:minorFont></a:fontScheme>` +
+    `<a:fmtScheme name="Office"><a:fillStyleLst>${fill}</a:fillStyleLst><a:lnStyleLst>${'<a:ln w="6350"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln>'.repeat(3)}</a:lnStyleLst>` +
+    `<a:effectStyleLst>${"<a:effectStyle><a:effectLst/></a:effectStyle>".repeat(3)}</a:effectStyleLst><a:bgFillStyleLst>${fill}</a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>`;
+})();
+
+async function blankPptx(): Promise<Uint8Array> {
+  const { strToU8, zipSync } = await import("fflate");
+  const ml = "application/vnd.openxmlformats-officedocument.presentationml";
+  const shapes = ph(2, "ctrTitle", 1122363, 2387600, 6000) + ph(3, "subTitle", 3602038, 1655762, 2400);
+  const files: Record<string, string> = {
+    "[Content_Types].xml": `${XML}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>` +
+      `<Override PartName="/ppt/presentation.xml" ContentType="${ml}.presentation.main+xml"/><Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="${ml}.slideMaster+xml"/>` +
+      `<Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="${ml}.slideLayout+xml"/><Override PartName="/ppt/slides/slide1.xml" ContentType="${ml}.slide+xml"/>` +
+      `<Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/></Types>`,
+    "_rels/.rels": pptxRels([["rId1", "officeDocument", "ppt/presentation.xml"]]),
+    "ppt/presentation.xml": `${XML}<p:presentation ${PML} saveSubsetFonts="1"><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst><p:sldId id="256" r:id="rId2"/></p:sldIdLst><p:sldSz cx="12192000" cy="6858000"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>`,
+    "ppt/_rels/presentation.xml.rels": pptxRels([["rId1", "slideMaster", "slideMasters/slideMaster1.xml"], ["rId2", "slide", "slides/slide1.xml"], ["rId3", "theme", "theme/theme1.xml"]]),
+    "ppt/slides/slide1.xml": `${XML}<p:sld ${PML}>${pptxTree(shapes)}<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`,
+    "ppt/slides/_rels/slide1.xml.rels": pptxRels([["rId1", "slideLayout", "../slideLayouts/slideLayout1.xml"]]),
+    "ppt/slideLayouts/slideLayout1.xml": `${XML}<p:sldLayout ${PML} type="title" preserve="1"><p:cSld name="Title Slide"><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>${shapes}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>`,
+    "ppt/slideLayouts/_rels/slideLayout1.xml.rels": pptxRels([["rId1", "slideMaster", "../slideMasters/slideMaster1.xml"]]),
+    "ppt/slideMasters/slideMaster1.xml": `${XML}<p:sldMaster ${PML}>${pptxTree("").replace("<p:cSld>", '<p:cSld><p:bg><p:bgRef idx="1001"><a:schemeClr val="bg1"/></p:bgRef></p:bg>')}<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst>` +
+      `<p:txStyles><p:titleStyle><a:lvl1pPr algn="l"><a:defRPr sz="4400"><a:solidFill><a:schemeClr val="tx1"/></a:solidFill><a:latin typeface="+mj-lt"/></a:defRPr></a:lvl1pPr></p:titleStyle><p:bodyStyle><a:lvl1pPr><a:defRPr sz="2800"><a:solidFill><a:schemeClr val="tx1"/></a:solidFill><a:latin typeface="+mn-lt"/></a:defRPr></a:lvl1pPr></p:bodyStyle><p:otherStyle><a:lvl1pPr><a:defRPr sz="1800"><a:solidFill><a:schemeClr val="tx1"/></a:solidFill><a:latin typeface="+mn-lt"/></a:defRPr></a:lvl1pPr></p:otherStyle></p:txStyles></p:sldMaster>`,
+    "ppt/slideMasters/_rels/slideMaster1.xml.rels": pptxRels([["rId1", "slideLayout", "../slideLayouts/slideLayout1.xml"], ["rId2", "theme", "../theme/theme1.xml"]]),
+    "ppt/theme/theme1.xml": PPTX_THEME,
+  };
+  return zipSync(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, strToU8(v)])));
+}
+
 async function blankPdf(): Promise<Uint8Array> {
   const { PDFDocument } = await import("pdf-lib");
   const doc = await PDFDocument.create();
@@ -126,7 +172,7 @@ async function blankPdf(): Promise<Uint8Array> {
 }
 
 /** Format ids that can be created blank from the New dialog despite being binary. */
-export const BLANK_BINARY_FORMATS = ["docx", "odt", "xlsx", "ods", "xls", "pdf", "mscz", "kdbx"] as const;
+export const BLANK_BINARY_FORMATS = ["docx", "odt", "xlsx", "ods", "xls", "pdf", "pptx", "mscz", "kdbx"] as const;
 
 /** Formats whose blank template honors a paper size (the New dialog offers the choice). */
 export const PAPER_FORMATS = ["docx", "odt"] as const;
@@ -143,6 +189,7 @@ export async function blankTemplate(formatId: string, paper: Paper = "a4", orien
     case "ods": return blankSheet("ods");
     case "xls": return blankSheet("xls");
     case "pdf": return blankPdf();
+    case "pptx": return blankPptx();
     // The vault editor asks for the password first: there is no file before that.
     case "kdbx": return new Uint8Array(0);
     // A MuseScore score: the New dialog asks for its instruments; elsewhere, a piano in C, 4/4.
