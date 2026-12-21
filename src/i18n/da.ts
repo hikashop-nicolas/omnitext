@@ -493,7 +493,6 @@ const da: Dict = {
     md: "Markdown",
     docx: "Word-dokument",
     xlsx: "Regneark",
-    pdf: "PDF",
     recent: "Seneste filer",
     forget: "Fjern fra seneste filer",
     recentGone: "{name} kan ikke længere åbnes herfra. Den er måske flyttet, omdøbt eller slettet.",

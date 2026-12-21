@@ -493,7 +493,6 @@ const tr: Dict = {
     md: "Markdown",
     docx: "Word belgesi",
     xlsx: "Elektronik tablo",
-    pdf: "PDF",
     recent: "Son dosyalar",
     forget: "Son dosyalardan kaldır",
     recentGone: "{name} artık buradan açılamıyor. Taşınmış, yeniden adlandırılmış veya silinmiş olabilir.",

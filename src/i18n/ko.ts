@@ -493,7 +493,6 @@ const ko: Dict = {
     md: "Markdown",
     docx: "Word 문서",
     xlsx: "스프레드시트",
-    pdf: "PDF",
     recent: "최근 파일",
     forget: "최근 파일에서 제거",
     recentGone: "{name}을(를) 더 이상 여기에서 열 수 없습니다. 이동되었거나 이름이 바뀌었거나 삭제되었을 수 있습니다.",

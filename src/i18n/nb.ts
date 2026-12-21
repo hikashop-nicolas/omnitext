@@ -491,7 +491,6 @@ const nb: Dict = {
     md: "Markdown",
     docx: "Word-dokument",
     xlsx: "Regneark",
-    pdf: "PDF",
     recent: "Nylige filer",
     forget: "Fjern fra nylige filer",
     recentGone: "{name} kan ikke lenger åpnes herfra. Den kan ha blitt flyttet, gitt nytt navn eller slettet.",

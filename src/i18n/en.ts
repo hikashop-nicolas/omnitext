@@ -493,7 +493,6 @@ const en: Dict = {
     md: "Markdown",
     docx: "Word document",
     xlsx: "Spreadsheet",
-    pdf: "PDF",
     recent: "Recent files",
     forget: "Remove from recent files",
     recentGone: "{name} can no longer be opened from here. It may have been moved, renamed or deleted.",

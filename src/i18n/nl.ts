@@ -493,7 +493,6 @@ const nl: Dict = {
     md: "Markdown",
     docx: "Word-document",
     xlsx: "Spreadsheet",
-    pdf: "PDF",
     recent: "Recente bestanden",
     forget: "Uit recente bestanden verwijderen",
     recentGone: "{name} kan hiervandaan niet meer worden geopend. Het is mogelijk verplaatst, hernoemd of verwijderd.",

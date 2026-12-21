@@ -476,7 +476,6 @@ const fa: Dict = {
     md: "Markdown",
     docx: "سند Word",
     xlsx: "صفحه‌گسترده",
-    pdf: "PDF",
     recent: "فایل‌های اخیر",
     forget: "حذف از فایل‌های اخیر",
     recentGone: "{name} دیگر از اینجا باز نمی‌شود. شاید جابه‌جا، تغییر نام یا حذف شده باشد.",

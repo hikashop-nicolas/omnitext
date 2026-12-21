@@ -513,7 +513,6 @@ const pl: Dict = {
     md: "Markdown",
     docx: "Dokument Word",
     xlsx: "Arkusz kalkulacyjny",
-    pdf: "PDF",
     recent: "Ostatnie pliki",
     forget: "Usuń z ostatnich plików",
     recentGone: "Nie można już otworzyć {name} z tego miejsca. Plik mógł zostać przeniesiony, zmienić nazwę lub zostać usunięty.",

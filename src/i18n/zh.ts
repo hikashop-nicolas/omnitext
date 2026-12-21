@@ -495,7 +495,6 @@ const zh: Dict = {
     md: "Markdown",
     docx: "Word 文档",
     xlsx: "电子表格",
-    pdf: "PDF",
     recent: "最近的文件",
     forget: "从最近的文件中移除",
     recentGone: "无法再从这里打开 {name}，它可能已被移动、重命名或删除。",

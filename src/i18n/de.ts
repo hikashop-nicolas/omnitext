@@ -491,7 +491,6 @@ const de: Dict = {
     md: "Markdown",
     docx: "Word-Dokument",
     xlsx: "Tabelle",
-    pdf: "PDF",
     recent: "Zuletzt verwendet",
     forget: "Aus „Zuletzt verwendet“ entfernen",
     recentGone: "{name} lässt sich hier nicht mehr öffnen. Die Datei wurde vielleicht verschoben, umbenannt oder gelöscht.",

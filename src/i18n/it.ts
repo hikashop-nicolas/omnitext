@@ -491,7 +491,6 @@ const it: Dict = {
     md: "Markdown",
     docx: "Documento Word",
     xlsx: "Foglio di calcolo",
-    pdf: "PDF",
     recent: "File recenti",
     forget: "Rimuovi dai file recenti",
     recentGone: "{name} non può più essere aperto da qui. Potrebbe essere stato spostato, rinominato o eliminato.",

@@ -493,7 +493,6 @@ const cs: Dict = {
     md: "Markdown",
     docx: "Dokument Word",
     xlsx: "Tabulka",
-    pdf: "PDF",
     recent: "Nedávné soubory",
     forget: "Odebrat z nedávných souborů",
     recentGone: "{name} už odsud nelze otevřít. Mohl být přesunut, přejmenován nebo odstraněn.",

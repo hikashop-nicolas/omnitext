@@ -491,7 +491,6 @@ const sv: Dict = {
     md: "Markdown",
     docx: "Word-dokument",
     xlsx: "Kalkylblad",
-    pdf: "PDF",
     recent: "Senaste filer",
     forget: "Ta bort från senaste filer",
     recentGone: "{name} kan inte längre öppnas härifrån. Den kan ha flyttats, bytt namn eller tagits bort.",

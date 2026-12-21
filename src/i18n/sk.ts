@@ -493,7 +493,6 @@ const sk: Dict = {
     md: "Markdown",
     docx: "Dokument Word",
     xlsx: "Tabuľka",
-    pdf: "PDF",
     recent: "Nedávne súbory",
     forget: "Odstrániť z nedávnych súborov",
     recentGone: "{name} sa už odtiaľto nedá otvoriť. Možno bol presunutý, premenovaný alebo odstránený.",

@@ -493,7 +493,6 @@ const ja: Dict = {
     md: "Markdown",
     docx: "Word 文書",
     xlsx: "表計算",
-    pdf: "PDF",
     recent: "最近のファイル",
     forget: "最近のファイルから削除",
     recentGone: "{name} はここから開けなくなりました。移動、名前の変更、または削除された可能性があります。",

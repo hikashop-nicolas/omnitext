@@ -493,7 +493,6 @@ const hr: Dict = {
     md: "Markdown",
     docx: "Wordov dokument",
     xlsx: "Proračunska tablica",
-    pdf: "PDF",
     recent: "Nedavne datoteke",
     forget: "Ukloni iz nedavnih datoteka",
     recentGone: "{name} se više ne može otvoriti odavde. Možda je premještena, preimenovana ili izbrisana.",
