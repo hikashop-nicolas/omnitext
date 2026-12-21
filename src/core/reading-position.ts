@@ -33,7 +33,8 @@ export interface CurrentView {
 
 export interface TrackerDeps<Id> {
   current(): CurrentView | null;
-  load(id: Id): Promise<StoredPosition | undefined>;
+  /** The stored position of file `id`, whose content now has fingerprint `fp`. */
+  load(id: Id, fp: string): Promise<StoredPosition | undefined>;
   save(id: Id, pos: StoredPosition): Promise<void>;
   /** Milliseconds between saves while the reader moves. */
   delay?: number;
@@ -50,7 +51,7 @@ export class PositionTracker<Id> {
   /** The document on screen came from file `id`: returns the position to restore, if any. */
   async track(sessionId: string, id: Id, fp: string): Promise<ViewPosition | null> {
     this.flush();
-    const stored = await this.deps.load(id);
+    const stored = await this.deps.load(id, fp);
     const cur = this.deps.current();
     if (!cur || cur.sessionId !== sessionId) return null; // another document opened meanwhile
     this.doc = { sessionId, id, fp, last: stored && stored.fp === fp ? JSON.stringify(stored.at) : "" };

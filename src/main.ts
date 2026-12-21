@@ -33,6 +33,7 @@ import {
 import { renderWelcome, setWelcomeRecent, type QuickNew, type RecentView } from "./core/welcome";
 import { forgetRecent, getRecent, listRecent, recentPosition, rememberRecent, saveRecentPosition, type NewRecent, type RecentEntry } from "./core/recent-files";
 import { fingerprint, PositionTracker } from "./core/reading-position";
+import { loosePosition, newerPosition, saveLoosePosition } from "./core/loose-positions";
 import { type PaletteEntry } from "./core/palette";
 import { paletteEntries as buildPaletteEntries } from "./app/palette-entries";
 import { hostShortcut, type HostAction } from "./app/shortcuts";
@@ -127,8 +128,15 @@ const positions = new PositionTracker<NewRecent>({
     const s = state.session;
     return s?.editor && s.editorId ? { sessionId: s.id, editorId: s.editorId, getPosition: () => s.editor?.getPosition?.() ?? null } : null;
   },
-  load: recentPosition,
-  save: saveRecentPosition,
+  // the recent list's copy, or the one kept by content when the list does not hold the file
+  load: async (entry, fp) => {
+    const listed = await recentPosition(entry);
+    return newerPosition(listed?.fp === fp ? listed : undefined, loosePosition(fp)) ?? listed;
+  },
+  save: async (entry, pos) => {
+    saveLoosePosition(pos);
+    await saveRecentPosition(entry, pos);
+  },
 });
 // Scroll does not bubble, so listen in the capture phase; keys and taps turn slides and pages.
 for (const type of ["scroll", "keyup", "pointerup"]) editorEl.addEventListener(type, () => positions.poke(), { capture: true, passive: true });

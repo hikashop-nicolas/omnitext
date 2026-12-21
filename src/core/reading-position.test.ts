@@ -97,6 +97,13 @@ describe("PositionTracker", () => {
     expect(saved).toHaveLength(0);
   });
 
+  it("looks the position up with the content's fingerprint", async () => {
+    const asked: [string, string][] = [];
+    const tr = new PositionTracker<string>({ current: () => view, load: async (id, fp) => (asked.push([id, fp]), undefined), save: async () => undefined });
+    expect(await tr.track("s1", "a.pdf", "fp1")).toBeNull();
+    expect(asked).toEqual([["a.pdf", "fp1"]]);
+  });
+
   it("does not restore into a document that replaced it while loading", async () => {
     store.set("a.md", { editor: "codemirror", at: { line: 12 }, fp: "f", savedAt: 0 });
     const tr = tracker();
