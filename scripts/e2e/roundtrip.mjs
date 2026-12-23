@@ -71,6 +71,9 @@ async function save(page, out) {
   return new Uint8Array(fs.readFileSync(out));
 }
 
+/** A recovery snapshot is in the browser's storage: a busy machine can take longer than the usual delay. */
+const snapshotStored = (page) => page.waitForFunction((key) => !!localStorage.getItem(key), "omnitext:lastSessionId", { timeout: 30_000 });
+
 let failed = 0;
 for (const c of cases) {
   if (only && !only.includes(c.name)) continue;
@@ -335,6 +338,7 @@ for (const c of cases) {
     await c.ready(a.page);
     await c.edit(a.page, marker, { finish: true });
     await a.page.waitForTimeout(4500); // binary snapshots wait 3 s, then export
+    await snapshotStored(a.page);
     await a.page.reload();
     await c.ready(a.page);
     const shown = await c.shown(a.page, [marker, ...c.keeps]);
@@ -448,6 +452,7 @@ for (const c of cases) {
     await c.ready(a.page);
     await c.edit(a.page, marker, { finish: true });
     await a.page.waitForTimeout(4500); // the recovery snapshot is written (binary ones wait 3 s)
+    await snapshotStored(a.page);
     await a.page.evaluate(() => (window.__disk.hold = true));
     await a.page.keyboard.press("ControlOrMeta+s");
     await a.page.waitForFunction(() => window.__disk.waiting > 0, null, { timeout: 30_000 });
@@ -1457,7 +1462,9 @@ if (!only || only.includes("phone")) {
     try {
       await load(a.page, src);
       await a.page.waitForFunction((n) => document.getElementById("filename")?.textContent === n, path.basename(src));
-      await a.page.waitForTimeout(name.endsWith(".pdf") || name.endsWith(".pptx") ? 6000 : 2500);
+      await [pdf, pptx].find((k) => k.file === name)?.ready(a.page);
+      await a.page.waitForTimeout(2500);
+      await a.page.waitForFunction(() => !document.querySelector("#editor .ot-loading"));
       const cdp = await a.ctx.newCDPSession(a.page);
       const c = await a.page.evaluate(() => { const r = document.getElementById("editor").getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; });
       const pinch = async (from, to) => {

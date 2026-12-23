@@ -238,15 +238,18 @@ cases.push({
   file: "deck.pptx",
   keeps: ["Secret slide text"],
   make: libreOfficeDeck,
-  // The slide counter fills in once the deck is open and takes input.
-  ready: (page) => page.waitForFunction(() => /\d+\D+\d+/.test(document.querySelector(".ot-px-count")?.textContent ?? "")).then(() => page.waitForTimeout(300)),
+  // The slide counter fills in once the deck is open; the loading cover, shown after 250 ms, can still lie over the slide.
+  async ready(page) {
+    await page.waitForFunction(() => /\d+\D+\d+/.test(document.querySelector(".ot-px-count")?.textContent ?? ""));
+    await page.waitForTimeout(300);
+    await page.waitForFunction(() => !document.querySelector(".ot-px .ot-loading"));
+  },
   async edit(page, mark, { finish = false } = {}) {
     // The empty title placeholder, drawn on the slide's canvas: double-click it and type.
     const slide = await page.locator(".ot-px-slide").first().boundingBox();
     await page.mouse.dblclick(slide.x + slide.width * 0.5, slide.y + slide.height * 0.12);
     // The keys go to a hidden field, focused once the text is open for editing.
     await page.waitForFunction(() => document.activeElement?.classList.contains("ot-px-input"));
-    await page.waitForTimeout(300); // keys sent in the same instant as the double-click are lost
     await page.keyboard.type(mark);
     if (finish) await page.keyboard.press("Escape");
   },
