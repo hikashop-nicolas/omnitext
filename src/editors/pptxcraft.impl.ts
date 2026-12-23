@@ -20,6 +20,17 @@ import { presentMethods } from "./pptxcraft-present";
 // pointer tools; this file draws the chrome around it: the slide, its selection handles and caret, the slide strip, the
 // toolbars. Every change is an engine command, so one finished command is one undo step.
 
+/** The commands after which a box's text may be open for typing, or no longer. */
+const MODE_COMMANDS = /^(text\.(edit|exit)|edit\.(undo|redo|delete|deselect|selectAll|duplicate)|insert\.|slide\.)/;
+
+/** The commands typing, deleting and pasting send. */
+const TYPING = /^(text\.(insert|delete)|edit\.(paste|delete))$/;
+
+/** The keys applyKey acts on with no Ctrl or Command. */
+const HELD_KEYS = new Set(["Escape", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "Tab", "Delete", "Backspace", "Enter", "PageUp", "PageDown", "F5"]);
+
+type Key = Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey" | "shiftKey" | "preventDefault" | "stopPropagation">;
+
 export class PptxCraftInstance implements EditorInstance {
   root!: HTMLElement;
   bar!: HTMLElement;
@@ -40,6 +51,13 @@ export class PptxCraftInstance implements EditorInstance {
   ignoreUntilUp = false;
   hadSelection = false;
   hadText = false;
+  /** A pinch's first finger tapped the slide, and what that selected is not undone yet. */
+  undoingTap = false;
+  /** Queued calls that can open or close a box's text: until they end, `ov.text` can't tell what a key means. */
+  modeCalls = 0;
+  /** Keys pressed meanwhile, handled in order once it can. */
+  held: (() => void)[] = [];
+  releasing: Promise<void> | null = null;
   side!: HTMLElement;
   stage!: HTMLElement;
   slideEl!: HTMLElement;
@@ -548,11 +566,48 @@ export class PptxCraftInstance implements EditorInstance {
     return next as Promise<T | undefined>;
   }
 
+  /** As enqueue, for a call after which a box's text may be open, or no longer: keys wait for it. */
+  enqueueMode<T>(fn: () => Promise<T>): Promise<T | undefined> {
+    this.modeCalls++;
+    return this.enqueue(async () => {
+      try {
+        return await fn();
+      } finally {
+        this.modeCalls--;
+      }
+    });
+  }
+
+  holding(): boolean {
+    return this.modeCalls > 0 || this.held.length > 0;
+  }
+
+  hold(run: () => void): void {
+    this.held.push(run);
+    this.releasing ??= (async () => {
+      while (this.held.length && !this.disposed) {
+        while (this.modeCalls > 0) await this.chain;
+        this.held.shift()?.();
+      }
+      this.held = [];
+      this.releasing = null;
+    })();
+  }
+
+  /** Everything typed or clicked so far has reached the engine. Save waits for it before it takes the document. */
+  async commitPending(): Promise<void> {
+    await this.opened;
+    await this.releasing;
+    await this.chain;
+  }
+
   /** Runs an engine command and brings the screen up to date; `slides` also redraws the slide strip. */
   cmd(id: string, params: unknown = {}, slides = false): Promise<unknown> {
     const session = this.session;
     if (!session) return Promise.resolve();
-    return this.enqueue(async () => {
+    // Typing is an unsaved change at once, not when the engine gets to it: switching documents meanwhile keeps it.
+    if (TYPING.test(id)) this.onChange();
+    return (MODE_COMMANDS.test(id) ? this.enqueueMode : this.enqueue).call(this, async () => {
       const typed = (params as { text?: unknown } | null)?.text;
       if (typeof typed === "string") await this.needFonts(typed);
       const r = await session.execute(id, params);
@@ -1059,7 +1114,7 @@ export class PptxCraftInstance implements EditorInstance {
   placeFloat(): void {
     const ov = this.ov;
     const sel = ov.selection ?? [];
-    const has = (sel.length > 0 || !!ov.text) && !this.dragging && !this.pinch;
+    const has = (sel.length > 0 || !!ov.text) && !this.dragging && !this.pinch && !this.undoingTap;
     this.float.hidden = !has;
     if (!has) return;
     this.rowShape.hidden = !!ov.text;
@@ -1159,10 +1214,10 @@ export class PptxCraftInstance implements EditorInstance {
     this.hideFloat();
     const double = e.pointerType === "touch" && e.timeStamp - this.lastTap.t < 350 && Math.hypot(e.clientX - this.lastTap.x, e.clientY - this.lastTap.y) < 24;
     const kind = e.button === 2 ? "contextClick" : double ? "doubleClick" : e.detail === 2 && e.pointerType !== "touch" ? "doubleClick" : e.detail >= 3 ? "tripleClick" : "down";
-    void this.enqueue(async () => {
+    void this.enqueueMode(async () => {
       const hit = (await session.pointer({ kind, x: p.x, y: p.y, tol: p.tol, mods, pressure: e.pointerType === "pen" ? e.pressure : null })) as { vertex?: [number, number] } | null;
       if (this.pointsMode !== null) this.vertex = hit?.vertex ? { path: hit.vertex[0], index: hit.vertex[1] } : null;
-      await this.refresh();
+      if (!this.undoingTap) await this.refresh();
     });
   }
 
@@ -1215,7 +1270,7 @@ export class PptxCraftInstance implements EditorInstance {
     this.dragging = false;
     const p = this.point(e);
     if (e.pointerType === "touch") this.lastTap = { t: e.timeStamp, x: e.clientX, y: e.clientY };
-    void this.enqueue(async () => {
+    void this.enqueueMode(async () => {
       const d = this.pendingDrag;
       this.pendingDrag = null;
       if (d) await session.pointer({ kind: "drag", x: d.x, y: d.y, tol: p.tol, mods: d.mods });
@@ -1238,11 +1293,16 @@ export class PptxCraftInstance implements EditorInstance {
       const x = ((pt.x - r.left) / r.width) * this.slideW;
       const y = ((pt.y - r.top) / r.height) * this.slideH;
       this.pendingDrag = null;
-      void this.enqueue(async () => {
-        await session.pointer({ kind: "up", x, y, tol: 6 / this.zoom, mods: { shift: false, alt: false, cmd: false } });
-        // A pinch selects nothing: ending the first finger's touch is a tap, which can open a box's text.
-        if (!this.hadText) await session.execute("text.exit", {}).catch(() => undefined);
-        if (!this.hadSelection) await session.execute("edit.deselect", {});
+      this.undoingTap = true;
+      void this.enqueueMode(async () => {
+        try {
+          await session.pointer({ kind: "up", x, y, tol: 6 / this.zoom, mods: { shift: false, alt: false, cmd: false } });
+          // A pinch selects nothing: ending the first finger's touch is a tap, which can open a box's text.
+          if (!this.hadText) await session.execute("text.exit", {}).catch(() => undefined);
+          if (!this.hadSelection) await session.execute("edit.deselect", {});
+        } finally {
+          this.undoingTap = false;
+        }
         await this.refresh();
       });
     }
@@ -1290,8 +1350,19 @@ export class PptxCraftInstance implements EditorInstance {
   onBeforeInput(e: InputEvent): void {
     if (e.isComposing) return;
     const t0 = e.inputType;
-    const edit = !!this.ov.text;
-    if (!edit) {
+    if (this.holding()) {
+      const input = { inputType: t0, data: e.data, preventDefault: () => undefined };
+      e.preventDefault();
+      if (e.data) this.onChange(); // see cmd
+      this.hold(() => this.applyInput(input));
+      return;
+    }
+    this.applyInput(e);
+  }
+
+  applyInput(e: Pick<InputEvent, "inputType" | "data" | "preventDefault">): void {
+    const t0 = e.inputType;
+    if (!this.ov.text) {
       e.preventDefault();
       return;
     }
@@ -1330,6 +1401,25 @@ export class PptxCraftInstance implements EditorInstance {
     const target = e.target as HTMLElement | null;
     if (target && target !== this.input && ["INPUT", "SELECT"].includes(target.tagName)) return;
     if (target && target !== this.input && target.tagName === "TEXTAREA") return;
+    if (e.isComposing) return;
+    if (!this.holding()) return this.applyKey(e);
+    // Plain characters come as input events, held in onBeforeInput; the app's own shortcuts pass.
+    const mod = e.metaKey || e.ctrlKey;
+    if (mod && !e.altKey ? !/^[zyabiucxdm]$/i.test(e.key) : !HELD_KEYS.has(e.key)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const nothing = (): void => undefined;
+    const k: Key = { key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, shiftKey: e.shiftKey, preventDefault: nothing, stopPropagation: nothing };
+    this.hold(() => {
+      // In a box's text these three come as input events too, which holding the key kept back.
+      const word = k.ctrlKey || k.altKey;
+      const type = { Backspace: word ? "deleteWordBackward" : "deleteContentBackward", Delete: word ? "deleteWordForward" : "deleteContentForward", Enter: "insertLineBreak" }[k.key];
+      if (type && this.ov.text) this.applyInput({ inputType: type, data: null, preventDefault: nothing });
+      else this.applyKey(k);
+    });
+  }
+
+  applyKey(e: Key): void {
     const mod = e.metaKey || e.ctrlKey;
     const key = e.key;
     const editing = !!this.ov.text;
@@ -1337,7 +1427,6 @@ export class PptxCraftInstance implements EditorInstance {
       e.preventDefault();
       e.stopPropagation();
     };
-    if (e.isComposing) return;
     if (mod && !e.altKey) {
       const k = key.toLowerCase();
       if (k === "z") return stop(), void this.cmd(e.shiftKey ? "edit.redo" : "edit.undo");
@@ -1482,10 +1571,10 @@ export class PptxCraftInstance implements EditorInstance {
   }
 
   async getBytes(): Promise<Uint8Array> {
-    await this.opened;
+    // The last edits count as changes only once the engine has them.
+    await this.commitPending();
     const session = this.session;
     if (!session || (!this.changed && this.original.length)) return this.original;
-    await this.chain;
     const format = this.saveFormat();
     if (!format) return session.save();
     const r = await session.saveReport(format);
@@ -1544,8 +1633,7 @@ export class PptxCraftInstance implements EditorInstance {
 
   /** A .ppt or OpenDocument file opened here exports as .pptx too. */
   private async pptxBytes(): Promise<Uint8Array> {
-    await this.opened;
-    await this.chain;
+    await this.commitPending();
     if (!this.session) return this.original;
     const r = await this.session.saveReport("pptx");
     // Tells what the .pptx copy changes, such as a LibreOffice transition saved as its nearest one.
