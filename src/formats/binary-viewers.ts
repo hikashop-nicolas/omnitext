@@ -46,6 +46,8 @@ const VIEWER_FORMATS: ViewerFormat[] = [
   { id: "oga", exts: [".ogg", ".oga", ".opus"], mime: "audio/ogg", viewer: "media" },
   { id: "m4a", exts: [".m4a", ".m4b"], mime: "audio/mp4", viewer: "media" },
   { id: "aac", exts: [".aac"], mime: "audio/aac", viewer: "media" },
+  // Known by content only: nothing here decodes AMR, so the list of supported formats must not offer it.
+  { id: "amr", exts: [], mime: "audio/amr", viewer: "media" },
   { id: "flac", exts: [".flac"], mime: "audio/flac", viewer: "media" },
   { id: "weba", exts: [".weba"], mime: "audio/webm", viewer: "media" },
   { id: "mka", exts: [".mka"], mime: "audio/x-matroska", viewer: "media" },

@@ -52,6 +52,7 @@ export function sniffHead(b: Uint8Array): string | null {
   if (s4 === "OggS") return "oga";
   if (s4 === "fLaC") return "flac";
   if (ascii(b, 0, 3) === "ID3") return "mp3";
+  if (/^#!AMR(-WB)?(_MC1\.0)?\n/.test(ascii(b, 0, 16))) return "amr";
   if (s4 === "MThd") return "midi";
   if (starts(b, [0x1a, 0x45, 0xdf, 0xa3])) return ascii(b, 0, 64).includes("webm") ? "webmv" : "mkv";
   if (starts(b, [0x30, 0x26, 0xb2, 0x75, 0x8e, 0x66, 0xcf, 0x11])) return "wmv";
@@ -82,6 +83,40 @@ export function sniffHead(b: Uint8Array): string | null {
   if (profile) return profile;
   // PDF readers accept junk before the header, up to 1 KiB.
   if (/%PDF-\d\.\d/.test(ascii(b, 0, 1024))) return "pdf";
+  return null;
+}
+
+const MP3_KBPS = [
+  [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], // MPEG 1
+  [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160], // MPEG 2 and 2.5
+];
+const MP3_HZ = [[11025, 12000, 8000], [], [22050, 24000, 16000], [44100, 48000, 32000]]; // by version bits
+
+/** Length of the MP3 (MPEG layer III) frame whose header is at `at`, or 0 when there is none. */
+function mp3Frame(b: Uint8Array, at: number): number {
+  if (b[at] !== 0xff || (b[at + 1]! & 0xe6) !== 0xe2) return 0;
+  const version = (b[at + 1]! >> 3) & 3;
+  const kbps = MP3_KBPS[version === 3 ? 0 : 1]![b[at + 2]! >> 4];
+  const hz = MP3_HZ[version]![(b[at + 2]! >> 2) & 3];
+  if (!kbps || !hz) return 0;
+  return Math.floor(((version === 3 ? 144 : 72) * kbps * 1000) / hz) + ((b[at + 2]! >> 1) & 1);
+}
+
+/** Length of the raw AAC (ADTS) frame whose header is at `at`, or 0 when there is none. */
+function adtsFrame(b: Uint8Array, at: number): number {
+  if (b[at] !== 0xff || (b[at + 1]! & 0xf6) !== 0xf0 || ((b[at + 2]! >> 2) & 15) > 12) return 0;
+  const length = ((b[at + 3]! & 3) << 11) | (b[at + 4]! << 3) | (b[at + 5]! >> 5);
+  return length > 7 ? length : 0;
+}
+
+/** MP3 without an ID3 tag, or raw AAC. Two bytes prove little, so each frame must lead to the next. */
+function sniffAudioFrames(b: Uint8Array): string | null {
+  for (const [id, frame] of [["mp3", mp3Frame], ["aac", adtsFrame]] as const) {
+    let at = 0;
+    let n = 0;
+    for (let len; n < 4 && at + 7 <= b.length && (len = frame(b, at)); n++) at += len;
+    if (n === 4) return id;
+  }
   return null;
 }
 
@@ -165,6 +200,8 @@ export function sniffOle(b: Uint8Array): string | null {
 export function sniffFormat(bytes: Uint8Array): string | null {
   if (starts(bytes, [0x50, 0x4b, 0x03, 0x04]) || starts(bytes, [0x50, 0x4b, 0x05, 0x06])) return sniffZip(bytes);
   if (starts(bytes, [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])) return sniffOle(bytes);
+  const audio = sniffAudioFrames(bytes.subarray(0, 32768));
+  if (audio) return audio;
   return sniffHead(bytes.subarray(0, 4096)) ?? (looksLikePerfetto(bytes.subarray(0, PERFETTO_SCAN), bytes.length <= PERFETTO_SCAN) ? "perfetto" : null);
 }
 

@@ -74,6 +74,30 @@ describe("content sniffing (issue #53)", () => {
     expect(opened(bytesOf("RIFF\0\0\0\0WEBPVP8 "), "x.bin")).toBe("webp");
   });
 
+  // Header, then padding up to the frame length the header states.
+  const frames = (head: number[], length: number, n: number) => {
+    const b = new Uint8Array(length * n);
+    for (let i = 0; i < n; i++) b.set(head, i * length);
+    return b;
+  };
+
+  it("opens recovered sound with no extension (issue #114)", () => {
+    expect(opened(frames([0xff, 0xfb, 0x90, 0x00], 417, 6), "f0012345")).toBe("mp3"); // 128 kbps, 44.1 kHz
+    expect(opened(frames([0xff, 0xf3, 0x44, 0xc4], 96, 6), "f0012346")).toBe("mp3"); // MPEG 2, 32 kbps, 24 kHz
+    expect(opened(frames([0xff, 0xf1, 0x50, 0x80, 0x20, 0x1f, 0xfc], 256, 6), "f0012347")).toBe("aac");
+    expect(opened(bytesOf("#!AMR\n\x3c\x91\x17"), "f0012348")).toBe("amr");
+    expect(opened(bytesOf("#!AMR-WB\n\x44\x91\x17"), "voice.amr")).toBe("amr");
+  });
+
+  it("does not take one frame header for sound", () => {
+    for (const head of [[0xff, 0xfb, 0x90, 0x00], [0xff, 0xf1, 0x50, 0x80, 0x20, 0x1f, 0xfc]]) {
+      const b = new Uint8Array(4096).fill(0x13);
+      b.set(head);
+      expect(opened(b, "blob")).toBe(null);
+    }
+    expect(opened(new Uint8Array(4096).fill(0xff), "blank")).toBe(null);
+  });
+
   it("leaves random bytes and plain text to the old routing", () => {
     const random = new Uint8Array(4096);
     let x = 12345;
