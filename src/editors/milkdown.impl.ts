@@ -85,6 +85,12 @@ function ensureStyles(): void {
       /* room to scroll the last line up to the middle of the screen */
       padding-bottom: 50vh;
     }
+    /* the theme sizes checkboxes, bullets and numbers in fixed pixels: they follow the text size too.
+       The 8px is the paragraph's own padding, which stays fixed. */
+    .ot-milkdown .milkdown .milkdown-list-item-block li { gap: calc(10px * var(--ot-zoom, 1)); }
+    .ot-milkdown .milkdown .milkdown-list-item-block li .label-wrapper { height: calc(24px * var(--ot-zoom, 1) + 8px); width: calc(24px * var(--ot-zoom, 1)); }
+    .ot-milkdown .milkdown .milkdown-list-item-block li .label-wrapper .label { height: calc(24px * var(--ot-zoom, 1) + 8px); width: calc(24px * var(--ot-zoom, 1)); }
+    .ot-milkdown .milkdown .milkdown-list-item-block li .label-wrapper svg { width: calc(24px * var(--ot-zoom, 1)); height: calc(24px * var(--ot-zoom, 1)); }
     /* the "small pictures" switch: thumbnails in the editor, the file keeps the pictures as they are */
     .ot-milkdown.ot-small-pictures .milkdown-image-block img,
     .ot-milkdown.ot-small-pictures .milkdown-image-inline img { height: auto !important; width: auto; max-height: 5em; max-width: 100%; }
