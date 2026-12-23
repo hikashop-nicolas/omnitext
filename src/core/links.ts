@@ -57,7 +57,9 @@ export function formatRequestUrl(ext: string, mime?: string): string {
     `- Type reported by the browser: ${mime || "(none)"}`,
     buildLine(),
     ``,
-    `What is this file, and what would you want to do with it here?`,
+    `What is this file, which app made it, and what would you want to do with it here?`,
+    ``,
+    `If you are comfortable sharing it, paste the first line of the raw bytes Omnitext shows. It often tells us what the file is. This page is public, so please do not attach private files.`,
   ].join("\n");
   const q = new URLSearchParams({ title, body, labels: "enhancement" });
   return `${REPO_URL}/issues/new?${q.toString()}`;

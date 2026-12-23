@@ -19,6 +19,12 @@ describe("format request link", () => {
     }
   });
 
+  it("asks for the first line of the raw view instead of sending it", () => {
+    const body = new URL(formatRequestUrl(".foo")).searchParams.get("body");
+    expect(body).toContain("paste the first line of the raw bytes");
+    expect(body).toContain("This page is public");
+  });
+
   it("still produces a usable link for a file with no extension or type", () => {
     const url = new URL(formatRequestUrl("", undefined));
     expect(url.searchParams.get("title")).toBe("Support unknown files");
