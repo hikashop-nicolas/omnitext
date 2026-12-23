@@ -34,6 +34,7 @@ describe("saving an entry back into its archive", () => {
   it("compresses a .gz entry again, and leaves other entries as they are", async () => {
     expect(strFromU8(gunzipSync(await entryBytes("logs/app.log.gz", strToU8("line"))))).toBe("line");
     expect(strFromU8(await entryBytes("notes.txt", strToU8("line")))).toBe("line");
+    expect(strFromU8(gunzipSync(await entryBytes("cache/a.body", strToU8("line"), true)))).toBe("line");
     expect(strFromU8(await entryBytes("bundle.tar.gz", strToU8("raw")))).toBe("raw");
   });
 });

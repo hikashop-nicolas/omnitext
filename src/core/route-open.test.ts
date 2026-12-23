@@ -50,6 +50,16 @@ describe("routeOpen", () => {
     expect(d.route.orElse.route.kind).toBe("binary");
   });
 
+  it("decompresses gzip content whatever its name, but not twice what a format reads itself (issue #115)", () => {
+    for (const name of ["0a1b2c.body", "blob", "page.txt"]) {
+      const d = route(gzipSync(strToU8("<html></html>")), name, "application/octet-stream");
+      expect(d.route).toMatchObject({ kind: "gunzip", innerName: name });
+    }
+    expect(route(new Uint8Array([0x1f, 0x8b, 8, 0, 1]), "blob").route.kind).toBe("binary");
+    expect(route(gzipSync(strToU8("x")), "photo.png").route).toMatchObject({ kind: "binary" });
+    expect(route(gzipSync(strToU8("x")), "a.tgz").route).toMatchObject({ kind: "binary", formatId: "tar" });
+  });
+
   it("tries a .pdf as a score first, with the OS type, then the PDF format", () => {
     const d = route(PDF, "Score.PDF", "application/pdf");
     expect(d.scorePdf).toEqual({ mime: "application/pdf" });

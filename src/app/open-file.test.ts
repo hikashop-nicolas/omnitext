@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { gzipSync, strToU8 } from "fflate";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { OmnitextEngine } from "../core/engine";
 import type { ParkedDoc } from "./doc-list";
@@ -50,6 +51,26 @@ describe("opening a file", () => {
     await fileOpener(d).openLocalFile(new File(["hello"], "a.txt"), "fs", null);
     expect(d.newNavRoot).toHaveBeenCalled();
     expect(d.mountDoc).toHaveBeenCalledWith(expect.objectContaining({ text: "hello", filename: "a.txt", uri: "fs://a.txt", gzipName: null }));
+  });
+
+  const gz = (s: string | Uint8Array) => gzipSync(typeof s === "string" ? strToU8(s) : s) as Uint8Array<ArrayBuffer>;
+
+  it("unpacks gzip under an ordinary name and keeps it to compress again on save (issue #115)", async () => {
+    const d = deps();
+    await fileOpener(d).openLocalFile(new File([gz("hello")], "a1b2.body"), "fs", null);
+    expect(d.mountDoc).toHaveBeenCalledWith(expect.objectContaining({ text: "hello", filename: "a1b2.body", gzipName: "a1b2.body" }));
+  });
+
+  it("unpacks such a file once, and shows a damaged one as it is without a notice about .gz", async () => {
+    const d = deps();
+    const once = gz(gz("hello"));
+    await fileOpener(d).openLocalFile(new File([once], "a.body"), "fs", null);
+    expect(d.mountDoc).toHaveBeenLastCalledWith(expect.objectContaining({ binary: true, bytes: new Uint8Array(gz("hello")), gzipName: "a.body" }));
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const broken = gz("hello world, hello world").slice(0, 20);
+    await fileOpener(d).openLocalFile(new File([broken], "b.body"), "fs", null);
+    expect(d.mountDoc).toHaveBeenLastCalledWith(expect.objectContaining({ binary: true, bytes: broken, gzipName: null }));
+    expect(d.warn).not.toHaveBeenCalled();
   });
 
   it("keeps the Back trail when drilling into an archive entry", async () => {

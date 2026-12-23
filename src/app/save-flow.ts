@@ -381,7 +381,7 @@ export function saveFlow(deps: SaveDeps) {
         deps.error(deps.t("notify.cannotSave"));
         return;
       }
-      entryData = await entryBytes(a.path, lock && plainEntry.length ? await lock.relock(new Uint8Array(plainEntry)) : plainEntry);
+      entryData = await entryBytes(a.path, lock && plainEntry.length ? await lock.relock(new Uint8Array(plainEntry)) : plainEntry, !!s.gzipName);
     } catch (e) {
       console.error("serialize archive entry failed", e);
       deps.error(deps.t("notify.saveFailed"));

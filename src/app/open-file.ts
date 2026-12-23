@@ -1,7 +1,7 @@
 import { decodeBytes, editableTextLimit, hasUtf16Bom, looksBinary, looksUtf16 } from "../core/encoding";
 import { GENERIC_LARGE_TEXT } from "../core/generic-formats";
 import type { PieceEdits } from "../core/piece-doc";
-import { binaryFormatFor, routeOpen, streamFormatFor, type OpenDecision } from "../core/route-open";
+import { binaryFormatFor, isUnnamedGzip, routeOpen, streamFormatFor, type OpenDecision } from "../core/route-open";
 import type { DocSnapshot } from "../core/session-store";
 import { canSpool, spoolStream, SpoolSpaceError } from "../core/spool";
 import type { FormatRegistryReadonly } from "../core/types";
@@ -68,7 +68,8 @@ export function fileOpener(deps: FileOpenDeps) {
     // A .gz that unpacks past what memory can hold is unpacked to a temporary file instead.
     const unpacked = buffer ? null : await gunzipToDisk(file);
     if (unpacked === "stop") return false;
-    if (unpacked) return openLocalFile(unpacked, scheme, null, links);
+    // Never saved in place: that would write the unpacked content over the compressed file.
+    if (unpacked) return openLocalFile(unpacked, scheme, null, links && { ...links, nativeWritable: false });
     // Text too large to edit here: shown read-only, read from the file where it is shown.
     if (!buffer && file.size > editableTextLimit(deps.isNative())) {
       const head = await file.slice(0, 65536).arrayBuffer();
@@ -100,17 +101,19 @@ export function fileOpener(deps: FileOpenDeps) {
    *  it the usual way, "stop" when there is not enough storage (already said). */
   async function gunzipToDisk(file: File): Promise<File | "stop" | null> {
     const lower = file.name.toLowerCase();
-    if (!lower.endsWith(".gz") || lower.endsWith(".tar.gz") || file.size < 16 * 1024 * 1024) return null;
+    if (lower.endsWith(".tar.gz") || file.size < 16 * 1024 * 1024) return null;
     if (typeof DecompressionStream !== "function" || !canSpool()) return null;
-    const head = new Uint8Array(await file.slice(0, 2).arrayBuffer());
+    const head = new Uint8Array(await file.slice(0, 65536).arrayBuffer());
     if (head[0] !== 0x1f || head[1] !== 0x8b) return null;
+    const named = lower.endsWith(".gz");
+    if (!named && !isUnnamedGzip(head, file.name, deps.formats)) return null;
     // The trailer holds the unpacked size modulo 4 GiB: smaller than the file means it wrapped.
     const tail = new DataView(await file.slice(file.size - 4).arrayBuffer());
     const isize = tail.getUint32(0, true);
     const wrapped = isize < file.size;
     if (!wrapped && isize <= editableTextLimit(deps.isNative())) return null;
     try {
-      return await spoolStream(file.stream().pipeThrough(new DecompressionStream("gzip")), file.name.slice(0, -3), wrapped ? file.size * 4 : isize);
+      return await spoolStream(file.stream().pipeThrough(new DecompressionStream("gzip")), named ? file.name.slice(0, -3) : file.name, wrapped ? file.size * 4 : isize);
     } catch (e) {
       if (e instanceof SpoolSpaceError) {
         deps.error(deps.t("archive.noSpace", { name: file.name, size: deps.formatSize(e.needed / 1e6) }));
@@ -172,12 +175,15 @@ export function fileOpener(deps: FileOpenDeps) {
     const route = decision.route;
     if (route.kind === "gunzip") {
       // foo.json.gz opens as foo.json; the wrapper name and handle ride along so Save re-compresses.
+      const named = route.innerName !== filename;
+      // Unpacked by content once already: Save could not put a second layer back.
+      if (!named && gzipName) return runOpenDecision(route.orElse, src);
       let inner: Uint8Array;
       try {
         inner = await gunzipAsync(new Uint8Array(buffer));
       } catch (e) {
         console.error("gunzip failed", e);
-        deps.warn(deps.t("notify.gzipCorrupt"));
+        if (named) deps.warn(deps.t("notify.gzipCorrupt"));
         return runOpenDecision(route.orElse, src);
       }
       try {

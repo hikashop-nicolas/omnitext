@@ -7,7 +7,8 @@ import type { FormatDescriptor, FormatRegistryReadonly } from "./types";
 
 
 export type OpenRoute =
-  /** A single gzip-compressed file: decompress, open the inner file, else follow orElse. */
+  /** A single gzip-compressed file: decompress, open the inner file, else follow orElse.
+   *  innerName is the file's own name when only the content says it is gzip. */
   | { kind: "gunzip"; innerName: string; orElse: OpenDecision }
   /** Bytes for a binary format. keepGzipName: a .gz wrapper name rides along for Save. */
   | { kind: "binary"; formatId: string; mime?: string; keepGzipName: boolean; tooLargeForText?: boolean }
@@ -77,6 +78,13 @@ export async function traceArchiveFormat(formats: FormatRegistryReadonly, source
   return (await isTraceArchive(source, name)) ? (formats.byId("tracearchive") ?? null) : null;
 }
 
+/** Gzip by content behind a name that says nothing of it, such as an app's cache file (issue #115).
+ *  A format that reads its own gzip-compressed files keeps them. */
+export function isUnnamedGzip(head: Uint8Array, filename: string, formats: FormatRegistryReadonly): boolean {
+  if (head.length < 18 || head[0] !== 0x1f || head[1] !== 0x8b || head[2] !== 8 || head[3]! > 31) return false;
+  return !/\.t?gz$/i.test(filename) && !binaryFormatFor(formats, filename, head.subarray(0, 16)) && !contentFormatFor(head, filename, formats);
+}
+
 const isPdf = (b: Uint8Array): boolean => b.length >= 5 && String.fromCharCode(...b.subarray(0, 5)) === "%PDF-";
 
 /** Decide how a file read into memory opens. */
@@ -88,6 +96,7 @@ export function routeOpen(buffer: ArrayBuffer, filename: string, mime: string | 
   }
   const rest = routeBytes(buffer, filename, mime, formats);
   if (lower.endsWith(".gz")) return { scorePdf: null, route: { kind: "gunzip", innerName: filename.slice(0, -3), orElse: rest } };
+  if (isUnnamedGzip(new Uint8Array(buffer), filename, formats)) return { scorePdf: null, route: { kind: "gunzip", innerName: filename, orElse: rest } };
   return rest;
 }
 

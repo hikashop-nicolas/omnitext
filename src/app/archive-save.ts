@@ -3,11 +3,12 @@ import type { ArchiveLock } from "../core/sevenzip";
 import { gzipAsync } from "../core/zip";
 
 /**
- * An edited entry as it goes back into its archive. A .gz entry was opened decompressed, so it
+ * An edited entry as it goes back into its archive. A .gz entry was opened decompressed, as was
+ * one that was gzip under another name (`wasGzip`), so it
  * is compressed again; .tar.gz/.tgz entries open as whole archives and stay compressed throughout.
  */
-export async function entryBytes(path: string, data: Uint8Array): Promise<Uint8Array> {
-  return path.endsWith(".gz") && !path.endsWith(".tar.gz") ? gzipAsync(new Uint8Array(data)) : new Uint8Array(data);
+export async function entryBytes(path: string, data: Uint8Array, wasGzip = false): Promise<Uint8Array> {
+  return wasGzip || (path.endsWith(".gz") && !path.endsWith(".tar.gz")) ? gzipAsync(new Uint8Array(data)) : new Uint8Array(data);
 }
 
 /**

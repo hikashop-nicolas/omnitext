@@ -24,4 +24,5 @@ describe("renamed", () => {
   it("renames a plain file", () => expect(renamed("new.txt", null)).toEqual({ filename: "new.txt", gzipName: null }));
   it("keeps compressing under a .gz name", () => expect(renamed("log.TXT.GZ", "old.txt.gz")).toEqual({ filename: "log.TXT", gzipName: "log.TXT.GZ" }));
   it("stops compressing when .gz is dropped", () => expect(renamed("log.txt", "old.txt.gz")).toEqual({ filename: "log.txt", gzipName: null }));
+  it("keeps compressing what never said .gz", () => expect(renamed("b.body", "a.body")).toEqual({ filename: "b.body", gzipName: "b.body" }));
 });
