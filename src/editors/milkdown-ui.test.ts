@@ -27,15 +27,13 @@ describe("enhanceTopBar", () => {
     expect(root.querySelector(".top-bar-heading-button")!.getAttribute("aria-label")).toContain("Paragraph");
   });
 
-  it("works a button from the keyboard, which the editor only hears as a pointer press", () => {
+  it("leaves a keyboard press to the editor, which runs it itself: a second press would undo it", () => {
     const root = topBar();
     enhanceTopBar(root, root);
     const bold = root.querySelector<HTMLElement>(".top-bar-item")!;
     let pressed = 0;
     bold.addEventListener("pointerdown", () => pressed++);
     bold.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 0 }));
-    expect(pressed).toBe(1);
-    bold.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 })); // a real tap already sent its own
-    expect(pressed).toBe(1);
+    expect(pressed).toBe(0);
   });
 });
