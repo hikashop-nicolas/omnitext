@@ -110,7 +110,7 @@
     "marked": "^18.4.4",
     "marked-footnote": "^1.4.0",
     "mediaplay": "github:hikashop-nicolas/mediaplay",
-    "mermaid": "~12.4.1",
+    "mermaid": "~13.0.0",
     "mlang": "github:hikashop-nicolas/mlang",
     "notebookjs": "^0.8.3",
     "openchemlib": "^9.26.0",
