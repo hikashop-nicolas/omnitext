@@ -33,6 +33,46 @@ describe("renderTolerant", () => {
     expect(r.text).toContain("Text");
   });
 
+  // Newer LaTeX.js versions refuse a color that is not defined; this one ignores it, so the error is raised here
+  const strictColors = (src: string) => {
+    const body = src.indexOf("\\begin{document}");
+    for (const m of src.matchAll(/\\(?:textcolor|color|colorbox|fcolorbox\{red\})\{(\w+)\}/g)) {
+      if (m.index < body || m[1] === "red" || src.includes(`\\definecolor{${m[1]}}`)) continue;
+      throw Object.assign(new Error(`undefined color '${m[1]}'`), { location: { start: { offset: m.index + m[0].length } } });
+    }
+    return render(src);
+  };
+  const showStrict = (src: string) => {
+    const r = renderTolerant(src, strictColors, { notShown: "NOT SHOWN" });
+    return { text: r.fragment.textContent ?? "", skipped: r.skipped };
+  };
+
+  it("keeps the text of a color that is not defined", () => {
+    const r = showStrict(doc("\\usepackage{xcolor}\n\\colorlet{accent}{red!50}",
+      "One \\textcolor{accent}{two} three.\n\n{\\color{other} Four} more.\n\n\\colorbox{accent}{Six} \\fcolorbox{red}{third}{seven}."));
+    for (const word of ["One", "two", "three", "Four", "more", "Six", "seven"]) expect(r.text).toContain(word);
+    expect(r.text).not.toContain("NOT SHOWN");
+    expect(r.skipped).toEqual([]);
+  });
+
+  it("keeps a table whose text has a color that is not defined", () => {
+    const r = showStrict(doc("\\usepackage{xcolor}", "\\begin{tabular}{ll}\n\\textcolor{accent}{Left} & Right\n\\end{tabular}"));
+    expect(r.text).toContain("Left");
+    expect(r.text).toContain("Right");
+    expect(r.skipped).toEqual([]);
+  });
+
+  it("gives up on a color that stays refused", () => {
+    const refuse = (src: string) => {
+      const at = src.indexOf("\\textcolor{accent}");
+      if (at >= 0) throw Object.assign(new Error("undefined color 'accent'"), { location: { start: { offset: at } } });
+      return render(src);
+    };
+    const r = renderTolerant(doc("\\usepackage{xcolor}", "First.\n\n\\textcolor{accent}{x}\n\nLast."), refuse, { notShown: "NOT SHOWN" });
+    expect(r.fragment.textContent).toContain("First.");
+    expect(r.fragment.textContent).toContain("Last.");
+  });
+
   it("keeps the text of an unknown command's arguments", () => {
     const r = show(doc("", "Before \\mysection{Education} after \\mysection{Work}."));
     expect(r.text).toContain("Education");

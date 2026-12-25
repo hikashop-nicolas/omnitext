@@ -144,6 +144,14 @@ export function repair(text: string, e: LatexError, skipped: Set<string>, marks:
     if (!SILENT.test(name)) skipped.add(name);
   };
 
+  // A color nothing defines (\colorlet is unknown): defined with a spec that does not fit its model,
+  // which LaTeX.js takes as no color, so the text stays and only its color is lost
+  const color = /^undefined color '([^']+)'/.exec(msg)?.[1];
+  if (color && begin && !inPreamble) {
+    const def = `\\definecolor{${color}}{rgb}{0}\n`;
+    if (!text.includes(def)) return text.slice(0, begin.index) + def + text.slice(begin.index);
+  }
+
   // A table LaTeX.js cannot read (\cellcolor, an m{} column, an unknown command in a cell) is read here instead
   let m = /^unknown environment: (\S+)/.exec(msg);
   if (!inPreamble && !(m && DRAWING.test(m[1]))) {
