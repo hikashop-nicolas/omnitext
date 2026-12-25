@@ -74,13 +74,13 @@ function labelTopBar(inner: Element): void {
   });
 }
 
-/** The editor only listens for a pointer press on its top bar buttons. */
+/** Works a hidden top bar button from the "more" menu, as a pointer press would. */
 const press = (b: Element): boolean => b.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true }));
 
 /**
  * Keeps the top bar to one row, as the other editors do: the buttons that do not fit are hidden
  * from the end and listed in a "more" menu. Also names the buttons and keeps their pressed state,
- * lets Enter and Space work them, and places the heading list under its button.
+ * and places the heading list under its button.
  */
 export function enhanceTopBar(root: HTMLElement, menuHost: HTMLElement): () => void {
   const more = document.createElement("button");
@@ -127,11 +127,6 @@ export function enhanceTopBar(root: HTMLElement, menuHost: HTMLElement): () => v
   observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
   const resize = new ResizeObserver(layout);
   resize.observe(root);
-  const onClick = (e: MouseEvent): void => {
-    const b = (e.target as Element).closest?.(".milkdown-top-bar .top-bar-inner button");
-    // a keyboard press arrives as a click with no pointer behind it
-    if (b && e.detail === 0) press(b);
-  };
   const onPointer = (e: PointerEvent): void => {
     const b = (e.target as Element).closest?.(".top-bar-heading-button");
     if (!b) return;
@@ -139,14 +134,12 @@ export function enhanceTopBar(root: HTMLElement, menuHost: HTMLElement): () => v
     root.style.setProperty("--ot-heading-menu-top", `${r.bottom}px`);
     root.style.setProperty("--ot-heading-menu-left", `${r.left}px`);
   };
-  root.addEventListener("click", onClick);
   root.addEventListener("pointerdown", onPointer, true);
   return () => {
     observer.disconnect();
     resize.disconnect();
     menu?.close();
     more.remove();
-    root.removeEventListener("click", onClick);
     root.removeEventListener("pointerdown", onPointer, true);
   };
 }
