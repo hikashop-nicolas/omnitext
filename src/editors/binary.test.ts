@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { mostlyText } from "./binary.impl";
+import { mostlyText } from "../core/encoding";
 
 const enc = (s: string) => new TextEncoder().encode(s);
 

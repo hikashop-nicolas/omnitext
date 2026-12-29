@@ -18,6 +18,8 @@ const SNIFF_BYTES = 8192;
 const UTF16_SHARE = 0.9;
 /** A NUL run this long is buffer padding, not content: it says nothing about the file. */
 const PADDING_RUN = 8;
+/** More NULs than this are structure rather than strays. */
+const STRAY_NUL_SHARE = 0.05;
 
 /**
  * BOM-less UTF-16, which a Windows export often is: every other byte of mostly-ASCII text is
@@ -26,18 +28,40 @@ const PADDING_RUN = 8;
  */
 export function looksUtf16(buffer: ArrayBuffer): "utf-16le" | "utf-16be" | null {
   const bytes = new Uint8Array(buffer, 0, Math.min(buffer.byteLength, SNIFF_BYTES));
-  if (bytes.length < 16) return null;
   const pairs = Math.floor(bytes.length / 2);
+  // A few characters only: every one has to be ASCII text.
+  const short = bytes.length < 16;
+  if (short && (pairs < 2 || bytes.length % 2)) return null;
+  const share = short ? 1 : UTF16_SHARE;
   let le = 0;
   let be = 0;
   for (let i = 0; i < pairs; i++) {
     const lo = bytes[i * 2]!;
     const hi = bytes[i * 2 + 1]!;
-    if (hi === 0 && lo !== 0) le++;
-    if (lo === 0 && hi !== 0) be++;
+    if (hi === 0 && (short ? isAsciiText(lo) : lo !== 0)) le++;
+    if (lo === 0 && (short ? isAsciiText(hi) : hi !== 0)) be++;
   }
-  if (le / pairs >= UTF16_SHARE) return "utf-16le";
-  if (be / pairs >= UTF16_SHARE) return "utf-16be";
+  if (le / pairs >= share) return "utf-16le";
+  if (be / pairs >= share) return "utf-16be";
+  return short ? null : utf16Script(bytes);
+}
+
+const isAsciiText = (b: number): boolean => (b >= 32 && b < 127) || b === 9 || b === 10 || b === 13;
+
+/** UTF-16 in another alphabet, where only the spaces, digits and line breaks have a NUL: one byte
+ *  order must read as clean text throughout, and the bytes must not read as text on their own. */
+function utf16Script(bytes: Uint8Array): "utf-16le" | "utf-16be" | null {
+  // Every other byte of Devanagari is a tab, which text on its own never has so many of.
+  const tabs = bytes.reduce((n, b) => n + Number(b === 9), 0);
+  if (!bytes.includes(0) || (mostlyText(bytes) && tabs < bytes.length / 4)) return null;
+  const even = bytes.subarray(0, bytes.length - (bytes.length % 2));
+  for (const label of ["utf-16le", "utf-16be"] as const) {
+    // A pair cut by the end of the sample leaves half a character there.
+    const text = new TextDecoder(label).decode(even).replace(/\ufffd$/, "");
+    let common = 0;
+    for (const ch of text) if (ch.length === 1 && isAsciiText(ch.charCodeAt(0))) common++;
+    if (common >= 2 && /^[\p{L}\p{M}\p{N}\p{P}\p{S}\p{Zs}\p{Cf}\t\r\n]+$/u.test(text) && !text.includes("\ufffd")) return label;
+  }
   return null;
 }
 
@@ -72,6 +96,30 @@ export function looksBinary(buffer: ArrayBuffer): boolean {
   }
   if (content === 0) return true; // nothing but padding: no text to show
   return control / content > 0.1;
+}
+
+/** At least 90% of the first 8 KB, NULs aside, decodes as readable UTF-8 text. */
+export function mostlyText(bytes: Uint8Array): boolean {
+  const sample = new TextDecoder("utf-8").decode(bytes.subarray(0, 8192));
+  let content = 0;
+  let text = 0;
+  for (const ch of sample) {
+    if (ch === "\0") continue;
+    content++;
+    const c = ch.codePointAt(0)!;
+    // U+FFFD is what invalid bytes decode to: compressed data is full of it.
+    if (c === 9 || c === 10 || c === 13 || (c >= 32 && c !== 127 && c !== 0xfffd)) text++;
+  }
+  return content >= 16 && text / content >= 0.9;
+}
+
+/** Readable text with a few stray NULs in it, as crashed logs and recovered files have (issue #118).
+ *  The sniff above calls it binary; behind a text extension it opens as text, NULs kept. */
+export function textWithStrayNuls(buffer: ArrayBuffer): boolean {
+  const bytes = new Uint8Array(buffer, 0, Math.min(buffer.byteLength, SNIFF_BYTES));
+  let nuls = 0;
+  for (const b of bytes) if (b === 0) nuls++;
+  return nuls <= bytes.length * STRAY_NUL_SHARE && mostlyText(bytes);
 }
 
 /** Encodings offered by the "reopen with encoding" picker (TextDecoder built-ins). */

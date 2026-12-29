@@ -1,7 +1,7 @@
 // How a file opens: a pure decision from its name, OS type and bytes. The shell executes it.
 import { isTraceArchive } from "traceview";
 import { contentFormatFor } from "./sniff";
-import { exceedsTextDecodeLimit, hasUtf16Bom, looksBinary, looksUtf16 } from "./encoding";
+import { exceedsTextDecodeLimit, hasUtf16Bom, looksBinary, looksUtf16, textWithStrayNuls } from "./encoding";
 import { GENERIC_ARCHIVE, GENERIC_BINARY, GENERIC_IMAGE, GENERIC_LARGE_TEXT, GENERIC_MEDIA } from "./generic-formats";
 import type { FormatDescriptor, FormatRegistryReadonly } from "./types";
 
@@ -39,8 +39,8 @@ export function binaryFormatForMime(formats: FormatRegistryReadonly, filename: s
   if (!m || m === "application/octet-stream") return null;
   const dot = filename.lastIndexOf(".");
   if (dot >= 0 && formats.byExtension(filename.slice(dot)).length > 0) return null;
-  // Archives and media keep their generic viewers, which stream from the Blob.
-  const ok = (f: FormatDescriptor) => f.manifest.binary && f.manifest.nativeEditor !== "archive" && f.manifest.nativeEditor !== "media";
+  // Archives and media keep their generic viewers, which stream from the Blob. Large text goes by size.
+  const ok = (f: FormatDescriptor) => f.manifest.binary && f.manifest.id !== GENERIC_LARGE_TEXT && f.manifest.nativeEditor !== "archive" && f.manifest.nativeEditor !== "media";
   return formats.list().find((f) => ok(f) && f.manifest.mimeTypes?.some((t) => t.toLowerCase() === m)) ?? null;
 }
 
@@ -128,8 +128,11 @@ function routeBytes(buffer: ArrayBuffer, filename: string, mime: string | undefi
     : null;
   if (generic) return { scorePdf: scoreByName, route: binary(generic, mime) };
   // Binary-looking content of unknown type: the hex view, not garbage text. A UTF-16 BOM or
-  // UTF-16 shape overrides the sniff, since that text is full of NULs.
-  if (!hasUtf16Bom(buffer) && !looksUtf16(buffer) && looksBinary(buffer)) return { scorePdf: scoreByName, route: binary(GENERIC_BINARY, mime) };
+  // UTF-16 shape overrides the sniff, since that text is full of NULs, and so does a text name or type
+  // over readable text with a few stray ones.
+  const dot = filename.lastIndexOf(".");
+  const textName = cls === "text" || (dot >= 0 && formats.byExtension(filename.slice(dot)).length > 0);
+  if (!hasUtf16Bom(buffer) && !looksUtf16(buffer) && looksBinary(buffer) && !(textName && textWithStrayNuls(buffer))) return { scorePdf: scoreByName, route: binary(GENERIC_BINARY, mime) };
   // Too large for one string: read-only text, built in pieces.
   if (exceedsTextDecodeLimit(buffer.byteLength)) return { scorePdf: scoreByName, route: binary(GENERIC_LARGE_TEXT, mime, { tooLargeForText: true }) };
   return { scorePdf: scoreByName, route: { kind: "text" } };

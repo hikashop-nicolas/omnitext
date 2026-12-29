@@ -160,6 +160,49 @@ describe("BOM-less UTF-16", () => {
     const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     expect(looksUtf16(png.buffer)).toBeNull();
   });
+
+  it.each([
+    ["Russian", "Привет, как дела? Это простой текст.\r\n"],
+    ["Chinese", "你好,这是一个简单的文本文件。\r\n"],
+    ["Japanese", "これは日本語のテキストです。\r\n"],
+    ["Arabic", "مرحبا، هذا نص بسيط.\r\n"],
+    ["Hindi", "नमस्ते, यह एक सरल पाठ है।\r\n"],
+    ["Korean", "안녕하세요, 간단한 글입니다.\r\n"],
+    ["emoji", "вечер 🎻 утро\r\n"],
+  ])("is recognised in %s (issue #118)", (_name, line) => {
+    // Short, and longer than the sample at an odd length of line, so characters are cut there.
+    for (const text of [line.repeat(3), line.repeat(700)]) {
+      for (const be of [false, true]) {
+        expect(looksUtf16(wide(text, be))).toBe(be ? "utf-16be" : "utf-16le");
+        expect(decodeBytes(wide(text, be)).text).toBe(text);
+      }
+    }
+  });
+
+  it("is recognised in a file of a few characters", () => {
+    expect(looksUtf16(wide("hola"))).toBe("utf-16le");
+    expect(looksUtf16(wide("hi\n", true))).toBe("utf-16be");
+    expect(looksUtf16(new Uint8Array([1, 0, 2, 0, 3, 0]).buffer)).toBeNull(); // small numbers
+    expect(looksUtf16(new Uint8Array([65, 0]).buffer)).toBeNull();
+  });
+
+  it("does not claim text in another encoding with NULs in it, or 16-bit data", () => {
+    const bytes = (b: number[]) => new Uint8Array(b).buffer;
+    const ascii = [...new TextEncoder().encode("a line of a log\n")];
+    const gbk = [0xc4, 0xe3, 0xba, 0xc3, 0xa3, 0xac, 0xce, 0xc4, 0xbc, 0xfe]; // 你好,文件
+    const sjis = [0x82, 0xb1, 0x82, 0xea, 0x83, 0x65, 0x93, 0xfa, 0x96, 0x7b];
+    const cp1251 = [0xcf, 0xf0, 0xe8, 0xe2, 0xe5, 0xf2, 0x2c, 0x20, 0xe4, 0xe0];
+    for (const text of [ascii, gbk, sjis, cp1251]) {
+      for (const gap of [[0], [0, 13, 10], [0, 0, 0]]) {
+        expect(looksUtf16(bytes(Array.from({ length: 40 }, () => [...text, ...gap]).flat()))).toBeNull();
+        expect(looksUtf16(bytes([...Array.from({ length: 9 }, () => text).flat(), ...gap, ...text]))).toBeNull();
+      }
+    }
+    const pcm = Int16Array.from({ length: 2000 }, (_, i) => Math.round(9000 * Math.sin(i / 9)));
+    expect(looksUtf16(pcm.buffer)).toBeNull();
+    const ramp = Uint16Array.from({ length: 2000 }, (_, i) => i);
+    expect(looksUtf16(ramp.buffer)).toBeNull();
+  });
 });
 
 describe("edit and re-encode", () => {

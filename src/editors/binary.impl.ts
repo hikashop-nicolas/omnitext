@@ -1,5 +1,6 @@
 import type { EditorInstance, EditorModule, EditorMountContext, HostAPI } from "../core/types";
 import { extensionOf, formatRequestUrl, readFailureUrl } from "../core/links";
+import { mostlyText } from "../core/encoding";
 import { t } from "../i18n";
 import { injectStyle } from "./ui/dom";
 import { whatsappBackup, type WhatsAppBackupInfo } from "../formats/whatsapp-backup";
@@ -84,21 +85,6 @@ function ensureStyles(): void {
       cursor:pointer; }
     .ot-bin-ask-close:hover { background:var(--chrome); color:var(--text); }
   `);
-}
-
-/** At least 90% of the first 8 KB, NULs aside, decodes as readable UTF-8 text. */
-export function mostlyText(bytes: Uint8Array): boolean {
-  const sample = new TextDecoder("utf-8").decode(bytes.subarray(0, 8192));
-  let content = 0;
-  let text = 0;
-  for (const ch of sample) {
-    if (ch === "\0") continue;
-    content++;
-    const c = ch.codePointAt(0)!;
-    // U+FFFD is what invalid bytes decode to: compressed data is full of it.
-    if (c === 9 || c === 10 || c === 13 || (c >= 32 && c !== 127 && c !== 0xfffd)) text++;
-  }
-  return content >= 16 && text / content >= 0.9;
 }
 
 const fmtSize = (n: number): string =>

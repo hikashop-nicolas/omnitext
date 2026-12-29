@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { gzipSync, strToU8, zipSync } from "fflate";
 import { createEngine } from "../app/modules";
-import { TEXT_DECODE_MAX_BYTES } from "./encoding";
+import { decodeBytes, encodeText, TEXT_DECODE_MAX_BYTES } from "./encoding";
 import { GENERIC_ARCHIVE, GENERIC_BINARY, GENERIC_IMAGE, GENERIC_LARGE_TEXT, GENERIC_MEDIA } from "./generic-formats";
 import { isPlaylistFile, routeOpen, streamFormatFor, type OpenDecision } from "./route-open";
 
@@ -117,8 +117,28 @@ describe("routeOpen", () => {
     expect(route("<svg xmlns='http://www.w3.org/2000/svg'/>", "drawing", "image/svg+xml").route).toEqual({ kind: "text" });
   });
 
+  it("opens text under an unknown extension in the text editor, not the one for huge files", () => {
+    expect(route("hello\n", "a.unknownext", "text/plain").route.kind).toBe("text");
+    expect(binaryId(route(NULS, "a.unknownext", "text/plain"))).toBe(GENERIC_BINARY);
+  });
+
   it("shows binary-looking content of unknown type in the hex view", () => {
     expect(route(NULS, "blob.unknownext").route).toEqual({ kind: "binary", formatId: GENERIC_BINARY, mime: undefined, keepGzipName: true });
+  });
+
+  it("opens a text file with a few stray NULs as text, and saves them back (issue #118)", () => {
+    const line = "¿Qué tal? Mañana iré a la tienda.\r\n";
+    const text = line.repeat(9) + "\0" + line.repeat(9) + "\0\0" + line;
+    expect(route(text, "notas.txt", "text/plain").route.kind).toBe("text");
+    const decoded = decodeBytes(buf(text));
+    expect(decoded.text).toBe(text);
+    expect(encodeText(decoded.text, decoded.encoding)).toEqual(strToU8(text));
+    expect(route(text, "notas.unknownext", "text/plain").route.kind).toBe("text");
+    // Without a text extension or type, or with NULs all over it, the hex view asks what it is.
+    expect(binaryId(route(text, "notas.unknownext"))).toBe(GENERIC_BINARY);
+    expect(binaryId(route("id\0name\0".repeat(50), "records.txt"))).toBe(GENERIC_BINARY);
+    expect(binaryId(route(new Uint8Array(900), "wiped.txt"))).toBe(GENERIC_BINARY);
+    expect(binaryId(route(NULS, "blob.txt"))).toBe(GENERIC_BINARY);
   });
 
   it("decodes UTF-16 text in spite of its NULs", () => {
