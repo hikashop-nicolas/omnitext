@@ -1319,6 +1319,7 @@ const nl: Dict = {
     search: "Zoeken en vervangen",
     undo: "Ongedaan maken",
     redo: "Opnieuw",
+    tab: "Tab",
     fullscreen: "Volledig scherm",
     exitFullscreen: "Volledig scherm sluiten",
     matchOf: "{n} van {total}",

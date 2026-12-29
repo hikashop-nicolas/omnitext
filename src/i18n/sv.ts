@@ -1317,6 +1317,7 @@ const sv: Dict = {
     search: "Sök och ersätt",
     undo: "Ångra",
     redo: "Gör om",
+    tab: "Tabb",
     fullscreen: "Helskärm",
     exitFullscreen: "Avsluta helskärm",
     matchOf: "{n} av {total}",

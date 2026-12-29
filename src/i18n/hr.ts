@@ -1319,6 +1319,7 @@ const hr: Dict = {
     search: "Traži i zamijeni",
     undo: "Poništi",
     redo: "Ponovi",
+    tab: "Tabulator",
     fullscreen: "Cijeli zaslon",
     exitFullscreen: "Izađi iz cijelog zaslona",
     matchOf: "{n} od {total}",

@@ -1302,6 +1302,7 @@ const fa: Dict = {
     search: "یافتن و جایگزینی",
     undo: "واگرد",
     redo: "از نو",
+    tab: "جهش",
     fullscreen: "تمام‌صفحه",
     exitFullscreen: "خروج از تمام‌صفحه",
     matchOf: "{n} از {total}",

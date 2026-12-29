@@ -1339,6 +1339,7 @@ const pl: Dict = {
     search: "Znajdź i zamień",
     undo: "Cofnij",
     redo: "Ponów",
+    tab: "Tabulator",
     fullscreen: "Pełny ekran",
     exitFullscreen: "Zamknij pełny ekran",
     matchOf: "{n} z {total}",

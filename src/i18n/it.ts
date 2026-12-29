@@ -1317,6 +1317,7 @@ const it: Dict = {
     search: "Trova e sostituisci",
     undo: "Annulla",
     redo: "Ripeti",
+    tab: "Tabulazione",
     fullscreen: "Schermo intero",
     exitFullscreen: "Esci da schermo intero",
     matchOf: "{n} di {total}",

@@ -1320,6 +1320,7 @@ const fr: Dict = {
     search: "Rechercher et remplacer",
     undo: "Annuler",
     redo: "Rétablir",
+    tab: "Tabulation",
     fullscreen: "Plein écran",
     exitFullscreen: "Quitter le plein écran",
     matchOf: "{n} sur {total}",

@@ -1340,6 +1340,7 @@ const ru: Dict = {
     search: "Найти и заменить",
     undo: "Отменить",
     redo: "Повторить",
+    tab: "Табуляция",
     fullscreen: "Во весь экран",
     exitFullscreen: "Выйти из полноэкранного режима",
     matchOf: "{n} из {total}",

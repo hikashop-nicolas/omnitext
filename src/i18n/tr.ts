@@ -1319,6 +1319,7 @@ const tr: Dict = {
     search: "Bul ve değiştir",
     undo: "Geri al",
     redo: "Yinele",
+    tab: "Sekme",
     fullscreen: "Tam ekran",
     exitFullscreen: "Tam ekrandan çık",
     matchOf: "{n} / {total}",

@@ -1321,6 +1321,7 @@ const zh: Dict = {
     search: "查找和替换",
     undo: "撤销",
     redo: "重做",
+    tab: "制表符",
     fullscreen: "全屏",
     exitFullscreen: "退出全屏",
     matchOf: "第 {n} 个，共 {total} 个",

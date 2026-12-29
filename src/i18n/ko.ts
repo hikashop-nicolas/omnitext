@@ -1319,6 +1319,7 @@ const ko: Dict = {
     search: "찾기 및 바꾸기",
     undo: "실행 취소",
     redo: "다시 실행",
+    tab: "탭",
     fullscreen: "전체 화면",
     exitFullscreen: "전체 화면 종료",
     matchOf: "{n}/{total}",

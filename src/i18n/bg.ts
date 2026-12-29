@@ -1319,6 +1319,7 @@ const bg: Dict = {
     search: "Търсене и замяна",
     undo: "Отмяна",
     redo: "Повторение",
+    tab: "Табулация",
     fullscreen: "Цял екран",
     exitFullscreen: "Изход от цял екран",
     matchOf: "{n} от {total}",

@@ -74,6 +74,15 @@ export function undoButtons(target: () => HTMLElement | null | undefined): HTMLB
   });
 }
 
+const TAB_ICON = '<path d="M2 12h14"/><path d="m11 7 5 5-5 5"/><path d="M21 5v14"/>';
+
+/** Inserts a tab character: phone keyboards have no Tab key, and on others it moves the focus. */
+export function tabButton(insert: () => void): HTMLButtonElement {
+  const b = iconButton(TAB_ICON, t("code.tab"), insert);
+  b.addEventListener("pointerdown", (e) => e.preventDefault()); // the keyboard stays open
+  return b;
+}
+
 export interface ZoomBarOptions {
   /** What goes fullscreen: the text and, while fullscreen lasts, the bar under it. */
   wrap: HTMLElement;

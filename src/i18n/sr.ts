@@ -1322,6 +1322,7 @@ const sr: Dict = {
     search: "Пронађи и замени",
     undo: "Опозови",
     redo: "Понови",
+    tab: "Табулатор",
     fullscreen: "Цео екран",
     exitFullscreen: "Изађи из целог екрана",
     matchOf: "{n} од {total}",

@@ -1317,6 +1317,7 @@ const ar: Dict = {
     search: "بحث واستبدال",
     undo: "تراجع",
     redo: "إعادة",
+    tab: "علامة جدولة",
     fullscreen: "ملء الشاشة",
     exitFullscreen: "إنهاء ملء الشاشة",
     matchOf: "{n} من {total}",

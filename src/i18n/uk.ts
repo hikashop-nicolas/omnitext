@@ -1342,6 +1342,7 @@ const uk: Dict = {
     search: "Знайти й замінити",
     undo: "Скасувати",
     redo: "Повторити",
+    tab: "Табуляція",
     fullscreen: "На весь екран",
     exitFullscreen: "Вийти з повноекранного режиму",
     matchOf: "{n} з {total}",

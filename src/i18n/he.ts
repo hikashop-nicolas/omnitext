@@ -1317,6 +1317,7 @@ const he: Dict = {
     search: "חיפוש והחלפה",
     undo: "ביטול פעולה",
     redo: "ביצוע מחדש",
+    tab: "טאב",
     fullscreen: "מסך מלא",
     exitFullscreen: "יציאה ממסך מלא",
     matchOf: "{n} מתוך {total}",

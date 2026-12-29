@@ -1319,6 +1319,7 @@ const ja: Dict = {
     search: "検索と置換",
     undo: "元に戻す",
     redo: "やり直し",
+    tab: "タブ",
     fullscreen: "全画面表示",
     exitFullscreen: "全画面表示を終了",
     matchOf: "{n} / {total}",

@@ -1319,6 +1319,7 @@ const cs: Dict = {
     search: "Najít a nahradit",
     undo: "Zpět",
     redo: "Znovu",
+    tab: "Tabulátor",
     fullscreen: "Celá obrazovka",
     exitFullscreen: "Ukončit celou obrazovku",
     matchOf: "{n} z {total}",

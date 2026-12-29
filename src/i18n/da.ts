@@ -1319,6 +1319,7 @@ const da: Dict = {
     search: "Søg og erstat",
     undo: "Fortryd",
     redo: "Annuller fortryd",
+    tab: "Tabulator",
     fullscreen: "Fuld skærm",
     exitFullscreen: "Afslut fuld skærm",
     matchOf: "{n} af {total}",
