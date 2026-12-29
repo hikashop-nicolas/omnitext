@@ -16,9 +16,9 @@ Binaries:
   https://github.com/hikashop-nicolas/omnitext/releases/download/fdroid-%v/omnitext-fdroid-%v.apk
 
 Builds:
-  - versionName: '3.0'
-    versionCode: 30000
-    commit: 5e7f42a83ca12392ef9c0669ef654b9f9a96c54b
+  - versionName: '3.1'
+    versionCode: 30100
+    commit: 49e4f70c7d38db5999f61ac917da38e7cd9012ce
     subdir: android/app
     scandelete:
       - src/core/__fixtures__/locked-aes.zip
@@ -47,5 +47,5 @@ AutoUpdateMode: Version
 UpdateCheckMode: Tags ^fdroid-
 UpdateCheckData: android/app/build.gradle|fdroidVersionCode = (\d+)|.|versionName
   "(.*)"
-CurrentVersion: '3.0'
-CurrentVersionCode: 30000
+CurrentVersion: '3.1'
+CurrentVersionCode: 30100
