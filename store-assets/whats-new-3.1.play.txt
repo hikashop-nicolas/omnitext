@@ -1,0 +1,252 @@
+<en-US>
+• Create slides from the start screen; new Markdown files open in the rich editor
+• Drag a handle to move quickly through long documents and PDFs
+• Files opened from other apps reopen where you left off
+• A toolbar button inserts a tab in documents and text
+• Spreadsheets on phones: arrow, Tab and Enter keys above the keyboard (turn on in Settings)
+• More text files open as text, and gzip files open whatever their name
+• Fixes for saving after "Open as text", slides, Markdown and LaTeX
+</en-US>
+<fr-FR>
+• Créez des diapositives dès l'accueil ; les nouveaux Markdown s'ouvrent dans l'éditeur enrichi
+• Une poignée pour parcourir vite les longs documents et PDF
+• Les fichiers ouverts depuis d'autres apps reprennent où vous étiez
+• Un bouton insère une tabulation (documents et textes)
+• Tableurs sur téléphone : flèches, Tab et Entrée au-dessus du clavier (Paramètres)
+• Plus de fichiers texte et gzip reconnus
+• Corrections : enregistrement après « Ouvrir comme texte », diapositives, Markdown, LaTeX
+</fr-FR>
+<ja-JP>
+• スタート画面からスライドを作成でき、新しい Markdown はリッチエディターで開きます
+• ハンドルをドラッグして長い文書や PDF をすばやく移動
+• 他のアプリから開いたファイルも前回の位置から再開
+• ツールバーのボタンで文書やテキストにタブを挿入
+• スマホの表計算：キーボードの上に矢印・Tab・Enter キー（設定でオン）
+• より多くのテキストファイルをテキストとして開き、gzip は名前に関係なく展開
+• 「テキストとして開く」後の保存、スライド、Markdown、LaTeX を修正
+</ja-JP>
+<de-DE>
+• Folien direkt vom Startbildschirm erstellen; neue Markdown-Dateien öffnen im Rich-Text-Editor
+• Mit einem Griff schnell durch lange Dokumente und PDFs ziehen
+• Dateien aus anderen Apps öffnen wieder an der letzten Stelle
+• Eine Schaltfläche fügt Tabulatoren in Dokumente und Texte ein
+• Tabellen am Handy: Pfeile, Tab und Enter über der Tastatur (in den Einstellungen)
+• Mehr Text- und gzip-Dateien werden erkannt
+• Korrekturen: Speichern nach „Als Text öffnen“, Folien, Markdown, LaTeX
+</de-DE>
+<es-ES>
+• Crea diapositivas desde el inicio; los Markdown nuevos se abren en el editor enriquecido
+• Arrastra un control para recorrer rápido documentos largos y PDF
+• Los archivos abiertos desde otras apps vuelven a donde los dejaste
+• Un botón inserta tabulaciones en documentos y textos
+• Hojas de cálculo en el móvil: flechas, Tab e Intro sobre el teclado (en Ajustes)
+• Se reconocen más archivos de texto y gzip
+• Correcciones: guardar tras «Abrir como texto», diapositivas, Markdown y LaTeX
+</es-ES>
+<es-419>
+• Crea diapositivas desde el inicio; los Markdown nuevos se abren en el editor enriquecido
+• Arrastra un control para recorrer rápido documentos largos y PDF
+• Los archivos abiertos desde otras apps vuelven a donde los dejaste
+• Un botón inserta tabulaciones en documentos y textos
+• Hojas de cálculo en el celular: flechas, Tab y Enter sobre el teclado (en Configuración)
+• Se reconocen más archivos de texto y gzip
+• Correcciones: guardar tras "Abrir como texto", diapositivas, Markdown y LaTeX
+</es-419>
+<pt-BR>
+• Crie slides na tela inicial; novos arquivos Markdown abrem no editor avançado
+• Arraste uma alça para percorrer rápido documentos longos e PDFs
+• Arquivos abertos por outros apps voltam para onde você parou
+• Um botão insere tabulações em documentos e textos
+• Planilhas no celular: setas, Tab e Enter acima do teclado (ative nas Configurações)
+• Mais arquivos de texto e gzip são reconhecidos
+• Correções: salvar após "Abrir como texto", slides, Markdown e LaTeX
+</pt-BR>
+<pt-PT>
+• Crie diapositivos no ecrã inicial; novos ficheiros Markdown abrem no editor avançado
+• Arraste uma pega para percorrer depressa documentos longos e PDF
+• Ficheiros abertos a partir de outras apps voltam onde ficou
+• Um botão insere tabulações em documentos e textos
+• Folhas de cálculo no telemóvel: setas, Tab e Enter acima do teclado (nas Definições)
+• São reconhecidos mais ficheiros de texto e gzip
+• Correções: guardar após "Abrir como texto", diapositivos, Markdown e LaTeX
+</pt-PT>
+<it-IT>
+• Crea diapositive dalla schermata iniziale; i nuovi Markdown si aprono nell'editor avanzato
+• Trascina una maniglia per scorrere veloce documenti lunghi e PDF
+• I file aperti da altre app riprendono da dove eri rimasto
+• Un pulsante inserisce tabulazioni in documenti e testi
+• Fogli di calcolo sul telefono: frecce, Tab e Invio sopra la tastiera (nelle Impostazioni)
+• Riconosciuti più file di testo e gzip
+• Correzioni: salvataggio dopo "Apri come testo", diapositive, Markdown e LaTeX
+</it-IT>
+<nl-NL>
+• Maak dia's vanaf het startscherm; nieuwe Markdown-bestanden openen in de uitgebreide editor
+• Sleep een greep om snel door lange documenten en pdf's te gaan
+• Bestanden uit andere apps openen weer waar je gebleven was
+• Een knop voegt een tab in documenten en tekst in
+• Spreadsheets op telefoons: pijlen, Tab en Enter boven het toetsenbord (via Instellingen)
+• Meer tekst- en gzip-bestanden worden herkend
+• Oplossingen: opslaan na 'Openen als tekst', dia's, Markdown en LaTeX
+</nl-NL>
+<pl-PL>
+• Twórz slajdy z ekranu startowego; nowe pliki Markdown otwierają się w edytorze wizualnym
+• Przeciągnij uchwyt, by szybko przewijać długie dokumenty i PDF
+• Pliki otwarte z innych aplikacji wracają do ostatniego miejsca
+• Przycisk wstawia tabulator w dokumentach i tekście
+• Arkusze na telefonie: strzałki, Tab i Enter nad klawiaturą (włącz w Ustawieniach)
+• Więcej rozpoznawanych plików tekstowych i gzip
+• Poprawki: zapis po „Otwórz jako tekst”, slajdy, Markdown i LaTeX
+</pl-PL>
+<ru-RU>
+• Слайды можно создать с начального экрана; новые файлы Markdown открываются в визуальном редакторе
+• Ползунок для быстрой прокрутки длинных документов и PDF
+• Файлы из других приложений открываются там, где вы остановились
+• Кнопка вставляет табуляцию в документы и текст
+• Таблицы на телефоне: стрелки, Tab и Enter над клавиатурой (в настройках)
+• Распознаётся больше текстовых файлов и gzip
+• Исправления: сохранение после «Открыть как текст», слайды, Markdown, LaTeX
+</ru-RU>
+<uk>
+• Слайди можна створити з початкового екрана; нові файли Markdown відкриваються у візуальному редакторі
+• Повзунок для швидкого гортання довгих документів і PDF
+• Файли з інших програм відкриваються там, де ви зупинилися
+• Кнопка вставляє табуляцію в документи й текст
+• Таблиці на телефоні: стрілки, Tab і Enter над клавіатурою (у налаштуваннях)
+• Розпізнається більше текстових файлів і gzip
+• Виправлення: збереження після «Відкрити як текст», слайди, Markdown, LaTeX
+</uk>
+<cs-CZ>
+• Snímky vytvoříte z úvodní obrazovky; nové soubory Markdown se otevírají ve vizuálním editoru
+• Tažením úchytu rychle projdete dlouhé dokumenty a PDF
+• Soubory otevřené z jiných aplikací pokračují tam, kde jste skončili
+• Tlačítko vloží tabulátor do dokumentů a textu
+• Tabulky v telefonu: šipky, Tab a Enter nad klávesnicí (zapněte v Nastavení)
+• Rozpozná se více textových souborů a gzip
+• Opravy: ukládání po „Otevřít jako text“, snímky, Markdown a LaTeX
+</cs-CZ>
+<sk>
+• Snímky vytvoríte z úvodnej obrazovky; nové súbory Markdown sa otvárajú vo vizuálnom editore
+• Ťahaním úchytu rýchlo prejdete dlhé dokumenty a PDF
+• Súbory otvorené z iných aplikácií pokračujú tam, kde ste skončili
+• Tlačidlo vloží tabulátor do dokumentov a textu
+• Tabuľky v telefóne: šípky, Tab a Enter nad klávesnicou (zapnite v Nastaveniach)
+• Rozpozná sa viac textových súborov a gzip
+• Opravy: ukladanie po „Otvoriť ako text“, snímky, Markdown a LaTeX
+</sk>
+<bg>
+• Създавайте слайдове от началния екран; новите файлове Markdown се отварят във визуалния редактор
+• Плъзнете манипулатор за бързо преминаване през дълги документи и PDF
+• Файлове от други приложения се отварят там, където сте спрели
+• Бутон вмъква табулация в документи и текст
+• Таблици на телефон: стрелки, Tab и Enter над клавиатурата (от Настройки)
+• Разпознават се повече текстови файлове и gzip
+• Поправки: запазване след „Отваряне като текст“, слайдове, Markdown, LaTeX
+</bg>
+<sr>
+• Направите слајдове са почетног екрана; нове Markdown датотеке се отварају у визуелном уређивачу
+• Превуците ручицу за брзо кретање кроз дуге документе и PDF
+• Датотеке из других апликација отварају се тамо где сте стали
+• Дугме умеће табулатор у документе и текст
+• Табеле на телефону: стрелице, Tab и Enter изнад тастатуре (у подешавањима)
+• Препознаје се више текстуалних датотека и gzip
+• Исправке: чување после „Отвори као текст“, слајдови, Markdown и LaTeX
+</sr>
+<hr>
+• Izradite slajdove s početnog zaslona; nove Markdown datoteke otvaraju se u vizualnom uređivaču
+• Povucite ručicu za brzo kretanje kroz duge dokumente i PDF
+• Datoteke iz drugih aplikacija otvaraju se gdje ste stali
+• Gumb umeće tabulator u dokumente i tekst
+• Tablice na mobitelu: strelice, Tab i Enter iznad tipkovnice (u Postavkama)
+• Prepoznaje se više tekstnih datoteka i gzip
+• Ispravci: spremanje nakon „Otvori kao tekst”, slajdovi, Markdown i LaTeX
+</hr>
+<sv-SE>
+• Skapa bilder från startskärmen; nya Markdown-filer öppnas i den visuella redigeraren
+• Dra i ett handtag för att snabbt röra dig i långa dokument och PDF:er
+• Filer från andra appar öppnas där du slutade
+• En knapp infogar en tabb i dokument och text
+• Kalkylark på mobilen: pilar, Tab och Enter ovanför tangentbordet (i Inställningar)
+• Fler textfiler och gzip-filer känns igen
+• Rättningar: spara efter ”Öppna som text”, bilder, Markdown och LaTeX
+</sv-SE>
+<da-DK>
+• Opret slides fra startskærmen; nye Markdown-filer åbnes i den visuelle editor
+• Træk i et håndtag for hurtigt at komme gennem lange dokumenter og PDF'er
+• Filer fra andre apps åbnes, hvor du slap
+• En knap indsætter et tabulatortegn i dokumenter og tekst
+• Regneark på telefonen: pile, Tab og Enter over tastaturet (i Indstillinger)
+• Flere tekstfiler og gzip-filer genkendes
+• Rettelser: gem efter "Åbn som tekst", slides, Markdown og LaTeX
+</da-DK>
+<no-NO>
+• Lag lysbilder fra startskjermen; nye Markdown-filer åpnes i den visuelle redigeringen
+• Dra i et håndtak for å komme raskt gjennom lange dokumenter og PDF-er
+• Filer fra andre apper åpnes der du slapp
+• En knapp setter inn en tabulator i dokumenter og tekst
+• Regneark på mobilen: piler, Tab og Enter over tastaturet (i Innstillinger)
+• Flere tekstfiler og gzip-filer gjenkjennes
+• Rettelser: lagring etter «Åpne som tekst», lysbilder, Markdown og LaTeX
+</no-NO>
+<tr-TR>
+• Başlangıç ekranından slayt oluşturun; yeni Markdown dosyaları zengin düzenleyicide açılır
+• Tutamacı sürükleyerek uzun belgelerde ve PDF'lerde hızla gezinin
+• Başka uygulamalardan açılan dosyalar kaldığınız yerden açılır
+• Bir düğme belgelere ve metne sekme ekler
+• Telefonda tablolar: klavyenin üstünde ok, Tab ve Enter tuşları (Ayarlar'dan açın)
+• Daha çok metin ve gzip dosyası tanınır
+• Düzeltmeler: "Metin olarak aç" sonrası kaydetme, slaytlar, Markdown ve LaTeX
+</tr-TR>
+<ko-KR>
+• 시작 화면에서 슬라이드를 만들고, 새 Markdown 파일은 서식 편집기로 열림
+• 핸들을 끌어 긴 문서와 PDF를 빠르게 이동
+• 다른 앱에서 연 파일도 마지막으로 보던 위치에서 다시 열림
+• 도구 모음 버튼으로 문서와 텍스트에 탭 삽입
+• 휴대폰 스프레드시트: 키보드 위에 화살표, Tab, Enter 키(설정에서 켜기)
+• 더 많은 텍스트 파일과 gzip 파일 인식
+• "텍스트로 열기" 후 저장, 슬라이드, Markdown, LaTeX 수정
+</ko-KR>
+<zh-CN>
+• 可从开始界面创建幻灯片；新建的 Markdown 文件在富文本编辑器中打开
+• 拖动滑块即可快速浏览长文档和 PDF
+• 从其他应用打开的文件会回到上次离开的位置
+• 工具栏按钮可在文档和文本中插入制表符
+• 手机电子表格：键盘上方可显示方向键、Tab 和 Enter（在设置中开启）
+• 更多文本文件能以文本打开，gzip 文件无论名称都能解压
+• 修复“以文本方式打开”后的保存、幻灯片、Markdown 和 LaTeX 问题
+</zh-CN>
+<zh-TW>
+• 可從開始畫面建立投影片；新的 Markdown 檔案在豐富文字編輯器中開啟
+• 拖曳滑桿即可快速瀏覽長文件和 PDF
+• 從其他應用程式開啟的檔案會回到上次離開的位置
+• 工具列按鈕可在文件和文字中插入定位字元
+• 手機試算表：鍵盤上方可顯示方向鍵、Tab 和 Enter（在設定中開啟）
+• 更多文字檔能以文字開啟，gzip 檔案無論名稱都能解壓縮
+• 修正「以文字開啟」後的儲存、投影片、Markdown 和 LaTeX 問題
+</zh-TW>
+<ar>
+• أنشئ شرائح من شاشة البدء؛ وتُفتح ملفات Markdown الجديدة في المحرر المنسّق
+• اسحب المقبض للتنقل بسرعة في المستندات الطويلة وملفات PDF
+• الملفات المفتوحة من تطبيقات أخرى تعود إلى حيث توقفت
+• زر يُدرج علامة جدولة في المستندات والنصوص
+• جداول البيانات على الهاتف: الأسهم وTab وEnter فوق لوحة المفاتيح (من الإعدادات)
+• التعرف على مزيد من الملفات النصية وملفات gzip
+• إصلاحات: الحفظ بعد "فتح كنص" والشرائح وMarkdown وLaTeX
+</ar>
+<iw-IL>
+• יצירת שקפים ממסך הפתיחה; קובצי Markdown חדשים נפתחים בעורך העשיר
+• גרירת ידית למעבר מהיר במסמכים ארוכים וב-PDF
+• קבצים שנפתחו מאפליקציות אחרות חוזרים למקום שבו הפסקת
+• כפתור מוסיף טאב במסמכים ובטקסט
+• גיליונות בטלפון: חצים, Tab ו-Enter מעל המקלדת (בהגדרות)
+• זיהוי של יותר קובצי טקסט ו-gzip
+• תיקונים: שמירה אחרי "פתיחה כטקסט", שקפים, Markdown ו-LaTeX
+</iw-IL>
+<fa>
+• ساخت اسلاید از صفحه شروع؛ فایل‌های تازه Markdown در ویرایشگر غنی باز می‌شوند
+• با کشیدن دستگیره در اسناد بلند و PDF سریع جابه‌جا شوید
+• فایل‌های بازشده از برنامه‌های دیگر از همان جای قبلی باز می‌شوند
+• دکمه‌ای برای درج تب در اسناد و متن
+• صفحه‌گسترده در گوشی: کلیدهای جهت، Tab و Enter بالای صفحه‌کلید (از تنظیمات)
+• فایل‌های متنی و gzip بیشتری شناخته می‌شوند
+• رفع اشکال: ذخیره پس از «باز کردن به‌صورت متن»، اسلایدها، Markdown و LaTeX
+</fa>

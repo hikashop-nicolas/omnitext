@@ -1,0 +1,7 @@
+• Create slides from the start screen; new Markdown files open in the rich editor
+• Drag a handle to move quickly through long documents and PDFs
+• Files opened from other apps reopen where you left off
+• A toolbar button inserts a tab in documents and text
+• Spreadsheets on phones: arrow, Tab and Enter keys above the keyboard (turn on in Settings)
+• More text files open as text, and gzip files open whatever their name
+• Fixes for saving after "Open as text", slides, Markdown and LaTeX
