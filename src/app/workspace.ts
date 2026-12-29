@@ -2,7 +2,7 @@
 import { decodeBytes } from "../core/encoding";
 import type { Workspace } from "../core/types";
 import { t } from "../i18n";
-import { isPrivate, type ArchiveContext, type FsHandle, type MountOpts, type NavSnapshot, type SessionLinks } from "./session";
+import { carryOver, isPrivate, type ArchiveContext, type FsHandle, type MountOpts, type NavSnapshot, type SessionLinks } from "./session";
 import { archiveSiblings, type SiblingLink } from "./siblings";
 import { state } from "./state";
 
@@ -83,7 +83,9 @@ export function createWorkspace(shell: Shell): Workspace {
           encoding: decoded.encoding,
           uri: s.uri,
           fileHandle: s.fileHandle,
+          gzipName: s.gzipName,
           srcBytes: buf,
+          links: carryOver(s),
         });
         if (mounted && decoded.lossyOnSave) shell.setStatus(t("status.encodingUtf8"));
       })();

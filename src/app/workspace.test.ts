@@ -59,6 +59,16 @@ describe("workspace", () => {
     expect(links?.siblings).toBeUndefined();
   });
 
+  it("reopens the raw bytes as text on the same file, still compressed and saved in place", async () => {
+    const sh = shell();
+    open({ filename: "a.log", editor: editor(new Uint8Array([97, 0, 98])), gzipName: "a.log.gz", nativeUri: "content://a", nativeWritable: true });
+    createWorkspace(sh).openActiveAsText!();
+    await vi.waitFor(() => expect(sh.mountDoc).toHaveBeenCalled());
+    expect(sh.mountDoc).toHaveBeenCalledWith(expect.objectContaining({
+      text: "a\0b", gzipName: "a.log.gz", links: expect.objectContaining({ nativeUri: "content://a", nativeWritable: true }),
+    }));
+  });
+
   it("gives an archive entry its place in the listing, without reading the others", async () => {
     const sh = shell();
     open({ blob: new Blob(["zip"]) });
