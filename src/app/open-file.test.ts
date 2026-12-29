@@ -53,7 +53,7 @@ describe("opening a file", () => {
     expect(d.mountDoc).toHaveBeenCalledWith(expect.objectContaining({ text: "hello", filename: "a.txt", uri: "fs://a.txt", gzipName: null }));
   });
 
-  const gz = (s: string | Uint8Array) => gzipSync(typeof s === "string" ? strToU8(s) : s) as Uint8Array<ArrayBuffer>;
+  const gz = (s: string | Uint8Array) => gzipSync(typeof s === "string" ? strToU8(s) : s, { mtime: 0 }) as Uint8Array<ArrayBuffer>;
 
   it("unpacks gzip under an ordinary name and keeps it to compress again on save (issue #115)", async () => {
     const d = deps();
