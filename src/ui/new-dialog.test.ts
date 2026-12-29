@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { NEW_FORMATS } from "../app/modules";
+import { BLANK_BINARY_FORMATS } from "../formats/blank-templates";
 import { buildNewFormatOptions, initNewDialog, matchNewFormats, type NewChoice } from "./new-dialog";
 
 const options = buildNewFormatOptions(NEW_FORMATS);
@@ -16,6 +17,7 @@ describe("New dialog format list", () => {
 
   it("offers binary formats only when they have a blank template", () => {
     expect(ids(options)).toEqual(expect.arrayContaining(["docx", "odt", "xlsx", "ods", "mscz", "markdown", "json"]));
+    expect(ids(options)).toEqual(expect.arrayContaining([...BLANK_BINARY_FORMATS]));
     expect(ids(options)).not.toContain("psd");
     expect(ids(options)).not.toContain("mxl");
   });
@@ -36,6 +38,7 @@ describe("New dialog format list", () => {
     expect(ids(matchNewFormats(options, "word"))).toContain("docx");
     expect(ids(matchNewFormats(options, "excel"))).toContain("xlsx");
     expect(ids(matchNewFormats(options, "word"))).not.toContain("xlsx");
+    expect(ids(matchNewFormats(options, "powerpoint"))).toContain("pptx");
   });
 });
 

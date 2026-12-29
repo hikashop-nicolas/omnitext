@@ -158,6 +158,7 @@ export const NEW_FORMATS: readonly FormatDescriptor[] = [
   docxFormat,
   docFormat,
   odsFormat,
+  pptxFormat,
   latexFormat,
   asciidocFormat,
   mermaidFormat,
@@ -270,8 +271,7 @@ export function createEngine(): OmnitextEngine {
   // Image / audio / video viewer formats (read-only), plus generic ones for MIME-class routing.
   for (const f of makeViewerFormats()) engine.registerFormat(f);
   for (const f of makeGenericViewerFormats()) engine.registerFormat(f);
-  // Office/book viewers (read-only, open-only: not offered in the New dialog).
-  engine.registerFormat(pptxFormat);
+  // Office/book formats that are only opened: not offered in the New dialog.
   engine.registerFormat(pptFormat);
   engine.registerFormat(odpFormat);
   engine.registerFormat(epubFormat);
