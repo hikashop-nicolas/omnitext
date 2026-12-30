@@ -140,4 +140,28 @@ describe("generated worker", () => {
     for (const p of ["assets/chunk-1.js", "svgedit/same.js"]) await legacy.put(p, new Response(deploy1[p as keyof typeof deploy1]));
     expect(await install(dir, caches)).toEqual(["assets/index-1.css", "assets/index-1.js", "assets/lang/hu/1.js", "index.html", "svgedit/changed.js", "svgedit/same.js"]);
   });
+
+  it("tells the open windows about an update, not about the first install", async () => {
+    dir = mkdtempSync(join(tmpdir(), "omnitext-sw-"));
+    write(deploy1);
+    generateSw(dir);
+    const caches = fakeCaches();
+    const activate = async (): Promise<string[]> => {
+      const told: string[] = [];
+      const handlers: Record<string, (e: unknown) => void> = {};
+      const clients = { claim: async () => {}, matchAll: async () => [{ postMessage: (m: { type: string }) => told.push(m.type) }] };
+      const self = { addEventListener: (t: string, fn: (e: unknown) => void) => (handlers[t] = fn), clients };
+      new Function("self", "caches", readFileSync(join(dir, "sw.js"), "utf8"))(self, caches.api);
+      let done: Promise<unknown> = Promise.resolve();
+      handlers.activate!({ waitUntil: (p: Promise<unknown>) => (done = p) });
+      await done;
+      return told;
+    };
+    await install(dir, caches);
+    expect(await activate()).toEqual([]);
+    write({ "svgedit/changed.js": "new" });
+    generateSw(dir);
+    await install(dir, caches);
+    expect(await activate()).toEqual(["omnitext-activated"]);
+  });
 });

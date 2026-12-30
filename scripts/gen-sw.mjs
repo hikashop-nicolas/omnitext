@@ -126,8 +126,10 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     // Drop stale asset caches but keep a pending shared file across the update cycle.
-    for (const k of await caches.keys()) if (k !== CACHE && k !== SHARE_CACHE) await caches.delete(k);
+    const stale = (await caches.keys()).filter((k) => k !== CACHE && k !== SHARE_CACHE);
+    for (const k of stale) await caches.delete(k);
     await self.clients.claim();
+    if (!stale.length) return; // a first visit replaces nothing
     // Any window still showing the previous build is now holding chunk URLs this cache
     // does not have. Tell it, so it can say so rather than fail on the next lazy import.
     for (const client of await self.clients.matchAll({ type: "window" })) {
