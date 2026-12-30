@@ -36,6 +36,11 @@ const REGISTRY: Record<string, () => Promise<{ default: Dict }>> = {
   sr: () => import("./sr"),
   hr: () => import("./hr"),
   hu: () => import("./hu"),
+  ro: () => import("./ro"),
+  el: () => import("./el"),
+  fi: () => import("./fi"),
+  vi: () => import("./vi"),
+  id: () => import("./id"),
   he: () => import("./he"),
   ar: () => import("./ar"),
   fa: () => import("./fa"),
@@ -52,6 +57,7 @@ export function localeFor(tag: string): string | undefined {
   if (base === "zh") return parts.some((p) => ["tw", "hk", "mo", "hant"].includes(p)) ? "zh-TW" : "zh";
   if (base === "no" || base === "nn") return "nb";
   if (base === "iw") return "he";
+  if (base === "in") return "id";
   return REGISTRY[base] ? base : undefined;
 }
 

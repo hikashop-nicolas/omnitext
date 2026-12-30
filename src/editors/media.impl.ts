@@ -2,7 +2,6 @@ import {
   createMediaPlayer,
   entryFromFile,
   isRemote,
-  setLocale,
   sidecarsOf,
   type MediaPlayerHandle,
   type MediaSource,
@@ -10,11 +9,12 @@ import {
   type QueueEntry,
 } from "mediaplay";
 import type { EditorInstance, EditorModule, EditorMountContext, HostAPI } from "../core/types";
-import { getLocale } from "../i18n";
 import { requestRemoteMedia } from "../remote-consent";
 import { setActiveQueue, takeHandedOverFiles, type HandedFile } from "../core/media-handoff";
 import { BackgroundAudio } from "../core/background-audio";
 import { activeQueueOf, entriesFromFiles, pickFolderFiles, playlistKind, queueFromPlaylistFile, sortMedia } from "../core/media-queue";
+
+export { setLocale } from "mediaplay"; // the descriptor loads the app's language with it before anything is shown
 
 
 // Thin adapter wrapping the standalone mediaplay library (a read-only audio/video
@@ -52,7 +52,6 @@ class MediaInstance implements EditorInstance {
   });
 
   mount(container: HTMLElement, ctx: EditorMountContext): void {
-    setLocale(getLocale()); // match the app's active locale
     this.bytes = ctx.bytes;
     this.container = container;
     this.ctx = ctx;

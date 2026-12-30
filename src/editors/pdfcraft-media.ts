@@ -1,7 +1,7 @@
 import type { PdfCraftInstance } from "./pdfcraft.impl";
 import { listPdfMedia, pdfMediaBytes, type PdfMediaInfo } from "craftbridge/pdf";
 import { playerDialog } from "./ui/dialogs";
-import { t } from "../i18n";
+import { getLocale, t } from "../i18n";
 import { el } from "./ui/dom";
 import { message } from "./pdfcraft-shared";
 
@@ -53,7 +53,8 @@ export const mediaMethods = {
     try {
       const media = await pdfMediaBytes(this.original, m.page, m.index);
       if (!media) throw new Error(m.name || m.mime);
-      const { createMediaPlayer } = await import("mediaplay");
+      const { createMediaPlayer, setLocale } = await import("mediaplay");
+      await setLocale(getLocale());
       playerDialog(this.root, {
         title: m.kind === "video" ? t("pdfcraft.mediaVideo") : t("pdfcraft.mediaSound"),
         close: t("pdfcraft.close"),

@@ -1,8 +1,8 @@
 import { isNative } from "../core/platform";
 import { ReadingFullscreen } from "./reading-fullscreen";
 import { richdocFonts } from "./richdoc-fonts";
-import { createSheetEditorAsync, looksLikeXls, setLocale, setRegionalLocale, xlsPasswordState, type CellInput as SheetCellInput, type SheetEditor, type SheetImageInfo } from "sheetedit";
-import { getLocale, t } from "../i18n";
+import { createSheetEditorAsync, looksLikeXls, setRegionalLocale, xlsPasswordState, type CellInput as SheetCellInput, type SheetEditor, type SheetImageInfo } from "sheetedit";
+import { t } from "../i18n";
 import { askWorkbookPassword } from "./sheet-password";
 import { attachSheetKeys } from "./sheet-keys";
 import { getSettings } from "../settings";
@@ -54,6 +54,8 @@ import { OpSequencer, shiftCells, type StructuralOp } from "./sheet-structure";
 import { debug } from "../core/debug";
 import { OFFICE_PICTURES, pictureFromFile } from "../formats/picture-convert";
 import { sheetExportKind } from "../formats/sheet-export";
+
+export { setLocale } from "sheetedit"; // the descriptor loads the app's language with it before anything is shown
 
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -115,7 +117,6 @@ class SheetInstance implements EditorInstance {
     }
     // The app's language also sets how numbers, dates and formulas read: "=SOMME(A1;0,5)" in French,
     // unless the settings keep them English.
-    setLocale(getLocale());
     setRegionalLocale(getSettings().sheetFormulas === "en" ? "en" : null);
     if (ctx.binary && looksLikeXls(this.bytes) && xlsPasswordState(this.bytes) === "required") void this.unlock(container, ctx);
     else this.open(container, ctx);

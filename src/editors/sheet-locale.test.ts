@@ -15,8 +15,8 @@ vi.mock("sheetedit", () => ({
 vi.mock("../i18n", async (orig) => ({ ...(await orig<typeof import("../i18n")>()), getLocale: () => "fr" }));
 
 const mount = async () => {
-  const { sheetEditor } = await import("./sheet.impl");
-  sheetEditor.create({} as never).mount(document.createElement("div"), {
+  const { sheetEditor } = await import("./sheet");
+  (await sheetEditor.load!()).create({} as never).mount(document.createElement("div"), {
     text: "", bytes: new Uint8Array(), binary: true, filename: "a.xlsx", model: null, format: null, view: "sheet", onChange: () => {},
   } as never);
 };

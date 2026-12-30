@@ -23,6 +23,11 @@ import bg from "./bg";
 import sr from "./sr";
 import hr from "./hr";
 import hu from "./hu";
+import ro from "./ro";
+import el from "./el";
+import fi from "./fi";
+import vi from "./vi";
+import id from "./id";
 import he from "./he";
 import ar from "./ar";
 import fa from "./fa";
@@ -52,6 +57,11 @@ const LOCALES: [string, Dict][] = [
   ["sr", sr],
   ["hr", hr],
   ["hu", hu],
+  ["ro", ro],
+  ["el", el],
+  ["fi", fi],
+  ["vi", vi],
+  ["id", id],
   ["he", he],
   ["ar", ar],
   ["fa", fa],

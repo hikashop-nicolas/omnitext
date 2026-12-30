@@ -2,7 +2,7 @@
 import type { FormatDescriptor } from "../core/types";
 import { BLANK_BINARY_FORMATS, PAPER_FORMATS, type Paper } from "../formats/blank-templates";
 import { TEXT_FORMAT_TABLE } from "../formats/codemirror-formats";
-import { t } from "../i18n";
+import { getLocale, t } from "../i18n";
 import { getSettings } from "../settings";
 import { formatWords } from "./format-words";
 import { trapModalTab } from "./modal";
@@ -134,7 +134,8 @@ export function initNewDialog(deps: {
     optsEl.hidden = !(PAPER_FORMATS as readonly string[]).includes(id);
     scoreOptsEl.hidden = id !== "mscz";
     if (id === "mscz" && !scoreForm)
-      void import("scoredit").then((m) => {
+      void import("scoredit").then(async (m) => {
+        await m.setLocale(getLocale());
         if (scoreForm) return;
         scoreForm = m.createNewScoreForm({ inputClass: "new-opt-select", selectClass: "new-opt-select", labelClass: "combobox-label" });
         scoreOptsEl.append(scoreForm.el);

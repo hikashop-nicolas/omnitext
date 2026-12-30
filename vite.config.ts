@@ -298,6 +298,12 @@ export default defineConfig({
     // No sourcemaps in the shipped build: they were ~18MB of the dist (two-thirds of it),
     // bloating the APK and publishing source on Pages. The dev server still has its own.
     sourcemap: false,
+    rollupOptions: {
+      output: {
+        // Dictionaries (ours and our libraries') in a folder per language, so the worker can tell them apart (sw-lib.mjs).
+        chunkFileNames: (chunk) => (/\/(?:i18n|locales)\/[a-z]{2}(?:-TW)?\.[jt]s$/.test(chunk.facadeModuleId ?? "") ? "assets/lang/[name]/[hash].js" : "assets/[name]-[hash].js"),
+      },
+    },
   },
   test: {
     globals: true,

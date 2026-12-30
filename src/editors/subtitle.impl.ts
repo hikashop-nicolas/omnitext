@@ -22,6 +22,8 @@ import { publishPosition, watchPeers } from "./peer-presence";
 import { debug } from "../core/debug";
 import { richdocFonts } from "./richdoc-fonts";
 
+export { setLocale } from "subedit"; // the descriptor loads the app's language with it before anything is shown
+
 // subedit reads the format from the filename extension. A new blank document has no
 // filename, so map the format's MIME (always set by the host) to a synthetic name, else
 // a blank .ass would open as SRT. Real opened files keep their own filename.

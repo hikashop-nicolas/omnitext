@@ -16,6 +16,8 @@ export const LAZY = [
   /^tikzkit\/fonts\//,
   /tikz\.worker-[^/]*\.js$/,
   /(?:^|\/)pmd-[^/]*\.wasm$/,
+  // The interface languages: the worker still precaches the browser's own (wantsLanguage).
+  /^assets\/lang\//,
 ];
 
 /** "skip" (never cached), "lazy" (cached on first use) or "precache" (cached at install). */
@@ -37,4 +39,15 @@ export function canCarry(url, oldHashes, newHashes) {
   // A cache from before per-file digests: only Vite's content-hashed names are safe to reuse.
   if (!oldHashes) return url.startsWith("assets/");
   return !!newHashes[url] && oldHashes[url] === newHashes[url];
+}
+
+// Inlined into sw.js like canCarry.
+/** Whether url is a dictionary of one of these languages (vite.config.ts names them assets/lang/<code>/...). */
+export function wantsLanguage(url, languages) {
+  const code = /^assets\/lang\/([\w-]+)\//.exec(url)?.[1];
+  return !!code && languages.some((tag) => {
+    const parts = tag.toLowerCase().split("-");
+    if (parts[0] === "zh" && parts.some((p) => ["tw", "hk", "mo", "hant"].includes(p))) return code === "zh-TW";
+    return code === ({ no: "nb", nn: "nb", iw: "he", in: "id" }[parts[0]] ?? parts[0]);
+  });
 }

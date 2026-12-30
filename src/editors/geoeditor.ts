@@ -1,4 +1,5 @@
 import type { EditorDescriptor } from "../core/types";
+import { getLocale } from "../i18n";
 
 // Geospatial map surface for KML / GeoJSON / GPX, built on GeoJS. Features draw on an
 // optional OSM basemap; GeoJSON feature properties are editable in place (byte-lossless
@@ -6,5 +7,9 @@ import type { EditorDescriptor } from "../core/types";
 // editable through the CodeMirror text view.
 export const geoEditor: EditorDescriptor = {
   manifest: { kind: "editor", id: "geoeditor", consumesViews: ["geo"] },
-  load: () => import("./geoeditor.impl").then((m) => m.geoEditor),
+  load: async () => {
+    const m = await import("./geoeditor.impl");
+    await m.setLocale(getLocale());
+    return m.geoEditor;
+  },
 };

@@ -16,6 +16,8 @@ import { MIN_ZOOM, MAX_ZOOM, THUMB_W, ensureStyles, message, SHAPE_PRESETS, LAYO
 import { commandMethods } from "./pptxcraft-commands";
 import { presentMethods } from "./pptxcraft-present";
 
+export { setFontLocale } from "fontshelf"; // the descriptor loads the app's language with it before anything is shown
+
 // The presentation editor on DeckCraft's engine. The engine (wasm, in a worker) owns the document, the undo history and the
 // pointer tools; this file draws the chrome around it: the slide, its selection handles and caret, the slide strip, the
 // toolbars. Every change is an engine command, so one finished command is one undo step.
@@ -1531,7 +1533,7 @@ export class PptxCraftInstance implements EditorInstance {
         const mime = m.mime || (sh.video ? "video/mp4" : "audio/mpeg");
         if (doc === document) {
           const { createMediaPlayer, setLocale } = await import("mediaplay");
-          setLocale(getLocale());
+          await setLocale(getLocale());
           const handle = createMediaPlayer(slot, { bytes: m.bytes, mime, filename: m.name }, { embedded: true, controls: "native", thumbnails: false, scope: false, onError: (msg) => this.host.notifications.error(msg) });
           const el = handle.getMediaElement();
           if (el) {

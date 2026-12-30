@@ -2,6 +2,8 @@ import { createGeoEditor, type GeoEditorHandle } from "geoedit";
 import type { EditorInstance, EditorModule, EditorMountContext, HostAPI } from "../core/types";
 import { requestBasemap } from "../remote-consent";
 
+export { setLocale } from "geoedit"; // the descriptor loads the app's language with it before anything is shown
+
 // Thin adapter wrapping the standalone geoedit library (interactive map editor for
 // GeoJSON / KML / KMZ / GPX / TopoJSON / WKT, byte-lossless in-place editing) as an
 // Omnitext editor module. geoedit renders its own toolbar, panels and popups; this

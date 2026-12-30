@@ -1,6 +1,8 @@
 import { createWalletView, type WalletViewHandle } from "walletview";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
 
+export { setLocale } from "walletview"; // the descriptor loads the app's language with it before anything is shown
+
 class WalletInstance implements EditorInstance {
   private handle: WalletViewHandle | null = null;
   private root: HTMLElement | null = null;

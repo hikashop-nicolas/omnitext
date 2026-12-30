@@ -2,9 +2,10 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { localeFor } from "./i18n";
 
 // scripts/gen-sw.mjs: which files the worker precaches, and what an update reuses.
-const { canCarry, classify } = await import("../scripts/sw-lib.mjs");
+const { canCarry, classify, wantsLanguage } = await import("../scripts/sw-lib.mjs");
 const { generateSw } = await import("../scripts/gen-sw.mjs");
 
 describe("precache filter", () => {
@@ -27,6 +28,21 @@ describe("precache filter", () => {
   });
   it("skips the worker itself and the screenshots", () => {
     for (const p of ["sw.js", "shots/a.png", "assets/.DS_Store"]) expect(classify(p), p).toBe("skip");
+  });
+});
+
+describe("interface languages", () => {
+  it("leaves them to the network, bar the browser's own", () => {
+    expect(classify("assets/lang/hu/x1.js")).toBe("lazy");
+    const wanted = (langs: string[]) => ["fr", "he", "hu", "id", "nb", "zh", "zh-TW"].filter((c) => wantsLanguage(`assets/lang/${c}/x1.js`, langs));
+    expect(wanted(["hu-HU", "en"])).toEqual(["hu"]);
+    expect(wanted(["zh-Hant-HK", "nn", "iw", "in"])).toEqual(["he", "id", "nb", "zh-TW"]);
+    expect(wantsLanguage("assets/index-1.js", ["hu"])).toBe(false);
+  });
+  it("agrees with the app on every tag", () => {
+    for (const tag of ["fr-CA", "zh", "zh-CN", "zh-TW", "zh-Hant", "no", "nn-NO", "iw", "in-ID", "sr-Latn", "pt-BR"]) {
+      expect(wantsLanguage(`assets/lang/${localeFor(tag)}/x1.js`, [tag]), tag).toBe(true);
+    }
   });
 });
 
@@ -61,7 +77,7 @@ function fakeCaches() {
 async function install(dist: string, caches: ReturnType<typeof fakeCaches>): Promise<string[]> {
   const fetched: string[] = [];
   const handlers: Record<string, (e: unknown) => void> = {};
-  const self = { addEventListener: (t: string, fn: (e: unknown) => void) => (handlers[t] = fn), location: { origin: "https://x" } };
+  const self = { addEventListener: (t: string, fn: (e: unknown) => void) => (handlers[t] = fn), location: { origin: "https://x" }, navigator: { languages: ["hu-HU"] } };
   const fetch = async (url: string) => {
     fetched.push(url);
     return new Response(readFileSync(join(dist, url)), { headers: { "Content-Type": "text/plain" } });
@@ -89,6 +105,8 @@ describe("generated worker", () => {
     "assets/index-1.css": "css",
     "assets/chunk-1.js": "chunk",
     "assets/deckcraft_wasm_bg.wasm-1.br": "deck",
+    "assets/lang/hu/1.js": "hu",
+    "assets/lang/fr/1.js": "fr",
     "assets/BIZUDPGothic-Regular-1.ttf": "font",
     "svgedit/same.js": "same",
     "svgedit/changed.js": "old",
@@ -99,7 +117,7 @@ describe("generated worker", () => {
     write(deploy1);
     generateSw(dir);
     const caches = fakeCaches();
-    expect(await install(dir, caches)).toEqual(["assets/chunk-1.js", "assets/index-1.css", "assets/index-1.js", "index.html", "svgedit/changed.js", "svgedit/same.js"]);
+    expect(await install(dir, caches)).toEqual(["assets/chunk-1.js", "assets/index-1.css", "assets/index-1.js", "assets/lang/hu/1.js", "index.html", "svgedit/changed.js", "svgedit/same.js"]);
     // The deck engine is used once: the fetch handler caches it like any other request.
     const [first] = [...caches.store.values()];
     first!.set("assets/deckcraft_wasm_bg.wasm-1.br", new Response("deck"));
@@ -120,6 +138,6 @@ describe("generated worker", () => {
     const caches = fakeCaches();
     const legacy = await caches.api.open("omnitext-legacy");
     for (const p of ["assets/chunk-1.js", "svgedit/same.js"]) await legacy.put(p, new Response(deploy1[p as keyof typeof deploy1]));
-    expect(await install(dir, caches)).toEqual(["assets/index-1.css", "assets/index-1.js", "index.html", "svgedit/changed.js", "svgedit/same.js"]);
+    expect(await install(dir, caches)).toEqual(["assets/index-1.css", "assets/index-1.js", "assets/lang/hu/1.js", "index.html", "svgedit/changed.js", "svgedit/same.js"]);
   });
 });

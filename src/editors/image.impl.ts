@@ -4,6 +4,8 @@ import { ReadingFullscreen } from "./reading-fullscreen";
 import { readSheetMusic } from "./sheet-scan";
 import type { EditorInstance, EditorModule, EditorMountContext, HostAPI } from "../core/types";
 
+export { setLocale } from "imageview"; // the descriptor loads the app's language with it before anything is shown
+
 // Thin adapter wrapping the standalone imageview library (read-only image viewer with
 // click-to-toggle fit vs actual size; SVG renders inert through <img>; on-image QR/barcode
 // detection with an info card) as an Omnitext editor module. imageview owns its own DOM,

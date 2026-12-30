@@ -152,6 +152,7 @@ declare module "*/check-recipe.mjs" {
 declare module "*/sw-lib.mjs" {
   export function classify(path: string): "skip" | "lazy" | "precache";
   export function canCarry(url: string, oldHashes: Record<string, string> | null, newHashes: Record<string, string>): boolean;
+  export function wantsLanguage(url: string, languages: readonly string[]): boolean;
 }
 // The website's format pages, whose names the formats catalogue must find (src/ui/formats-catalogue.test.ts).
 declare module "*/format-pages.data.mjs" {

@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, writeFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { canCarry, classify, fileHash } from "./sw-lib.mjs";
+import { canCarry, classify, fileHash, wantsLanguage } from "./sw-lib.mjs";
 
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {
@@ -61,11 +61,15 @@ const SHARE_CACHE = "omnitext-share";
 // Every file's digest, the precached ones and the LAZY ones (cached on first use only).
 const HASHES = ${JSON.stringify(hashes)};
 const LAZY = ${JSON.stringify(lazy)};
-const ASSETS = Object.keys(HASHES).filter((u) => !LAZY.includes(u));
+// The languages of the browser are precached too, so the editors speak them offline.
+const LANGUAGES = (self.navigator && self.navigator.languages) || [];
+const ASSETS = Object.keys(HASHES).filter((u) => !LAZY.includes(u) || wantsLanguage(u, LANGUAGES));
 // Where a cache keeps the HASHES it was filled from, for the next update to compare against.
 const MANIFEST = "omnitext-manifest.json";
 
 ${canCarry.toString()}
+
+${wantsLanguage.toString()}
 
 // Store a clean synthetic response. cache.put would keep the network headers
 // on an already-decoded body, and stale Content-Encoding or Vary: Origin

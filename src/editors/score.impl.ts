@@ -8,6 +8,8 @@ import type { Transport } from "scoredit";
 import { scoreBinding } from "./score-collab";
 import { ReadingFullscreen } from "./reading-fullscreen";
 
+export { setLocale } from "scoredit"; // the descriptor loads the app's language with it before anything is shown
+
 // Recorded instruments, downloaded per instrument when a score uses them, after asking once.
 const sounds = remoteSounds({ base: SOUNDS_CDN, ask: requestInstrumentSounds, cacheName: "omnitext-sounds" });
 

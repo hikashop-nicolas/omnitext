@@ -27,6 +27,8 @@ import { formScriptMethods } from "./pdfcraft-formjs";
 import { textEditMethods } from "./pdfcraft-textedit";
 import { sessionMethods } from "./pdfcraft-session";
 
+export { setFontLocale } from "fontshelf"; // the descriptor loads the app's language with it before anything is shown
+
 export class PdfCraftInstance implements EditorInstance {
   constructor(readonly host: HostAPI) {}
   root!: HTMLElement;
