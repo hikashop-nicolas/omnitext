@@ -122,6 +122,7 @@ export function initSettingsDialog(host: SettingsDialogHost): SettingsDialog {
   function showTip(btn: HTMLButtonElement): void {
     const text = $(btn.dataset.tip!).textContent ?? "";
     if (!text) return;
+    btn.title = text; // set at start-up before the language was loaded
     if (!tipEl) {
       tipEl = document.createElement("div");
       tipEl.className = "settings-tip";
