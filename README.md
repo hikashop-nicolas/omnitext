@@ -31,7 +31,7 @@ uploaded, there is no account, and no file ever fails to open.
 - **Free, with everything included.** No trial, no watermark, no paid tier, no ads.
 - **It works offline.** Visit it once and it keeps working without a connection. Installed
   from your browser menu, it also joins your computer's "Open with" menu.
-- **It speaks your language.** 26 languages, picked automatically, from English, French,
+- **It speaks your language.** 27 languages, picked automatically, from English, French,
   Japanese and Chinese to Arabic, Hebrew and Persian, which are laid out right to left.
 - **Your edits are kept.** Nothing is saved over your file until you say so, but the work in
   progress survives a crash or a closed tab. A file you open again comes back where you left

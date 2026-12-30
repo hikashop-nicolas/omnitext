@@ -22,6 +22,7 @@ import sk from "./sk";
 import bg from "./bg";
 import sr from "./sr";
 import hr from "./hr";
+import hu from "./hu";
 import he from "./he";
 import ar from "./ar";
 import fa from "./fa";
@@ -50,6 +51,7 @@ const LOCALES: [string, Dict][] = [
   ["bg", bg],
   ["sr", sr],
   ["hr", hr],
+  ["hu", hu],
   ["he", he],
   ["ar", ar],
   ["fa", fa],
