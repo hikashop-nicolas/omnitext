@@ -93,6 +93,8 @@ export interface FormOptions {
   cancel: string;
   /** A line under the fields, for what they are about. */
   note?: string;
+  /** A button beside Cancel and OK that acts on the values as typed and keeps the dialog open. */
+  extra?: { label: string; run(values: Values): void };
   /** Returns a message to show and keep the dialog open, or null to accept the values. */
   validate?(values: Values): string | null;
 }
@@ -168,6 +170,12 @@ export function formDialog(root: HTMLElement, options: FormOptions): Promise<Val
       if (message) problem.textContent = message;
       else done(values);
     };
+    const extra = options.extra;
+    const more = extra && button(extra.label, false, () => extra.run(collect()));
+    if (more) {
+      more.style.marginInlineEnd = "auto";
+      s.actions.append(more);
+    }
     s.actions.append(button(options.cancel, false, () => done(null)), button(options.ok, true, accept));
     s.card.appendChild(s.actions);
     s.card.addEventListener("keydown", (e) => {
@@ -176,7 +184,9 @@ export function formDialog(root: HTMLElement, options: FormOptions): Promise<Val
         accept();
       }
     });
-    first?.focus();
+    // On a phone the keyboard would come up over the extra button, when that may be all one came for.
+    if (more && window.matchMedia?.("(pointer: coarse)").matches) more.focus();
+    else first?.focus();
   });
 }
 

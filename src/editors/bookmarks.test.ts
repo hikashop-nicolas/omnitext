@@ -70,6 +70,23 @@ describe("bookmarks", () => {
     expect(m.box.querySelector(".ot-bm-grip")).toBeNull();
   });
 
+  it("opens the editor of a tapped bookmark, with a button for the link as typed", () => {
+    const m = mount();
+    m.row("Beta").querySelector<HTMLElement>(".ot-bm-main")!.click();
+    expect(window.open).not.toHaveBeenCalled();
+    const href = m.box.querySelectorAll<HTMLInputElement>(".ot-pcd input")[1]!;
+    href.value = "https://b2.example/";
+    m.button("Open").click();
+    expect(vi.mocked(window.open).mock.calls[0]![0]).toBe("https://b2.example/");
+    href.value = "javascript:alert(1)";
+    m.button("Open").click();
+    expect(window.open).toHaveBeenCalledTimes(1);
+    m.button("Cancel").click();
+    expect(m.onChange).not.toHaveBeenCalled();
+    m.row("Script").querySelector<HTMLElement>(".ot-bm-main")!.click();
+    expect(m.button("Open")).toBeUndefined();
+  });
+
   it("searches every folder", () => {
     const m = mount();
     const input = m.box.querySelector("input")!;

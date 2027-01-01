@@ -264,13 +264,6 @@ class BookmarksInstance implements EditorInstance {
     row.setAttribute("role", "listitem");
     row.dataset.id = String(n.id);
     const name = nameOf(n);
-    if (!this.readOnly && where === undefined) {
-      const grip = this.iconButton("grip", t("bookmarks.drag"), () => {});
-      grip.classList.add("ot-bm-grip");
-      grip.tabIndex = -1; // the keyboard has Alt+arrows and the menu
-      grip.addEventListener("pointerdown", (e) => this.drag(e, grip, n));
-      row.append(grip);
-    }
     const main = el("button", "ot-bm-main");
     main.type = "button";
     const text = el("span");
@@ -300,7 +293,15 @@ class BookmarksInstance implements EditorInstance {
     }
     const more = this.iconButton("more", t("bookmarks.options", { name }), () => this.menu(n, more));
     more.setAttribute("aria-haspopup", "menu");
-    row.append(main, more);
+    row.append(main);
+    if (!this.readOnly && where === undefined) {
+      const grip = this.iconButton("grip", t("bookmarks.drag"), () => {});
+      grip.classList.add("ot-bm-grip");
+      grip.tabIndex = -1; // the keyboard has Alt+arrows and the menu
+      grip.addEventListener("pointerdown", (e) => this.drag(e, grip, n));
+      row.append(grip); // not at the edge, where a phone's Back gesture starts
+    }
+    row.append(more);
     row.addEventListener("contextmenu", (e) => {
       e.preventDefault();
       this.menu(n, more);
@@ -310,8 +311,8 @@ class BookmarksInstance implements EditorInstance {
 
   private activate(n: Link | Folder): void {
     if (n.kind === "folder") this.go(n.id);
+    else if (!this.readOnly) void this.edit(n);
     else if (canOpen(hrefOf(n))) openExternal(hrefOf(n));
-    else if (!this.readOnly) void this.edit(n); // a script or a browser page opens nowhere else
   }
 
   private menu(n: Node, anchor: HTMLElement): void {
@@ -375,6 +376,13 @@ class BookmarksInstance implements EditorInstance {
         ...(n.kind === "link" ? [{ key: "href", label: t("pptxcraft.address"), kind: "text" as const, value: hrefOf(n) }] : []),
         { key: "folder", label: t("bookmarks.folder"), kind: "select", value: String(parent), options: this.folders(n.id) },
       ],
+      extra: n.kind === "link" && canOpen(hrefOf(n)) ? {
+        label: t("vault.openSite"),
+        run: (x) => {
+          const href = String(x.href).trim();
+          if (canOpen(href)) openExternal(href);
+        },
+      } : undefined,
       validate: (x) => (n.kind === "link" && !String(x.href).trim() ? t("bookmarks.needAddress") : null),
     });
     if (!v || !pathTo(this.doc, n.id)) return;
