@@ -951,6 +951,7 @@ export const PAGES = [
       "Edit the page as rich text: headings, bold, lists, links",
       "Edit the source with highlighting, folding and search, byte for byte",
       "Preview the page rendered, with its scripts kept off",
+      "Open bookmarks exported from a browser as folders and links, to rename, rearrange and delete",
       "Print or save as PDF",
     ],
     note: "Rich text suits simple pages: once you edit there, the HTML is rewritten to what a text editor supports, and anything else (scripts, forms, layout) is dropped. Edit in the source view to keep the page exactly as it was. Opening a page and only reading it changes nothing.",

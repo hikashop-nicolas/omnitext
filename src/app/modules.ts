@@ -17,6 +17,7 @@ import { treeEditor } from "../editors/tree";
 import { cssFormat } from "../formats/css";
 import { csvFormat } from "../formats/csv/index";
 import { dotenvFormat } from "../formats/dotenv";
+import { bookmarksFormat } from "../formats/bookmarks";
 import { htmlFormat } from "../formats/html";
 import { iniFormat } from "../formats/ini";
 import { javascriptFormat } from "../formats/javascript";
@@ -59,6 +60,7 @@ import { sqliteViewer } from "../editors/sqliteviewer";
 import { ipynbViewer } from "../editors/ipynbviewer";
 import { pmdViewer } from "../editors/pmdviewer";
 import { emailViewer } from "../editors/emailviewer";
+import { bookmarksEditor } from "../editors/bookmarks";
 import { vaultEditor } from "../editors/vault";
 import { kdbxFormat } from "../formats/kdbx";
 import { whatsappBackupFormat } from "../formats/whatsapp-backup";
@@ -198,6 +200,7 @@ export const NEW_FORMATS: readonly FormatDescriptor[] = [
   xmlFormat,
   tomlFormat,
   iniFormat,
+  bookmarksFormat,
   htmlFormat,
   cssFormat,
   javascriptFormat,
@@ -243,6 +246,7 @@ export function createEngine(): OmnitextEngine {
   if (__PMD_ENGINE__) engine.registerEditor(pmdViewer);
   engine.registerEditor(emailViewer);
   engine.registerEditor(pimViewer);
+  engine.registerEditor(bookmarksEditor);
   engine.registerEditor(vaultEditor);
   engine.registerEditor(pbixViewer);
   engine.registerEditor(walletViewer);

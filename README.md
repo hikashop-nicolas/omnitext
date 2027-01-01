@@ -159,6 +159,7 @@ a page for each one, generated from the app itself.
 | **Audio and video** | The usual web formats plus MKV, MOV, AVI, WMV, MPG, the VOB files of a DVD, AVCHD and more, including Dolby and Apple Lossless audio that browsers normally refuse, with subtitles. Several files, a folder or a playlist (M3U, PLS, XSPF) play as one queue with next, previous, repeat and shuffle; a CUE sheet shows the songs of an album file as chapters |
 | **Passwords** | KeePass files (.kdbx): unlock with a password or key file, search, edit and save back, with one-time codes, attached files and merging of another copy |
 | **Contacts and calendars** | VCF contact cards and ICS calendars, edited in a form: names, phones, photos, events, repeats, time zones and reminders |
+| **Bookmarks** | Bookmarks exported by a browser (HTML): folders and links to open, search, rename, rearrange by dragging, add and delete; everything else in the file stays as it was |
 | **Maps** | GeoJSON, KML, KMZ and GPX in an interactive map editor, with measuring and drawing |
 | **Chemistry** | Molfiles (.mol, V2000 and V3000), SDF collections with their data fields, RXN reactions and SMILES lists, drawn as structures with formula and molar mass; in LaTeX, chemfig molecules and schemes and mhchem formulas |
 | **Subtitles** | SRT, WebVTT, ASS and SSA, with a waveform timeline, transcription and translation |
