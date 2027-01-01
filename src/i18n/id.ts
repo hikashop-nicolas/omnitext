@@ -1320,6 +1320,7 @@ const id: Dict = {
     undo: "Urungkan",
     redo: "Ulangi",
     tab: "Tab",
+    defaultFont: "Font bawaan",
     fullscreen: "Layar penuh",
     exitFullscreen: "Keluar dari layar penuh",
     matchOf: "{n} dari {total}",

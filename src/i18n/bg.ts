@@ -1320,6 +1320,7 @@ const bg: Dict = {
     undo: "Отмяна",
     redo: "Повторение",
     tab: "Табулация",
+    defaultFont: "Шрифт по подразбиране",
     fullscreen: "Цял екран",
     exitFullscreen: "Изход от цял екран",
     matchOf: "{n} от {total}",

@@ -1321,6 +1321,7 @@ const fr: Dict = {
     undo: "Annuler",
     redo: "Rétablir",
     tab: "Tabulation",
+    defaultFont: "Police par défaut",
     fullscreen: "Plein écran",
     exitFullscreen: "Quitter le plein écran",
     matchOf: "{n} sur {total}",

@@ -1320,6 +1320,7 @@ const nl: Dict = {
     undo: "Ongedaan maken",
     redo: "Opnieuw",
     tab: "Tab",
+    defaultFont: "Standaardlettertype",
     fullscreen: "Volledig scherm",
     exitFullscreen: "Volledig scherm sluiten",
     matchOf: "{n} van {total}",

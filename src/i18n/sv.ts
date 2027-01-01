@@ -1318,6 +1318,7 @@ const sv: Dict = {
     undo: "Ångra",
     redo: "Gör om",
     tab: "Tabb",
+    defaultFont: "Standardtypsnitt",
     fullscreen: "Helskärm",
     exitFullscreen: "Avsluta helskärm",
     matchOf: "{n} av {total}",

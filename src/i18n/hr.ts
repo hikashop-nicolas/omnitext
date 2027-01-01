@@ -1320,6 +1320,7 @@ const hr: Dict = {
     undo: "Poništi",
     redo: "Ponovi",
     tab: "Tabulator",
+    defaultFont: "Zadani font",
     fullscreen: "Cijeli zaslon",
     exitFullscreen: "Izađi iz cijelog zaslona",
     matchOf: "{n} od {total}",

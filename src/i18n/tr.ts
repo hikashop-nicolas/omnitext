@@ -1320,6 +1320,7 @@ const tr: Dict = {
     undo: "Geri al",
     redo: "Yinele",
     tab: "Sekme",
+    defaultFont: "Varsayılan yazı tipi",
     fullscreen: "Tam ekran",
     exitFullscreen: "Tam ekrandan çık",
     matchOf: "{n} / {total}",

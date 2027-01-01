@@ -1318,6 +1318,7 @@ const he: Dict = {
     undo: "ביטול פעולה",
     redo: "ביצוע מחדש",
     tab: "טאב",
+    defaultFont: "גופן ברירת מחדל",
     fullscreen: "מסך מלא",
     exitFullscreen: "יציאה ממסך מלא",
     matchOf: "{n} מתוך {total}",

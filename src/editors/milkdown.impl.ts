@@ -14,6 +14,7 @@ import type {
 } from "../core/types";
 import { ScrollPosition } from "./ui/position";
 import { DomTextZoom, iconButton, undoButtons } from "./text-zoom";
+import { FontButton } from "./text-font";
 import { t } from "../i18n";
 import { diagramEngine, diagramMarkup } from "./preview-diagrams";
 import { dropEmptyLineMarkers } from "./milkdown-text";
@@ -105,6 +106,10 @@ function ensureStyles(): void {
     .ot-milkdown .ot-md-fence { display: block; font: 14px ui-monospace, monospace; margin: 4px 0; }
     /* the written marker replaces the drawn bullet, except on checkboxes */
     .ot-milkdown.ot-md-symbols .milkdown-list-item-block li:not(:has(> .label-wrapper .checked, > .label-wrapper .unchecked)) > .label-wrapper { display: none; }
+    /* the font picked in the status bar: on screen only, printing keeps the theme's; code keeps its own */
+    @media screen {
+      :root[data-markdown-font] .ot-milkdown .milkdown .ProseMirror { --crepe-font-title: var(--ot-markdown-font); --crepe-font-default: var(--ot-markdown-font); font-family: var(--ot-markdown-font); }
+    }
     ${TOP_BAR_CSS}
     /* the theme paints the selection in --crepe-color-selected, our surface tone, which hardly shows */
     .ot-milkdown .milkdown .ProseMirror *::selection { background: color-mix(in srgb, var(--accent) 45%, transparent); }
@@ -135,6 +140,7 @@ class MilkdownInstance implements EditorInstance {
   private wrap: HTMLElement | null = null;
   private place = new ScrollPosition(() => this.wrap);
   private zoom: DomTextZoom | null = null;
+  private font: FontButton | null = null;
   private unTopBar: (() => void) | null = null;
   private pictureWatch: MutationObserver | null = null;
 
@@ -206,7 +212,8 @@ class MilkdownInstance implements EditorInstance {
     this.wrap = wrap;
     this.root = root;
     const symbols = this.switchButton("omnitext:mdSymbols", SYMBOLS_ICON, t("viewers.richMarkdown.symbols"), (on) => this.showSymbols(on));
-    this.zoom = new DomTextZoom(wrap, root, [...undoButtons(() => root.querySelector<HTMLElement>(".ProseMirror")), symbols, this.smallPicturesButton(root)]);
+    this.font = new FontButton("markdown", wrap);
+    this.zoom = new DomTextZoom(wrap, root, [...undoButtons(() => root.querySelector<HTMLElement>(".ProseMirror")), symbols, this.smallPicturesButton(root)], this.font.el);
     this.unTopBar = enhanceTopBar(root, wrap);
 
     // Web pictures show a placeholder until the user allows their site.
@@ -324,6 +331,7 @@ class MilkdownInstance implements EditorInstance {
     this.unTopBar = null;
     this.pictureWatch?.disconnect();
     this.pictureWatch = null;
+    this.font?.dispose();
     this.zoom?.dispose();
     this.zoom = null;
     this.wrap?.remove();

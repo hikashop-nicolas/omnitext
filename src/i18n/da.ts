@@ -1320,6 +1320,7 @@ const da: Dict = {
     undo: "Fortryd",
     redo: "Annuller fortryd",
     tab: "Tabulator",
+    defaultFont: "Standardskrifttype",
     fullscreen: "Fuld skærm",
     exitFullscreen: "Afslut fuld skærm",
     matchOf: "{n} af {total}",

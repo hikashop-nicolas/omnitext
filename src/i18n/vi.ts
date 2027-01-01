@@ -1320,6 +1320,7 @@ const vi: Dict = {
     undo: "Hoàn tác",
     redo: "Làm lại",
     tab: "Tab",
+    defaultFont: "Phông chữ mặc định",
     fullscreen: "Toàn màn hình",
     exitFullscreen: "Thoát toàn màn hình",
     matchOf: "{n} / {total}",

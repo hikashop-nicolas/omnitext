@@ -1320,6 +1320,7 @@ const ja: Dict = {
     undo: "元に戻す",
     redo: "やり直し",
     tab: "タブ",
+    defaultFont: "既定のフォント",
     fullscreen: "全画面表示",
     exitFullscreen: "全画面表示を終了",
     matchOf: "{n} / {total}",

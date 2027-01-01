@@ -88,6 +88,8 @@ export interface ZoomBarOptions {
   wrap: HTMLElement;
   /** The editor's own controls, on the left of the bar. */
   lead?: HTMLElement[];
+  /** The font button, beside the text size. */
+  font?: HTMLElement;
   zoom: number;
   /** The slider moved. */
   onInput(zoom: number): void;
@@ -123,7 +125,7 @@ export class ZoomBar {
     pct.setAttribute("aria-label", t("code.zoomPercent"));
     const grow = document.createElement("span");
     grow.className = "cm-statusbar-grow";
-    bar.append(...(opts.lead ?? []), grow, range, pct);
+    bar.append(...(opts.lead ?? []), grow, ...(opts.font ? [opts.font] : []), range, pct);
     // Fullscreen exists where it works, the app, as in the other editors.
     if (isNative() && document.fullscreenEnabled) {
       this.fsButton = iconButton(FS_ICON, t("code.fullscreen"), () => void this.toggle());
@@ -278,11 +280,12 @@ export class DomTextZoom {
   private follow: Follower = (z) => this.set(z);
   private unfollow = followZoom(this.follow);
 
-  constructor(private wrap: HTMLElement, private scroller: HTMLElement, lead?: HTMLElement[]) {
+  constructor(private wrap: HTMLElement, private scroller: HTMLElement, lead?: HTMLElement[], font?: HTMLElement) {
     this.applyVar();
     this.bar = new ZoomBar({
       wrap,
       lead,
+      font,
       zoom: this.zoom,
       onInput: (z) => this.set(z),
       onCommit: () => storeZoom(this.zoom, this.follow),

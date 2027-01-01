@@ -1340,6 +1340,7 @@ const pl: Dict = {
     undo: "Cofnij",
     redo: "Ponów",
     tab: "Tabulator",
+    defaultFont: "Czcionka domyślna",
     fullscreen: "Pełny ekran",
     exitFullscreen: "Zamknij pełny ekran",
     matchOf: "{n} z {total}",

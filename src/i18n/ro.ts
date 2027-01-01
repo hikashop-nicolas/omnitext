@@ -1320,6 +1320,7 @@ const ro: Dict = {
     undo: "Anulare",
     redo: "Refacere",
     tab: "Tab",
+    defaultFont: "Font implicit",
     fullscreen: "Ecran complet",
     exitFullscreen: "Ieșire din ecranul complet",
     matchOf: "{n} din {total}",

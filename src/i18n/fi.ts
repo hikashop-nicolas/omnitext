@@ -1313,6 +1313,7 @@ const fi: Dict = {
     undo: "Kumoa",
     redo: "Tee uudelleen",
     tab: "Sarkain",
+    defaultFont: "Oletusfontti",
     fullscreen: "Koko näyttö",
     exitFullscreen: "Poistu koko näytön tilasta",
     matchOf: "{n}/{total}",

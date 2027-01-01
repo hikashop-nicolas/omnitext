@@ -1318,6 +1318,7 @@ const nb: Dict = {
     undo: "Angre",
     redo: "Gjør om",
     tab: "Tabulator",
+    defaultFont: "Standardskrift",
     fullscreen: "Fullskjerm",
     exitFullscreen: "Avslutt fullskjerm",
     matchOf: "{n} av {total}",

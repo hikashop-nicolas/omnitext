@@ -1341,6 +1341,7 @@ const ru: Dict = {
     undo: "Отменить",
     redo: "Повторить",
     tab: "Табуляция",
+    defaultFont: "Шрифт по умолчанию",
     fullscreen: "Во весь экран",
     exitFullscreen: "Выйти из полноэкранного режима",
     matchOf: "{n} из {total}",

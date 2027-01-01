@@ -1303,6 +1303,7 @@ const zhTW: Dict = {
     undo: "復原",
     redo: "取消復原",
     tab: "定位字元",
+    defaultFont: "預設字型",
     fullscreen: "全螢幕",
     exitFullscreen: "結束全螢幕",
     matchOf: "{n} / {total}",

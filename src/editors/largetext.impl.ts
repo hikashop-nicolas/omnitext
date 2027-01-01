@@ -13,6 +13,7 @@ import type { EditorInstance, EditorModule, EditorMountContext, HostAPI } from "
 import { t } from "../i18n";
 import { phrases, prefersDark } from "./codemirror.impl";
 import { clampZoom, followZoom, iconButton, listenZoomGestures, savedZoom, storeZoom, ZoomBar } from "./text-zoom";
+import { CODE_FONT, followFont, FontButton } from "./text-font";
 
 /** Browsers cap an element's height (Chrome near 33 million px); taller files scroll proportionally. */
 const MAX_HEIGHT = 8_000_000;
@@ -38,7 +39,7 @@ function ensureStyles(): void {
     .ot-lt-btn { font:inherit; font-size:12px; padding:4px 12px; border:1px solid var(--border); border-radius:6px; background:var(--surface); color:var(--text); cursor:pointer; }
     .ot-lt-btn:hover { border-color:var(--accent); }
     .ot-lt-note { padding:6px 12px; font-size:12px; color:var(--muted); border-bottom:1px solid var(--border); }
-    .ot-lt-scroll { flex:1; min-height:0; overflow:auto; outline:none; font:var(--ot-lt-font)/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; cursor:text; }
+    .ot-lt-scroll { flex:1; min-height:0; overflow:auto; outline:none; font:var(--ot-lt-font)/1.5 ${CODE_FONT}; cursor:text; }
     .ot-lt-win { position:sticky; top:0; width:max-content; min-width:100%; overflow:clip; }
     .ot-lt-line { display:flex; white-space:pre; }
     .ot-lt-num { position:sticky; left:0; flex:0 0 auto; box-sizing:content-box; text-align:right; padding:0 12px 0 8px; color:var(--muted); background:var(--canvas); user-select:none; }
@@ -48,7 +49,7 @@ function ensureStyles(): void {
     .ot-lt-text mark { background:color-mix(in srgb, var(--accent) 40%, transparent); color:inherit; border-radius:2px; }
     .ot-lt-edit { flex:1; min-height:0; display:flex; flex-direction:column; }
     .ot-lt-edit .cm-editor { flex:1; min-height:0; font-size:var(--ot-lt-font); }
-    .ot-lt-edit .cm-scroller { font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; line-height:1.5; }
+    .ot-lt-edit .cm-scroller { font-family:${CODE_FONT}; line-height:1.5; }
   `;
   document.head.append(s);
 }
@@ -122,6 +123,8 @@ class LargeTextInstance implements EditorInstance {
   private zoomBar: ZoomBar | null = null;
   private follow = (z: number): void => this.setZoom(z);
   private unfollow = followZoom(this.follow);
+  private unfollowFont = followFont("code", () => this.fontChanged());
+  private font: FontButton | null = null;
 
   constructor(private readonly host: HostAPI) {}
 
@@ -161,8 +164,10 @@ class LargeTextInstance implements EditorInstance {
     this.root = root;
     this.measure();
 
+    this.font = new FontButton("code", root);
     this.zoomBar = new ZoomBar({
       wrap: root,
+      font: this.font.el,
       lead: [iconButton(SEARCH_ICON, t("code.search"), () => (this.bar.hidden ? this.openFind() : this.closeFind()))],
       zoom: this.zoom,
       onInput: (z) => this.setZoom(z),
@@ -284,6 +289,15 @@ class LargeTextInstance implements EditorInstance {
     this.zoom = z;
     this.zoomBar?.show(z);
     this.root.style.setProperty("--ot-zoom", String(z / 100));
+    this.window?.view.requestMeasure();
+    if (this.scroll.hidden) return;
+    this.measure();
+    this.layout();
+    this.setTop(this.top);
+  }
+
+  private fontChanged(): void {
+    if (!this.root) return;
     this.window?.view.requestMeasure();
     if (this.scroll.hidden) return;
     this.measure();
@@ -778,6 +792,8 @@ class LargeTextInstance implements EditorInstance {
   dispose(): void {
     this.disposed = true;
     this.unfollow();
+    this.unfollowFont();
+    this.font?.dispose();
     this.zoomBar?.dispose();
     this.zoomBar = null;
     this.window?.view.destroy();

@@ -1320,6 +1320,7 @@ const sk: Dict = {
     undo: "Späť",
     redo: "Znova",
     tab: "Tabulátor",
+    defaultFont: "Predvolené písmo",
     fullscreen: "Celá obrazovka",
     exitFullscreen: "Ukončiť celú obrazovku",
     matchOf: "{n} z {total}",

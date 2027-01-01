@@ -1343,6 +1343,7 @@ const uk: Dict = {
     undo: "Скасувати",
     redo: "Повторити",
     tab: "Табуляція",
+    defaultFont: "Типовий шрифт",
     fullscreen: "На весь екран",
     exitFullscreen: "Вийти з повноекранного режиму",
     matchOf: "{n} з {total}",

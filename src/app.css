@@ -293,6 +293,10 @@ body.ot-own-bar #status { display: none; }
 }
 .cm-statusbar-btn[hidden] { display: none; }
 .cm-statusbar-btn:hover { background: var(--surface-hover); }
+/* The font button: the system's list opens on the icon, so the select lies over it unseen. */
+.ot-font-btn { position: relative; }
+.ot-font-btn select { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; opacity: 0; font-size: 16px; cursor: pointer; }
+.ot-font-btn:focus-within { outline: 2px solid var(--accent); outline-offset: -2px; }
 .cm-statusbar-btn svg { width: 16px; height: 16px; display: block; }
 .cm-statusbar-btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
 /* The text editor's find bar (codemirror-find.ts), in the app's colours in both themes. */
@@ -342,7 +346,9 @@ body.ot-own-bar #status { display: none; }
 .cm-statusbar input[type=range] { width: 96px; margin: 0; accent-color: var(--accent); }
 .cm-statusbar-pct { min-width: 4ch; text-align: end; font-variant-numeric: tabular-nums; }
 @media (max-width: 600px) {
-  .cm-statusbar input[type=range] { width: 72px; }
+  .cm-statusbar { gap: 3px; }
+  .cm-statusbar input[type=range] { flex: 0 1 72px; width: 72px; min-width: 36px; }
+  .cm-statusbar-pos { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 }
 /* View switcher: an eye button pinned bottom-right, always visible (desktop + mobile).
    With two views a click toggles directly; with more it opens a popover. */

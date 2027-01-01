@@ -1303,6 +1303,7 @@ const fa: Dict = {
     undo: "واگرد",
     redo: "از نو",
     tab: "جهش",
+    defaultFont: "قلم پیش‌فرض",
     fullscreen: "تمام‌صفحه",
     exitFullscreen: "خروج از تمام‌صفحه",
     matchOf: "{n} از {total}",

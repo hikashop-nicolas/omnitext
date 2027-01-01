@@ -1318,6 +1318,7 @@ const ar: Dict = {
     undo: "تراجع",
     redo: "إعادة",
     tab: "علامة جدولة",
+    defaultFont: "الخط الافتراضي",
     fullscreen: "ملء الشاشة",
     exitFullscreen: "إنهاء ملء الشاشة",
     matchOf: "{n} من {total}",

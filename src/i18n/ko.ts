@@ -1320,6 +1320,7 @@ const ko: Dict = {
     undo: "실행 취소",
     redo: "다시 실행",
     tab: "탭",
+    defaultFont: "기본 글꼴",
     fullscreen: "전체 화면",
     exitFullscreen: "전체 화면 종료",
     matchOf: "{n}/{total}",

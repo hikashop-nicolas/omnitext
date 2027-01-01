@@ -1320,6 +1320,7 @@ const el: Dict = {
     undo: "Αναίρεση",
     redo: "Ακύρωση αναίρεσης",
     tab: "Tab",
+    defaultFont: "Προεπιλεγμένη γραμματοσειρά",
     fullscreen: "Πλήρης οθόνη",
     exitFullscreen: "Έξοδος από την πλήρη οθόνη",
     matchOf: "{n} από {total}",

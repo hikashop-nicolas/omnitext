@@ -1320,6 +1320,7 @@ const en: Dict = {
     undo: "Undo",
     redo: "Redo",
     tab: "Tab",
+    defaultFont: "Default font",
     fullscreen: "Fullscreen",
     exitFullscreen: "Exit fullscreen",
     matchOf: "{n} of {total}",

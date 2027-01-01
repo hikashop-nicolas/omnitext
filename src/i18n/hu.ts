@@ -1320,6 +1320,7 @@ const hu: Dict = {
     undo: "Visszavonás",
     redo: "Mégis",
     tab: "Tabulátor",
+    defaultFont: "Alapértelmezett betűtípus",
     fullscreen: "Teljes képernyő",
     exitFullscreen: "Kilépés a teljes képernyőből",
     matchOf: "{n} / {total}",

@@ -1323,6 +1323,7 @@ const sr: Dict = {
     undo: "Опозови",
     redo: "Понови",
     tab: "Табулатор",
+    defaultFont: "Подразумевани фонт",
     fullscreen: "Цео екран",
     exitFullscreen: "Изађи из целог екрана",
     matchOf: "{n} од {total}",

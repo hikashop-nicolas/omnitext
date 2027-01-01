@@ -1318,6 +1318,7 @@ const es: Dict = {
     undo: "Deshacer",
     redo: "Rehacer",
     tab: "Tabulación",
+    defaultFont: "Fuente predeterminada",
     fullscreen: "Pantalla completa",
     exitFullscreen: "Salir de pantalla completa",
     matchOf: "{n} de {total}",

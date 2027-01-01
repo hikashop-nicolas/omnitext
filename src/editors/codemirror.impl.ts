@@ -16,6 +16,7 @@ import type {
   ViewPosition,
 } from "../core/types";
 import { clampZoom, followZoom, iconButton, listenZoomGestures, savedZoom, storeZoom, tabButton, undoButtons, ZoomBar } from "./text-zoom";
+import { CODE_FONT, followFont, FontButton } from "./text-font";
 import { t } from "../i18n";
 
 // The universal text editor (lazy-loaded). It consumes the "text" view, so it is the
@@ -29,8 +30,7 @@ const SHARED_TEXT = "codemirror";
 const baseTheme = EditorView.theme({
   "&": { height: "100%" },
   ".cm-scroller": {
-    fontFamily:
-      "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace",
+    fontFamily: CODE_FONT,
     lineHeight: "1.65",
   },
   ".cm-content": { padding: "12px 0" },
@@ -86,6 +86,9 @@ class CodeMirrorInstance implements EditorInstance {
   private zoom = savedZoom();
   private follow = (z: number): void => this.setZoom(z);
   private unfollow = followZoom(this.follow);
+  // A new theme, even at the same size, makes CodeMirror measure its text again.
+  private unfollowFont = followFont("code", () => this.view?.dispatch({ effects: this.zoomSlot.reconfigure(fontTheme(this.zoom)) }));
+  private font: FontButton | null = null;
   private bar: ZoomBar | null = null;
   private pos: HTMLButtonElement | null = null;
   private wrap: HTMLElement | null = null;
@@ -166,9 +169,11 @@ class CodeMirrorInstance implements EditorInstance {
       if (searchPanelOpen(v.state)) closeSearchPanel(v);
       else openSearchPanel(v);
     });
+    this.font = new FontButton("code", wrap);
     this.bar = new ZoomBar({
       wrap,
       lead: [search, ...undoButtons(() => this.view?.contentDOM), tabButton(() => this.insertTab()), pos],
+      font: this.font.el,
       zoom: this.zoom,
       onInput: (z) => this.setZoom(z),
       onCommit: () => storeZoom(this.zoom, this.follow),
@@ -319,6 +324,8 @@ class CodeMirrorInstance implements EditorInstance {
 
   dispose(): void {
     this.unfollow();
+    this.unfollowFont();
+    this.font?.dispose();
     this.bar?.dispose();
     this.bar = null;
     this.wrap?.remove();
