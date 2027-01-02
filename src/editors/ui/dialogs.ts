@@ -93,6 +93,8 @@ export interface FormOptions {
   cancel: string;
   /** A line under the fields, for what they are about. */
   note?: string;
+  /** A problem to show from the start, when the last answer could not be used. */
+  problem?: string;
   /** A button beside Cancel and OK that acts on the values as typed and keeps the dialog open. */
   extra?: { label: string; run(values: Values): void };
   /** Returns a message to show and keep the dialog open, or null to accept the values. */
@@ -149,7 +151,7 @@ export function formDialog(root: HTMLElement, options: FormOptions): Promise<Val
       first ??= input;
     }
     if (options.note) s.card.appendChild(el("div", "ot-pcd-note", options.note));
-    const problem = el("div", "ot-pcd-note");
+    const problem = el("div", "ot-pcd-note", options.problem);
     problem.setAttribute("role", "alert");
     s.card.appendChild(problem);
     const collect = (): Values => {

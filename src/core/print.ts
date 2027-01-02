@@ -78,3 +78,29 @@ export async function printDocument(sheet: HTMLElement | null, host: PrintHost):
     host.useSheet(false);
   }
 }
+
+/** Paper in CSS pixels; `trim` is the part of its height that is only the gap between two pages. */
+export interface PaperBox {
+  width: number;
+  height: number;
+  trim: number;
+}
+
+/** The paper a print sheet was laid out for, from its own page rule. A WebView ignores that rule, so it is passed on. */
+export function sheetPaper(sheet: HTMLElement | null): PaperBox | null {
+  for (const style of sheet?.querySelectorAll("style") ?? []) {
+    const m = /@page\s*\{\s*size:\s*([\d.]+)(px|in)\s+([\d.]+)(px|in)/.exec(style.textContent ?? "");
+    if (!m) continue;
+    const px = (n: string, unit: string): number => Number(n) * (unit === "in" ? 96 : 1);
+    const height = px(m[3]!, m[4]!);
+    const own = Number(sheet!.querySelector<HTMLElement>("[data-page-height]")?.dataset.pageHeight ?? height);
+    return { width: px(m[1]!, m[2]!), height, trim: own > 0 && own < height ? height - own : 0 };
+  }
+  return null;
+}
+
+/** A4 or US Letter. */
+export function plainPaper(size: "a4" | "letter", landscape: boolean): PaperBox {
+  const [a, b] = size === "letter" ? [816, 1056] : [793.7, 1122.5];
+  return landscape ? { width: b, height: a, trim: 0 } : { width: a, height: b, trim: 0 };
+}

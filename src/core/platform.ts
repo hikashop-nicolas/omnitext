@@ -94,6 +94,7 @@ export const Handoff = registerPlugin<HandoffPlugin>("Handoff");
 interface PrinterPlugin {
   print(options: { name: string }): Promise<void>;
   printFile(options: { path: string; name: string }): Promise<void>;
+  exportPdf(options: { width: number; height: number }): Promise<{ path: string }>;
 }
 const Printer = registerPlugin<PrinterPlugin>("Printer");
 
@@ -178,6 +179,20 @@ export async function printNative(name: string): Promise<boolean> {
   } catch (e) {
     console.error("[omnitext] native print failed", e);
     return false;
+  }
+}
+
+/** What printNative would print, as the bytes of a PDF on paper of that size in CSS pixels, without Android's print screen (native only). */
+export async function printedPdfNative(paper: { width: number; height: number }): Promise<Uint8Array> {
+  const mils = (px: number): number => Math.round((px / 96) * 1000);
+  const { path } = await Printer.exportPdf({ width: mils(paper.width), height: mils(paper.height) });
+  try {
+    const res = await fetch(Capacitor.convertFileSrc(path));
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return new Uint8Array(await res.arrayBuffer());
+  } finally {
+    const { Filesystem } = await import("@capacitor/filesystem");
+    await Filesystem.deleteFile({ path: `file://${path}` }).catch(() => undefined);
   }
 }
 

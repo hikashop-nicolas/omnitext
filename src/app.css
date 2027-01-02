@@ -749,12 +749,16 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
 #printsheet { display: none; }
 
 @media print {
-  header, #status, #panel, .toast, .modal, #dropzone { display: none !important; }
+  header, #status, #panel, .toast, .modal, #dropzone, .skip-link { display: none !important; }
   /* Editor-owned chrome. These belong to the editor libraries rather than the app shell,
      so the rules above miss them and they would print across the top of the first page. */
   .docxedit-toolbar, .docxedit-findbar, .docxedit-rulerlayer, .docxedit-rulers,
   .docxedit-bottombar, .docxedit-outline,
-  .sheetedit-toolbar, .subedit-toolbar { display: none !important; }
+  .sheetedit-toolbar, .subedit-toolbar,
+  .milkdown-top-bar, .prosemirror-virtual-cursor, .iv-bar { display: none !important; }
+  /* A picture fits on one page, whatever the zoom on screen. */
+  .iv-root { background: none !important; }
+  .iv-root > img { position: static !important; transform: none !important; max-width: 100% !important; max-height: 100vh !important; object-fit: contain; }
   html, body, #app, #editor, #printsheet {
     height: auto !important; min-height: 0 !important; overflow: visible !important;
     background: #fff !important;

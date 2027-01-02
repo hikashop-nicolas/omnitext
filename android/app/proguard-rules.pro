@@ -19,3 +19,6 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# PdfWriter reaches package-private constructors, so it must stay in android.print.
+-keep class android.print.PdfWriter** { *; }

@@ -1,7 +1,7 @@
 import "./app.css";
 import { mediaFormatForFile as mediaFormatForIn, isPlaylistFile, streamFormatFor } from "./core/route-open";
 import { bootDocument } from "./core/boot";
-import { printDocument, printPdfBytes } from "./core/print";
+import { type PaperBox, plainPaper, printDocument, printPdfBytes, sheetPaper } from "./core/print";
 import { installBundledOcrEngine } from "./ocr-engine";
 import { formatSize, installRemoteConsent } from "./remote-consent";
 import { marker as heavyMarker, override as heavyOverride } from "./app/heavy-open";
@@ -23,6 +23,7 @@ import {
   takeSharedSelection,
   isNative,
   printFileNative,
+  printedPdfNative,
   printNative,
   reopenDocumentNative,
   saveBytesNative,
@@ -1114,36 +1115,84 @@ function printDoc(): void {
       const name = state.session?.filename ?? "document.pdf";
       if (isNative() ? await printFileNative(file.bytes, name) : await printPdfBytes(file.bytes)) return;
     }
-    await printSurface();
+    const sheet = state.session?.editor?.printable?.() ?? null;
+    const paper = isNative() ? sheetPaper(sheet) : null;
+    if (paper) {
+      // Android would cut pages laid out for one paper size to another: give it finished ones.
+      const pdf = await surfacePdf(sheet, paper).catch(() => null);
+      if (pdf && (await printFileNative(pdf, state.session?.filename ?? "document.pdf"))) return;
+    }
+    await printSurface(sheet);
   })();
 }
 
-function printSurface(): Promise<void> {
-  return printDocument(state.session?.editor?.printable?.() ?? null, {
+/** What printing gives on that paper, as a PDF (Android app only). */
+async function surfacePdf(sheet: HTMLElement | null, paper: PaperBox): Promise<Uint8Array> {
+  let pdf: Uint8Array | undefined;
+  await printSurface(sheet, async () => void (pdf = await printedPdfNative(paper)));
+  return (await import("./app/export-pdf")).trimPages(pdf!, paper.trim);
+}
+
+if (isNative()) {
+  // Android prints to the paper's edge. Documents and sheets bring margins of their own, which win.
+  const margins = document.createElement("style");
+  margins.textContent = "@page{margin:12mm}";
+  document.head.append(margins);
+}
+
+async function printPage(): Promise<void> {
+  if (await printNative(state.session?.filename ?? t("notify.documentWord"))) {
+    await backFromPrintUi(); // the system reads the page after that call returns
+    return;
+  }
+  await new Promise<void>((resolve) => {
+    window.addEventListener("afterprint", () => resolve(), { once: true });
+    window.print();
+  });
+}
+
+function printSurface(sheet: HTMLElement | null, print = printPage): Promise<void> {
+  return printDocument(sheet, {
     fill: (sheet) => (sheet ? printSheetEl.replaceChildren(sheet) : printSheetEl.replaceChildren()),
     useSheet: (on) => document.documentElement.classList.toggle("printing-sheet", on),
-    print: async () => {
-      if (await printNative(state.session?.filename ?? t("notify.documentWord"))) {
-        await backFromPrintUi(); // the system reads the page after that call returns
-        return;
-      }
-      await new Promise<void>((resolve) => {
-        window.addEventListener("afterprint", () => resolve(), { once: true });
-        window.print();
-      });
-    },
+    print,
   });
 }
 
 // --- export ------------------------------------------------------------------
 
-/** What the current editor can export the document as. */
+/** What the current editor can export the document as, and in the app a PDF of chosen pages. */
 function exportTargets(): ExportTarget[] {
+  let targets: ExportTarget[] = [];
   try {
-    return state.session?.editor?.exports?.() ?? [];
+    targets = state.session?.editor?.exports?.() ?? [];
   } catch {
-    return [];
+    /* none */
   }
+  // A browser's print window saves a PDF of any pages; on Android that depends on the phone's maker.
+  if (!isNative() || !state.session?.editor || state.session.unprintable) return targets;
+  const own = targets.find((x) => x.ext === ".pdf");
+  return [...targets.filter((x) => x !== own), pdfTarget(own)];
+}
+
+function pdfTarget(own?: ExportTarget): ExportTarget {
+  const editor = state.session?.editor;
+  const file = editor?.printableFile?.bind(editor);
+  return {
+    label: "PDF",
+    ext: ".pdf",
+    mime: "application/pdf",
+    build: async (progress) => {
+      const { exportPdf } = await import("./app/export-pdf");
+      // Pages that come with their own paper size leave no orientation to choose.
+      const sheet = own || file ? null : (editor?.printable?.() ?? null);
+      const paper = sheetPaper(sheet);
+      return exportPdf($("app"), {
+        own: async () => (own ? ((await own.build(progress)) as Uint8Array | null) : (await file?.())?.bytes),
+        printed: (landscape) => surfacePdf(sheet ?? editor?.printable?.() ?? null, paper ?? plainPaper(getSettings().pageSize, landscape)),
+      }, !!(own || file || paper));
+    },
+  };
 }
 
 const exportEntry = (target: ExportTarget): PaletteEntry => ({ label: t("app.exportAs", { format: target.label }), run: () => void exportAs(target) });

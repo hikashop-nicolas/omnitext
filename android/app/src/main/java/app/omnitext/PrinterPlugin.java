@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.os.ParcelFileDescriptor;
 import android.print.PageRange;
+import android.print.PdfWriter;
 import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
 import android.print.PrintDocumentInfo;
@@ -19,6 +20,7 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 
+import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -131,8 +133,7 @@ public class PrinterPlugin extends Plugin {
                     return;
                 }
                 // A second WebView print while the first dialog is open crashes in the WebView.
-                if (lastPagePrint != null && lastPagePrint.getInfo() != null
-                        && lastPagePrint.getInfo().getState() == PrintJobInfo.STATE_CREATED) {
+                if (exporting || pagePrintOpen()) {
                     call.resolve();
                     return;
                 }
@@ -143,5 +144,59 @@ public class PrinterPlugin extends Plugin {
                 call.reject("print failed: " + e.getMessage(), e);
             }
         });
+    }
+
+    private boolean exporting;
+
+    /** Write what print() would print to a PDF in the app cache, and answer with its path. Paper size in thousandths of an inch. */
+    @PluginMethod
+    public void exportPdf(PluginCall call) {
+        final int width = call.getInt("width", 0);
+        final int height = call.getInt("height", 0);
+        if (width <= 0 || height <= 0) {
+            call.reject("no paper size");
+            return;
+        }
+        getActivity().runOnUiThread(() -> {
+            // The WebView crashes on a second print job, its own or one waiting in the print screen.
+            if (exporting || pagePrintOpen()) {
+                call.reject("already printing");
+                return;
+            }
+            try {
+                File dir = new File(getContext().getCacheDir(), "print");
+                if (!dir.isDirectory() && !dir.mkdirs()) {
+                    call.reject("no cache folder");
+                    return;
+                }
+                File file = File.createTempFile("export", ".pdf", dir);
+                PrintAttributes attributes = new PrintAttributes.Builder()
+                        .setMediaSize(new PrintAttributes.MediaSize("export", "export", width, height))
+                        .setResolution(new PrintAttributes.Resolution("pdf", "pdf", 300, 300))
+                        .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
+                        .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
+                        .build();
+                exporting = true;
+                PdfWriter.write(getBridge().getWebView().createPrintDocumentAdapter("export"), attributes, file, error -> {
+                    exporting = false;
+                    if (error != null) {
+                        file.delete();
+                        call.reject(error);
+                        return;
+                    }
+                    JSObject result = new JSObject();
+                    result.put("path", file.getAbsolutePath());
+                    call.resolve(result);
+                });
+            } catch (Exception | LinkageError e) {
+                exporting = false;
+                call.reject("export failed: " + e.getMessage());
+            }
+        });
+    }
+
+    private boolean pagePrintOpen() {
+        return lastPagePrint != null && lastPagePrint.getInfo() != null
+                && lastPagePrint.getInfo().getState() == PrintJobInfo.STATE_CREATED;
     }
 }
