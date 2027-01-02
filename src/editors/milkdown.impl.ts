@@ -16,7 +16,7 @@ import { ScrollPosition } from "./ui/position";
 import { DomTextZoom, iconButton, undoButtons } from "./text-zoom";
 import { FontButton } from "./text-font";
 import { t } from "../i18n";
-import { diagramEngine, diagramMarkup } from "./preview-diagrams";
+import { diagramEngine, diagramMarkup, lightDiagrams } from "./preview-diagrams";
 import { dropEmptyLineMarkers } from "./milkdown-text";
 import { embeddedPicture } from "./embedded-picture";
 import { milkdownTypingFixes } from "./milkdown-keys";
@@ -56,9 +56,9 @@ function ensureStyles(): void {
   // so the editor has crisp contrast and matches the rest of the UI in both themes.
   s.textContent = `
     .ot-milkdown { flex: 1 1 auto; min-height: 0; overflow: auto; background: var(--canvas); }
-    .ot-milkdown .preview .ot-diagram { overflow-x: auto; text-align: center; }
-    .ot-milkdown .preview .ot-diagram svg { max-width: 100%; height: auto; }
-    .ot-milkdown .preview .ot-diagram.is-graphviz svg { border-radius: 6px; }
+    .ot-milkdown .ot-diagram { overflow-x: auto; text-align: center; }
+    .ot-milkdown .ot-diagram svg { max-width: 100%; height: auto; }
+    .ot-milkdown .ot-diagram.is-graphviz svg { border-radius: 6px; }
     .ot-milkdown .milkdown {
       height: 100%;
       --crepe-color-background: var(--canvas);
@@ -293,6 +293,25 @@ class MilkdownInstance implements EditorInstance {
         this.collabService = null;
       },
     };
+  }
+
+  /** A copy with its code blocks whole (on screen they hold the visible lines) and diagrams without their code. */
+  async printable(): Promise<HTMLElement | null> {
+    const blocks = ".milkdown-code-block";
+    const live = Array.from(this.root?.querySelectorAll(blocks) ?? []);
+    if (!this.root || !live.length) return null;
+    const { EditorView } = await import("@codemirror/view");
+    const sheet = this.root.cloneNode(true) as HTMLElement;
+    sheet.querySelectorAll(blocks).forEach((block, i) => {
+      const drawing = block.querySelector(".preview > *");
+      const code = live[i]!.querySelector<HTMLElement>(".cm-editor");
+      const pre = document.createElement("pre");
+      pre.className = "print-text";
+      pre.textContent = (code && EditorView.findFromDOM(code)?.state.doc.toString()) ?? block.querySelector(".cm-content")?.textContent ?? "";
+      block.replaceChildren(drawing ?? pre);
+    });
+    await lightDiagrams(sheet);
+    return sheet;
   }
 
   statusItems(): HTMLElement | null {

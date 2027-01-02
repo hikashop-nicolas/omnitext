@@ -1,4 +1,5 @@
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
+import { pictureSheet } from "./ui/paper";
 
 // WYSIWYG SVG vector editor: embeds svgedit (served from public/svgedit/) in a same-origin
 // iframe and bridges over postMessage. svgedit runs with its own relative asset/locale
@@ -42,6 +43,11 @@ class SvgEditorInstance implements EditorInstance {
 
   getText(): string {
     return this.latest;
+  }
+
+  /** The drawing alone; the live surface is a whole editor in a frame. */
+  printable(): Promise<HTMLElement> {
+    return pictureSheet(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(this.latest)}`);
   }
 
   selection(): unknown {

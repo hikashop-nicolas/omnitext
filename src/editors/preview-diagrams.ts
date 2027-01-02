@@ -42,14 +42,14 @@ type Viz = { render(src: string, opts: { format: string }): { status: string; ou
 let viz: Promise<Viz> | null = null;
 
 // The diagram as SVG text, or null when its engine cannot read it
-async function svgFor(engine: DiagramEngine, source: string): Promise<string | null> {
+async function svgFor(engine: DiagramEngine, source: string, light = false): Promise<string | null> {
   if (engine === "graphviz") {
     viz ??= import("@viz-js/viz").then((m) => m.instance() as Promise<Viz>);
     const r = (await viz).render(source, { format: "svg" });
     return r.status === "success" && r.output ? r.output : null;
   }
   const { default: mermaid } = await import("mermaid");
-  const theme = dark() ? "dark" : "default";
+  const theme = dark() && !light ? "dark" : "default";
   if (mermaidTheme !== theme) {
     // strict: no scripts, no clicks, labels sanitized; nothing is fetched
     mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme, fontFamily: "system-ui, sans-serif" });
@@ -72,11 +72,14 @@ const toPx = (v: string | null) => {
   return m ? Number(m[1]) * (m[2] === "pt" ? 4 / 3 : 1) : 0;
 };
 
+/** What was drawn, by the number in its wrapper's class. */
+const sources: string[] = [];
+
 /** The diagram drawn and cleaned, in a wrapper; null when it cannot be drawn. */
-export async function renderDiagram(engine: DiagramEngine, source: string, doc: Document = document): Promise<HTMLElement | null> {
+export async function renderDiagram(engine: DiagramEngine, source: string, doc: Document = document, light = false): Promise<HTMLElement | null> {
   let svg: string | null = null;
   try {
-    svg = await svgFor(engine, source);
+    svg = await svgFor(engine, source, light);
   } catch {
     svg = null;
   }
@@ -93,7 +96,9 @@ export async function renderDiagram(engine: DiagramEngine, source: string, doc: 
     el.style.minWidth = `${Math.ceil(width * 0.6)}px`;
   }
   const wrap = doc.createElement("div");
-  wrap.className = `ot-diagram is-${engine}`;
+  let at = sources.indexOf(source);
+  if (at < 0) at = sources.push(source) - 1;
+  wrap.className = `ot-diagram is-${engine} ot-source-${at}`; // a class survives the rich view's cleaning
   wrap.append(el);
   return wrap;
 }
@@ -105,6 +110,16 @@ export async function drawDiagrams(root: ParentNode, alive: () => boolean = () =
     const wrap = await renderDiagram(engine, source, block.ownerDocument);
     if (!alive()) return;
     if (wrap && block.isConnected) block.replaceWith(wrap);
+  }
+}
+
+/** Draws the Mermaid diagrams of a copy made for paper again, in light colours. */
+export async function lightDiagrams(root: ParentNode): Promise<void> {
+  if (!dark()) return;
+  for (const el of Array.from(root.querySelectorAll<HTMLElement>(".ot-diagram.is-mermaid"))) {
+    const source = sources[Number(/\bot-source-(\d+)/.exec(el.className)?.[1] ?? -1)];
+    const wrap = source ? await renderDiagram("mermaid", source, el.ownerDocument, true) : null;
+    if (wrap) el.replaceWith(wrap);
   }
 }
 

@@ -5,6 +5,7 @@ import { hardenSections } from "./ebook-harden";
 import { bookKey, loadPosition, loadTextSize, savePosition, saveTextSize, stepTextSize } from "./ebook-prefs";
 import { scaleBookText, textSizeCss } from "./ebook-textsize";
 import { t } from "../i18n";
+import { dropPageFonts, webSheet } from "./ui/paper";
 
 // Read-only book reader for EPUB, MOBI, AZW3/KF8 and FB2, built on foliate-js: it paginates
 // reflowable books, lays out fixed-layout ones, and follows the book's page direction
@@ -21,7 +22,8 @@ interface Book {
   metadata?: { title?: unknown; identifier?: unknown };
   toc?: TocItem[];
   dir?: string;
-  sections?: { load?: () => string | Promise<string>; unload?: () => void }[];
+  sections?: { load?: () => string | Promise<string>; unload?: () => void; linear?: string }[];
+  rendition?: { viewport?: unknown };
 }
 interface Relocate {
   fraction?: number;
@@ -92,6 +94,15 @@ function pageCss(dark: boolean, size: number): string {
   `;
 }
 
+/** The size a fixed-layout page declares: its viewport, or its picture's. */
+async function pageSize(url: string): Promise<{ width: number; height: number }> {
+  const text = await (await fetch(url)).text();
+  const meta = /name=["']viewport["'][^>]*content=["']([^"']+)|content=["']([^"']+)["'][^>]*name=["']viewport/i.exec(text);
+  const of = (k: string): number => Number(new RegExp(`${k}\\s*=\\s*([\\d.]+)`).exec(meta?.[1] ?? meta?.[2] ?? "")?.[1] ?? 0);
+  const box = /viewBox=["']\s*[\d.-]+[\s,]+[\d.-]+[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(text);
+  return { width: of("width") || Number(box?.[1] ?? 0) || 1000, height: of("height") || Number(box?.[2] ?? 0) || 1414 };
+}
+
 function metaTitle(v: unknown): string {
   if (typeof v === "string") return v;
   if (v && typeof v === "object") return String(Object.values(v)[0] ?? "");
@@ -102,6 +113,7 @@ class EbookInstance implements EditorInstance {
   private root: HTMLElement | null = null;
   private view: FoliateView | null = null;
   private bytes: Uint8Array | null = null;
+  private book: Book | null = null;
   private urls = new Set<string>();
 
   mount(container: HTMLElement, ctx: EditorMountContext): void {
@@ -144,6 +156,7 @@ class EbookInstance implements EditorInstance {
     }
     if (this.root !== root) return; // disposed while parsing
     hardenSections(book.sections, this.urls);
+    this.book = book;
 
     const view = document.createElement("foliate-view") as FoliateView;
     const viewWrap = document.createElement("div");
@@ -332,6 +345,18 @@ class EbookInstance implements EditorInstance {
   }
   getBytes(): Uint8Array | undefined {
     return this.bytes ?? undefined; // carries the file across a view switch
+  }
+  /** The whole book, each chapter on a new page: the reader holds only the pages on screen. */
+  async printable(): Promise<HTMLElement | null> {
+    if (!this.view || !this.book) return null;
+    dropPageFonts();
+    const sheet = document.createElement("div");
+    for (const section of this.book.sections ?? []) {
+      const url = section.linear === "no" ? "" : await section.load?.();
+      if (!url) continue;
+      sheet.append(await webSheet({ url, size: this.view.isFixedLayout ? await pageSize(url) : undefined }));
+    }
+    return sheet.childElementCount ? sheet : null;
   }
   selection(): unknown {
     return null;

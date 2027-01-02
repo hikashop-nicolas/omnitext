@@ -30,7 +30,7 @@ describe("preview diagrams", () => {
 
   it("draws a Graphviz graph as a cleaned SVG that keeps its size", async () => {
     const wrap = await renderDiagram("graphviz", 'digraph { a -> b [URL="javascript:alert(1)"] }');
-    expect(wrap?.className).toBe("ot-diagram is-graphviz");
+    expect(wrap?.className).toMatch(/^ot-diagram is-graphviz\b/);
     const svg = wrap!.querySelector("svg")!;
     expect(Number(svg.getAttribute("width"))).toBeGreaterThan(40);
     expect(svg.style.minWidth).toMatch(/px$/);

@@ -377,7 +377,7 @@ export interface EditorInstance {
    * a surface that keeps just the visible rows in the DOM prints just those: a long file
    * came out as its first page and nothing else.
    */
-  printable?(): HTMLElement | null;
+  printable?(): HTMLElement | null | Promise<HTMLElement | null>;
   /**
    * The document as an already-printable file, or null. A PDF is the case that matters:
    * its pages are drawn to screen-resolution canvases, and printing those prints

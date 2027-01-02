@@ -581,6 +581,28 @@ class TreeInstance implements EditorInstance {
     return this.dirty ? (this.serialized ??= this.stringify(this.value)) : this.originalText;
   }
 
+  /** The whole tree as text: on screen long lists show their first entries only. */
+  printable(): HTMLElement | null {
+    if (!this.zoom) return null;
+    const sheet = document.createElement("div");
+    sheet.className = "ot-paper-tree";
+    const add = (parent: HTMLElement, key: string | null, value: unknown): void => {
+      const row = parent.appendChild(document.createElement("div"));
+      if (key !== null) row.appendChild(document.createElement("b")).textContent = `${key}: `;
+      if (!isContainer(value)) {
+        row.append(value === null ? "null" : String(value));
+        return;
+      }
+      const entries = Object.entries(value);
+      if (!entries.length) row.append(Array.isArray(value) ? "[]" : "{}");
+      const kids = entries.length ? parent.appendChild(document.createElement("div")) : null;
+      if (kids && key !== null) kids.className = "ot-paper-kids";
+      for (const [k, v] of entries) add(kids!, k, v);
+    };
+    add(sheet, null, this.value);
+    return sheet;
+  }
+
   selection(): unknown {
     return null;
   }

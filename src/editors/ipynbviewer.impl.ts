@@ -1,6 +1,6 @@
 import { nb } from "notebookjs";
 import { marked } from "marked";
-import { drawDiagrams } from "./preview-diagrams";
+import { drawDiagrams, lightDiagrams } from "./preview-diagrams";
 import DOMPurify from "dompurify";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
 import { injectStyle } from "./ui/dom";
@@ -50,10 +50,12 @@ function wireNotebookjs(): void {
 
 class IpynbInstance implements EditorInstance {
   private root: HTMLElement | null = null;
+  private text = "";
 
   mount(container: HTMLElement, ctx: EditorMountContext): void {
     ensureStyles();
     wireNotebookjs();
+    this.text = ctx.text;
     const root = document.createElement("div");
     root.className = "ot-ipynb";
     container.appendChild(root);
@@ -75,7 +77,13 @@ class IpynbInstance implements EditorInstance {
   }
 
   getText(): string {
-    return "";
+    return this.text; // the Text view starts from it
+  }
+  async printable(): Promise<HTMLElement | null> {
+    const doc = this.root?.querySelector(".ot-ipynb-doc")?.cloneNode(true) as HTMLElement | undefined;
+    if (!doc) return null;
+    await lightDiagrams(doc);
+    return doc;
   }
   selection(): unknown {
     return null;

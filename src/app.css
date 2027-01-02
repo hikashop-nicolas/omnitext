@@ -786,6 +786,67 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
   }
 }
 
+@media print {
+  /* Paper is white: the light colours, whatever the theme. Greys a little darker than on screen. */
+  :root, :root:not([data-theme="light"]), :root[data-theme="dark"] {
+    color-scheme: light;
+    --bg: #ffffff; --chrome: #ffffff; --surface: #f4f5f6; --surface-hover: #f4f5f6; --border: #c9ccd2;
+    --text: #1c1e21; --muted: #4b5563; --accent: #4f46e5; --accent-fg: #ffffff; --canvas: #ffffff;
+    --amber: #b45309; --ok: #15803d; --shadow: none;
+  }
+  /* Viewers fill the window and scroll inside it; on paper each runs its full length. */
+  :is(.ot-heic, .ot-tiff, .ot-psd, .ot-psd-view, .ot-ai, .ot-dicom, .ot-dicom-view, .ot-dicom-side, .ot-raw, .ot-raw-view, .ot-raw-side,
+    .ot-arc, .ot-bin, .ot-torrent, .ot-font, .ot-ipynb, .ot-chem, .ot-wallet, .ot-tree, .ot-zoom-wrap,
+    .ot-sqlite, .ot-sqlite-side, .ot-sqlite-tables, .ot-sqlite-main, .ot-sqlite-grid,
+    .ot-records, .ot-records-grid, .ot-parquet, .ot-parquet-grid, .ot-email, .ot-email-body, .ot-email-text) {
+    display: block !important; height: auto !important; min-height: 0 !important; max-height: none !important; width: auto !important;
+    overflow: visible !important; background: none !important; border: 0 !important; padding: 0 !important;
+  }
+  /* What only makes sense on a screen. */
+  .ot-arc-btn, .ot-bin-btn, .ot-bin-ask, .ot-sqlite-query, .ot-sqlite-side h3, .ot-sqlite-table:not(.is-active),
+  .pv-tabs, .pv-pages, .pv-focusbtn, .pv-bottombar, .pv-touchtip, .pv-reset,
+  .ot-psd-side, .ot-model3d-bar, .ot-ebook-bar, .ql-toolbar { display: none !important; }
+  .ot-sqlite-table.is-active { background: none !important; color: #000 !important; font-weight: 600 !important; padding: 0 0 6px !important; }
+  /* A picture fits on one page; a file with several starts each on its own. */
+  :is(.ot-heic, .ot-tiff, .ot-psd, .ot-ai, .ot-dicom, .ot-raw) :is(canvas, img) {
+    display: block; margin: 0 auto !important; max-width: 100% !important; max-height: 96vh !important;
+    width: auto; height: auto; box-shadow: none !important; background: none !important; break-inside: avoid;
+  }
+  .ot-tiff-doc { display: block !important; padding: 0 !important; }
+  .ot-tiff-page { display: block !important; text-align: center; }
+  .ot-tiff-page + .ot-tiff-page, .ot-ai canvas + canvas { break-before: page; }
+  /* A report keeps each of its cards whole. */
+  .pbix-wrap, .pbix-wrap :is(.pv-root, .pv-body, .pv-stage) { height: auto !important; overflow: visible !important; display: block !important; }
+  .pbix-wrap .pv-v { break-inside: avoid; }
+  .pbix-wrap .pv-canvas { margin: 0 auto !important; box-shadow: none !important; }
+  /* Room below the picture for what the file says about it. */
+  :is(.ot-dicom, .ot-raw) :is(canvas, img):is(canvas, img) { max-height: 72vh !important; }
+  .ot-dicom-side, .ot-raw-side { padding-top: 12px !important; break-inside: avoid; }
+  /* Wide tables wrap in their cells rather than lose their last columns. */
+  :is(.ot-sqlite-grid, .ot-records-grid, .ot-parquet-grid) table { width: 100%; font-size: 10px !important; }
+  :is(.ot-sqlite-grid, .ot-records-grid, .ot-parquet-grid) :is(th, td) {
+    position: static !important; white-space: normal !important; max-width: none !important; overflow-wrap: anywhere;
+  }
+  .ot-ipynb-doc { max-width: none !important; padding: 0 !important; }
+  .ot-ipynb-doc pre { white-space: pre-wrap !important; overflow-wrap: anywhere; overflow: visible !important; }
+  tr { break-inside: avoid; }
+  /* The sheet of paper drawn on screen, and the room kept around the text for the controls. */
+  .ot-rtf { height: auto !important; overflow: visible !important; }
+  .ot-rtf-doc { max-width: none !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; }
+  .ot-milkdown { overflow: visible !important; }
+  .ot-milkdown .milkdown { height: auto !important; }
+  .ot-milkdown .milkdown .ProseMirror { padding: 0 !important; }
+  /* Sheets the editors build for paper (editors/ui/paper.ts). */
+  .ot-paper-picture { height: 99vh; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .ot-paper-picture img { flex: 1 1 auto; min-height: 0; width: 100%; object-fit: contain; }
+  .ot-paper-picture div { flex: none; font: 10px/1.4 system-ui, sans-serif; color: #444; padding-top: 6px; }
+  .ot-paper-table { border-collapse: collapse; width: 100%; font: 10px/1.4 system-ui, sans-serif; color: #000; }
+  .ot-paper-table td { border: 1px solid #bbb; padding: 2px 5px; vertical-align: top; overflow-wrap: anywhere; }
+  .ot-paper-tree { font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: #000; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .ot-paper-kids { margin-left: 8px; padding-left: 12px; border-left: 1px solid #ccc; }
+  .ot-paper-web + .ot-paper-web { break-before: page; }
+}
+
 /* Start screen: shown over the untouched blank document until the user opens, creates or types. */
 #editor { position: relative; }
 .ot-welcome {

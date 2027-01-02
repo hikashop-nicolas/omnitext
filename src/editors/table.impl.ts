@@ -8,6 +8,7 @@ import type {
 } from "../core/types";
 import { t } from "../i18n";
 import { injectStyle } from "./ui/dom";
+import { tableSheet } from "./ui/paper";
 
 // Generic table editor (lazy-loaded). It consumes any format's "table" view adapter:
 // it parses text to the format's model, renders an editable grid, reconciles each cell
@@ -195,6 +196,11 @@ class TableInstance implements EditorInstance {
     return this.binary && this.format?.serializeBinary
       ? this.format.serializeBinary(this.model)
       : undefined;
+  }
+
+  /** Every row as text: on paper the fields cut long values and the last columns. */
+  printable(): HTMLElement | null {
+    return this.grid ? tableSheet(this.view().rows) : null;
   }
 
   selection(): unknown {

@@ -7,6 +7,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
 import { injectStyle } from "./ui/dom";
 import { t } from "../i18n";
+import { pictureSheet } from "./ui/paper";
 
 // Read-only 3D model viewer built on three.js. Loads STL, PLY, OBJ, glTF and GLB into a
 // WebGL scene with orbit controls, auto-frames the model, and lights it neutrally.
@@ -86,6 +87,7 @@ class Model3dInstance implements EditorInstance {
   private controls: TrackballControls | null = null;
   private raf = 0;
   private ro: ResizeObserver | null = null;
+  private shot: (() => string) | null = null;
 
   mount(container: HTMLElement, ctx: EditorMountContext): void {
     ensureStyles();
@@ -177,6 +179,18 @@ class Model3dInstance implements EditorInstance {
     };
     loop();
 
+    // For paper: the same view at twice the detail, read back before the frame is cleared
+    this.shot = () => {
+      const ratio = renderer.getPixelRatio();
+      const side = Math.max(renderer.domElement.clientWidth, renderer.domElement.clientHeight);
+      renderer.setPixelRatio(Math.min(ratio * 2, 4096 / side));
+      renderer.render(scene, camera);
+      const url = renderer.domElement.toDataURL("image/png");
+      renderer.setPixelRatio(ratio);
+      renderer.render(scene, camera);
+      return url;
+    };
+
     this.ro = new ResizeObserver(() => {
       const w = root.clientWidth || width;
       const h = root.clientHeight || height;
@@ -191,6 +205,9 @@ class Model3dInstance implements EditorInstance {
   getText(): string {
     return "";
   }
+  async printable(): Promise<HTMLElement | null> {
+    return this.shot ? pictureSheet(this.shot()) : null;
+  }
   selection(): unknown {
     return null;
   }
@@ -204,6 +221,7 @@ class Model3dInstance implements EditorInstance {
     this.root?.remove();
     this.root = null;
     this.renderer = null;
+    this.shot = null;
     this.controls = null;
   }
 }

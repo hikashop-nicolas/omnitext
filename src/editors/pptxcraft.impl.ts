@@ -1486,6 +1486,13 @@ export class PptxCraftInstance implements EditorInstance {
     if (r?.text) await navigator.clipboard?.writeText(r.text).catch(() => undefined);
   }
 
+  /** The slides for the printer; the live surface is one slide among the editor's bars. */
+  async printableFile(): Promise<{ bytes: Uint8Array; mime: string } | null> {
+    const session = this.session;
+    const bytes = session && (await this.enqueue(() => session.exportPdf({ format: "pdf", layout: "slides", perPage: 1, includeHidden: false })));
+    return bytes ? { bytes, mime: "application/pdf" } : null;
+  }
+
   exports(): ExportTarget[] {
     const index = this.ov.slide ?? 0;
     const pptx: ExportTarget[] = this.saveFormat()

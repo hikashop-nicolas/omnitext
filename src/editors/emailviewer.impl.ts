@@ -1,6 +1,7 @@
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
 import { injectStyle } from "./ui/dom";
 import { t } from "../i18n";
+import { dropPageFonts, webSheet } from "./ui/paper";
 
 // Read-only email viewer for .eml (postal-mime) and Outlook .msg (@kenjiuno/msgreader).
 // Both parsers run in the browser. The HTML body is rendered inside a sandboxed iframe
@@ -100,6 +101,7 @@ async function parseMsg(bytes: Uint8Array): Promise<NormEmail> {
 class EmailInstance implements EditorInstance {
   private root: HTMLElement | null = null;
   private urls: string[] = [];
+  private page = "";
 
   mount(container: HTMLElement, ctx: EditorMountContext): void {
     ensureStyles();
@@ -168,7 +170,8 @@ class EmailInstance implements EditorInstance {
         const csp =
           '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; ' +
           "img-src data:; style-src 'unsafe-inline'; font-src data:; media-src data:\">";
-        iframe.srcdoc = `<!doctype html><html><head><meta charset="utf-8">${csp}</head><body>${email.html}</body></html>`;
+        this.page = `<!doctype html><html><head><meta charset="utf-8">${csp}</head><body>${email.html}</body></html>`;
+        iframe.srcdoc = this.page;
         body.appendChild(iframe);
       } else {
         const pre = document.createElement("div");
@@ -188,6 +191,15 @@ class EmailInstance implements EditorInstance {
 
   getText(): string {
     return "";
+  }
+  /** An HTML message scrolls in a frame, which prints only what shows in it. */
+  async printable(): Promise<HTMLElement | null> {
+    const head = this.root?.querySelector(".ot-email-head");
+    if (!this.page || !head) return null;
+    dropPageFonts();
+    const sheet = document.createElement("div");
+    sheet.append(head.cloneNode(true), await webSheet({ html: this.page }));
+    return sheet;
   }
   selection(): unknown {
     return null;

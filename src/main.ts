@@ -1115,7 +1115,7 @@ function printDoc(): void {
       const name = state.session?.filename ?? "document.pdf";
       if (isNative() ? await printFileNative(file.bytes, name) : await printPdfBytes(file.bytes)) return;
     }
-    const sheet = state.session?.editor?.printable?.() ?? null;
+    const sheet = (await state.session?.editor?.printable?.()) ?? null;
     const paper = isNative() ? sheetPaper(sheet) : null;
     if (paper) {
       // Android would cut pages laid out for one paper size to another: give it finished ones.
@@ -1185,11 +1185,11 @@ function pdfTarget(own?: ExportTarget): ExportTarget {
     build: async (progress) => {
       const { exportPdf } = await import("./app/export-pdf");
       // Pages that come with their own paper size leave no orientation to choose.
-      const sheet = own || file ? null : (editor?.printable?.() ?? null);
+      const sheet = own || file ? null : ((await editor?.printable?.()) ?? null);
       const paper = sheetPaper(sheet);
       return exportPdf($("app"), {
         own: async () => (own ? ((await own.build(progress)) as Uint8Array | null) : (await file?.())?.bytes),
-        printed: (landscape) => surfacePdf(sheet ?? editor?.printable?.() ?? null, paper ?? plainPaper(getSettings().pageSize, landscape)),
+        printed: (landscape) => surfacePdf(sheet, paper ?? plainPaper(getSettings().pageSize, landscape)),
       }, !!(own || file || paper));
     },
   };

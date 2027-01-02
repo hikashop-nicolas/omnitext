@@ -15,7 +15,8 @@ import { showWithWebPictures, webPictureHosts } from "./web-pictures";
 import { requestWebPictures } from "../remote-consent";
 import { colourCodeBlocks } from "./code-colours";
 import { typesetMath } from "./preview-math";
-import { drawDiagrams } from "./preview-diagrams";
+import { drawDiagrams, lightDiagrams } from "./preview-diagrams";
+import { dropPageFonts, webSheet } from "./ui/paper";
 
 // Read-only preview editor. It asks the format for a "preview" view (ready-to-display
 // HTML) and renders it: inline in a shadow root when the format already sanitized it
@@ -156,6 +157,13 @@ const PREVIEW_CSS = `
     /* a document's own styles stay inside its shadow root, and nothing paints outside this box */
     .ot-preview-clip { contain: paint; }
     .ot-preview-frame { width: 100%; height: 100%; border: 0; background: #fff; }
+    @media print {
+      .ot-preview, .ot-zoom-wrap > .ot-preview { height: auto; overflow: visible; outline: none; background: none; }
+      .ot-preview-clip { contain: none; }
+      .ot-preview-doc { max-width: none; padding: 0; }
+      .ot-preview-doc pre { white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; }
+      .ot-preview-doc .ot-diagram svg { min-width: 0 !important; max-height: 95vh; }
+    }
   `;
 
 function ensureStyles(): void {
@@ -217,6 +225,8 @@ class PreviewInstance implements EditorInstance {
   /** A sandboxed page scrolls inside its frame, out of reach: only inline previews keep a position. */
   private place = new ScrollPosition(() => this.outer);
   private zoom: DomTextZoom | null = null;
+  /** The sandboxed page as the frame shows it. */
+  private page: { html: string; web: boolean } | null = null;
   private onMessage: ((e: MessageEvent) => void) | null = null;
 
   mount(container: HTMLElement, ctx: EditorMountContext): void {
@@ -244,9 +254,13 @@ class PreviewInstance implements EditorInstance {
         const name = ctx.filename ?? "";
         whenReady(view.html, (html) => {
           const page = new DOMParser().parseFromString(html, "text/html");
-          frame.srcdoc = lockedPage(page, false);
+          const show = (web: boolean): void => {
+            frame.srcdoc = lockedPage(page, web);
+            this.page = { html: frame.srcdoc, web };
+          };
+          show(false);
           const hosts = webPictureHosts(page);
-          if (hosts.length) void requestWebPictures(hosts, name).then((ok) => { if (ok) frame.srcdoc = lockedPage(page, true); });
+          if (hosts.length) void requestWebPictures(hosts, name).then((ok) => { if (ok) show(true); });
         }, () => {});
         wrap.appendChild(frame);
       } else {
@@ -294,6 +308,19 @@ class PreviewInstance implements EditorInstance {
 
   getText(): string {
     return this.text; // read-only
+  }
+
+  async printable(): Promise<HTMLElement | null> {
+    dropPageFonts();
+    if (this.page) return webSheet(this.page);
+    const shown = this.wrap?.querySelector(".ot-preview-clip > div")?.shadowRoot;
+    if (!shown) return null;
+    const host = document.createElement("div");
+    const shadow = host.attachShadow({ mode: "open" });
+    shadow.append(...Array.from(shown.childNodes, (n) => n.cloneNode(true)));
+    shadow.querySelector("#ot-code-dark")?.remove(); // its colours are for a dark page
+    await lightDiagrams(shadow);
+    return host;
   }
 
   selection(): unknown {

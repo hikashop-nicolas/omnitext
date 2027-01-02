@@ -15,6 +15,7 @@ import { holdHtmlPictures, realAddress, restoreHeldAddresses } from "./web-pictu
 import { requestWebPictures } from "../remote-consent";
 import { REDO_ICON, svgIcon, UNDO_ICON } from "./text-zoom";
 import { t } from "../i18n";
+import { dropPageFonts, webSheet } from "./ui/paper";
 
 /** Where the shared rich text lives. One name per editor: a session pins the editor. */
 const SHARED_TEXT = "quill";
@@ -59,6 +60,7 @@ class QuillInstance implements EditorInstance {
   private edited = false;
   private wrap: HTMLElement | null = null;
   private binding: { destroy(): void } | null = null;
+  private web = false;
 
   mount(container: HTMLElement, ctx: EditorMountContext): void {
     ensureStyles();
@@ -76,7 +78,7 @@ class QuillInstance implements EditorInstance {
     if (ctx.text) quill.clipboard.dangerouslyPasteHTML(held.html);
     quill.history.clear(); // undo stops at the file as opened, not at an empty editor
     if (held.hosts.length) {
-      void requestWebPictures(held.hosts, ctx.filename ?? "").then((ok) => { if (ok) this.releasePictures(); });
+      void requestWebPictures(held.hosts, ctx.filename ?? "").then((ok) => { if (ok) { this.web = true; this.releasePictures(); } });
     }
     quill.on("text-change", (_delta, _old, source) => {
       // A remote edit arrives as an api change. It is still an edit of this document, so
@@ -133,6 +135,13 @@ class QuillInstance implements EditorInstance {
     if (!this.edited || !this.quill) return this.originalText;
     // Only the body was edited: the page around it (head, title, scripts) is written back as it was.
     return spliceBody(this.originalText, relaxSpaces(restoreHeldAddresses(this.quill.getSemanticHTML())));
+  }
+
+  /** The page as it looks in a browser: this view shows its text without its own styles. */
+  async printable(): Promise<HTMLElement> {
+    dropPageFonts();
+    const { lockedPage } = await import("./preview.impl");
+    return webSheet({ html: lockedPage(new DOMParser().parseFromString(this.getText(), "text/html"), this.web), web: this.web });
   }
 
   private releasePictures(): void {

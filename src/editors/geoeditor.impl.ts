@@ -1,6 +1,7 @@
 import { createGeoEditor, type GeoEditorHandle } from "geoedit";
 import type { EditorInstance, EditorModule, EditorMountContext, HostAPI } from "../core/types";
 import { requestBasemap } from "../remote-consent";
+import { pictureSheet } from "./ui/paper";
 
 export { setLocale } from "geoedit"; // the descriptor loads the app's language with it before anything is shown
 
@@ -33,6 +34,12 @@ class GeoInstance implements EditorInstance {
 
   getBytes(): Uint8Array | undefined {
     return this.handle?.getBytes();
+  }
+
+  /** The map as it shows, in one picture: its live layers print blank. */
+  async printable(): Promise<HTMLElement | null> {
+    const picture = await this.handle?.getPicture();
+    return picture ? pictureSheet(picture) : null;
   }
 
   selection(): unknown {

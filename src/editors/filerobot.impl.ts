@@ -1,4 +1,5 @@
 import type { EditorInstance, EditorModule, EditorMountContext } from "../core/types";
+import { pictureSheet } from "./ui/paper";
 
 // Thin adapter wrapping the standalone (vanilla) Filerobot Image Editor as an Omnitext editor.
 // Raster only; editing re-encodes the image to the saved type (an animated GIF flattens to one
@@ -134,6 +135,16 @@ class FilerobotInstance implements EditorInstance {
       return res?.imageData?.imageBase64 ? dataUrlToBytes(res.imageData.imageBase64) : this.original;
     } catch {
       return this.original;
+    }
+  }
+
+  /** The edited picture, without the editor around it. */
+  async printable(): Promise<HTMLElement> {
+    const url = URL.createObjectURL(new Blob([this.getBytes() as BlobPart]));
+    try {
+      return await pictureSheet(url);
+    } finally {
+      setTimeout(() => URL.revokeObjectURL(url), 120_000);
     }
   }
 
