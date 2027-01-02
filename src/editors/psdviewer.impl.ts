@@ -37,6 +37,23 @@ interface Node {
   children?: Node[];
 }
 
+/** A flattened file's empty layers section trips the parser: it gets one that says "no layers". */
+export function withLayerSection(bytes: Uint8Array): Uint8Array {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (bytes.length < 38) return bytes;
+  const field = view.getUint16(4) === 2 ? 8 : 4; // PSB lengths are twice as long
+  let at = 26;
+  for (let i = 0; i < 2; i++) at += 4 + view.getUint32(at); // colour mode data, image resources
+  if (at + field > bytes.length || view.getUint32(at + field - 4) !== 0 || (field === 8 && view.getUint32(at) !== 0)) return bytes;
+  const none = new Uint8Array(field + 8);
+  const out = new Uint8Array(bytes.length + none.length);
+  out.set(bytes.subarray(0, at + field));
+  new DataView(out.buffer).setUint32(at + field - 4, none.length);
+  out.set(none, at + field);
+  out.set(bytes.subarray(at + field), at + field + none.length);
+  return out;
+}
+
 class PsdInstance implements EditorInstance {
   private root: HTMLElement | null = null;
 
@@ -55,8 +72,9 @@ class PsdInstance implements EditorInstance {
     void this.render(root, ctx.bytes ?? new Uint8Array());
   }
 
-  private async render(root: HTMLElement, bytes: Uint8Array): Promise<void> {
+  private async render(root: HTMLElement, file: Uint8Array): Promise<void> {
     try {
+      const bytes = withLayerSection(file);
       const buf = bytes.buffer.slice(
         bytes.byteOffset,
         bytes.byteOffset + bytes.byteLength,
